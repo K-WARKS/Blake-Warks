@@ -1,0 +1,163 @@
+-- Blake-Warks: V reads William Blake from his book. Poem chosen on the press, a bookmark per poem,
+-- pages keep turning while the button is held.
+-- v0.1.0-alpha
+--
+-- Controls (V's DT Recovery button, LB by default):
+--   tap or hold           read the next stanza of Auguries of Innocence
+--   lock-on + forward     the second poem      lock-on + back     the third poem
+--   keep holding          V turns the page and reads on until the poem ends or you let go
+--
+-- How it works
+--   Tap:      Pl0200DTRecoveryParameter.ActivetionTime (frames of hold before the book opens, vanilla 30)
+--             is lowered, so a tap opens the book. Letting go reads one page and closes it (vanilla).
+--   Voice:    the vanilla book event is silent in this mod's bank; on each page (VBookAction phase 1 or 2,
+--             the moment the vanilla line would play) the script triggers the poem's next stanza through
+--             V's WwiseContainer. A stanza never starts over the previous one: it waits for it to finish.
+--   Pages:    V's book layer runs FSM tree 2: DTRecovery.Start -> Loop (Page1, Page2) -> End. When End is
+--             entered while the button is held and the poem has stanzas left, the layer is sent back to
+--             DTRecovery.Loop, which turns the page again.
+--   Bookmarks: next stanza per poem, saved to reframework/data/blake_warks.json. Finishing a poem resets
+--             its bookmark, and V closes the book.
+
+local POEMS = --@@POEMS@@
+
+local CFG_FILE = "blake_warks.json"
+local state = json.load_file(CFG_FILE) or {}
+if type(state.bookmarks) ~= "table" then state.bookmarks = {} end
+if type(state.activationFrames) ~= "number" then state.activationFrames = 1 end
+if type(state.directionDeg) ~= "number" then state.directionDeg = 60 end
+local function save() json.dump_file(CFG_FILE, state) end
+
+local PI = sdk.find_type_definition("app.PadInput")
+local DTR = PI:get_field("DTRecovery"):get_data(nil)
+
+local function getV()
+    local pm = sdk.get_managed_singleton("app.PlayerManager"); if not pm then return nil end
+    local p = pm:call("get_manualPlayer")
+    if p and p:get_type_definition():get_full_name() == "app.PlayerV" then return p end
+end
+local function bindBits(pad, flag)
+    local idx = 0; local f = flag
+    while f > 1 do f = f // 2; idx = idx + 1 end
+    local arr = pad:get_field("<keyAssignArray>k__BackingField"); if not arr then return 0 end
+    local ok, v = pcall(arr.get_element, arr, idx)
+    if not ok or v == nil then return 0 end
+    if type(v) ~= "number" then local ok2, x = pcall(v.get_field, v, "value__"); v = ok2 and x or 0 end
+    return v
+end
+local function comp(v, tname)
+    local ok, c = pcall(function() return v:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof(tname)) end)
+    return ok and c or nil
+end
+
+local function poemNext(p)
+    local n = state.bookmarks[p.key]
+    if type(n) ~= "number" or n < 1 or n > #p.stanzas then n = 1 end
+    return n
+end
+
+-- per-reading state
+local held = false
+local chosen = 1              -- poem picked at the last press
+local reading = nil           -- { poem = POEMS[i], node = "", looped = 0 } while the book is out
+local queued = nil            -- { req, secs } waiting for the previous stanza to finish
+local busyUntil = 0
+
+local function chooseAtPress(v, pad)
+    local ok, lock = pcall(function() return v:call("get_isLockOn") end)
+    if ok and lock then
+        if pad:call("isFrontInput", state.directionDeg) and POEMS[2] then return 2 end
+        if pad:call("isBackInput", state.directionDeg) and POEMS[3] then return 3 end
+    end
+    return 1
+end
+
+local function pageTurned()
+    if not reading then return end
+    local p = reading.poem; local n = poemNext(p) + (queued and 1 or 0)
+    if n > #p.stanzas then return end               -- poem finished: this page stays silent
+    if queued then return end                       -- at most one line waiting
+    local st = p.stanzas[n]
+    queued = { req = st[1], secs = st[2], poem = p, n = n }
+end
+
+local function playQueued(v)
+    if not queued or os.clock() < busyUntil then return end
+    local wc = comp(v, "via.wwise.WwiseContainer"); if not wc then return end
+    pcall(function() wc:call("trigger(System.UInt32)", queued.req) end)
+    busyUntil = os.clock() + queued.secs + 0.25
+    state.bookmarks[queued.poem.key] = queued.n + 1; save()
+    queued = nil
+end
+
+re.on_frame(function()
+    local v = getV(); if not v then held = false; return end
+
+    -- tap to read: lower the hold needed before the book opens
+    pcall(function()
+        local prm = v:get_field("CharacteristicParameter"):get_field("Skill"):get_field("DTRecovery")
+        if prm:get_field("ActivetionTime") ~= state.activationFrames then prm:set_field("ActivetionTime", state.activationFrames) end
+        local pc = v:call("get_dtRecoveryPress")
+        if pc and pc:get_field("<maxTimer>k__BackingField") ~= state.activationFrames then
+            pc:set_field("<maxTimer>k__BackingField", state.activationFrames) end
+    end)
+
+    local pad = v:call("get_padInput")
+    if pad then
+        local bits = bindBits(pad, DTR)
+        local h = bits ~= 0 and ((pad:get_field("<padButton>k__BackingField") or 0) & bits) ~= 0
+        if h and not held then chosen = chooseAtPress(v, pad) end
+        held = h
+    end
+
+    playQueued(v)
+
+    if not reading then return end
+    local fsm = comp(v, "via.motion.MotionFsm2"); if not fsm then return end
+    local ok, node = pcall(function() return fsm:call("getCurrentNodeName", 2) end)
+    node = ok and tostring(node) or ""
+    if node ~= reading.node then
+        reading.node = node
+        if node == "DTRecovery.End" then
+            local p = reading.poem
+            local left = poemNext(p) + (queued and 1 or 0) <= #p.stanzas
+            if not left then state.bookmarks[p.key] = 1; save() end
+            if left and held then
+                pcall(function() fsm:call("setCurrentNode(System.String, System.UInt32, via.behaviortree.SetNodeInfo)", "DTRecovery.Loop", 2, nil) end)
+                reading.looped = reading.looped + 1
+            end
+        end
+    end
+end)
+
+local td = sdk.find_type_definition("app.fsm2.player.pl0200.VBookAction")
+local lastPhase = {}
+local function phaseOf(me) local ok, ph = pcall(function() return me:call("get_phase") end) return ok and ph or nil end
+sdk.hook(td:get_method("start"), function(args)
+    local me = sdk.to_managed_object(args[2]); if not me then return end
+    lastPhase[me:get_address()] = phaseOf(me)       -- the value left over from the previous reading
+    if not reading then reading = { poem = POEMS[chosen] or POEMS[1], node = "", looped = 0 } end
+end, function(r) return r end)
+sdk.hook(td:get_method("update"), function(args)
+    local me = sdk.to_managed_object(args[2]); if not me then return end
+    local a = me:get_address(); local ph = phaseOf(me)
+    if ph ~= lastPhase[a] then
+        lastPhase[a] = ph
+        if ph == 1 or ph == 2 then pageTurned() end
+    end
+end, function(r) return r end)
+sdk.hook(td:get_method("end"), function(args)
+    local me = sdk.to_managed_object(args[2]); if me then lastPhase[me:get_address()] = nil end
+    if reading and reading.node ~= "DTRecovery.Loop" then reading = nil end
+end, function(r) return r end)
+
+re.on_draw_ui(function()
+    if not imgui.tree_node("Blake-Warks") then return end
+    local c, v = imgui.slider_int("Hold before reading (frames, vanilla 30)", state.activationFrames, 1, 30)
+    if c then state.activationFrames = v; save() end
+    for _, p in ipairs(POEMS) do
+        imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))
+    end
+    if imgui.button("Reset bookmarks") then state.bookmarks = {}; save() end
+    imgui.tree_pop()
+end)

@@ -1,0 +1,80 @@
+"""Structural edits to a Wwise v125 bank: clone sounds, add events/actions, re-parent into an
+actor-mixer, empty an event, swap media. Objects are kept as raw records and re-serialized.
+Python 3, stdlib only."""
+import struct
+from hirc import sections, hirc
+
+def fnv1_32(name):
+    h = 0x811C9DC5
+    for b in name.lower().encode():
+        h = (h * 0x01000193) & 0xFFFFFFFF; h ^= b
+    return h
+
+class Bank:
+    def __init__(self, data):
+        self.d = bytes(data); self.sec = sections(self.d); self.objs = hirc(self.d, self.sec)
+        h0, hs = self.sec['HIRC']; hb = self.d[h0:h0 + hs]; n = struct.unpack_from('<I', hb, 0)[0]
+        self.recs = []; p = 4
+        for _ in range(n):
+            t, s, i = struct.unpack_from('<BII', hb, p); self.recs.append([t, i, bytearray(hb[p + 9: p + 5 + s])]); p += 5 + s
+        o, sz = self.sec['DIDX']; dat = self.sec['DATA'][0]
+        self.media = {}
+        for k in range(0, sz, 12):
+            wid, off, ln = struct.unpack_from('<III', self.d, o + k); self.media[wid] = self.d[dat + off: dat + off + ln]
+        self.ids = {r[1] for r in self.recs}
+
+    def rec(self, oid): return next(r for r in self.recs if r[1] == oid)
+    def index(self, oid): return next(n for n, r in enumerate(self.recs) if r[1] == oid)
+
+    def clone_sound(self, src_sound, new_id, parent, wem_id, media=None, plugin=None):
+        """New sound object copied from src_sound, pointing at wem_id (existing media, or `media` bytes)."""
+        assert new_id not in self.ids
+        body = bytearray(self.rec(src_sound)[2]); o = self.objs[src_sound]
+        if media is not None: self.media[wem_id] = media
+        if plugin is not None: struct.pack_into('<I', body, 0, plugin)
+        struct.pack_into('<I', body, 5, wem_id); struct.pack_into('<I', body, 9, len(self.media[wem_id]))
+        pl = struct.unpack_from('<I', body, 0)[0]
+        so = 14 + ((4 + struct.unpack_from('<I', body, 14)[0]) if pl & 0xF == 2 else 0)
+        fx = body[so + 1]; po = so + 2 + ((1 + 7 * fx) if fx else 0) + 1 + 4
+        struct.pack_into('<I', body, po, parent)
+        self.recs.insert(self.index(parent), [2, new_id, body]); self.ids.add(new_id)
+        self._add_child(parent, new_id)
+
+    def _add_child(self, parent, child):
+        r = self.rec(parent); assert r[0] == 7, 'actor-mixer parents only'
+        b = r[2]; kids = self.objs[parent]['kids']
+        k = len(kids); cs = len(b) - 4 - 4 * k
+        cur = list(struct.unpack_from('<%dI' % k, b, cs + 4)); assert struct.unpack_from('<I', b, cs)[0] == k
+        cur = sorted(set(cur) | {child}); self.objs[parent]['kids'] = cur
+        r[2] = b[:cs] + struct.pack('<I', len(cur)) + b''.join(struct.pack('<I', c) for c in cur)
+
+    def add_play_event(self, event_id, action_id, target, template_action):
+        assert event_id not in self.ids and action_id not in self.ids
+        a = bytearray(self.rec(template_action)[2]); assert struct.unpack_from('<H', a, 0)[0] == 0x0403
+        struct.pack_into('<I', a, 2, target)
+        self.recs.append([3, action_id, a]); self.recs.append([4, event_id, bytearray(b'\x01' + struct.pack('<I', action_id))])
+        self.ids |= {event_id, action_id}
+
+    def empty_event(self, event_id):
+        self.rec(event_id)[2] = bytearray(b'\x00')
+
+    def build(self):
+        hb = struct.pack('<I', len(self.recs)) + b''.join(struct.pack('<BII', t, len(b) + 4, i) + bytes(b) for t, i, b in self.recs)
+        data = bytearray(); didx = bytearray()
+        for wid in sorted(self.media):
+            while len(data) % 16: data.append(0)
+            didx += struct.pack('<III', wid, len(data), len(self.media[wid])); data += self.media[wid]
+        out = bytearray()
+        for tag, (s0, ssz) in self.sec.items():
+            body = {'DIDX': didx, 'DATA': data, 'HIRC': hb}.get(tag, self.d[s0: s0 + ssz])
+            out += tag.encode() + struct.pack('<I', len(body)) + body
+        return bytes(out)
+
+def wel_add(wel, entries, template_req):
+    """Append (request_id, event_id) entries to an RE Engine .wel.11, cloning template_req's entry."""
+    n = struct.unpack_from('<I', wel, 0x200)[0]; ents = [wel[0x204 + 62 * i: 0x204 + 62 * (i + 1)] for i in range(n)]
+    tpl = next(e for e in ents if struct.unpack_from('<I', e, 0)[0] == template_req)
+    have = {struct.unpack_from('<I', e, 0)[0] for e in ents}
+    for req, ev in entries:
+        assert req not in have; e = bytearray(tpl); struct.pack_into('<II', e, 0, req, ev); ents.append(bytes(e))
+    return wel[:0x200] + struct.pack('<I', len(ents)) + b''.join(ents)

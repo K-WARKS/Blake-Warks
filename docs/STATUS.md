@@ -43,10 +43,20 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   Press tracking: `PlayerV.dtRecoveryPress` (`app.PressChecker`: timer +0x1c, maxTimer +0x20).
 - FSM control: `via.behaviortree.BehaviorTree.getCurrentNodeName(tree_id)` / `setCurrentNode(name, tree_id, info)`.
 
+## Probe v0.5 (2026-12-17)
+- `ActivetionTime` = 30 (frames; `PressChecker.timer` counts frames, `maxTimer` = 30): a tap never opens the book.
+- Lua can choose V's lines: `WwiseContainer.trigger(System.UInt32)` on V's container with a wel request id
+  plays it (K heard "The hours of folly…"). `exists(req)` = true.
+- The book is FSM tree 2: `DTRecovery.Start` → `DTRecovery.Loop` (Page1 and Page2) → `DTRecovery.End`;
+  tree 0 keeps V's movement (he can walk and strafe while reading). Lock-on + forward/back does not
+  stop the book.
+- Probes retired; the mod script replaces them.
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
-  Each poem needs its own place-keeping (proposal sent to K: per-poem bookmark, saved to disk).
+  Per-poem bookmark saved to disk (accepted): releasing keeps the place, finishing a poem resets it and
+  V closes the book. Neutral always reads Auguries, so other poems continue only when picked again.
 - A tap starts the reading (vanilla needs a hold before anything happens). No cutting of animations.
 
 ## Test B+C — passed (2026-12-17)
@@ -98,10 +108,11 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-1. Probe v0.5 (temporary): DT Recovery button vs press timer and `ActivetionTime`; V's FSM node names
-   through a reading; one Lua `WwiseContainer.trigger(1947678887)` on the End phase to prove the
-   script can choose V's lines (needed for per-poem selection).
-2. Controller script: tap-to-read (`ActivetionTime`), poem selection, per-poem bookmarks, page loop
-   via the FSM while the button is held.
+1. **Test D / v0.1.0-alpha**: `build/build_mod.py` → bank + wel (Fluffy zip) and `blake_warks.lua`.
+   Bank: vanilla book event 3785754320 emptied; one event → Play → sound per stanza under V's voice
+   mixer 663303014; wel: one request per stanza. Poems for the test: neutral Auguries (V's own
+   "To see a World…" + K's blocks 4–24), forward "The Angel that presided o'er my birth" (V's take),
+   back "The hours of folly…" (V's vanilla request). Check: tap opens the book; selection; bookmarks;
+   pages keep turning while held (End → `setCurrentNode("DTRecovery.Loop", 2, nil)`); DT gain per loop.
 2. Find V's provoke motion and the frame range of Page2 so the page can be looped while held.
 2. Test (a) replace one line, (b) sequence, (c) add one line, (d) long-line cut-off.

@@ -49,9 +49,13 @@ per page, then a page flip, repeating while unread blocks remain.
 - If the game picks among **several events**: a REFramework script replaces the pick with a counter.
 
 ## Blocked / needs K
-- Repo access: the Claude GitHub App on K-WARKS does not include this repo yet.
+- Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-1. In-game probe v0.2: confirm which event/request each page plays.
+1. In-game probe v0.3: confirm which event/request each page plays.
+   (v0.2 crashed the game at startup: it hooked `WwiseManager.postEvent` at load and read its
+   `RequestInfo` pointer as a managed object. v0.3 hooks only `setPlayingId`, reads integers only,
+   installs the hook on the frame after the book first opens, and resolves the event via
+   `getEventIdByPlayingId` outside the hook.)
 2. Find V's provoke motion and the frame range of Page2 so the page can be looped while held.
 2. Test (a) replace one line, (b) sequence, (c) add one line, (d) long-line cut-off.

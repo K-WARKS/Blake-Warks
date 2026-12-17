@@ -1,0 +1,8 @@
+*.bnk*
+*.pak
+*.pck*
+*.wem
+*.wav
+*.mp3
+*.ogg
+__pycache__/

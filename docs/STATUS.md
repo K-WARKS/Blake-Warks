@@ -31,6 +31,15 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   sound track inside native code. Probe v0.2 hooks `via.wwise.WwiseManager.postEvent` / `setPlayingId`
   (static, first param = `args[2]`) to catch it there.
 
+## Test B+C — passed (2026-12-17)
+Blocks 1–6 played in order, one per page, two per taunt, wrapping; releasing during Page1 resumes at the
+next block. No overlap between pages even though blocks (10.2–11.4 s) outlast Page1 (~9.2 s). "Felt native."
+
+## Design decision (K, 2026-12-17)
+- One block per page (replaces the earlier "two blocks per page" idea).
+- Keep turning pages past Page2 for as long as the taunt is held.
+- Reading should start right away instead of after the long hold.
+
 ## Test A — passed (2026-12-17)
 PCM WEM accepted by the game: block 1 replaced the "Angel" take, read correctly, level sat right next to
 V's own "To see…" take (the alternation partner).
@@ -71,9 +80,11 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-1. **Test B+C** (`build/build_pool.py`, Fluffy zip): book pool = blocks 1–6 as PCM, Sequence/step,
-   global scope (two new-to-the-pool sounds reuse the vanilla sound objects, four are cloned).
-   Expected: taunt 1 → blocks 1, 2; taunt 2 → 3, 4; taunt 3 → 5, 6; then wraps. Watch for overlap:
-   blocks are 10.2–11.4 s, Page1 is ~9.2 s, so Page2's block may start before Page1's ends.
+1. Probe v0.4 (temporary, read-only polling + VBookAction hooks): times the taunt button against V's
+   layer-0 motion (bank/id/frame/end/speed) and the book's `TriggerTrack.Index` (+0x20), to find the
+   start delay and the frame range of a page (Page2 key → End key) to loop.
+2. Controller script: one block per page; on the End key while the taunt is still held, rewind V's
+   motion to just before the Page2 key so the page turns again and the next block plays; start reading
+   immediately.
 2. Find V's provoke motion and the frame range of Page2 so the page can be looped while held.
 2. Test (a) replace one line, (b) sequence, (c) add one line, (d) long-line cut-off.

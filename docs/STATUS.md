@@ -76,6 +76,11 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   The book's own Loop motion (BookMotion 1) is 1280 frames too; Close_Page1 = 349, Close_Page2 = 350.
   Next: find the matching V motion layer and rewind it (and the book) to 550 while held.
 
+## v0.1.2 log (2026-12-17)
+- Double reads fixed (K confirmed).
+- `DTRecovery.Loop`'s 1280-frame sequence is **V's motion layer 2: bank 20, motion 902** (frame 0 at Loop
+  entry, 550 at Page2, End at 1280). Layer 0 is the 100-frame reading loop, layer 1 is empty.
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
@@ -132,9 +137,11 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-0. **v0.1.2-alpha** (script only, TEST E bank/wel): tap = fill `dtRecoveryPress.timer` to `maxTimer` on
-   the press and clear it on `DTRecovery.Start` (vanilla threshold 30 kept); FSM jump removed; logs V's
-   motion layers every second in `DTRecovery.Loop` to find the 1280-frame sequence to rewind.
+0. **v0.1.3-alpha** (script only, TEST E bank/wel): read on while held = when V's layer 2 (bank 20,
+   motion 902) reaches frame 1260 with the button held and stanzas left, set it and the book's layer 0
+   back to 540; the next stanza is read once the frame passes 550 (the page turn). A poem that ends
+   while held keeps the press timer empty until release so the game doesn't re-open the book.
+   (v0.1.2 fixed the re-open bug: tap fills `dtRecoveryPress.timer`, cleared on `DTRecovery.Start`.)
 1. **Test D / v0.1.0-alpha**: `build/build_mod.py` → bank + wel (Fluffy zip) and `blake_warks.lua`.
    Bank: vanilla book event 3785754320 emptied; one event → Play → sound per stanza under V's voice
    mixer 663303014; wel: one request per stanza. Poems for the test: neutral Auguries (V's own

@@ -1,6 +1,6 @@
 -- Blake-Warks: V reads William Blake from his book. Poem chosen on the press, a bookmark per poem,
 -- pages keep turning while the button is held.
--- v0.1.5-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
+-- v0.1.6-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -23,8 +23,8 @@
 --             the page again at 550 and the script reads the next stanza once the page has turned
 --             (Page-turn delay after the key, set in the menu).
 --   Pacing:   page keys wait for the line. Before a key (Page2 at 550, or the close at 1280 once the button
---             is released) V's layer 2 and the book are slowed just enough for the key to land 0.3 s after
---             the line ends (never below 0.25x). Holding past Page2, the rewind happens when the line is
+--             is released) V's layer 2 and the book are slowed just enough for the key to land "Turn lead"
+--             seconds before the line ends (default -0.3: 0.3 s after; never below 0.25x). Holding past Page2, the rewind happens when the line is
 --             about to end rather than at a fixed frame, and a line that outlasts the sequence gets a
 --             deeper rewind, so the next turn always follows the end of the line.
 --             When a poem ends with the button still held, the press timer is kept empty until release,
@@ -40,6 +40,8 @@ if type(state.bookmarks) ~= "table" then state.bookmarks = {} end
 state.activationFrames = nil   -- v0.1.0/0.1.1 setting, no longer used
 if type(state.directionDeg) ~= "number" then state.directionDeg = 60 end
 if type(state.turnDelay) ~= "number" then state.turnDelay = 1.5 end   -- seconds from a page key to the page being turned
+if type(state.turnLead) ~= "number" then state.turnLead = -0.3 end   -- page key relative to the end of the line (s; negative = after)
+if type(state.bookSync) ~= "number" then state.bookSync = 0 end      -- frames the book is set ahead of V on a rewind
 local function save() json.dump_file(CFG_FILE, state) end
 
 -- TEMPORARY debug logging (remove once the v0.1.0 bugs are understood)
@@ -85,7 +87,6 @@ local busyUntil = 0
 local READ_BANK, READ_MOTION = 20, 902
 local REWIND_AT, REWIND_TO, PAGE2, SEQ_END = 1260, 540, 550, 1280
 local REWIND_MIN = 100        -- never rewind into the book's opening frames
-local GAP = 0.3               -- seconds between the end of a line and the next page key
 local MIN_SPEED = 0.25
 local paced = false           -- layer speeds changed this reading
 local rewound = false         -- set back this page; read the stanza once the page turns
@@ -196,7 +197,7 @@ re.on_frame(function()
         local okb, blayer = pcall(function() return reading.book:call("get_cachedBookMotion"):call("getLayer", 0) end)
         if okl and layer and okb and blayer and layer:call("get_MotionBankID") == READ_BANK and layer:call("get_MotionID") == READ_MOTION then
             local f, now = layer:call("get_Frame"), os.clock()
-            local T = speechEnd(); if T then T = T + GAP end
+            local T = speechEnd(); if T then T = T - state.turnLead end
             local function speed(x)
                 local cur = layer:call("get_Speed") or 1
                 if math.abs(cur - x) > 0.01 then
@@ -223,7 +224,7 @@ re.on_frame(function()
                 if f >= REWIND_AT or due then
                     local to = REWIND_TO
                     if T and not due then to = math.max(REWIND_MIN, math.floor(PAGE2 - (T - now) * 60)) end
-                    pcall(function() layer:call("set_Frame", to); blayer:call("set_Frame", to) end)
+                    pcall(function() layer:call("set_Frame", to); blayer:call("set_Frame", to + state.bookSync) end)
                     rewound = true
                     D("rewind: %.0f -> %d (line ends in %.1fs)", f, to, T and (T - now) or 0)
                 end
@@ -279,6 +280,10 @@ re.on_draw_ui(function()
     if not imgui.tree_node("Blake-Warks") then return end
     local c, d = imgui.slider_float("Page-turn delay (s)", state.turnDelay, 0.0, 3.0, "%.2f")
     if c then state.turnDelay = d; save() end
+    c, d = imgui.slider_float("Turn lead (s, + = turn before the line ends)", state.turnLead, -1.5, 2.0, "%.2f")
+    if c then state.turnLead = d; save() end
+    c, d = imgui.slider_int("Book sync (frames ahead of V on a page loop)", state.bookSync, -15, 15)
+    if c then state.bookSync = d; save() end
     for _, p in ipairs(POEMS) do
         imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))
     end

@@ -94,6 +94,13 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   cycle was a fixed 12 s with 1.5 s of turn delay (10.5 s of room). Fixed by pacing in v0.1.5.
 - Plan (K): finish all of Auguries of Innocence before another poem.
 
+## v0.1.5 results (2026-12-17)
+- No talking over page turns; slowing not visible. "Almost perfect."
+- Very slight animation jump on the page loop; the page-turn sound plays a little before the book's turn;
+  the wait between pages feels long (vanilla has it too). Every logged loop hit the 1260 cap (lines outlast
+  the sequence) and landed at 461–525.
+- Stanza files renamed to stanza numbers (2–6 = the old blocks, same bytes); 7–12 added.
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
@@ -150,7 +157,13 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-0. **v0.1.5-alpha** (script only): pacing. Before a key (Page2 at 550, or the close at 1280 when
+0. **v0.1.6-alpha + TEST F**: Auguries stanzas 1–12 (lines 1–48: V's take + K's stanzas 2–12; build
+   picks up `auguries_of_innocence_<n>` in number order and refuses gaps). Two tuning sliders for K:
+   **Turn lead** (page key relative to the line's end; default −0.3 = 0.3 s after, + = turn earlier) and
+   **Book sync** (frames the book is set ahead of V on a page loop; default 0) for the page-turn sound
+   landing before the book's turn and the slight jump on the loop.
+   Previously:
+   **v0.1.5-alpha** (script only): pacing. Before a key (Page2 at 550, or the close at 1280 when
    released / done) V's layer 2 and the book layer are slowed (≥ 0.25x) so the key lands 0.3 s after
    the line ends; holding past Page2, the rewind happens when the line is about to end (once it has
    started), and a line that outlasts the sequence gets a deeper rewind (to 550 − remaining × 60,

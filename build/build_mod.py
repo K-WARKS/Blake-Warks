@@ -4,7 +4,7 @@ usage: python3 build_mod.py <vanilla pl0200_v.bnk.2.x64.en> <vanilla snd_pl0200_
 Stanza sources: ("v", wem_id, template_sound) reuses one of V's own takes; ("k", file) is one of K's
 blocks (any format ffmpeg reads; levelled to V's reading level and stored as 16-bit PCM);
 ("req", request_id, seconds) is one of V's existing lines, played through its vanilla request."""
-import os, subprocess, sys
+import os, re, subprocess, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'tools'))
 from hircedit import Bank, fnv1_32, wel_add, wel_remove
@@ -19,10 +19,8 @@ TARGET_RMS_DB = -28.2
 
 POEMS = [  # order = selection: neutral, lock-on + forward, lock-on + back
     ("auguries", "Auguries of Innocence", [
-        ("v", 1053620301, 345184297),               # V: "To see a World in a Grain of Sand..."
-        ("k", "auguries_of_innocence_4-8"), ("k", "auguries_of_innocence_8-12"),
-        ("k", "auguries_of_innocence_12-16"), ("k", "auguries_of_innocence_16-20"),
-        ("k", "auguries_of_innocence_20-24")]),
+        ("v", 1053620301, 345184297),               # stanza 1 is V: "To see a World in a Grain of Sand..."
+        ("k*", "auguries_of_innocence_")]),         # then K's stanzas: auguries_of_innocence_<n>, n = 2, 3, ...
     ("angel", "The Angel that presided o'er my birth", [("v", 438040676, 326481841)]),
     ("folly", "Proverbs of Hell", [("req", 1947678887, 4.8)]),   # V: "The hours of folly are measur'd by the clock..."
 ]
@@ -52,6 +50,13 @@ def main(bank_path, wel_path, blocks, out):
     table, wel_new = [], []
     for key, title, stanzas in POEMS:
         rows = []
+        expanded = []
+        for st in stanzas:                           # ("k*", prefix) -> every <prefix><n> block, in number order
+            if st[0] != 'k*': expanded.append(st); continue
+            nums = sorted(int(m.group(1)) for f in exts if (m := re.fullmatch(re.escape(st[1]) + r'(\d+)', f)))
+            assert nums == list(range(nums[0], nums[0] + len(nums))), 'gap in stanza numbers: %s' % nums
+            expanded += [('k', st[1] + str(n)) for n in nums]
+        stanzas = expanded
         for n, st in enumerate(stanzas, 1):
             tag = 'blake_warks_%s_%02d' % (key, n)
             if st[0] == 'req': rows.append((st[1], st[2])); continue

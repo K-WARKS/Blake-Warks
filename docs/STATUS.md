@@ -31,6 +31,10 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   sound track inside native code. Probe v0.2 hooks `via.wwise.WwiseManager.postEvent` / `setPlayingId`
   (static, first param = `args[2]`) to catch it there.
 
+## Test A — passed (2026-12-17)
+PCM WEM accepted by the game: block 1 replaced the "Angel" take, read correctly, level sat right next to
+V's own "To see…" take (the alternation partner).
+
 ## Probe v0.3 + K's ears (2026-12-17)
 - Both pages post the **same** event 3785754320 (random container 331261948: "The Angel that presided…"
   and "To see a World…"). Avoid-repeat 1 with global scope over two takes = strict alternation, which is
@@ -67,9 +71,9 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-1. **Test A** (`build/build_test_a.py`, Fluffy zip): "Angel" take replaced by block 1 (10.8 s) as PCM.
-   Expect alternation between V's "To see…" and K's block 1. Checks: PCM plays, level matches,
-   and whether the block is cut off by the page flip (Page1 lasts ~9.2 s).
-   (The startup crashes were the game reverting to DX11, not the probe.)
+1. **Test B+C** (`build/build_pool.py`, Fluffy zip): book pool = blocks 1–6 as PCM, Sequence/step,
+   global scope (two new-to-the-pool sounds reuse the vanilla sound objects, four are cloned).
+   Expected: taunt 1 → blocks 1, 2; taunt 2 → 3, 4; taunt 3 → 5, 6; then wraps. Watch for overlap:
+   blocks are 10.2–11.4 s, Page1 is ~9.2 s, so Page2's block may start before Page1's ends.
 2. Find V's provoke motion and the frame range of Page2 so the page can be looped while held.
 2. Test (a) replace one line, (b) sequence, (c) add one line, (d) long-line cut-off.

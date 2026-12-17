@@ -31,6 +31,24 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   sound track inside native code. Probe v0.2 hooks `via.wwise.WwiseManager.postEvent` / `setPlayingId`
   (static, first param = `args[2]`) to catch it there.
 
+## Probe v0.4 (2026-12-17)
+- V's layer-0 motion during the whole book is a 100-frame reading loop (bank 20, motion 0); the closing
+  motions are bank 100 (4010 / 4020 / 4050). Pages are **not** motion keys.
+- The pages are a timeline in V's action FSM: `TriggerTrack.nextFrame` = 550 in Page1 (9.17 s at
+  60 fps = measured) and 250 in End (4.1 s). Looping pages = re-entering the Page2 FSM node.
+- Probe v0.4 watched the wrong button: the book is **not** the taunt (Provoke, Select). It is V's
+  **DT Recovery** action (`PadInput.DTRecovery`, `app.PlayerV.Actions.DTRecovery` = 18; LB in K's binds).
+- Hold delay: `PlayerV.CharacteristicParameter` (`app.GilverParameter`) → `Skill.DTRecovery`
+  (`Pl0200DTRecoveryParameter`) → `ActivetionTime` (f32 +0x38), also `MoveThreshold` (+0x3c).
+  Press tracking: `PlayerV.dtRecoveryPress` (`app.PressChecker`: timer +0x1c, maxTimer +0x20).
+- FSM control: `via.behaviortree.BehaviorTree.getCurrentNodeName(tree_id)` / `setCurrentNode(name, tree_id, info)`.
+
+## Design (K, 2026-12-17, supersedes earlier notes)
+- Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
+- Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
+  Each poem needs its own place-keeping (proposal sent to K: per-poem bookmark, saved to disk).
+- A tap starts the reading (vanilla needs a hold before anything happens). No cutting of animations.
+
 ## Test B+C — passed (2026-12-17)
 Blocks 1–6 played in order, one per page, two per taunt, wrapping; releasing during Page1 resumes at the
 next block. No overlap between pages even though blocks (10.2–11.4 s) outlast Page1 (~9.2 s). "Felt native."
@@ -80,11 +98,10 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-1. Probe v0.4 (temporary, read-only polling + VBookAction hooks): times the taunt button against V's
-   layer-0 motion (bank/id/frame/end/speed) and the book's `TriggerTrack.Index` (+0x20), to find the
-   start delay and the frame range of a page (Page2 key → End key) to loop.
-2. Controller script: one block per page; on the End key while the taunt is still held, rewind V's
-   motion to just before the Page2 key so the page turns again and the next block plays; start reading
-   immediately.
+1. Probe v0.5 (temporary): DT Recovery button vs press timer and `ActivetionTime`; V's FSM node names
+   through a reading; one Lua `WwiseContainer.trigger(1947678887)` on the End phase to prove the
+   script can choose V's lines (needed for per-poem selection).
+2. Controller script: tap-to-read (`ActivetionTime`), poem selection, per-poem bookmarks, page loop
+   via the FSM while the button is held.
 2. Find V's provoke motion and the frame range of Page2 so the page can be looped while held.
 2. Test (a) replace one line, (b) sequence, (c) add one line, (d) long-line cut-off.

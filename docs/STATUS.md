@@ -88,6 +88,12 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
 - BUG: one re-open: K pressed again mid-reading; the tap fill set a full timer.
 - Stanzas start slightly before the page has turned (page key at 550 starts the turn).
 
+## v0.1.4 results (2026-12-17)
+- "Feels pretty perfect." Page-turn delay stays at the 1.5 s default.
+- Rarely a stanza starts early / V still talks as the turn starts: stanzas run 10.2–11.4 s, the held page
+  cycle was a fixed 12 s with 1.5 s of turn delay (10.5 s of room). Fixed by pacing in v0.1.5.
+- Plan (K): finish all of Auguries of Innocence before another poem.
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
@@ -144,7 +150,13 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-0. **v0.1.4-alpha** (script only): a reading tracks its own position (`reading.next`), so a poem ending
+0. **v0.1.5-alpha** (script only): pacing. Before a key (Page2 at 550, or the close at 1280 when
+   released / done) V's layer 2 and the book layer are slowed (≥ 0.25x) so the key lands 0.3 s after
+   the line ends; holding past Page2, the rewind happens when the line is about to end (once it has
+   started), and a line that outlasts the sequence gets a deeper rewind (to 550 − remaining × 60,
+   not below 100). Speeds reset to 1 when the book leaves `DTRecovery.Loop`.
+   Previously:
+   **v0.1.4-alpha** (script only): a reading tracks its own position (`reading.next`), so a poem ending
    while held is seen as finished (v0.1.3 checked the wrapped bookmark and restarted the poem); the tap
    fill only applies with no book out (a press during a reading re-opened the book after it closed);
    Page2 and rewound pages read after a tunable **Page-turn delay** (default 1.5 s, REFramework menu).

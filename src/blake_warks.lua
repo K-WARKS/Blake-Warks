@@ -1,6 +1,6 @@
 -- Blake-Warks: V reads William Blake from his book. Poem chosen on the press, a bookmark per poem,
 -- pages keep turning while the button is held.
--- v0.1.4-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
+-- v0.1.5-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -22,6 +22,11 @@
 --             has stanzas left, both are set back to frame 540 just before the End key, so the game turns
 --             the page again at 550 and the script reads the next stanza once the page has turned
 --             (Page-turn delay after the key, set in the menu).
+--   Pacing:   page keys wait for the line. Before a key (Page2 at 550, or the close at 1280 once the button
+--             is released) V's layer 2 and the book are slowed just enough for the key to land 0.3 s after
+--             the line ends (never below 0.25x). Holding past Page2, the rewind happens when the line is
+--             about to end rather than at a fixed frame, and a line that outlasts the sequence gets a
+--             deeper rewind, so the next turn always follows the end of the line.
 --             When a poem ends with the button still held, the press timer is kept empty until release,
 --             so the game does not re-open the book and start the poem over.
 --   Bookmarks: next stanza per poem, saved to reframework/data/blake_warks.json. Finishing a poem resets
@@ -78,7 +83,11 @@ local reading = nil           -- { poem = POEMS[i], node = FSM tree 2 node, book
 local queued = nil            -- { req, secs } waiting for the previous stanza to finish
 local busyUntil = 0
 local READ_BANK, READ_MOTION = 20, 902
-local REWIND_AT, REWIND_TO, PAGE2 = 1260, 540, 550
+local REWIND_AT, REWIND_TO, PAGE2, SEQ_END = 1260, 540, 550, 1280
+local REWIND_MIN = 100        -- never rewind into the book's opening frames
+local GAP = 0.3               -- seconds between the end of a line and the next page key
+local MIN_SPEED = 0.25
+local paced = false           -- layer speeds changed this reading
 local rewound = false         -- set back this page; read the stanza once the page turns
 local finishedLatch = false   -- poem ended while held: keep the press timer empty until release
 local dbgNode, dbgBook, dbgBookMot = nil, nil, nil
@@ -99,6 +108,13 @@ end
 
 local function stanzasLeft()
     return reading and reading.next + (queued and 1 or 0) <= #reading.poem.stanzas
+end
+
+-- when the current line (and a waiting one) will have finished, or nil if V is silent
+local function speechEnd()
+    local now, t = os.clock(), busyUntil > os.clock() and busyUntil or nil
+    if queued then t = math.max(queued.at, busyUntil, now) + queued.secs + 0.25 end
+    return t
 end
 
 -- delay: seconds after the page key (0 for Page1, which needs no turn)
@@ -162,6 +178,13 @@ re.on_frame(function()
     local ok, node = pcall(function() return fsm:call("getCurrentNodeName", 2) end)
     node = ok and tostring(node) or ""
     if node ~= dbgNode then
+        if paced and node ~= "DTRecovery.Loop" then
+            paced = false
+            pcall(function()
+                comp(v, "via.motion.Motion"):call("getLayer", 2):call("set_Speed", 1.0)
+                if reading and reading.book then reading.book:call("get_cachedBookMotion"):call("getLayer", 0):call("set_Speed", 1.0) end
+            end)
+        end
         dbgNode = node
         D("FSM2 %s  held=%s reading=%s", node, tostring(held), reading and reading.poem.key or "nil")
         if node == "DTRecovery.Start" then     -- the press has been used: clear it so it can't re-open the book
@@ -170,29 +193,43 @@ re.on_frame(function()
     end
     if reading and node == "DTRecovery.Loop" and reading.book then
         local okl, layer = pcall(function() return comp(v, "via.motion.Motion"):call("getLayer", 2) end)
-        if okl and layer and layer:call("get_MotionBankID") == READ_BANK and layer:call("get_MotionID") == READ_MOTION then
-            local f = layer:call("get_Frame")
-            if f >= REWIND_AT and held and stanzasLeft() then
-                local okb = pcall(function()
-                    layer:call("set_Frame", REWIND_TO)
-                    reading.book:call("get_cachedBookMotion"):call("getLayer", 0):call("set_Frame", REWIND_TO)
-                end)
-                rewound = true
-                D("rewind: V layer 2 and book %.0f -> %d (book ok=%s)", f, REWIND_TO, tostring(okb))
-            elseif rewound and f >= PAGE2 and f < REWIND_AT then
+        local okb, blayer = pcall(function() return reading.book:call("get_cachedBookMotion"):call("getLayer", 0) end)
+        if okl and layer and okb and blayer and layer:call("get_MotionBankID") == READ_BANK and layer:call("get_MotionID") == READ_MOTION then
+            local f, now = layer:call("get_Frame"), os.clock()
+            local T = speechEnd(); if T then T = T + GAP end
+            local function speed(x)
+                local cur = layer:call("get_Speed") or 1
+                if math.abs(cur - x) > 0.01 then
+                    if math.abs(cur - x) > 0.05 then D("pace: speed %.2f -> %.2f at frame %.0f", cur, x, f) end
+                    layer:call("set_Speed", x); blayer:call("set_Speed", x); paced = x ~= 1.0
+                end
+            end
+            -- how fast to go so the next key (page turn or close) lands just after the line ends
+            local function paceTo(key)
+                if not T or T <= now then speed(1.0) return end
+                speed(math.max(MIN_SPEED, math.min(1.0, (key - f) / ((T - now) * 60))))
+            end
+            if rewound and f >= PAGE2 and f < REWIND_AT then
                 rewound = false
                 pageTurned(state.turnDelay)
             end
-        end
-    end
-    if DEBUG and dbgBook then
-        local okb, info = pcall(function()
-            local l = dbgBook:call("get_cachedBookMotion"):call("getLayer", 0)
-            return { l:call("get_MotionID"), l:call("get_Frame"), l:call("get_EndFrame") }
-        end)
-        if okb and info then
-            local key = tostring(info[1])
-            if key ~= dbgBookMot then dbgBookMot = key; D("book motion %s (%s) f=%.1f/%.1f", key, BOOKMOT[info[1]] or "?", info[2], info[3]) end
+            if f < PAGE2 then
+                paceTo(PAGE2)                                   -- Page2 turn, or End when released
+            elseif held and stanzasLeft() then
+                speed(1.0)
+                -- early rewind only once this page's line is playing (not queued, past the turn delay)
+                local started = not queued and f >= PAGE2 + state.turnDelay * 60 + 10
+                local due = started and (not T or now >= T - (PAGE2 - REWIND_TO) / 60)
+                if f >= REWIND_AT or due then
+                    local to = REWIND_TO
+                    if T and not due then to = math.max(REWIND_MIN, math.floor(PAGE2 - (T - now) * 60)) end
+                    pcall(function() layer:call("set_Frame", to); blayer:call("set_Frame", to) end)
+                    rewound = true
+                    D("rewind: %.0f -> %d (line ends in %.1fs)", f, to, T and (T - now) or 0)
+                end
+            else
+                paceTo(SEQ_END)                                 -- released or poem done: close after the line
+            end
         end
     end
     if not reading then return end

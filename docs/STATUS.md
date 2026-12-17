@@ -66,6 +66,16 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
 - Possible later route that keeps the game's own timing: a switch container on the book event selected
   by a state the script sets (`WwiseManager.setStateWithSave(group, state)`, static, two uints).
 
+## Test E / v0.1.1-alpha log (2026-12-17)
+- Page 2 now reads in full: removing request 1165536672 from the wel fixed the cut-off.
+- Re-open bug: with `ActivetionTime`/`maxTimer` = 1 the press timer stays at 1 after release (it is not
+  reset on release), so when the book closes the FSM sees a full timer and opens it once more.
+- `setCurrentNode("DTRecovery.Loop", 2, nil)` returns but the node stays `DTRecovery.End`: the jump does not take.
+- Held through End: vanilla closes the book and re-opens it (Start again) while the button is held.
+- `DTRecovery.Loop` = one 1280-frame sequence: Page1 at 0, Page2 at 550 (9.17 s), End at 1280 (21.3 s).
+  The book's own Loop motion (BookMotion 1) is 1280 frames too; Close_Page1 = 349, Close_Page2 = 350.
+  Next: find the matching V motion layer and rewind it (and the book) to 550 while held.
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
@@ -122,9 +132,9 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-0. **Test E / v0.1.1-alpha**: as D, minus the vanilla book request in the wel, plus temporary debug
-   logging in the script (button + press timer, FSM tree 2, VBookAction phases, book motion, stanza
-   triggers, the End → Loop jump).
+0. **v0.1.2-alpha** (script only, TEST E bank/wel): tap = fill `dtRecoveryPress.timer` to `maxTimer` on
+   the press and clear it on `DTRecovery.Start` (vanilla threshold 30 kept); FSM jump removed; logs V's
+   motion layers every second in `DTRecovery.Loop` to find the 1280-frame sequence to rewind.
 1. **Test D / v0.1.0-alpha**: `build/build_mod.py` → bank + wel (Fluffy zip) and `blake_warks.lua`.
    Bank: vanilla book event 3785754320 emptied; one event → Play → sound per stanza under V's voice
    mixer 663303014; wel: one request per stanza. Poems for the test: neutral Auguries (V's own

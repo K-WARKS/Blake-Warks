@@ -31,6 +31,21 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   sound track inside native code. Probe v0.2 hooks `via.wwise.WwiseManager.postEvent` / `setPlayingId`
   (static, first param = `args[2]`) to catch it there.
 
+## Probe v0.3 + K's ears (2026-12-17)
+- Both pages post the **same** event 3785754320 (random container 331261948: "The Angel that presided…"
+  and "To see a World…"). Avoid-repeat 1 with global scope over two takes = strict alternation, which is
+  exactly what K heard: Page1 "Angel", Page2 "To see", every time.
+- `WwiseManager.setPlayingId` also never fires for it: the motion sound track posts below every
+  managed method. Probes are retired (removed from the game and from this repo; history keeps them).
+
+## PCM WEMs: no Wwise Authoring needed
+Wwise plays 16-bit PCM natively, so new lines go in as PCM WEMs built here (`tools/pcmwem.py`:
+RIFF/WAVE, `fmt ` 0x18, tag 0xFFFE, cbSize 6, valid bits 16, channel mask) with the sound object's
+plugin id set to `0x00010001`. vgmstream reads them as "Audiokinetic Wwise RIFF, 16-bit PCM", and
+the round trip is bit-exact. Cost: ~94 KB/s (48 kHz mono), fine for a few dozen blocks.
+`tools/bankpatch.py` rebuilds DIDX/DATA (16-byte aligned, id order) and patches sound sizes, plugin ids
+and container mode bytes in place.
+
 ## Transcription
 - All 191 WEMs decode (pyvgmstream, needs libogg/libvorbis/libvorbisfile preloaded RTLD_GLOBAL).
 - Rough ASR (pocketsphinx, bundled model; Hugging Face is blocked so no Whisper): `research/pl0200_v_asr_rough.tsv`.
@@ -52,10 +67,9 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-1. In-game probe v0.3: confirm which event/request each page plays.
-   (v0.2 crashed the game at startup: it hooked `WwiseManager.postEvent` at load and read its
-   `RequestInfo` pointer as a managed object. v0.3 hooks only `setPlayingId`, reads integers only,
-   installs the hook on the frame after the book first opens, and resolves the event via
-   `getEventIdByPlayingId` outside the hook.)
+1. **Test A** (`build/build_test_a.py`, Fluffy zip): "Angel" take replaced by block 1 (10.8 s) as PCM.
+   Expect alternation between V's "To see…" and K's block 1. Checks: PCM plays, level matches,
+   and whether the block is cut off by the page flip (Page1 lasts ~9.2 s).
+   (The startup crashes were the game reverting to DX11, not the probe.)
 2. Find V's provoke motion and the frame range of Page2 so the page can be looped while held.
 2. Test (a) replace one line, (b) sequence, (c) add one line, (d) long-line cut-off.

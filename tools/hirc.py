@@ -30,7 +30,7 @@ def ranseq_tail(b):
             loop, lmin, lmax = struct.unpack_from('<HHH', b, h)
             tt = struct.unpack_from('<3f', b, h+6)
             avoid, tmode, rmode, mode, bits = struct.unpack_from('<HBBBB', b, h+18)
-            return dict(off=h, loop=loop, avoid=avoid, tmode=tmode, rmode=rmode, mode=mode, bits=bits, trans=tt, children=kids, playlist=play)
+            return dict(off_tail=h, loop=loop, avoid=avoid, tmode=tmode, rmode=rmode, mode=mode, bits=bits, trans=tt, children=kids, playlist=play)
     return None
 
 def node_parent(b, o):

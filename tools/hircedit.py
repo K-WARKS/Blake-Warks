@@ -78,3 +78,10 @@ def wel_add(wel, entries, template_req):
     for req, ev in entries:
         assert req not in have; e = bytearray(tpl); struct.pack_into('<II', e, 0, req, ev); ents.append(bytes(e))
     return wel[:0x200] + struct.pack('<I', len(ents)) + b''.join(ents)
+
+def wel_remove(wel, requests):
+    """Drop entries by request id from an RE Engine .wel.11."""
+    n = struct.unpack_from('<I', wel, 0x200)[0]; ents = [wel[0x204 + 62 * i: 0x204 + 62 * (i + 1)] for i in range(n)]
+    keep = [e for e in ents if struct.unpack_from('<I', e, 0)[0] not in set(requests)]
+    assert len(keep) == n - len(set(requests)), 'request not found'
+    return wel[:0x200] + struct.pack('<I', len(keep)) + b''.join(keep)

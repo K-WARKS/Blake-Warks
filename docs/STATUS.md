@@ -52,6 +52,20 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   stop the book.
 - Probes retired; the mod script replaces them.
 
+## Test D / v0.1.0-alpha results (2026-12-17)
+- Tap opens the book and reads one stanza; Auguries bookmarks carry over and the book closes after the end.
+- BUG: after the first reading V closes the book and opens it again with no input, reads another stanza,
+  then behaves (also after lock-on + forward). Cause unknown → logged in v0.1.1.
+- BUG: on Page2 the stanza starts before the page has turned and is cut off when it turns.
+  Likely cause: the page marker still posts the vanilla book request 1165536672; even with an empty
+  event it takes V's voice slot and cuts the script's stanza. v0.1.1 removes that wel entry.
+  Phase 2 also starts before the page turn itself; the turn's timing comes from the book motion (logged).
+- BUG: holding past Page2 does not keep reading: the book closes (then the re-open bug). Logged in v0.1.1.
+- K: the book can already farm DT by restarting; holding to keep reading is fine, no cap wanted.
+- K noticed the voice dropping at some camera angles (may be vanilla occlusion; unconfirmed).
+- Possible later route that keeps the game's own timing: a switch container on the book event selected
+  by a state the script sets (`WwiseManager.setStateWithSave(group, state)`, static, two uints).
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
@@ -108,6 +122,9 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
+0. **Test E / v0.1.1-alpha**: as D, minus the vanilla book request in the wel, plus temporary debug
+   logging in the script (button + press timer, FSM tree 2, VBookAction phases, book motion, stanza
+   triggers, the End → Loop jump).
 1. **Test D / v0.1.0-alpha**: `build/build_mod.py` → bank + wel (Fluffy zip) and `blake_warks.lua`.
    Bank: vanilla book event 3785754320 emptied; one event → Play → sound per stanza under V's voice
    mixer 663303014; wel: one request per stanza. Poems for the test: neutral Auguries (V's own

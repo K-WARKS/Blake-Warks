@@ -1,6 +1,6 @@
 -- Blake-Warks: V reads William Blake from his book. Poem chosen on the press, a bookmark per poem,
 -- pages keep turning while the button is held.
--- v0.1.0-alpha
+-- v0.1.1-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -27,6 +27,11 @@ if type(state.bookmarks) ~= "table" then state.bookmarks = {} end
 if type(state.activationFrames) ~= "number" then state.activationFrames = 1 end
 if type(state.directionDeg) ~= "number" then state.directionDeg = 60 end
 local function save() json.dump_file(CFG_FILE, state) end
+
+-- TEMPORARY debug logging (remove once the v0.1.0 bugs are understood)
+local DEBUG = true
+local t0 = os.clock()
+local function D(fmt, ...) if DEBUG then log.info(string.format("[BLAKE] t=%.2f " .. fmt, os.clock() - t0, ...)) end end
 
 local PI = sdk.find_type_definition("app.PadInput")
 local DTR = PI:get_field("DTRecovery"):get_data(nil)
@@ -62,6 +67,12 @@ local chosen = 1              -- poem picked at the last press
 local reading = nil           -- { poem = POEMS[i], node = "", looped = 0 } while the book is out
 local queued = nil            -- { req, secs } waiting for the previous stanza to finish
 local busyUntil = 0
+local dbgNode, dbgBook, dbgBookMot = nil, nil, nil
+local BOOKMOT = {}
+pcall(function()
+    local bm = sdk.find_type_definition("app.fsm2.player.pl0200.VBookAction.BookMotion")
+    for _, n in ipairs({ "Open", "Loop", "Close_Page1", "Close_Page2" }) do BOOKMOT[bm:get_field(n):get_data(nil)] = n end
+end)
 
 local function chooseAtPress(v, pad)
     local ok, lock = pcall(function() return v:call("get_isLockOn") end)
@@ -82,9 +93,14 @@ local function pageTurned()
 end
 
 local function playQueued(v)
-    if not queued or os.clock() < busyUntil then return end
+    if not queued then return end
+    if os.clock() < busyUntil then
+        if not queued.waitLogged then queued.waitLogged = true; D("stanza %s #%d waits %.2fs for the previous one", queued.poem.key, queued.n, busyUntil - os.clock()) end
+        return
+    end
     local wc = comp(v, "via.wwise.WwiseContainer"); if not wc then return end
-    pcall(function() wc:call("trigger(System.UInt32)", queued.req) end)
+    local ok = pcall(function() wc:call("trigger(System.UInt32)", queued.req) end)
+    D("stanza %s #%d req=%d (%.1fs) trigger=%s", queued.poem.key, queued.n, queued.req, queued.secs, tostring(ok))
     busyUntil = os.clock() + queued.secs + 0.25
     state.bookmarks[queued.poem.key] = queued.n + 1; save()
     queued = nil
@@ -107,23 +123,42 @@ re.on_frame(function()
         local bits = bindBits(pad, DTR)
         local h = bits ~= 0 and ((pad:get_field("<padButton>k__BackingField") or 0) & bits) ~= 0
         if h and not held then chosen = chooseAtPress(v, pad) end
+        if h ~= held then
+            local pc = v:call("get_dtRecoveryPress")
+            D("button %s  poem=%s  press timer=%s max=%s", h and "DOWN" or "UP", POEMS[chosen].key,
+              tostring(pc and pc:get_field("<timer>k__BackingField")), tostring(pc and pc:get_field("<maxTimer>k__BackingField")))
+        end
         held = h
     end
 
     playQueued(v)
 
-    if not reading then return end
     local fsm = comp(v, "via.motion.MotionFsm2"); if not fsm then return end
     local ok, node = pcall(function() return fsm:call("getCurrentNodeName", 2) end)
     node = ok and tostring(node) or ""
+    if DEBUG and node ~= dbgNode then dbgNode = node; D("FSM2 %s  held=%s reading=%s", node, tostring(held), reading and reading.poem.key or "nil") end
+    if DEBUG and dbgBook then
+        local okb, info = pcall(function()
+            local l = dbgBook:call("get_cachedBookMotion"):call("getLayer", 0)
+            return { l:call("get_MotionID"), l:call("get_Frame"), l:call("get_EndFrame") }
+        end)
+        if okb and info then
+            local key = tostring(info[1])
+            if key ~= dbgBookMot then dbgBookMot = key; D("book motion %s (%s) f=%.1f/%.1f", key, BOOKMOT[info[1]] or "?", info[2], info[3]) end
+        end
+    end
+    if not reading then return end
     if node ~= reading.node then
         reading.node = node
         if node == "DTRecovery.End" then
             local p = reading.poem
             local left = poemNext(p) + (queued and 1 or 0) <= #p.stanzas
             if not left then state.bookmarks[p.key] = 1; save() end
+            D("End: poem %s left=%s held=%s", p.key, tostring(left), tostring(held))
             if left and held then
-                pcall(function() fsm:call("setCurrentNode(System.String, System.UInt32, via.behaviortree.SetNodeInfo)", "DTRecovery.Loop", 2, nil) end)
+                local okj, err = pcall(function() fsm:call("setCurrentNode(System.String, System.UInt32, via.behaviortree.SetNodeInfo)", "DTRecovery.Loop", 2, nil) end)
+                local okn, now = pcall(function() return fsm:call("getCurrentNodeName", 2) end)
+                D("End while held -> setCurrentNode Loop: call=%s %s, node now %s", tostring(okj), okj and "" or tostring(err), tostring(okn and now))
                 reading.looped = reading.looped + 1
             end
         end
@@ -136,6 +171,8 @@ local function phaseOf(me) local ok, ph = pcall(function() return me:call("get_p
 sdk.hook(td:get_method("start"), function(args)
     local me = sdk.to_managed_object(args[2]); if not me then return end
     lastPhase[me:get_address()] = phaseOf(me)       -- the value left over from the previous reading
+    dbgBook = me; dbgBookMot = nil
+    D("VBookAction start (stale phase %s), reading=%s", tostring(lastPhase[me:get_address()]), reading and reading.poem.key or "nil")
     if not reading then reading = { poem = POEMS[chosen] or POEMS[1], node = "", looped = 0 } end
 end, function(r) return r end)
 sdk.hook(td:get_method("update"), function(args)
@@ -143,11 +180,14 @@ sdk.hook(td:get_method("update"), function(args)
     local a = me:get_address(); local ph = phaseOf(me)
     if ph ~= lastPhase[a] then
         lastPhase[a] = ph
+        D("VBookAction phase %s", tostring(ph))
         if ph == 1 or ph == 2 then pageTurned() end
     end
 end, function(r) return r end)
 sdk.hook(td:get_method("end"), function(args)
     local me = sdk.to_managed_object(args[2]); if me then lastPhase[me:get_address()] = nil end
+    D("VBookAction end, node=%s", reading and reading.node or "-")
+    if dbgBook == me then dbgBook = nil end
     if reading and reading.node ~= "DTRecovery.Loop" then reading = nil end
 end, function(r) return r end)
 

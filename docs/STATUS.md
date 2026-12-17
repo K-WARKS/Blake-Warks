@@ -81,6 +81,13 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
 - `DTRecovery.Loop`'s 1280-frame sequence is **V's motion layer 2: bank 20, motion 902** (frame 0 at Loop
   entry, 550 at Page2, End at 1280). Layer 0 is the 100-frame reading loop, layer 1 is empty.
 
+## v0.1.3 results (2026-12-17)
+- Rewind works and looks fine; releasing mid-page finishes the page and closes (as wanted);
+  bookmarks carry over between readings.
+- BUG: after the last stanza while held the poem restarted (wrapped bookmark, see v0.1.4).
+- BUG: one re-open: K pressed again mid-reading; the tap fill set a full timer.
+- Stanzas start slightly before the page has turned (page key at 550 starts the turn).
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
@@ -137,7 +144,12 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-0. **v0.1.3-alpha** (script only, TEST E bank/wel): read on while held = when V's layer 2 (bank 20,
+0. **v0.1.4-alpha** (script only): a reading tracks its own position (`reading.next`), so a poem ending
+   while held is seen as finished (v0.1.3 checked the wrapped bookmark and restarted the poem); the tap
+   fill only applies with no book out (a press during a reading re-opened the book after it closed);
+   Page2 and rewound pages read after a tunable **Page-turn delay** (default 1.5 s, REFramework menu).
+   Previously:
+   **v0.1.3-alpha** (script only, TEST E bank/wel): read on while held = when V's layer 2 (bank 20,
    motion 902) reaches frame 1260 with the button held and stanzas left, set it and the book's layer 0
    back to 540; the next stanza is read once the frame passes 550 (the page turn). A poem that ends
    while held keeps the press timer empty until release so the game doesn't re-open the book.

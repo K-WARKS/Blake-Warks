@@ -1,6 +1,6 @@
 -- Blake-Warks: V reads William Blake from his book. Poem chosen on the press, a bookmark per poem,
 -- pages keep turning while the button is held.
--- v0.1.3-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
+-- v0.1.4-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -20,7 +20,8 @@
 --             plays the reading sequence (bank 20, motion 902, 1280 frames: Page2 at 550, End at 1280) and
 --             the book plays its own 1280-frame Loop motion in step. While the button is held and the poem
 --             has stanzas left, both are set back to frame 540 just before the End key, so the game turns
---             the page again at 550 and the script reads the next stanza on that turn.
+--             the page again at 550 and the script reads the next stanza once the page has turned
+--             (Page-turn delay after the key, set in the menu).
 --             When a poem ends with the button still held, the press timer is kept empty until release,
 --             so the game does not re-open the book and start the poem over.
 --   Bookmarks: next stanza per poem, saved to reframework/data/blake_warks.json. Finishing a poem resets
@@ -33,6 +34,7 @@ local state = json.load_file(CFG_FILE) or {}
 if type(state.bookmarks) ~= "table" then state.bookmarks = {} end
 state.activationFrames = nil   -- v0.1.0/0.1.1 setting, no longer used
 if type(state.directionDeg) ~= "number" then state.directionDeg = 60 end
+if type(state.turnDelay) ~= "number" then state.turnDelay = 1.5 end   -- seconds from a page key to the page being turned
 local function save() json.dump_file(CFG_FILE, state) end
 
 -- TEMPORARY debug logging (remove once the v0.1.0 bugs are understood)
@@ -62,6 +64,7 @@ local function comp(v, tname)
     return ok and c or nil
 end
 
+-- next stanza for a new reading (a finished poem starts over)
 local function poemNext(p)
     local n = state.bookmarks[p.key]
     if type(n) ~= "number" or n < 1 or n > #p.stanzas then n = 1 end
@@ -94,17 +97,20 @@ local function chooseAtPress(v, pad)
     return 1
 end
 
-local function pageTurned()
-    if not reading then return end
-    local p = reading.poem; local n = poemNext(p) + (queued and 1 or 0)
-    if n > #p.stanzas then return end               -- poem finished: this page stays silent
-    if queued then return end                       -- at most one line waiting
-    local st = p.stanzas[n]
-    queued = { req = st[1], secs = st[2], poem = p, n = n }
+local function stanzasLeft()
+    return reading and reading.next + (queued and 1 or 0) <= #reading.poem.stanzas
+end
+
+-- delay: seconds after the page key (0 for Page1, which needs no turn)
+local function pageTurned(delay)
+    if not reading or queued or not stanzasLeft() then return end   -- one line waiting at most; silent page when done
+    local n = reading.next
+    local st = reading.poem.stanzas[n]
+    queued = { req = st[1], secs = st[2], poem = reading.poem, n = n, at = os.clock() + delay }
 end
 
 local function playQueued(v)
-    if not queued then return end
+    if not queued or os.clock() < queued.at then return end
     if os.clock() < busyUntil then
         if not queued.waitLogged then queued.waitLogged = true; D("stanza %s #%d waits %.2fs for the previous one", queued.poem.key, queued.n, busyUntil - os.clock()) end
         return
@@ -113,7 +119,8 @@ local function playQueued(v)
     local ok = pcall(function() wc:call("trigger(System.UInt32)", queued.req) end)
     D("stanza %s #%d req=%d (%.1fs) trigger=%s", queued.poem.key, queued.n, queued.req, queued.secs, tostring(ok))
     busyUntil = os.clock() + queued.secs + 0.25
-    state.bookmarks[queued.poem.key] = queued.n + 1; save()
+    state.bookmarks[queued.poem.key] = queued.n + 1; save()   -- may pass the end: poemNext wraps it for the next reading
+    if reading and reading.poem == queued.poem then reading.next = queued.n + 1 end
     queued = nil
 end
 
@@ -132,9 +139,9 @@ re.on_frame(function()
     if pad then
         local bits = bindBits(pad, DTR)
         local h = bits ~= 0 and ((pad:get_field("<padButton>k__BackingField") or 0) & bits) ~= 0
-        if h and not held then
+        if h and not held and not reading then
             chosen = chooseAtPress(v, pad)
-            pcall(function()     -- tap to read: fill the press timer
+            pcall(function()     -- tap to read: fill the press timer (only with no book out, or it re-opens the book)
                 local pc = v:call("get_dtRecoveryPress")
                 pc:set_field("<timer>k__BackingField", pc:get_field("<maxTimer>k__BackingField"))
             end)
@@ -165,9 +172,7 @@ re.on_frame(function()
         local okl, layer = pcall(function() return comp(v, "via.motion.Motion"):call("getLayer", 2) end)
         if okl and layer and layer:call("get_MotionBankID") == READ_BANK and layer:call("get_MotionID") == READ_MOTION then
             local f = layer:call("get_Frame")
-            local p = reading.poem
-            local left = poemNext(p) + (queued and 1 or 0) <= #p.stanzas
-            if f >= REWIND_AT and held and left then
+            if f >= REWIND_AT and held and stanzasLeft() then
                 local okb = pcall(function()
                     layer:call("set_Frame", REWIND_TO)
                     reading.book:call("get_cachedBookMotion"):call("getLayer", 0):call("set_Frame", REWIND_TO)
@@ -176,7 +181,7 @@ re.on_frame(function()
                 D("rewind: V layer 2 and book %.0f -> %d (book ok=%s)", f, REWIND_TO, tostring(okb))
             elseif rewound and f >= PAGE2 and f < REWIND_AT then
                 rewound = false
-                pageTurned()
+                pageTurned(state.turnDelay)
             end
         end
     end
@@ -195,7 +200,7 @@ re.on_frame(function()
         reading.node = node
         if node == "DTRecovery.End" then
             local p = reading.poem
-            local left = poemNext(p) + (queued and 1 or 0) <= #p.stanzas
+            local left = stanzasLeft()
             if not left then
                 state.bookmarks[p.key] = 1; save()
                 if held then finishedLatch = true end
@@ -213,7 +218,7 @@ sdk.hook(td:get_method("start"), function(args)
     lastPhase[me:get_address()] = phaseOf(me)       -- the value left over from the previous reading
     dbgBook = me; dbgBookMot = nil
     D("VBookAction start (stale phase %s), reading=%s", tostring(lastPhase[me:get_address()]), reading and reading.poem.key or "nil")
-    if not reading then reading = { poem = POEMS[chosen] or POEMS[1], node = "" } end
+    if not reading then local p = POEMS[chosen] or POEMS[1]; reading = { poem = p, node = "", next = poemNext(p) } end
     reading.book = me; rewound = false
 end, function(r) return r end)
 sdk.hook(td:get_method("update"), function(args)
@@ -222,7 +227,7 @@ sdk.hook(td:get_method("update"), function(args)
     if ph ~= lastPhase[a] then
         lastPhase[a] = ph
         D("VBookAction phase %s", tostring(ph))
-        if ph == 1 or ph == 2 then pageTurned() end
+        if ph == 1 then pageTurned(0) elseif ph == 2 then pageTurned(state.turnDelay) end
     end
 end, function(r) return r end)
 sdk.hook(td:get_method("end"), function(args)
@@ -235,6 +240,8 @@ end, function(r) return r end)
 
 re.on_draw_ui(function()
     if not imgui.tree_node("Blake-Warks") then return end
+    local c, d = imgui.slider_float("Page-turn delay (s)", state.turnDelay, 0.0, 3.0, "%.2f")
+    if c then state.turnDelay = d; save() end
     for _, p in ipairs(POEMS) do
         imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))
     end

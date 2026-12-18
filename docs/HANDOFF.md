@@ -28,7 +28,7 @@ Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are 
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.4.0-alpha, and the combo's `pl0200_ubw_cane.motbank/.motlist` placed beside it). K installs
+- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.4.1-alpha, and the combo's `pl0200_ubw_cane.motbank/.motlist` placed beside it). K installs
   it in place of "TEST H". The hand-placed script, probe and effect files were moved to `<game>/_to_delete` for K to delete.
 - Rebuild: `python3 build/build_mod.py …` (below) for the bank and `poems.lua`, then
   `python3 build/package.py <its out dir> <extracted natives> <out>`. Extracted natives needed: the sword shell's prefab, its five
@@ -314,8 +314,9 @@ Source: `src/summoned_canes.lua`, put into the mod's script by the build. K's sp
 - K's two wishes, in v0.4.0: Angel when DT is under one bar (gauge < 1000), and a stanza only counts as read once its line has played to the end
   (the page need not turn). A line the game cut off before its end is asked for once more. `tools/test_book.py` covers these.
 
-## Item 4 — Cane combo (groundwork for Mirage Edge), v0.4.0-alpha: built, not yet run
-K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use the scabbard), mirrored; with an empty DT bar the cane still bounces off.
+## Item 4 — Cane combo (groundwork for Mirage Edge), confirmed by K in v0.4.0-alpha, balanced in v0.4.1-alpha
+K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use the scabbard), mirrored; with less than three bars of DT the cane still bounces off
+(first version: only with none; K found that too easy).
 - **Skeletons:** V and Vergil share joint names, hierarchy and axes, and left and right are exact mirror images. Mirroring a motion = swap `L_`/`R_`,
   negate x of translations, negate y and z of rotations. Only the hip's height differs (V's legs are 0.971 of Vergil's). The engine has a mirror switch
   (`TreeLayer.MirrorSymmetry`, `Fsm2ActionPlayMotion.Mirror`), unused in both state machines and untested. We bake instead, because
@@ -323,17 +324,21 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
 - **Tools:** `tools/mot.py` reads motlist.85 / mot.65: joints, key tracks, sampling, forward kinematics, sequence tracks
   (`python3 tools/mot.py <motlist> <id …>`). `build/build_cane_combo.py` writes our motion list and bank (bank 190, motions 1 and 2): V's cane
   attack (bank 20, motion 5000) with the joints' keys replaced and Vergil's timing in the sequence tracks. Start and end blend with V's battle idle.
-- **Timing (frames):** hit 1 strikes 10-14, next attack from 15, all cancels from 43; hit 2 strikes 7-11, 25, 52. Hit 2 carries V 1.9 m forward, hit 1 0.4 m.
+- **Timing (frames):** hit 1 strikes 10-14, next attack from 15, all cancels from 43; hit 2 strikes 7-11. Vergil's 25 and 52
+  after it let the two hits chain without end, so hit 2 has the wait of V's own bounce (motion 5020: jump 30, attack 60, the rest 70 frames after it):
+  jump 37, attack 67, the rest 77. Hit 2 carries V 1.9 m forward, hit 1 0.4 m.
 - **Hits:** V's own request sets 80, 81, 85 (his powered-up taunt, `BP挑発`) have the same three spheres on `R_WeaponHand` as Vergil's 30 / 32 on
   `L_WeaponHand`. The script writes Vergil's numbers (40 / 50 damage, reaction 50, blunt) into their `AttackUserData` for the swing and puts the old ones back.
   AttackFlag NoDie | DyingEnable: weakens, never kills.
 - **V's cane attack in his state machine:** `Checkmate > FinishAttack > Ground > Swing` (motion 5000) → `Success` if sets 50-58 (flag Catch) caught a weakened
   enemy (frame 18), → `Repelled` (5020) if they hit a healthy one (frame 13). Our motions don't have those sets, so there is neither bounce nor finish.
 - **Script (`src/cane_combo.lua`):** before UpdateMotion it looks at layer 0; when the game has started 20/5000 it changes to 190/1, or 190/2 if the attack came
-  out of 190/1. It leaves V's own attack alone with DT 0 (bounce) and with a weakened enemy within 4 m in front (finish). In the air nothing changes yet.
+  out of 190/1. It leaves V's own attack alone under 3000 DT (bounce) and with a weakened enemy within 4 m in front (finish). In the air nothing changes yet.
   The bank goes into a dynamic bank slot behind slot 0, which the game uses for shared throws. `python3 tools/test_combo.py src/cane_combo.lua` tests the logic.
-- Temporary logging: `[UBW combo] …` (attack seen, hit chosen, what ended it, hits landing).
+- v0.4.0 run: K likes the look and the blend; flinch, bounce, finish, summoned canes, cancelled stanzas and Angel all work. Log: every hit landed with 40 / 50,
+  no errors. Logging removed.
 
 ### Next steps
-1. K's run of v0.4.0-alpha; read `[UBW combo]`. Then: trail and sounds of the swing, the air tap, remove the logging, send the zip.
+1. K's run of v0.4.1-alpha (three bars, the pause after hit 2). Then the zip. Open: a trail on the swing, the air tap. Hit 1 can still be walked out of at
+   frame 43 (V's own attack: 65) and started again.
 2. D-pad left / right: Mirage Edge and the cane as V's two weapons, with Force Edge's motions through the same converter.

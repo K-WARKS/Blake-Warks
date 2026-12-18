@@ -18,9 +18,11 @@ VERGIL = 'natives/x64/animation/player/pl0800/motlist/pl0800_yamato.motlist.85'
 SCALE = 0.971                                        # V's leg length / Vergil's
 GRIP = 17                                            # the frame of V's cane attack whose grip is used
 # req: V's request sets with spheres along the cane, from his powered-up taunt: 80 and 81 (its first two hits), 85 (around the hand)
-HITS = [dict(id=1, src=100, start=5, back=(44, 82), name='UBW_Cane_A_1', hit=(10, 14), req=(80, 85), ready=8, go=15, all=43, jump=5,
+# ready, go: next attack pressed, started; all: everything else, walking too. Hit one has Vergil's times. Hit two ends the chain with the wait V's own
+# bounce has: jump 30 frames after the strike, attack 60, the rest 70 (pl0200_Final_Attack_Repelled). Vergil's: 25, 25, 52.
+HITS = [dict(id=1, src=100, start=5, back=(44, 82), name='UBW_Cane_A_1', hit=(10, 14), req=(80, 85), ready=8, go=15, all=43, jump=(5, 15),
              turn=9, snd=8, voice=2),
-        dict(id=2, src=101, start=0, back=(44, 100), name='UBW_Cane_A_2', hit=(7, 11), req=(81, 85), ready=16, go=25, all=52, jump=15,
+        dict(id=2, src=101, start=0, back=(44, 100), name='UBW_Cane_A_2', hit=(7, 11), req=(81, 85), ready=62, go=67, all=77, jump=(32, 37),
              turn=9, snd=5, voice=1)]
 
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
@@ -93,7 +95,7 @@ def edit_clips(buf, m, hit, frames):
                 if ti == 1: struct.pack_into('<iIII', buf, td + 16 * (ti - 1), -1, 0, 0, 0)     # one track for V's normal and powered-up state
                 if ti == 2: [p('reqId' + r, []) for r in '123456']
             elif t['name'] == 'app.PlayerGilverTrack':
-                for what, a, b in (('Command', hit['ready'], hit['go']), ('Jump', hit['jump'], hit['go']), ('Provoke', hit['all'] - 10, hit['all'])):
+                for what, a, b in (('Command', hit['ready'], hit['go']), ('Jump', *hit['jump']), ('Provoke', hit['all'] - 10, hit['all'])):
                     p(what + 'Reserve', [(a, 1), (b, 0)]); p(what + 'Start', [(b, 1), (end, 1)])
                 p('AllStart', [(hit['all'], 1), (end, 1)]); p('ConstShortWeapon', [(0, None), (end, None)])
             elif t['name'] == 'app.player.RotationSpeedTrack':

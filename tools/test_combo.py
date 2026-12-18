@@ -35,8 +35,8 @@ g.play(20, 5000); expect('first tap', now(), (190, 1)); expect('damage', g.UD[80
 g.tick(20); g.play(20, 5000); expect('second tap', now(), (190, 2)); expect('damage', g.UD[81].f.DamageValue, 50.0); expect('first set put back', g.UD[80].f.DamageValue, -7)
 g.tick(30); g.play(20, 5000); expect('third tap starts over', now(), (190, 1))
 g.play(0, 0); expect('numbers put back', [g.UD[i].f[k] for i in (80, 81, 85) for k in ('DamageValue', 'AttackFlag', 'SameAttackID')], [-7] * 9)
-g.DT = 0; g.play(20, 5000); expect('no DT: V\'s own', now(), (20, 5000)); g.tick(5); g.DT = 10; g.tick(5); expect('not changed halfway', now(), (20, 5000))
-g.play(20, 5000); expect('again right after it, with DT', now(), (190, 1)); g.play(0, 0)
+g.DT = 2999; g.play(20, 5000); expect('under three bars: V\'s own', now(), (20, 5000)); g.tick(5); g.DT = 3000; g.tick(5); expect('not changed halfway', now(), (20, 5000))
+g.play(20, 5000); expect('again right after it, with three bars', now(), (190, 1)); g.play(0, 0)
 g.DYING = True; g.play(20, 5000); expect('weakened in front: V\'s own', now(), (20, 5000)); g.play(0, 0)
 g.EZ = -3; g.play(20, 5000); expect('weakened behind', now(), (190, 1)); g.EZ = 2
 di = L.eval('obj{get_AttackHitController=vhc}'); L.execute('function dmg(d) d.f.Damage=40; d.f.DamageReaction=50; d.f.DamageReactionSubBelowThreshold=1; HOOK.pre{nil, ehc, d} return d.f.Damage end')

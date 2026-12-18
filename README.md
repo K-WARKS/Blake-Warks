@@ -17,7 +17,8 @@ without killing them, and a thrown cane finishes a weakened enemy.
 | lock-on + forward | Blistering Canes |
 | lock-on + back, then forward | Heavy Rain Canes |
 
-Tapping it on the ground does Vergil's two scabbard hits (Yamato Combo A) with the cane. With no DT the cane bounces off as before, and a weakened
+Tapping it on the ground does Vergil's two scabbard hits (Yamato Combo A) with the cane. It needs three bars of DT; with less
+the cane bounces off as before, and a weakened
 enemy in front still gets V's own finish.
 
 Colour (violet by default, or any RGB), size, cane counts, shadows and rumble are in the REFramework menu.

@@ -3,11 +3,12 @@
 -- Needs pl0200_ubw_cane.motlist/.motbank (build/build_cane_combo.py): bank 190, motions 1 and 2, with the hits and cancel windows in them.
 --
 -- V's state machine stays as it is. When it starts his cane attack (bank 20, motion 5000), the script puts hit one in its place, or hit two
--- if the attack came out of hit one. Left alone, so that they work as before: the attack with an empty DT bar (it bounces off), and the attack
--- near a weakened enemy (that is the finish).
+-- if the attack came out of hit one. Left alone, so that they work as before: the attack with less than three bars of DT (it bounces off),
+-- and the attack near a weakened enemy (that is the finish). After hit two V waits as long as after a bounce; that is in the motion.
 local BANK, ONE, TWO = 190, 1, 2
 local SWING_BANK, SWING = 20, 5000
 local PATH = "Animation/Player/pl0200/pl0200_UBW_Cane.motbank"
+local MIN_DT = 3000.0                                    -- three bars
 local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable: weakens, never kills
 local REACH = 4.0                                        -- a weakened enemy this near and in front: V's own attack
 -- V's own hits with the cane's shape (his powered-up taunt) lend their colliders; these are the numbers of Vergil's two scabbard hits
@@ -39,7 +40,6 @@ local function ready(v)                                  -- the bank sits behind
         for i = 0, n - 1 do local x = m:call("getDynamicMotionBank", i); if x and x:get_address() == bank:get_address() then slot = i end end
         if not slot then
             slot = math.max(n, 1); m:call("setDynamicMotionBankCount", slot + 1); m:call("setDynamicMotionBank", slot, bank)
-            L("bank in slot %d of %d", slot, slot + 1)
         end
         return nil
     end
@@ -56,10 +56,10 @@ local function numbers(v, hit)
     local rsc, h = v:call("get_cachedRequestSetCollider"), HIT[hit]
     local function set(u, k, x)
         local old = u:get_field(k); if type(old) ~= "number" then old = old and old:get_field("value__") end
-        if old ~= nil then changed[#changed + 1] = { u, k, old }; u:set_field(k, x) else L("no field %s", k) end
+        if old ~= nil then changed[#changed + 1] = { u, k, old }; u:set_field(k, x) else error("no field " .. k) end
     end
     for _, id in ipairs(h.sets) do
-        local u = rsc:call("getRequestSetUserData(System.UInt32)", id); if not u then L("no hit %d", id); return end
+        local u = rsc:call("getRequestSetUserData(System.UInt32)", id); if not u then error("no hit " .. id) end
         u = u:add_ref()
         for k, x in pairs(BOTH) do set(u, k, x) end
         for _, k in ipairs({ "AttackDir", "DamageValue", "StylishPoint", "DevilTriggerAdd", "HitDisableTime" }) do set(u, k, h[k]) end
@@ -88,16 +88,12 @@ re.on_pre_application_entry("UpdateMotion", function()
         local l = m:call("getLayer", 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
         if b == SWING_BANK and id == SWING and (last ~= "swing" or f < at) then
             local hit = last == ONE and TWO or ONE
-            local dt, near = v:call("get_devilTriggerGauge"), weakenedNear(v)
-            L("cane attack at frame %.1f: after %s, DT %.0f, weakened near %s", f, tostring(last), dt, tostring(near))
-            if dt > 0.0 and not near then
+            if v:call("get_devilTriggerGauge") >= MIN_DT and not weakenedNear(v) then
                 l:call("changeMotion", BANK, hit, 0.0, hit == ONE and tune.blend or math.min(tune.blend, 4.0), 2, 1)       -- CrossFade, Smooth
                 numbers(v, hit); b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); active = hit
-                L("hit %d: now %d/%d", hit, b, id)
             end
         end
         local now = b == BANK and id or b == SWING_BANK and id == SWING and "swing" or "other"
-        if now ~= last and active then L("motion %s -> %s (%d/%d)", tostring(last), tostring(now), b, id) end
         last, at = now, f
         if active and type(now) ~= "number" then active = nil; putBack() end
     end)
@@ -109,16 +105,14 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
     guarded("hit", function()
         local v = getV(); local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController")
         if not v or not from or from:get_address() ~= v:call("get_cachedHitController"):get_address() then return end
-        local dying = sdk.to_managed_object(args[2]):call("isStateDying")
-        L("hit %d lands: damage %.1f, reaction %.1f, weakened %s", active, di:get_field("Damage"), di:get_field("DamageReaction"), tostring(dying))
-        if dying then di:set_field("Damage", 0.0); di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end
+        if sdk.to_managed_object(args[2]):call("isStateDying") then di:set_field("Damage", 0.0); di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end
     end)
 end, function(r) return r end)
 re.on_script_reset(function() pcall(putBack) end)
 
 return function()                                        -- the menu
     if not imgui.tree_node("Cane combo") then return end
-    local c, x = imgui.checkbox("Cane attack hits like Vergil's scabbard (bounces off with no DT)", tune.enabled); if c then tune.enabled = x; save() end
+    local c, x = imgui.checkbox("Cane attack hits like Vergil's scabbard (three bars of DT; bounces off below)", tune.enabled); if c then tune.enabled = x; save() end
     c, x = imgui.slider_float("Blend into the first hit (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; save() end
     imgui.tree_pop()
 end

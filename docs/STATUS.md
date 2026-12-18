@@ -288,4 +288,7 @@ per page, then a page flip, repeating while unread blocks remain.
 
 ## v0.4.0-alpha (2026-12-18)
 - v0.3.1 confirmed by K (custom colours, no silent readings, DT Rhyme Downtime). New: Angel under one bar of DT; only fully spoken stanzas count as read.
-- New: cane combo (Vergil's two scabbard hits, mirrored, on V's cane tap). Built and tested against a stand-in, waiting for K's run. Details: HANDOFF, item 4.
+- New: cane combo (Vergil's two scabbard hits, mirrored, on V's cane tap). Confirmed by K. Details: HANDOFF, item 4.
+
+## v0.4.1-alpha (2026-12-18)
+- K's balance: the combo needs three bars of DT (below, the cane bounces off), and after hit two V waits as long as after a bounce. Waiting for K's run.

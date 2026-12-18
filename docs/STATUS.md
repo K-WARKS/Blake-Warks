@@ -291,4 +291,7 @@ per page, then a page flip, repeating while unread blocks remain.
 - New: cane combo (Vergil's two scabbard hits, mirrored, on V's cane tap). Confirmed by K. Details: HANDOFF, item 4.
 
 ## v0.4.1-alpha (2026-12-18)
-- K's balance: the combo needs three bars of DT (below, the cane bounces off), and after hit two V waits as long as after a bounce. Waiting for K's run.
+- K's balance: the combo needs three bars of DT (below, the cane bounces off), and after hit two V waits as long as after a bounce.
+
+## v0.4.2-alpha (2026-12-18)
+- K meant the downtime of the cane attack with no target, not the bounce's: after hit two the next attack comes 40 frames after the strike (was 60). Waiting for K's run.

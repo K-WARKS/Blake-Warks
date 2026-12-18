@@ -28,7 +28,7 @@ Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are 
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.4.1-alpha, and the combo's `pl0200_ubw_cane.motbank/.motlist` placed beside it). K installs
+- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.4.2-alpha, and the combo's `pl0200_ubw_cane.motbank/.motlist` placed beside it). K installs
   it in place of "TEST H". The hand-placed script, probe and effect files were moved to `<game>/_to_delete` for K to delete.
 - Rebuild: `python3 build/build_mod.py …` (below) for the bank and `poems.lua`, then
   `python3 build/package.py <its out dir> <extracted natives> <out>`. Extracted natives needed: the sword shell's prefab, its five
@@ -314,7 +314,7 @@ Source: `src/summoned_canes.lua`, put into the mod's script by the build. K's sp
 - K's two wishes, in v0.4.0: Angel when DT is under one bar (gauge < 1000), and a stanza only counts as read once its line has played to the end
   (the page need not turn). A line the game cut off before its end is asked for once more. `tools/test_book.py` covers these.
 
-## Item 4 — Cane combo (groundwork for Mirage Edge), confirmed by K in v0.4.0-alpha, balanced in v0.4.1-alpha
+## Item 4 — Cane combo (groundwork for Mirage Edge), confirmed by K in v0.4.0-alpha, balanced in v0.4.2-alpha
 K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use the scabbard), mirrored; with less than three bars of DT the cane still bounces off
 (first version: only with none; K found that too easy).
 - **Skeletons:** V and Vergil share joint names, hierarchy and axes, and left and right are exact mirror images. Mirroring a motion = swap `L_`/`R_`,
@@ -325,8 +325,9 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
   (`python3 tools/mot.py <motlist> <id …>`). `build/build_cane_combo.py` writes our motion list and bank (bank 190, motions 1 and 2): V's cane
   attack (bank 20, motion 5000) with the joints' keys replaced and Vergil's timing in the sequence tracks. Start and end blend with V's battle idle.
 - **Timing (frames):** hit 1 strikes 10-14, next attack from 15, all cancels from 43; hit 2 strikes 7-11. Vergil's 25 and 52
-  after it let the two hits chain without end, so hit 2 has the wait of V's own bounce (motion 5020: jump 30, attack 60, the rest 70 frames after it):
-  jump 37, attack 67, the rest 77. Hit 2 carries V 1.9 m forward, hit 1 0.4 m.
+  after it let the two hits chain without end, so hit 2 has the downtime of V's own attack
+  when it meets nothing (motion 5000: strike at 15; jump 35, attack 40, the rest 50 frames after it): jump 42, attack 47, the rest 57. K wants this one, not
+  the bounce's (60, v0.4.1). Hit 2 carries V 1.9 m forward, hit 1 0.4 m.
 - **Hits:** V's own request sets 80, 81, 85 (his powered-up taunt, `BP挑発`) have the same three spheres on `R_WeaponHand` as Vergil's 30 / 32 on
   `L_WeaponHand`. The script writes Vergil's numbers (40 / 50 damage, reaction 50, blunt) into their `AttackUserData` for the swing and puts the old ones back.
   AttackFlag NoDie | DyingEnable: weakens, never kills.
@@ -339,6 +340,6 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
   no errors. Logging removed.
 
 ### Next steps
-1. K's run of v0.4.1-alpha (three bars, the pause after hit 2). Then the zip. Open: a trail on the swing, the air tap. Hit 1 can still be walked out of at
+1. K's run of v0.4.2-alpha (three bars, the pause after hit 2). Then the zip. Open: a trail on the swing, the air tap. Hit 1 can still be walked out of at
    frame 43 (V's own attack: 65) and started again.
 2. D-pad left / right: Mirage Edge and the cane as V's two weapons, with Force Edge's motions through the same converter.

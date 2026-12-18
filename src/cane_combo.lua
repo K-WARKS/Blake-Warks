@@ -4,7 +4,7 @@
 --
 -- V's state machine stays as it is. When it starts his cane attack (bank 20, motion 5000), the script puts hit one in its place, or hit two
 -- if the attack came out of hit one. Left alone, so that they work as before: the attack with less than three bars of DT (it bounces off),
--- and the attack near a weakened enemy (that is the finish). After hit two V waits as long as after a bounce; that is in the motion.
+-- and the attack near a weakened enemy (that is the finish). After hit two V waits as long as after his own attack when it meets nothing; that is in the motion.
 local BANK, ONE, TWO = 190, 1, 2
 local SWING_BANK, SWING = 20, 5000
 local PATH = "Animation/Player/pl0200/pl0200_UBW_Cane.motbank"

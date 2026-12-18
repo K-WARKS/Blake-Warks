@@ -1,6 +1,6 @@
 -- Cane combo: V's cane attack on the ground becomes the first two hits of Vergil's Yamato Combo A, mirrored, with the cane as the scabbard.
--- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state and save from there and returns its menu.
--- Needs pl0200_ubw_cane.motlist/.motbank (build/build_cane_combo.py): bank 190, motions 1 and 2, with the hits and cancel windows in them.
+-- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state, save and shared from there and returns its menu.
+-- Needs pl0200_ubw_cane.motlist/.motbank (build/build_motions.py): bank 190, motions 1 and 2, with the hits and cancel windows in them.
 --
 -- V's state machine stays as it is. When it starts his cane attack (bank 20, motion 5000), the script puts hit one in its place, or hit two
 -- if the attack came out of hit one. Left alone, so that they work as before: the attack with less than three bars of DT (it bounces off),
@@ -12,9 +12,9 @@ local MIN_DT = 3000.0                                    -- three bars
 local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable: weakens, never kills
 local REACH = 4.0                                        -- a weakened enemy this near and in front: V's own attack
 -- V's own hits with the cane's shape (his powered-up taunt) lend their colliders; these are the numbers of Vergil's two scabbard hits,
--- with half of his DT
-local HIT = { [ONE] = { sets = { 80, 85 }, id = 20080, AttackDir = 15, DamageValue = 40.0, StylishPoint = 100.0, DevilTriggerAdd = 16.0, HitDisableTime = 15.0 },
-              [TWO] = { sets = { 81, 85 }, id = 20081, AttackDir = 11, DamageValue = 50.0, StylishPoint = 150.0, DevilTriggerAdd = 19.2, HitDisableTime = 10.0 } }
+-- with 75 % of his damage and half of his DT
+local HIT = { [ONE] = { sets = { 80, 85 }, id = 20080, AttackDir = 15, DamageValue = 30.0, StylishPoint = 100.0, DevilTriggerAdd = 16.0, HitDisableTime = 15.0 },
+              [TWO] = { sets = { 81, 85 }, id = 20081, AttackDir = 11, DamageValue = 37.5, StylishPoint = 150.0, DevilTriggerAdd = 19.2, HitDisableTime = 10.0 } }
 local BOTH = { DmgReactionValue = 50.0, DamageType = -1, DamageTypeLean = 1, DamageTypeBlown = -1, HitStopSpeed = 0.2, HitStopTime = 1.0, HitMarkAngle = 0,
                HitEffType = 6, HitSeType = 3, StylishTime = 300.0, HitBackDir = 0, BlownTransType = 0, SuctionParamID = -1, AttrPhysics = 1, AttackFlag = NODIE_DYING }
 local tune = state.combo or {}; state.combo = tune
@@ -82,6 +82,8 @@ local function weakenedNear(v)                           -- an enemy that V's ow
     return false
 end
 
+shared.ready, shared.weakenedNear = ready, weakenedNear  -- for Mirage Edge
+
 re.on_pre_application_entry("UpdateMotion", function()
     local v = getV(); if not v then last, active = nil, nil; if #changed > 0 then pcall(putBack) end; return end
     guarded("update", function()
@@ -89,7 +91,7 @@ re.on_pre_application_entry("UpdateMotion", function()
         local l = m:call("getLayer", 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
         if b == SWING_BANK and id == SWING and (last ~= "swing" or f < at) then
             local hit = last == ONE and TWO or ONE
-            if v:call("get_devilTriggerGauge") >= MIN_DT and not weakenedNear(v) then
+            if not shared.mirage and v:call("get_devilTriggerGauge") >= MIN_DT and not weakenedNear(v) then
                 l:call("changeMotion", BANK, hit, 0.0, hit == ONE and tune.blend or math.min(tune.blend, 4.0), 2, 1)       -- CrossFade, Smooth
                 numbers(v, hit); b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); active = hit
             end

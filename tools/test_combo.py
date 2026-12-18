@@ -2,7 +2,7 @@
 import os, sys
 from lupa.lua54 import LuaRuntime
 L = LuaRuntime(); code = open(sys.argv[1], encoding='utf8').read()
-if 'CANE COMBO' not in code: code = 'state, save, getV = {}, function() end, function() return V end\nMENU = (function()\n' + code + '\nend)()'
+if 'CANE COMBO' not in code: code = 'state, save, getV, shared = {}, function() end, function() return V end, {tinted={}}\nMENU = (function()\n' + code + '\nend)()'
 L.execute('''
 LOG, CB, HOOK = {}, {}, {}
 function obj(m) return setmetatable({m=m, f={}}, {__index={call=function(s,n,...) n=n:match("^[%w_]+"); local x=s.m[n]; if x==nil then error("no method "..n) end
@@ -31,8 +31,8 @@ L.execute(code); g = L.globals()
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, got); assert got == want, (what, got, want)
 now = lambda: (g.mot.bank, g.mot.id)
 g.tick(3)
-g.play(20, 5000); expect('first tap', now(), (190, 1)); expect('damage', g.UD[80].f.DamageValue, 40.0)
-g.tick(20); g.play(20, 5000); expect('second tap', now(), (190, 2)); expect('damage', g.UD[81].f.DamageValue, 50.0); expect('first set put back', g.UD[80].f.DamageValue, -7)
+g.play(20, 5000); expect('first tap', now(), (190, 1)); expect('damage', g.UD[80].f.DamageValue, 30.0)
+g.tick(20); g.play(20, 5000); expect('second tap', now(), (190, 2)); expect('damage', g.UD[81].f.DamageValue, 37.5); expect('first set put back', g.UD[80].f.DamageValue, -7)
 g.tick(30); g.play(20, 5000); expect('third tap starts over', now(), (190, 1))
 g.play(0, 0); expect('numbers put back', [g.UD[i].f[k] for i in (80, 81, 85) for k in ('DamageValue', 'AttackFlag', 'SameAttackID')], [-7] * 9)
 g.DT = 2999; g.play(20, 5000); expect('under three bars: V\'s own', now(), (20, 5000)); g.tick(5); g.DT = 3000; g.tick(5); expect('not changed halfway', now(), (20, 5000))

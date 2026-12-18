@@ -1,5 +1,5 @@
 -- Summoned canes: Vergil's sword formations for V, run by Vergil's own sword shell, looking like Royal Fork's cane.
--- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state and save from there and returns its menu.
+-- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state, save and shared from there and returns its menu.
 -- Needs ubw_cane_body/cut.efx (build/build_cane_efx.py) and the recoloured sword effects (build/build_sword_colours.py).
 --
 -- Spiral: hold V's cane button (B) 0.6 s: seven canes circle V. Hold it again: after 1.2 s they stop; let go: they fly out.
@@ -162,7 +162,7 @@ local function tint(c)
 end
 sdk.hook(sdk.find_type_definition("via.effect.script.CreatedEffectContainer"):get_method(".ctor"), function(args)
     local st = thread.get_hook_storage(); st.c = nil
-    if not ownLook and (making or next(tinted) and tinted[sdk.to_int64(args[3])]) then st.c = args[2] end
+    if not ownLook and (making or next(tinted) and tinted[sdk.to_int64(args[3])] or next(shared.tinted) and shared.tinted[sdk.to_int64(args[3])]) then st.c = args[2] end
 end, function(r)
     local st = thread.get_hook_storage()
     if st.c then local c = st.c; st.c = nil; guarded("tint", function() tint(sdk.to_managed_object(c)) end) end
@@ -460,7 +460,7 @@ local queued = nil
 local b = { pad = nil, held = false, t = 0.0, used = false, tap = 0, down = false, back = -10.0 }
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
     local st = thread.get_hook_storage(); st.pad = nil
-    if not playing or not tune.enabled or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
+    if not playing or not tune.enabled or shared.mirage or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
     guarded("button", function()
         local pad, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pad:get_field(PB), pad:get_field(PBD), pad:get_field(PBU)
@@ -513,7 +513,7 @@ local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) en
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); playing = v ~= nil
     if not v then if #canes > 0 then reset() end; return end
-    if not tune.enabled then                             -- B is V's own again
+    if not tune.enabled or shared.mirage then            -- B is V's own again
         if #canes > 0 then reset() end
         b.held, b.tap, b.released = false, 0, false; return
     end

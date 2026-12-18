@@ -1,20 +1,22 @@
-"""Build V's cane combo: the first two hits of Vergil's Yamato Combo A, mirrored onto V, as V's own motion list and motion bank.
-usage: python3 build_cane_combo.py <folder with the extracted natives/> <out natives/ folder>
-Needs pl0200_battle.motlist.85 (V's idle, his cane attack) and pl0800_yamato.motlist.85 (Vergil).
+"""Build V's new motions: his cane combo (the first two hits of Vergil's Yamato Combo A) and his Mirage Edge moves, mirrored from Vergil,
+as V's own motion lists and one motion bank.
+usage: python3 build_motions.py <folder with the extracted natives/> <out natives/ folder>
+Needs pl0200_battle.motlist.85 (V's idle, his cane attack), pl0800_yamato.motlist.85 and pl0800_forceedge.motlist.85 (Vergil).
 
 Both skeletons have the same joint names and the same axes, and their left and right sides are mirror images. So mirroring is: swap L_/R_,
-negate x of translations, negate y and z of rotations. Vergil's scabbard hand becomes V's cane hand; the cane keeps V's own grip from
-the moment of his own cane attack (frame 17), which points it the way the scabbard points, to 8 degrees.
-The sequence tracks (hits, cancel windows, sounds, turning) are those of V's cane attack, with Vergil's timing.
-Motion 1 = hit one, 2 = hit two; bank BANK."""
+negate x of translations, negate y and z of rotations. Cane combo: Vergil's scabbard hand becomes V's cane hand; the cane keeps V's own grip
+from the moment of his own cane attack (frame 17), which points it the way the scabbard points, to 8 degrees. Mirage Edge: Vergil's right hand
+becomes V's left. Joint L_WeaponHand always carries the blade and R_WeaponHand the cane; where Vergil takes the blade into the other hand,
+V swaps the two.
+The sequence tracks (hits, cancel windows, sounds, turning) are those of V's cane attack, with Vergil's timing."""
 import os, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
-from mot import motlist, local, clips, slerp, qrot, U
+from mot import motlist, local, world, clips, slerp, qrot, qmul, qinv, U
 
-BANK = 190
+BANK, MIRAGE = 190, 191
 MOT = 'natives/x64/animation/player/pl0200/motlist/'
-VERGIL = 'natives/x64/animation/player/pl0800/motlist/pl0800_yamato.motlist.85'
+VERGIL = 'natives/x64/animation/player/pl0800/motlist/pl0800_%s.motlist.85'
 SCALE = 0.971                                        # V's leg length / Vergil's
 GRIP = 17                                            # the frame of V's cane attack whose grip is used
 # req: V's request sets with spheres along the cane, from his powered-up taunt: 80 and 81 (its first two hits), 85 (around the hand)
@@ -25,6 +27,14 @@ HITS = [dict(id=1, src=100, start=5, back=(44, 82), name='UBW_Cane_A_1', hit=(10
              turn=9, snd=8, voice=2),
         dict(id=2, src=101, start=0, back=(44, 100), name='UBW_Cane_A_2', hit=(7, 11), req=(81, 85), ready=42, go=47, all=57, jump=(15, 25),
              turn=9, snd=5, voice=1)]
+
+# Mirage Edge. ready/go: the next swing; all, jump as above. swap: the frames in which Vergil has the blade in his other hand.
+SWINGS = [dict(id=10, src=100, start=4, back=(100, 135), name='UBW_Mirage_A_1', ready=29, go=46, jump=(29, 46), all=66, turn=9, voice=1),
+          dict(id=11, src=101, start=0, back=(95, 132), name='UBW_Mirage_A_2', ready=43, go=58, jump=(38, 53), all=85, turn=11, voice=2, swap=(14, 63)),
+          dict(id=12, src=102, start=0, back=(72, 107), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, voice=2)]
+
+# putting the blade away with the arm alone, for when V walks out of a swing; the base is V's own motion for one arm
+AWAY = dict(id=30, src=3010, name='UBW_Mirage_Away', base=21)
 
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def other(n): return {'L': 'R', 'R': 'L'}[n[0]] + n[1:] if n[:2] in ('L_', 'R_') else n
@@ -48,6 +58,43 @@ def pose(hit, ids, gids):
             q = G[m][1] * [1, -1, -1, 1]
             t = G[m][0] * [-SCALE, SCALE, SCALE] if name == 'Hip' else it
         out[name] = (it * (1 - w)[:, None] + t * w[:, None], slerp(iq, q, w))
+    return out
+
+def mul(a, b): return a[0] + qrot(a[1], b[0]), qmul(a[1], b[1])        # (translation, rotation) pairs
+def inv(a): q = qinv(a[1]); return -qrot(q, a[0]), q
+def flip(a): return a[0] * [-1, 1, 1], a[1] * [1, -1, -1, 1]
+def mix(a, b, w): return a[0] * (1 - w)[:, None] + b[0] * w[:, None], slerp(a[1], b[1], w)
+
+def swing(hit, ids, gids):
+    """a Mirage Edge move: Vergil's whole body mirrored, blade in V's left hand, cane in his right, changing places where Vergil changes hands"""
+    src = gids[hit['src']]; n = int(src.frames) + 1; fr = np.arange(n, dtype=float)
+    G = local(src, fr); idle = local(ids[0], np.zeros(1)); cut = local(ids[5000], np.array([float(GRIP)]))
+    into = smooth(fr / hit['start']) if hit['start'] else np.ones(n); w = into * (1 - smooth((fr - hit['back'][0]) / (hit['back'][1] - hit['back'][0])))
+    a, b = hit.get('swap', (9999, 9999)); other_hand = smooth((fr - a + 1) / 3) * (1 - smooth((fr - b + 1) / 3))      # 1 = blade right, cane left
+    rep = lambda x: tuple(v.repeat(n, 0) for v in x); finger = lambda name: name[:2] in ('L_', 'R_') and any(f in name for f in FINGER)
+    out = {}
+    for joint in ids[5000].bones:
+        name = joint['name']; m = other(name); it, iq = rep(idle.get(name, cut[name]))
+        if name == 'root': out[name] = ((G[name][0] - G[name][0][0]) * [-SCALE, 0, SCALE], np.tile([0., 0, 0, 1], (n, 1))); continue
+        if name in ('L_WeaponHand', 'R_WeaponHand'): continue
+        if finger(name):                                     # the hand with the cane has V's grip, the other one Vergil's hand
+            grip = rep(cut[name] if name[0] == 'R' else flip(cut[m])); blade = (it, G[m][1] * [1, -1, -1, 1])
+            t, q = mix(grip, blade, other_hand if name[0] == 'R' else 1 - other_hand); t = it
+        elif m in G: q = G[m][1] * [1, -1, -1, 1]; t = G[m][0] * [-SCALE, SCALE, SCALE] if name == 'Hip' else it
+        else: t, q = it, iq
+        out[name] = (it * (1 - w)[:, None] + t * w[:, None], slerp(iq, q, w))
+    full = {**out, 'L_WeaponHand': rep(idle['L_WeaponHand']), 'R_WeaponHand': rep(idle['R_WeaponHand'])}; W = world(ids[5000].bones, full)
+    grip = rep(cut['R_WeaponHand'])
+    blade = mix(mul(W['L_Hand'], flip(G['R_WeaponHand'])), mul(W['R_Hand'], flip(G['L_WeaponHand'])), other_hand)
+    cane = mix(mul(W['R_Hand'], mix(rep(idle['R_WeaponHand']), grip, w)), mul(W['L_Hand'], flip(grip)), other_hand)
+    out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade); out['R_WeaponHand'] = mul(inv(W['R_Hand']), cane)
+    return out
+
+def away(ids, gids):
+    src = gids[AWAY['src']]; fr = np.arange(int(src.frames) + 1, dtype=float); G = local(src, fr); idle = local(ids[0], np.zeros(1)); out = {}
+    for joint in ids[AWAY['base']].bones:
+        name = joint['name']; g = flip(G[other(name)]) if name[0] == 'L' else flip(G['Hip'])
+        out[name] = (g[0] if name == 'L_WeaponHand' else idle.get(name, g)[0].repeat(len(fr), 0)[:len(fr)], g[1])
     return out
 
 # --- writing ---
@@ -91,7 +138,8 @@ def edit_clips(buf, m, hit, frames):
             p = lambda name, keys, kind='i': prop(H, at[name], keys, kind)
             if t['name'].endswith('ColliderReqTracks'):
                 for r in '1234': p('reqId' + r, [(0, None), (end, None)])
-                a, b = hit['hit']; p('reqId5', [(a, hit['req'][0]), (b, -1)]); p('reqId6', [(a, hit['req'][1]), (b, -1)])
+                if 'hit' in hit: a, b = hit['hit']; p('reqId5', [(a, hit['req'][0]), (b, -1)]); p('reqId6', [(a, hit['req'][1]), (b, -1)])
+                else: p('reqId5', []); p('reqId6', [])                                          # the script asks for the blade's hits
                 p('reqId7', []); p('reqId8', [])
                 if ti == 1: struct.pack_into('<iIII', buf, td + 16 * (ti - 1), -1, 0, 0, 0)     # one track for V's normal and powered-up state
                 if ti == 2: [p('reqId' + r, []) for r in '123456']
@@ -104,6 +152,9 @@ def edit_clips(buf, m, hit, frames):
             elif t['name'] in ('app.GameModelEnableTrack', 'app.AfterImageTrack'):               # V vanishes into his stab
                 for i in range(first, first + t['pc']): prop(H, i, [])
                 full = -1
+            elif 'snd' not in hit and t['name'] in ('app.WwiseWeaponTriggerTracks', 'via.wwise.WwiseManualTriggerTracks'):
+                for i in range(first, first + t['pc']): prop(H, i, [])
+                full = -1
             elif t['name'] == 'app.WwiseWeaponTriggerTracks':
                 for i in range(first, first + t['pc']): prop(H, i, [(hit['snd'], None)])         # the cut through the air, not the cane set down
                 full = hit['snd']; struct.pack_into('<f', buf, q + 8, full)
@@ -112,13 +163,19 @@ def edit_clips(buf, m, hit, frames):
             if ti == 0 and no == 1: struct.pack_into('<f', buf, q + 8, 0.0)
             struct.pack_into('<f', buf, q + 12, full)
 
-def motion(hit, ids, gids):
-    m = ids[5000]; size = min(x.o for x in ids.values() if x and x.o > m.o) - m.o
-    P = pose(hit, ids, gids); frames = len(P['root'][0]) - 1
+def motion(hit, ids, P):
+    m = ids[hit.get('base', 5000)]; arm = 'base' in hit; size = min(x.o for x in ids.values() if x and x.o > m.o) - m.o
+    frames = len(P['root'][0]) - 1
     buf = bytearray(m.d[m.o:m.o + size]); bh, bc = U(buf, 16, '2Q'); nc = U(buf, 0x6A, 'H')[0]
-    edit_clips(buf, m, hit, frames)
-    last = min(U(buf, 0x30, 'Q')[0], U(buf, 0x38, 'Q')[0] or 1 << 60)
-    table = bytearray(buf[bc:bc + 24 * nc]); buf[bc:last] = b'\0' * (last - bc)                  # the old keys
+    if not arm: edit_clips(buf, m, hit, frames)
+    last = min([x for x in U(buf, 0x30, '4Q') if x > bc] + [size])
+    table = bytearray(buf[bc:bc + 24 * nc])
+    if arm:                                                  # the other arm's joints
+        side = {b['name']: b for b in m.bones}
+        for i in range(nc):
+            b = side[other(next(x['name'] for x in m.bones if x['hash'] == struct.unpack_from('<I', table, 24 * i + 4)[0]))]
+            struct.pack_into('<H', table, 24 * i, b['i']); struct.pack_into('<I', table, 24 * i + 4, b['hash'])
+    buf[bc:last] = b'\0' * (last - bc)                  # the old keys
     byhash = {b['hash']: b['name'] for b in m.bones}; heads = []
     for i in range(nc):
         name = byhash[struct.unpack_from('<I', table, 24 * i + 4)[0]]; t, q = P[name]; fl = table[24 * i + 2]; hs = []
@@ -134,20 +191,31 @@ def motion(hit, ids, gids):
     struct.pack_into('<Q', buf, 0x50, no); struct.pack_into('<4f', buf, 0x58, frames, -1, 0, frames)
     return bytes(buf)
 
-def build(natives, out):
-    _, _, ids = motlist(os.path.join(natives, MOT, 'pl0200_battle.motlist.85'))
-    _, _, gids = motlist(os.path.join(natives, VERGIL))
-    ms = [motion(h, ids, gids) for h in HITS]; name = ('pl0200_UBW_Cane\0').encode('utf-16le')
-    f = bytearray(struct.pack('<I4sQQQQQI', 85, b'mlst', 0, 0, 0, 0x34, 0, len(ms)) + name); f += b'\0' * (-len(f) % 16)
-    pt = len(f); f += b'\0' * (8 * len(ms)); f += b'\0' * (-len(f) % 16); po = []
-    for x in ms: po.append(len(f)); f += x
+def motion_list(name, hits, motions, category):
+    name = (name + '\0').encode('utf-16le')
+    f = bytearray(struct.pack('<I4sQQQQQI', 85, b'mlst', 0, 0, 0, 0x34, 0, len(motions)) + name); f += b'\0' * (-len(f) % 16)
+    pt = len(f); f += b'\0' * (8 * len(motions)); f += b'\0' * (-len(f) % 16); po = []
+    for x in motions: po.append(len(f)); f += x
     col = len(f)
-    for h in HITS: f += struct.pack('<QHHIQ', 0, h['id'], 1, ids[5000].col[3], 0)
+    for h in hits: f += struct.pack('<QHHIQ', 0, h['id'], 1, category, 0)
     struct.pack_into('<2Q', f, 16, pt, col); struct.pack_into('<%dQ' % len(po), f, pt, *po)
-    path = 'Animation/Player/pl0200/motlist/pl0200_UBW_Cane.motlist'
-    b = bytearray(struct.pack('<I4sQQQI', 1, b'mbnk', 0, 0, 0, 1)); b += b'\0\0'; b += b'\0' * (-len(b) % 16); e = len(b)
-    b += struct.pack('<QIIQ', e + 24, BANK, 0, 0) + (path + '\0').encode('utf-16le'); struct.pack_into('<QQ', b, 16, e, 0x24); b += b'\0' * (-len(b) % 4)
-    for rel, data in ((MOT + 'pl0200_ubw_cane.motlist.85', f), ('natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1', b)):
+    return f
+def motion_bank(entries):
+    b = bytearray(struct.pack('<I4sQQQI', 1, b'mbnk', 0, 0, 0, len(entries))); b += b'\0\0'; b += b'\0' * (-len(b) % 16); e = len(b)
+    struct.pack_into('<QQ', b, 16, e, 0x24); b += b'\0' * (24 * len(entries))
+    for i, (path, bank) in enumerate(entries): struct.pack_into('<QIIQ', b, e + 24 * i, len(b), bank, 0, 0); b += (path + '\0').encode('utf-16le')
+    return b + b'\0' * (-len(b) % 4)
+
+def build(natives, out):
+    _, _, ids = motlist(os.path.join(natives, MOT, 'pl0200_battle.motlist.85')); category = ids[5000].col[3]; files = {}
+    _, _, gids = motlist(os.path.join(natives, VERGIL % 'yamato'))
+    files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, gids)) for h in HITS], category)
+    _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + [AWAY],
+        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS] + [motion(AWAY, ids, away(ids, gids))], category)
+    folder = 'Animation/Player/pl0200/motlist/'
+    files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
+    for rel, data in files.items():
         p = os.path.join(out, rel); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(data); print(len(data), rel)
 
 if __name__ == '__main__': build(*sys.argv[1:3])

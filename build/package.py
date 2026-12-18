@@ -1,8 +1,8 @@
 """Package Unlimited Blake Works as one Fluffy Mod Manager zip (script, voice bank, effects).
-usage: python3 build/package.py <build_mod.py's out dir> <folder with the extracted natives/> <out dir>
+usage: python3 build/package.py <build_mod.py's out dir> <folder with the extracted natives/> <out dir> <rszdmc5.json>
 The first folder has the bank, the event list and poems.lua; the second Vergil's sword prefabs and effects and Royal Fork's two effects,
-V's battle motion list and Vergil's Yamato motion list (from the game's own archives, not from a mod's loose file).
-The script is src/unlimited_blake_works.lua with the poem table and src/summoned_canes.lua and src/cane_combo.lua put in."""
+V's battle motion list, Vergil's Yamato and Force Edge motion lists, his collider file, and the Force Edge prefab with its effects (from the game's own archives, not from a mod's loose file).
+The script is src/unlimited_blake_works.lua with the poem table and the other files of src/ put in."""
 import os, re, shutil, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..', 'src')
 FORK = 'natives/x64/vfx/effectediter/efd_player/efd_pl0200/'
@@ -12,15 +12,15 @@ ABOUT = 'V reads Auguries of Innocence from his book, and holding his cane attac
 
 def script(poems):
     text = lambda p: open(p, encoding='utf8').read()
-    main, canes, combo = (text(os.path.join(SRC, f + '.lua')) for f in ('unlimited_blake_works', 'summoned_canes', 'cane_combo'))
+    main, canes, combo, mirage = (text(os.path.join(SRC, f + '.lua')) for f in ('unlimited_blake_works', 'summoned_canes', 'cane_combo', 'mirage_edge'))
     asFunction = lambda code: '(function()\n' + code.rstrip() + '\nend)()'
     table = text(poems); table = table[table.index('return ') + len('return '):].rstrip()
-    for mark, body in (('--@@POEMS@@', table), ('--@@CANES@@', asFunction(canes)), ('--@@COMBO@@', asFunction(combo))):
+    for mark, body in (('--@@POEMS@@', table), ('--@@CANES@@', asFunction(canes)), ('--@@COMBO@@', asFunction(combo)), ('--@@MIRAGE@@', asFunction(mirage))):
         assert main.count(mark) == 1, mark; main = main.replace(mark, body)
     return main
 
 if __name__ == '__main__':
-    built, game, out = sys.argv[1:4]; code = script(os.path.join(built, 'poems.lua'))
+    built, game, out, rsz = sys.argv[1:5]; code = script(os.path.join(built, 'poems.lua'))
     version = re.search(r'^-- v(\S+)$', code, re.M).group(1); mod = os.path.join(out, NAME)
     shutil.rmtree(mod, ignore_errors=True); os.makedirs(os.path.join(mod, 'reframework', 'autorun'))
     open(os.path.join(mod, 'reframework', 'autorun', 'unlimited_blake_works.lua'), 'w', encoding='utf8', newline='\n').write(code)
@@ -28,7 +28,7 @@ if __name__ == '__main__':
     run = lambda tool, *a: subprocess.run([sys.executable, os.path.join(HERE, tool), *a], check=True, stdout=subprocess.DEVNULL)
     run('build_sword_colours.py', game, mod)
     run('build_cane_efx.py', *(os.path.join(game, FORK, 'efd_03_%s.efx.1769672' % n) for n in ('pl0200_400_00', 'shl0200_000_00')), os.path.join(mod, FORK))
-    run('build_cane_combo.py', game, mod)
+    run('build_motions.py', game, mod); run('build_mirage_edge.py', game, mod, rsz)
     open(os.path.join(mod, 'modinfo.ini'), 'w', newline='\n').write('name=%s\ndescription=%s\nauthor=K\nversion=%s\n' % (NAME, ABOUT, version))
     path = os.path.join(out, 'Unlimited-Blake-Works-%s.zip' % version)
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:

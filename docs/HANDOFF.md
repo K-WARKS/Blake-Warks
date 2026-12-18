@@ -28,10 +28,10 @@ Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are 
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.4.4-alpha, and the combo's `pl0200_ubw_cane.motbank/.motlist` placed beside it). K installs
+- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.5.0-alpha, and the motions, colliders, prefabs and effects of the combo and Mirage Edge placed beside it). K installs
   it in place of "TEST H". The hand-placed script, probe and effect files were moved to `<game>/_to_delete` for K to delete.
 - Rebuild: `python3 build/build_mod.py …` (below) for the bank and `poems.lua`, then
-  `python3 build/package.py <its out dir> <extracted natives> <out>`. Extracted natives needed: the sword shell's prefab, its five
+  `python3 build/package.py <its out dir> <extracted natives> <out> <rszdmc5.json>`. Extracted natives needed: the sword shell's prefab, its five
   effect prefabs, the seven `.efx` they name, Royal Fork's `efd_03_pl0200_400_00` and `efd_03_shl0200_000_00`,
   V's `pl0200_battle.motlist.85` and Vergil's `pl0800_yamato.motlist.85` (the original is in patch_005; with a Yamato mod installed Fluffy blanks its
   entry there, so `pakx.py` says MISSING and the loose file is the mod's: take it by entry instead).
@@ -322,7 +322,7 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
   (`TreeLayer.MirrorSymmetry`, `Fsm2ActionPlayMotion.Mirror`), unused in both state machines and untested. We bake instead, because
   Vergil's sequence tracks name his colliders and sounds. The baked cane points 8 degrees off the mirrored scabbard; hands land within 8 cm.
 - **Tools:** `tools/mot.py` reads motlist.85 / mot.65: joints, key tracks, sampling, forward kinematics, sequence tracks
-  (`python3 tools/mot.py <motlist> <id …>`). `build/build_cane_combo.py` writes our motion list and bank (bank 190, motions 1 and 2): V's cane
+  (`python3 tools/mot.py <motlist> <id …>`). `build/build_motions.py` writes our motion list and bank (bank 190, motions 1 and 2): V's cane
   attack (bank 20, motion 5000) with the joints' keys replaced and Vergil's timing in the sequence tracks. Start and end blend with V's battle idle.
 - **Timing (frames):** hit 1 strikes 10-14, next attack from 15, all cancels from 43; hit 2 strikes 7-11. Vergil's 25 and 52
   after it let the two hits chain without end, so hit 2 has the downtime of V's own attack
@@ -343,4 +343,5 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
 ### Next steps
 1. K confirmed v0.4.2's bars and attack delay; v0.4.3 gives the jump back. Open: a trail on the swing, the air tap. Hit 1 can still be walked out of at
    frame 43 (V's own attack: 65) and started again.
-2. Mirage Edge: the design is being settled with K, see `docs/MIRAGE_EDGE.md`. No code before he says it is complete.
+2. Mirage Edge: `docs/MIRAGE_EDGE.md` has the settled design and how it works. v0.5.0-alpha (blade, switching, Combo A) waits for K's first run; read its log, then Helm Breaker.
+   Extracted natives it needs besides the above: `pl0800_forceedge.motlist.85`, `pl0800.rcol.10`, `wp08_001_forceedge.pfb.16` with its effect prefabs and `.efx`, `efd_03_pl0800_004_10.efx`.

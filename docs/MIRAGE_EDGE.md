@@ -1,6 +1,6 @@
-# Mirage Edge for V: design (in progress)
+# Mirage Edge for V: design and build
 
-Design rounds with K, started 2026-12-18. Nothing is built yet. Build only once K says the design is settled.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.5.0-alpha, not yet run by K): the blade, switching, Combo A. Next: Helm Breaker, High Time, Stinger.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -24,7 +24,21 @@ Design rounds with K, started 2026-12-18. Nothing is built yet. Build only once 
 - 75 % of Vergil's level 2 damage, half of his DT per hit, his timings and jump cancels; to be adjusted by feel.
 - Menus after the first three moves work, with everything unlocked until then; first a small test each for the button menu and the shop. Later the shop sells the
   four cane formations and what Vergil has to buy for Mirage Edge. The cane combo is free: it is how the cane works now. Purchases go into our own file, not the save.
-- First build: draw and put away, Combo A, High Time, Stinger. In the air B stays V's own. The other moves get their own talk.
+- V starts every mission with the cane. Stinger Lv1 comes with the blade.
+- Helm Breaker is B in the air: Vergil has it and nothing about it is supernatural (K). Later, perhaps, some of Nero's moves.
+- For the animals' moves, lean on V's own motions: Shadow's sprint and side dodge, Griffon's back dodge and double jump.
+- The cane combo does 75 % too: 30 and 37.5.
+- Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
+
+## How it works (`src/mirage_edge.lua`)
+- **Blade:** Vergil's weapon prefab without its last component (`app.WeaponForceEdge` needs Vergil), child of V's transform, on the joint `Chest` (Vergil's offset,
+  mirrored) or `L_WeaponHand`. Glow: the material's `EmissiveColor_Low/High`. Container 1 of its effects: 0 aura, 11-13 appear; the trail is added as id 100.
+- **Swings:** `build/build_motions.py` makes bank 191 from Vergil's 100-102, mirrored onto V: 10-12, and 30 = the arm alone (from 3010, for motion layer 1). When V's state machine starts
+  20/5000 the next swing goes in its place. Voice, cancel windows and downtime are in the motions; hits, trail and sounds go by frame in the script.
+- **Hits:** `build/build_mirage_edge.py` makes `pl0200_UBW_Mirage.rcol` from `pl0800.rcol`. The script adds it to V's `RequestSetCollider` as group 1 and sets
+  `HitController.ColliderAssetIndex` to 1 around `requestCollider(id, nil)`, once per frame of a window. The history of hits is by time (`HitDisableTime`), as for Vergil.
+- **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
+- `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic. Logging `[UBW mirage]` is in for the first run; remove it afterwards.
 
 ## Facts
 - Vergil holds the blade in the right hand, so mirrored it is V's left. Motions: `pl0800_forceedge.motlist` (ComboA 100-102, ComboB 110-116, High Time 200/201,

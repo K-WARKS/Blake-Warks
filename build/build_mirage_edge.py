@@ -1,0 +1,81 @@
+"""Build the blade of V's Mirage Edge: colliders, prefab and effects, from Vergil's.
+usage: python3 build_mirage_edge.py <folder with the extracted natives/> <out natives/ folder> <rszdmc5.json>
+
+Colliders: pl0800.rcol with the blade's hits moved from R_WeaponHand to L_WeaponHand (where V has the blade), 75 % of the damage, half the DT,
+and the flags NoDie | DyingEnable: they weaken but never kill. The script gives it to V as a second set beside his own file.
+Prefab: Vergil's weapon without its WeaponForceEdge component, which needs Vergil; one per colour, with recoloured copies of its effects,
+made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's blue. The blade's own material is coloured by the script."""
+import json, os, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_sword_colours import COLOURS, murmur, native, paths, recolour, swap, write
+RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
+PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
+EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
+TRAIL = 'VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_10.efx'
+BLADE = [range(400, 480), range(800, 870), range(13000, 13100)]         # Force Edge; the 13000s are its wide extra hits at concentration level 2
+DAMAGE, DT, NODIE_DYING = 0.75, 0.5, 0x4000001
+
+def fields(R, d, b):
+    """of an RSZ block: the object table, and per instance (type name, {field: (offset, type)})"""
+    _, _, nobj, ninst, nud, _ = struct.unpack_from('<6I', d, b); io, do, uo = struct.unpack_from('<3Q', d, b + 24)
+    objects = struct.unpack_from('<%di' % nobj, d, b + 48); user = {struct.unpack_from('<i', d, b + uo + 24 * k)[0] for k in range(nud)}
+    pos, out = b + do, []; al = lambda p, a: (p + a - 1) // a * a
+    for i in range(ninst):
+        if i == 0: out.append(('', {})); continue
+        t = R['%x' % struct.unpack_from('<I', d, b + io + 8 * i)[0]]; f = {}
+        for e in ([] if i in user else t['fields']):
+            n = 1
+            if e['array']: pos = al(pos, 4); n, = struct.unpack_from('<I', d, pos); pos += 4
+            for _ in range(n):
+                pos = al(pos, e['align'])
+                if e['type'] in ('String', 'Resource'): pos += 4 + 2 * struct.unpack_from('<I', d, pos)[0]
+                else: f[e['name']] = (pos, e['type']); pos += e['size']
+        out.append((t['name'], f))
+    return objects, out
+
+def colliders(d, R):
+    d = bytearray(d); groups, _, _, sets = struct.unpack_from('<4i', d, 4); go, do, ro = struct.unpack_from('<3Q', d, 32)
+    objects, inst = fields(R, d, do); text = lambda o: d[o:d.index(b'\0\0\0', o) + 1].decode('utf-16le')
+    left = None; moved = hits = 0; G = [(struct.unpack_from('<i', d, go + 0x50 * g + 32)[0], struct.unpack_from('<Q', d, go + 0x50 * g + 40)[0]) for g in range(groups)]
+    for n, so in G:                                          # where the name L_WeaponHand is
+        for k in range(n):
+            name, = struct.unpack_from('<Q', d, so + 0xA0 * k + 48)
+            if d[name:name + 26] == 'L_WeaponHand\0'.encode('utf-16le'): left = name, struct.unpack_from('<I', d, so + 0xA0 * k + 64)[0]
+    for i in range(sets):
+        sid, g = struct.unpack_from('<2i', d, ro + 0x30 * i)
+        if not any(sid in r for r in BLADE): continue
+        n, so = G[g]
+        for k in range(n):
+            o = so + 0xA0 * k; name, = struct.unpack_from('<Q', d, o + 48)
+            if d[name:name + 26] == 'R_WeaponHand\0'.encode('utf-16le'): struct.pack_into('<Q', d, o + 48, left[0]); struct.pack_into('<I', d, o + 64, left[1]); moved += 1
+        kind, f = inst[objects[i]]
+        if kind != 'app.AttackUserData': continue                # only checks for a target, as Stinger's
+        for key, k in (('DamageValue', DAMAGE), ('DevilTriggerAdd', DT)):
+            o = f[key][0]; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] * k)
+        o = f['AttackFlag'][0]; struct.pack_into('<Q', d, o, struct.unpack_from('<Q', d, o)[0] | NODIE_DYING); hits += 1
+    print('  %d hits, %d shapes moved to the left hand' % (hits, moved)); return bytes(d)
+
+def without_last_component(d):
+    """a prefab with one GameObject: its last component dropped from the tables"""
+    d = bytearray(d); b, = struct.unpack_from('<Q', d, 0x20); n, = struct.unpack_from('<I', d, b + 8); c, = struct.unpack_from('<I', d, 0x30)
+    assert d[b:b + 4] == b'RSZ\0' and n == c + 1; struct.pack_into('<I', d, b + 8, n - 1); struct.pack_into('<I', d, 0x30, c - 1); return bytes(d)
+
+if __name__ == '__main__':
+    src, out = sys.argv[1:3]; R = json.load(open(sys.argv[3])); read = lambda p, v: open(native(src, p, v), 'rb').read()
+    write(out, RCOL.replace('pl0800', 'pl0200_UBW_Mirage'), '.10', colliders(read(RCOL, '.10'), R))
+    blade = read(PREFAB, '.16'); b, = struct.unpack_from('<Q', blade, 0x20); objects, inst = fields(R, blade, b); assert inst[objects[-1]][0] == 'app.WeaponForceEdge'
+    blade = without_last_component(blade); top, = [p for p in paths(blade, '.pfb') if p.startswith(EPV)]
+    write(out, PREFAB.replace('wp08_001', 'ubw_mir0'), '.16', blade)
+    for key, hue in COLOURS.items():
+        def effect(path):
+            d, n = recolour(read(path, '.1769672'), hue); folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
+            if not n: return path
+            new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', d); return new
+        epv = EPV.replace('EPV_wp08_001', 'EPV_UBW_mir' + key); d = read(top, '.16')
+        for sub in paths(d, '.pfb'):
+            if not sub.startswith(EPV): continue             # the hits of Dante's scabbard effects stay as they are
+            s = read(sub, '.16')
+            for fx in paths(s, '.efx'): s = swap(s, fx, effect(fx))
+            write(out, sub.replace(EPV, epv), '.16', s); d = swap(d, sub, sub.replace(EPV, epv))
+        write(out, top.replace(EPV, epv), '.16', d); print('  colour', key, effect(TRAIL))
+        write(out, PREFAB.replace('wp08_001', 'ubw_mir' + key), '.16', swap(blade, top, top.replace(EPV, epv)))

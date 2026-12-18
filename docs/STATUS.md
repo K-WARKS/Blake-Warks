@@ -301,3 +301,7 @@ per page, then a page flip, repeating while unread blocks remain.
 
 ## v0.4.4-alpha (2026-12-18)
 - The cane combo's hits build half the DT that Vergil's do (K). Script only.
+
+## v0.5.0-alpha (2026-12-18)
+- Mirage Edge, first part: D-pad right draws it (three bars; else the missing pips flash red with the menu's "no"), D-pad left is the cane; on V's back, in the left hand for Combo A; fades under one bar.
+  Placed by hand in the game folder (script and 37 natives, needs a game restart); not yet run by K. Cane combo damage 75 % (30 / 37.5).

@@ -21,11 +21,14 @@ Tapping it on the ground does Vergil's two scabbard hits (Yamato Combo A) with t
 the cane bounces off as before, and a weakened
 enemy in front still gets V's own finish.
 
+Mirage Edge (in progress): D-pad right draws Vergil's spectral blade with three bars of DT, D-pad left goes back to the cane. It stays on V's back
+and goes to his left hand for Combo A; it fades below one bar.
+
 Colour (violet by default, or any RGB), size, cane counts, shadows and rumble are in the REFramework menu.
 
 Files: `reframework/autorun/unlimited_blake_works.lua` (from `src/`, poem table and canes put in by the build), V's voice bank + event
 list (`natives/x64/sound/...`, `build/build_mod.py`) and the canes' effects (`build/build_cane_efx.py`, `build/build_sword_colours.py`)
-and the combo's motions (`build/build_cane_combo.py`).
+and the combo's motions (`build/build_motions.py`), and Mirage Edge's blade, hits and effects (`build/build_mirage_edge.py`).
 `build/package.py` makes the Fluffy Mod Manager zip.
 
 Status, findings and next steps: [docs/STATUS.md](docs/STATUS.md).

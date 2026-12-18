@@ -1,6 +1,6 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.4.4-alpha
+-- v0.5.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -336,8 +336,10 @@ end, function(r)
     return ok and give and sdk.to_ptr(1) or r
 end)
 
+local shared = { mirage = false, tinted = {} }           -- between the modules: is Mirage Edge out; objects whose effects get the custom colour
 local canesMenu = --@@CANES@@
 local comboMenu = --@@COMBO@@
+local mirageMenu = --@@MIRAGE@@
 
 re.on_draw_ui(function()
     if not imgui.tree_node("Unlimited Blake Works") then return end
@@ -353,5 +355,6 @@ re.on_draw_ui(function()
     if imgui.button("Reset bookmarks") then state.bookmarks = {}; save() end
     canesMenu()
     comboMenu()
+    mirageMenu()
     imgui.tree_pop()
 end)

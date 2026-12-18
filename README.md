@@ -31,7 +31,7 @@ list (`natives/x64/sound/...`, `build/build_mod.py`) and the canes' effects (`bu
 and the combo's motions (`build/build_motions.py`), and Mirage Edge's blade, hits and effects (`build/build_mirage_edge.py`).
 `build/package.py` makes the Fluffy Mod Manager zip.
 
-Status, findings and next steps: [docs/STATUS.md](docs/STATUS.md).
+State and next steps: [docs/HANDOFF.md](docs/HANDOFF.md); history: [docs/STATUS.md](docs/STATUS.md).
 
 ## Tools (`tools/`, Python 3, stdlib only unless noted)
 | Script | Purpose |

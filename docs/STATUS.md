@@ -311,3 +311,4 @@ per page, then a page flip, repeating while unread blocks remain.
 ## v0.5.1-alpha (2026-12-18)
 - All of the above; what is to be seen and heard when the blade appears and goes can be chosen in the menu. The cane's turns in the second swing are smoothed.
 - Reading: Angel or a poem with a direction, held on, is followed by Auguries (K: the book stayed open in silence).
+- K's run: standing, hits, marks, trails, sounds and the book work; walking and running out of a swing do not. His list is in `docs/HANDOFF.md`.

@@ -5,8 +5,21 @@ reading, page after page; each poem keeps a bookmark. Auguries of Innocence in f
 then K's stanzas); "The Angel that presided o'er my birth" when the DT gauge is empty; lock-on + forward /
 back are slots for more poems.
 
-Files: `reframework/autorun/unlimited_blake_works.lua` (from `src/`, poem table filled in by the build) and
-V's voice bank + event list (`natives/x64/sound/...`), built by `build/build_mod.py`.
+Holding V's cane attack (B) summons canes in Vergil's sword formations; a tap is still V's own attack. They cost DT, weaken enemies
+without killing them, and a thrown cane finishes a weakened enemy.
+
+| Hold B with | Formation |
+|---|---|
+| nothing | Spiral Canes; hold again and let go to fire |
+| lock-on + back | Storm Canes |
+| lock-on + forward | Blistering Canes |
+| lock-on + back, then forward | Heavy Rain Canes |
+
+Colour (violet by default, or any RGB), size, cane counts, shadows and rumble are in the REFramework menu.
+
+Files: `reframework/autorun/unlimited_blake_works.lua` (from `src/`, poem table and canes put in by the build), V's voice bank + event
+list (`natives/x64/sound/...`, `build/build_mod.py`) and the canes' effects (`build/build_cane_efx.py`, `build/build_sword_colours.py`).
+`build/package.py` makes the Fluffy Mod Manager zip.
 
 Status, findings and next steps: [docs/STATUS.md](docs/STATUS.md).
 

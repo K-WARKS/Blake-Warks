@@ -2,9 +2,12 @@
 usage: python3 build_sword_colours.py <folder with the extracted natives/> <out dir>
 Reads the sword shell's prefab, follows its effect prefabs down to the .efx files, and writes, per colour, a copy of that chain in which
 every blue is turned to V's side of the spectrum. New paths are as long as the old ones, so everything is patched in place and Vergil's own
-files stay as they are. The effects' textures are greyscale: all colour is in the .efx. Whites, greys and the orange sparks are left alone."""
+files stay as they are. The effects' textures are greyscale: all colour is in the .efx. Whites, greys and the orange sparks are left alone.
+One more copy is all grey, for the custom colour: the script multiplies it by the player's colour. The files with the orange sparks of a
+cane on armour or stone stay as they are there too."""
 import colorsys, os, struct, sys
-COLOURS = {'1': 262, '2': 282, '3': 308}                 # violet (V's cane glow and light: 4212ff, b178ff), purple, pink
+COLOURS = {'1': 262, '2': 282, '3': 308, '4': None}      # violet (V's cane glow and light: 4212ff, b178ff), purple, pink, grey
+SPARKS = ('efd_03_plcom_001_00.efx', 'efd_03_plcom_002_01.efx')
 BLUES, SPREAD = (165, 262), 0.35                         # the hues to move; how much of their differences is kept
 SHELL = 'Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb'
 EPV, EFD = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_000/', 'VFX/EffectEditer/EFD_Player/'
@@ -43,6 +46,7 @@ def colours(d, start, end):
         if kind == 34 and rate < 8 or kind == 17 and fine(rate) or kind not in (17, 34) and fine(rate) and fine(strength): yield kind, [p + 8 + o for o in offs if p + 12 + o <= end]
 
 def turn(rgb, to):
+    if to is None: return (max(rgb),) * 3                # grey, as bright as it was
     h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb)); h *= 360
     if s < 0.04 or not BLUES[0] <= h < BLUES[1]: return rgb
     return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(((to + (h - 215) * SPREAD) % 360) / 360, s, v))
@@ -73,7 +77,7 @@ if __name__ == '__main__':
         print('colour', key, 'hue', hue); done = {}
         def effect(path):                                # the recoloured copy's path, or the same path if nothing in it is blue
             if path not in done:
-                d, n = recolour(read(path, '.1769672'), hue, key == '1'); folder, name = path.rsplit('/', 1); done[path] = path
+                d, n = (b'', 0) if hue is None and path.endswith(SPARKS) else recolour(read(path, '.1769672'), hue, key == '1'); folder, name = path.rsplit('/', 1); done[path] = path
                 if n:
                     last = folder.rsplit('/', 1)[1]; tag = ('UBW_colour' + '_' * 20)[:len(last) - 1] + key
                     done[path] = folder[:-len(last)] + tag + '/' + name; write(out, done[path], '.1769672', d)

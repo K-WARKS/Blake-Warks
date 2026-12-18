@@ -1,24 +1,22 @@
--- Unlimited Blake Works combat probe: Vergil's sword formations for V, run by Vergil's own sword shell, looking like Royal Fork's cane.
--- TEMPORARY. Logs [UBWP] lines to re2_framework_log.txt. Needs ubw_cane_body/cut.efx (build/build_cane_efx.py)
--- and the recoloured sword effects (build/build_sword_colours.py).
--- v0.5.0-probe
+-- Summoned canes: Vergil's sword formations for V, run by Vergil's own sword shell, looking like Royal Fork's cane.
+-- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state and save from there and returns its menu.
+-- Needs ubw_cane_body/cut.efx (build/build_cane_efx.py) and the recoloured sword effects (build/build_sword_colours.py).
 --
 -- Spiral: hold V's cane button (B) 0.6 s: seven canes circle V. Hold it again: after 1.2 s they stop; let go: they fly out.
 -- Storm:  lock-on + stick away from the enemy + hold B 0.3 s: seven canes circle the enemy, stop, and stab it once B is let go.
 -- Blistering: lock-on + stick towards the enemy + hold B 0.3 s: two lines of canes beside V, aimed at the enemy; let go: they go one by one.
 -- Heavy Rain: lock-on + stick away, then towards the enemy + hold B 0.3 s: canes over the enemy; let go: they come down.
 -- V's own cane attack comes when the button is let go, and not at all if the hold was used for the canes.
--- D-pad right: Spiral without the holding (summon, stop, fire). D-pad up: DT +3000 (test only).
 -- The ring weakens but never finishes. A fired cane is a stab: puncture on contact, Royal Fork's finish on a weakened enemy.
 --
 -- What is Vergil's: the shell (shl08_000_summonedsword: state machine, colliders, trail, aura, hit effects, sounds) and the numbers and
 -- steps of PlayerVergilPL.Spiral/Storm/Blistering/HeavyRainSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the finish.
-local SWORDS = { "Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb" }      -- Vergil's, then the same with recoloured effects
-for i = 1, 3 do SWORDS[i + 1] = string.format("Prefab/Character/Player/Shell/ubw_cane%d_summonedsword.pfb", i) end
-local COLOURS = { "Vergil's blue", "Violet", "Purple", "Pink" }
+local VERGIL = "Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb"
+local COLOURS = { { "Violet", 1 }, { "Purple", 2 }, { "Pink", 3 }, { "Vergil's blue" }, { "Custom", 4 } }     -- the set of recoloured files
+local CUSTOM = 5                                         -- its files are grey and get their colour from the script
 local DIR = "VFX/EffectEditer/EFD_Player/EFD_pl0200/"
 local BODY = { id = 100, path = DIR .. "ubw_cane_body.efx", follow = true }
-local CUT  = { id = 104, path = DIR .. "ubw_cane_cut.efx" }
+local CUT = { id = 104, path = DIR .. "ubw_cane_cut.efx" }
 local CANE_MESH, CANE_MDF = "Character/Weapon/wp02_000/wp02_000.mesh", "Character/Weapon/wp02_000/wp02_000.mdf2"   -- for the shadow
 local HANDLE = -0.2                                      -- the cane's handle relative to the shell, as in ubw_cane_body
 local SND = { summon = 0x5ead205f, charged = 0x2f059875, fire = 0x789f88d, over = 0x1e37e31,     -- all in the shell's own sound container
@@ -27,7 +25,6 @@ local SND = { summon = 0x5ead205f, charged = 0x2f059875, fire = 0x789f88d, over 
 local RUMBLE = { ring = 0, storm = 0, blister = 3, rain = 3 }          -- his PadShakeIndex: an entry of the shared pad shake presets
 local SND_EXECUTE = 3528059392                           -- V's SND_MOT_PL0200_ALL_FINISH_PRE_FX
 local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
-local PAD = { [8] = "step", [1] = "dt" }                 -- via.hid.GamePadButton LRight, LUp
 local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable
 local NUM, LEVEL = 7, 1                                  -- canes; Vergil's concentration level, 0-2: 1 is his level 2, for its damage
 -- VergilPLParameter.SummonedSwordParameter (pl0800.scn)
@@ -40,10 +37,15 @@ local BLISTER = { cost = 1000.0, size = 0.75, gap = 0.2, interval = 0.05, early 
                   lines = { { from = { 0.5, 2.1, 0.0 }, to = { 0.75, 1.25, 0.25 } }, { from = { -0.5, 2.1, 0.0 }, to = { -0.75, 1.25, 0.25 } } } }
 local RAIN = { cost = 1000.0, size = 0.7, wait = 0.5, interval = 0.02, radius = 3.0, gap = 0.3, height = 5.0, slope = 5.0, stick = 5.0, range = 64.0 }
 local MAX_RANGE = 32.0
-local tune = { size = 1.0, shadow = true, line = 3, rain = 12, colour = 3, rumble = true }     -- canes per Blistering line and in Heavy Rain: Vergil's level 2
+local tune = state.canes or {}; state.canes = tune       -- the settings, saved with the mod's
+for k, x in pairs({ enabled = true, size = 1.0, shadow = true, rumble = true, colour = 1, r = 0.26, g = 0.07, b = 1.0,
+                    line = 3, rain = 12 }) do            -- canes per Blistering line and in Heavy Rain: Vergil's level 2
+    if type(tune[k]) ~= type(x) then tune[k] = x end
+end
+if not COLOURS[tune.colour] then tune.colour = 1 end
 
 local time, playing, paused = 0.0, false, false          -- V's own time (follows slow motion); is V the player?
-local function L(fmt, ...) log.info(string.format("[UBWP] t=%.2f " .. fmt, time, ...)) end
+local function L(fmt, ...) log.info(string.format("[UBW canes] t=%.2f " .. fmt, time, ...)) end
 local function try(f, ...) local ok, r = pcall(f, ...); if ok then return r end end
 local failed = {}
 local function guarded(what, f, ...)
@@ -52,10 +54,6 @@ local function guarded(what, f, ...)
     return ok
 end
 local function num(x) return type(x) == "number" and x or 0 end
-local function getV()
-    local pm = sdk.get_managed_singleton("app.PlayerManager"); local p = pm and pm:call("get_manualPlayer")
-    if p and p:get_type_definition():get_full_name() == "app.PlayerV" then return p end
-end
 local function transform(c) return c:call("get_GameObject"):call("get_Transform") end
 local function component(c, t) return c:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof(t)) end
 local function look(dx, dy, dz)                          -- rotation whose +Z points along the direction
@@ -119,7 +117,9 @@ end
 local function playAt(shell, e, pos, rot)                -- left where it is, not following the shell
     local oem = oemWith(shell, e); if not oem then return end
     local id = sdk.create_instance("via.effect.script.EffectID"):add_ref(); id:call(".ctor(System.UInt32, System.UInt32)", 0, e.id)
-    oem:call("requestEffect(via.effect.script.EffectID, via.vec3, via.Quaternion, via.GameObject, System.String)", id, pos, rot, nil, nil)
+    ownLook = true
+    local ok, e = pcall(oem.call, oem, "requestEffect(via.effect.script.EffectID, via.vec3, via.Quaternion, via.GameObject, System.String)", id, pos, rot, nil, nil)
+    ownLook = false; if not ok then error(e) end
 end
 local function sound(s, id, go)                          -- from the shell's container; played on another object when that has to outlive it
     local wc = component(s.shell, "via.wwise.WwiseContainer"); if not wc then L("no sound container"); return end
@@ -140,17 +140,41 @@ local function set(s, kind, key, value)                  -- one variable of the 
 end
 local prefabs = {}                                       -- the sword in the chosen colour, loaded once V is the player
 local function load()
-    local path = SWORDS[tune.colour]; local f = prefabs[path]
+    local n = COLOURS[tune.colour][2]; local path = n and string.format("Prefab/Character/Player/Shell/ubw_cane%d_summonedsword.pfb", n) or VERGIL
+    local f = prefabs[path]
     if not f then
         f = sdk.create_instance("via.Prefab"):add_ref(); f:call(".ctor"); f:call("set_Path", path); f:call("set_Standby", true)
         prefabs[path] = f
     end
-    return f:call("get_Ready") and f or nil
+    return f:call("get_Ready") and f or nil, path
 end
+-- Every effect a shell starts gets one CreatedEffectContainer, made by the effect manager for the object it belongs to. With a custom
+-- colour, the sword's own effects get it there as their root colour, which multiplies the colours in the file. V's cane keeps its look.
+local tinted, making, ownLook, tints = {}, false, false, 0         -- shell objects by address; inside createShell; inside our own request
+local function tint(c)
+    local path = try(function() return c:call("getAllPlayers"):call("get_Item", 0):call("get_ResourcePath") end)
+    if path and not path:find("UBW_") then return end    -- the orange sparks have no grey copy
+    local colour = ValueType.new(sdk.find_type_definition("via.Color"))
+    local function byte(x) return math.floor(math.max(0.0, math.min(1.0, x)) * 255 + 0.5) end
+    colour:set_field("rgba", byte(tune.r) | byte(tune.g) << 8 | byte(tune.b) << 16 | 0xFF000000)
+    c:call("setRootColor", colour)
+    tints = tints + 1; if tints <= 20 then L("tint %s: %s", tostring(path), tostring(colour:get_field("rgba"))) end
+end
+sdk.hook(sdk.find_type_definition("via.effect.script.CreatedEffectContainer"):get_method(".ctor"), function(args)
+    local st = thread.get_hook_storage(); st.c = nil
+    if not ownLook and (making or next(tinted) and tinted[sdk.to_int64(args[3])]) then st.c = args[2] end
+end, function(r)
+    local st = thread.get_hook_storage()
+    if st.c then local c = st.c; st.c = nil; guarded("tint", function() tint(sdk.to_managed_object(c)) end) end
+    return r
+end)
 local function create(v, what, pos, rot, kind)
-    local sh = sdk.get_managed_singleton("app.ShellManager"):call(CREATE, what, pos, rot, v, 0, 0, nil); if not sh then return nil end
+    local custom = tune.colour == CUSTOM and kind ~= "finish"; making = custom
+    local sh = try(function() return sdk.get_managed_singleton("app.ShellManager"):call(CREATE, what, pos, rot, v, 0, 0, nil) end); making = false
+    if not sh then return nil end
     count = count + 1
     local s = { shell = sh:add_ref(), n = count, born = time, v = v, kind = kind, pos = pos, rot = rot, hits = {} }
+    if custom then s.go = sh:call("get_GameObject"):get_address(); tinted[s.go] = true end
     canes[#canes + 1] = s
     return s
 end
@@ -219,7 +243,7 @@ local function place(s)                                  -- on a circle around V
 end
 local function each(kind, f) for _, s in ipairs(canes) do if s.kind == kind then f(s) end end end
 local function summon(v, kind, n, setup, total)                 -- the shells of one formation; the first one, or nil without DT
-    local prefab = load(); if not prefab then L("%s: %s is not loaded", kind, SWORDS[tune.colour]); return nil end
+    local prefab, path = load(); if not prefab then L("%s: %s is not loaded", kind, path); return nil end
     local gauge = num(v:call("get_devilTriggerGauge"))
     if gauge < n.cost then L("%s: DT %.0f is not enough", kind, gauge); return nil end
     v:call("addDevilTriggerGauge", -n.cost, 1, false)
@@ -232,11 +256,9 @@ local function summon(v, kind, n, setup, total)                 -- the shells of
     end
     return canes[#canes - total + 1]
 end
-local rumbled = {}
 local function rumble(v, i)                              -- PlayerVergilPL.RequestPadShake
     if not tune.rumble then return end
     local shake = v:get_field("CommonParamter"):call("get_padShakePreset"):get_field("PadShakeDataList"):call("get_Item", i)
-    if not rumbled[i] then rumbled[i] = true; L("rumble %d: motor %s, power %.2f, %.0f frames", i, tostring(shake:get_field("Motor")), shake:get_field("Power"), shake:get_field("ShakeFrame")) end
     shake:call("requestShake")
 end
 local function fire(s, snd, stick)                       -- SummonedSwordPLShell.fire: pulled back 5 m/s for 0.1 s, then 200 m/s along its own direction
@@ -413,7 +435,7 @@ local function drive(s)
         s.looked = true
         guarded("look", function()
             local oem = oemWith(s.shell, BODY); if not oem then s.looked = false; return end
-            s.fx = oem:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 0, BODY.id, -1)
+            ownLook = true; s.fx = try(oem.call, oem, "requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 0, BODY.id, -1); ownLook = false
             if s.fx then s.fx = s.fx:add_ref() else L("cane#%d: the cane effect did not start", s.n) end
         end)
         if tune.shadow then guarded("shadow", shadow, s) end
@@ -434,11 +456,11 @@ end
 --    button: nothing while it is held, and a short press when it is let go unless the hold was used for the canes.
 local PB, PBD, PBU = "<padButton>k__BackingField", "<padButtonDown>k__BackingField", "<padButtonUp>k__BackingField"
 local TAP = 3                                            -- frames the late press lasts
-local lastPad, queued = 0, nil
+local queued = nil
 local b = { pad = nil, held = false, t = 0.0, used = false, tap = 0, down = false, back = -10.0 }
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
     local st = thread.get_hook_storage(); st.pad = nil
-    if not playing or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
+    if not playing or not tune.enabled or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
     guarded("button", function()
         local pad, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pad:get_field(PB), pad:get_field(PBD), pad:get_field(PBU)
@@ -471,29 +493,30 @@ end
 local COMMAND = 0.5                                      -- back, then forward: how long the back still counts when the button goes down
 local function input(v, dt)
     local pad = v:call("get_padInput"); b.pad = pad and pad:get_address(); if not pad then return end
-    local dpad = num(pad:get_field(PB)) & 15
-    for bit, what in pairs(PAD) do if dpad & ~lastPad & bit ~= 0 then queued = what end end
-    lastPad = dpad
     local side = stickSide(v, pad); if side == "back" then b.back = time end
     if b.fresh then b.fresh = false; b.side = side end
     if b.released then
         b.released = false
-        if b.used and b.ring and ring and ring.state == "stopped" then queued = "step" end
+        if b.used and b.ring and ring and ring.state == "stopped" then queued = "spiral" end
     elseif b.held and not b.used and not b.refused then
         local now = b.t < HOLD; b.t = b.t + dt; now = now and b.t >= HOLD         -- the one moment that decides
         local to = now and (side or b.side) or b.t >= HOLD and side == "back" and "back" or nil
         if to == "back" and not storm then queued = "storm"
         elseif to == "forward" and time - b.back < COMMAND + b.t then if not rain then queued = "rain" end
         elseif to == "forward" then if not blister then queued = "blister" end
-        elseif not b.ring and not ring and b.t >= SPIRAL.create then queued = "step"
-        elseif b.ring and ring and ring.state == "turn" and b.t >= SPIRAL.charge then queued = "step" end
+        elseif not b.ring and not ring and b.t >= SPIRAL.create then queued = "spiral"
+        elseif b.ring and ring and ring.state == "turn" and b.t >= SPIRAL.charge then queued = "spiral" end
     end
     if not b.held then b.refused = false end
 end
-local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) end; canes, flying, finishing, ring, storm, blister, rain = {}, {}, {}, nil, nil, nil, nil end
+local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) end; canes, flying, finishing, ring, storm, blister, rain = {}, {}, {}, nil, nil, nil, nil; tinted = {} end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); playing = v ~= nil
     if not v then if #canes > 0 then reset() end; return end
+    if not tune.enabled then                             -- B is V's own again
+        if #canes > 0 then reset() end
+        b.held, b.tap, b.released = false, 0, false; return
+    end
     guarded("load", load)
     local p = try(function() return sdk.get_managed_singleton("app.GameManager"):call("get_isPause") end) == true
         or try(function() return v:call("get_GameObject"):call("get_UpdateSelf") end) == false
@@ -503,8 +526,7 @@ re.on_application_entry("UpdateBehavior", function()
     guarded("input", input, v, dt)
     if queued then
         local what = queued; queued = nil
-        if what == "dt" then guarded("dt", function() v:call("addDevilTriggerGauge", 3000.0, 1, true) end)
-        elseif what == "storm" then
+        if what == "storm" then
             if not guarded("storm start", stormStart, v) then storm = nil; each("storm", stop) end
             if storm then b.used = b.held else b.refused = true end
         elseif what == "blister" then
@@ -527,26 +549,30 @@ re.on_application_entry("UpdateBehavior", function()
         local s = canes[i]; guarded("strikes", strikes, s)
         if gone(s) then
             if s.hc then flying[s.hc] = nil end
+            if s.go then tinted[s.go] = nil end
             dropLook(s); table.remove(canes, i)
         else guarded("drive " .. s.kind, drive, s); guarded("place", place, s) end
     end
 end)
 re.on_application_entry("LateUpdateBehavior", function() if paused then return end; for _, s in ipairs(canes) do pcall(place, s); guarded("strikes", strikes, s) end end)
 re.on_script_reset(function() pcall(reset) end)
-re.on_draw_ui(function()
-    if imgui.tree_node("UBW combat probe") then
-        imgui.text(string.format("Spiral: %s, Storm: %s, Blistering: %s, Heavy Rain: %s, %d shells", ring and ring.state or "none", storm and storm.state or "none",
-            blister and blister.state or "none", rain and rain.state or "none", #canes))
-        if imgui.button("Summon / stop / fire") then queued = "step" end
-        if imgui.button("DT +3000") then queued = "dt" end
-        local c
-        c, tune.size = imgui.slider_float("Cane size (next summon)", tune.size, 0.5, 2.0)
-        c, tune.colour = imgui.combo("Colour (next summon)", tune.colour, COLOURS)
-        c, tune.rumble = imgui.checkbox("Rumble", tune.rumble)
-        c, tune.line = imgui.slider_int("Blistering: canes per line", tune.line, 2, 4)
-        c, tune.rain = imgui.slider_int("Heavy Rain: canes", tune.rain, 6, 24)
-        c, tune.shadow = imgui.checkbox("Cane shadows (next summon)", tune.shadow)
-        imgui.tree_pop()
+return function()                                        -- the menu
+    local changed = false
+    local function keep(k, c, x) if c then tune[k] = x; changed = true end end
+    if not imgui.tree_node("Summoned canes") then return end
+    local c, x = imgui.checkbox("Summoned canes on hold", tune.enabled); keep("enabled", c, x)
+    local names = {}; for i, e in ipairs(COLOURS) do names[i] = e[1] end
+    keep("colour", imgui.combo("Colour", tune.colour, names))
+    if tune.colour == CUSTOM then
+        c, x = imgui.color_edit3("Custom colour", Vector3f.new(tune.r, tune.g, tune.b))
+        if c then tune.r, tune.g, tune.b = x.x, x.y, x.z; changed = true end
     end
-end)
-L("combat probe v0.5.0 loaded")
+    keep("size", imgui.slider_float("Cane size", tune.size, 0.5, 2.0, "%.2f"))
+    keep("line", imgui.slider_int("Blistering: canes per line", tune.line, 2, 4))
+    keep("rain", imgui.slider_int("Heavy Rain: canes", tune.rain, 6, 24))
+    keep("shadow", imgui.checkbox("Cane shadows", tune.shadow))
+    keep("rumble", imgui.checkbox("Rumble", tune.rumble))
+    imgui.text("Changes show on the next summon.")
+    if changed then save() end
+    imgui.tree_pop()
+end

@@ -1,5 +1,5 @@
 """Build Unlimited Blake Works: V's English voice bank + event list with one event per stanza, and the poem
-table for the REFramework script.
+table for the REFramework script (poems.lua). build/package.py puts everything together.
 usage: python3 build_mod.py <vanilla pl0200_v.bnk.2.x64.en> <vanilla snd_pl0200_v.wel.11> <blocks dir> <out dir> [wem dir]
 With [wem dir], K's stanza N is taken from Wwise's own output there (ubw_auguries_NN_<hash>.wem, Vorbis,
 converted from wwise_input/ubw_auguries_NN.wav) instead of being stored as 16-bit PCM.
@@ -103,9 +103,6 @@ def main(bank_path, wel_path, blocks, out, wem_dir=None):
                    ', '.join('{ %d, %.2f }' % r for r in rows)))
     lua.append('}')
     open(os.path.join(out, 'poems.lua'), 'w').write('\n'.join(lua) + '\n')
-    src = open(os.path.join(os.path.dirname(__file__), '..', 'src', 'unlimited_blake_works.lua')).read()
-    body = '\n'.join(lua[1:])[len('return '):]
-    open(os.path.join(out, 'unlimited_blake_works.lua'), 'w').write(src.replace('--@@POEMS@@', body))
 
 if __name__ == '__main__':
     main(*sys.argv[1:6])

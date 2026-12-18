@@ -7,7 +7,7 @@ A full V overhaul for DMC5 (Steam, current), by K. Part 1, **the book**, is done
 reads; holding keeps V reading, page after page; per-poem bookmarks; Auguries of Innocence in full (33 stanzas:
 V's own opening take + K's recordings); "The Angel that presided o'er my birth" when the DT gauge is empty;
 lock-on + forward / back are slots for later poems (back = placeholder "The hours of folly…").
-Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. Not started beyond research.
+Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are done and confirmed by K; Mirage Edge as a second weapon is next.
 
 ## K's rules
 - Direct, no flattery. In repos and anything public, K is "K". Never commit anything from K's machine that
@@ -28,11 +28,11 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
-  `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.5.0-probe with its effect files
-  `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_body/cut.efx.1769672` (placed by hand, not by Fluffy;
-  `ubw_cane_00/01/aura/hit` are unused leftovers there) and the 33 files of the recoloured sword effects (everything with `ubw` in its path).
+- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/`. K installs
+  it in place of "TEST H". The hand-placed script, probe and effect files were moved to `<game>/_to_delete` for K to delete.
+- Rebuild: `python3 build/build_mod.py …` (below) for the bank and `poems.lua`, then
+  `python3 build/package.py <its out dir> <extracted natives> <out>`. Extracted natives needed: the sword shell's prefab, its five
+  effect prefabs, the seven `.efx` they name, and Royal Fork's `efd_03_pl0200_400_00` and `efd_03_shl0200_000_00`.
 
 ## Item 1 — Vorbis stanzas: done (TEST H, K: "Stanzas sounded good", 2026-12-18)
 - K reconverted with Vorbis Quality High: 32 WEMs, same format as V's lines (tag 0xFFFF, `fmt ` 0x42, 48 kHz mono).
@@ -44,7 +44,8 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Rebuild: `python3 build/build_mod.py <vanilla bank> <vanilla wel> <stanza mp3 dir> <out> <wem dir>`, then
   `python3 tools/validate.py <vanilla bank> <vanilla wel> <built bank> <built wel> [wav dir]`.
 
-## Open item 2 — summoned canes (K's spec)
+## Item 2 — summoned canes: done (K, 2026-12-18: "I think the canes are done")
+Source: `src/summoned_canes.lua`, put into the mod's script by the build. K's spec:
 - Vergil's summoned-sword patterns, with V's spectral cane as the projectile, on inputs nothing else uses:
   - Hold B → Spiral Canes
   - lock-on + back + hold B → Storm Canes
@@ -280,6 +281,17 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Rumble: `PlayerVergilPL.RequestPadShake(PadShakeIndex)` once per fired sword = entry 0 (Spiral, Storm) or 3 (Blistering, Heavy Rain) of
   `PlayerCommonParameter.PadShakePreset.PadShakeDataList`, then `PadShake.requestShake()`. V has the same list.
 
+### In the mod (v0.3.0-alpha)
+- K's run of probe v0.5.0: violet, nothing blue left, rumble felt. Violet is the default; the menu stays, as K wanted, with the other colours
+  and a free RGB colour. The probe, its logging and the D-pad test buttons are gone. Settings are saved with the mod's (`canes`).
+- Custom colour: a fourth set of files with every colour turned grey, multiplied in game by the root colour of the effect
+  (`CreatedEffectContainer.setRootColor`, `via.effect.EffectPlayer.Color`). A root colour also multiplies whites and the sparks, so
+  those turn to the chosen colour too, which is why violet is a file of its own and not a tint. `efd_03_plcom_001_00` / `002_01`
+  (sparks on armour and stone) keep their own file and are not tinted. The colour is set in a hook on the container's constructor, for
+  containers whose object is one of our shells, except the two effects we start ourselves (V's cane, puncture).
+- **Not yet seen in the game.** The script logs the first 20 tints (`[UBW canes] tint …`); remove that once K has confirmed it.
+
 ### Next steps
-1. K's run of v0.5.0: which colour, anything still blue, rumble.
-2. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.
+1. K's run of v0.3.0-alpha: package, default violet, custom colour, settings kept after a restart, the book still reading.
+2. Remove the tint log.
+3. D-pad left / right: Mirage Edge and the cane as V's two weapons.

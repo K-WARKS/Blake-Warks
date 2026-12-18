@@ -1,12 +1,17 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
--- poem, pages keep turning while the button is held.
--- v0.2.0-alpha
+-- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
+-- v0.3.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
 --   DT gauge empty        "The Angel that presided o'er my birth" (whatever the stick says)
 --   lock-on + forward / back   other poems (slots for later; empty slots read Auguries)
 --   keep holding          V turns the page and reads on until the poem ends or you let go
+-- Controls (V's cane attack, B by default; a tap is his own attack):
+--   hold                  Spiral Canes; hold again and let go to fire them
+--   lock-on + back, hold                  Storm Canes
+--   lock-on + forward, hold               Blistering Canes
+--   lock-on + back, forward, hold         Heavy Rain Canes
 --
 -- How it works
 --   Tap:      the book opens once V's DT Recovery press timer (PlayerV.dtRecoveryPress, frames held)
@@ -270,6 +275,8 @@ sdk.hook(td:get_method("end"), function(args)
     rewound = false
 end, function(r) return r end)
 
+local canesMenu = --@@CANES@@
+
 re.on_draw_ui(function()
     if not imgui.tree_node("Unlimited Blake Works") then return end
     local c, d = imgui.slider_float("Page-turn delay (s)", state.turnDelay, 0.0, 3.0, "%.2f")
@@ -280,5 +287,6 @@ re.on_draw_ui(function()
         imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))
     end
     if imgui.button("Reset bookmarks") then state.bookmarks = {}; save() end
+    canesMenu()
     imgui.tree_pop()
 end)

@@ -5,6 +5,8 @@ reading, page after page; each poem keeps a bookmark. Auguries of Innocence in f
 then K's stanzas); "The Angel that presided o'er my birth" when the DT gauge is empty; lock-on + forward /
 back are slots for more poems.
 
+The game gives DT for reading in battle only. The option "DT Rhyme Downtime" (off by default) gives it outside battle too, up to three bars.
+
 Holding V's cane attack (B) summons canes in Vergil's sword formations; a tap is still V's own attack. They cost DT, weaken enemies
 without killing them, and a thrown cane finishes a weakened enemy.
 

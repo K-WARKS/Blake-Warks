@@ -28,7 +28,7 @@ Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are 
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/`. K installs
+- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.3.1-alpha for the test). K installs
   it in place of "TEST H". The hand-placed script, probe and effect files were moved to `<game>/_to_delete` for K to delete.
 - Rebuild: `python3 build/build_mod.py …` (below) for the bank and `poems.lua`, then
   `python3 build/package.py <its out dir> <extracted natives> <out>`. Extracted natives needed: the sword shell's prefab, its five
@@ -289,9 +289,25 @@ Source: `src/summoned_canes.lua`, put into the mod's script by the build. K's sp
   those turn to the chosen colour too, which is why violet is a file of its own and not a tint. `efd_03_plcom_001_00` / `002_01`
   (sparks on armour and stone) keep their own file and are not tinted. The colour is set in a hook on the container's constructor, for
   containers whose object is one of our shells, except the two effects we start ourselves (V's cane, puncture).
-- **Not yet seen in the game.** The script logs the first 20 tints (`[UBW canes] tint …`); remove that once K has confirmed it.
+
+### v0.3.0-alpha run (2026-12-18) and v0.3.1-alpha
+- K: canes fine in violet; custom colours came out white; twice V opened the book and did not speak; no DT for reading.
+- **White:** the grey files showed untinted, and the log has no tint line, so the script turned every effect down before the tint. Likely cause:
+  it looked for our folder in `EffectPlayer.ResourcePath`, a property of its own (+0x140), not the path of the resource. Now: the
+  resource holder's path, in lower case, and the colour set on the effect players at once besides the root colour. K's last saved colour was white itself.
+- **Silent book (cause found in the code, not yet confirmed in game):** `VBookAction` sits on the DTRecovery node (motfsm
+  `pl0200_override`), so its `end` comes once, when V leaves the book. The script kept the reading if that happened in the loop (jump, hit, attack), a
+  leftover of v0.1.0. The next book took the old reading; with Angel or a poem's last stanza already spoken there was nothing left to say. Now `end` always
+  ends it. Also new: a line still running from the old reading is stopped when the book opens again; our clock stands still in the pause menu;
+  and a line that V's voice request was refused for is asked for again (`WwiseManager.getTriggerIdByRequestId` +
+  `WwiseDriver.getPlayingIdfromRequestId` tell whether it started). That last check only acts once it has found a line.
+- **DT for reading is vanilla:** `PlayerDevilTriggerRecoveryAction` on the same node adds `DevilTriggerRecoveryTrack.AddValue` (2 to 6, growing over
+  a page) only if `isBattle` and a living enemy is within 20 m (EnemyCheck 6). K's option **"DT Rhyme Downtime"**, default off: `checkAddCondition`
+  answers yes outside battle while the book is open and the gauge is under 3000.
+- `python3 tools/test_book.py <built script>` runs the book's script against a stand-in game (needs lupa).
+- Temporary logging: `[UBW] …` (book opened / closed, line started or not) and `[UBW canes] effect … / colour …` (first 40).
 
 ### Next steps
-1. K's run of v0.3.0-alpha: package, default violet, custom colour, settings kept after a restart, the book still reading.
-2. Remove the tint log.
+1. K's run of v0.3.1-alpha: custom colour, the book after being interrupted, DT Rhyme Downtime. Read the log.
+2. Remove the temporary logging, build the zip.
 3. D-pad left / right: Mirage Edge and the cane as V's two weapons.

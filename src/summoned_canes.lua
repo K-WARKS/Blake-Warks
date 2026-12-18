@@ -114,6 +114,7 @@ local function oemWith(shell, e)                         -- the shell's effect m
     if e.follow then el:set_field("Scale", Vector3f.new(tune.size, tune.size, tune.size)) end
     return oem
 end
+local ownLook = false                                    -- inside our own request: V's cane and puncture are not tinted
 local function playAt(shell, e, pos, rot)                -- left where it is, not following the shell
     local oem = oemWith(shell, e); if not oem then return end
     local id = sdk.create_instance("via.effect.script.EffectID"):add_ref(); id:call(".ctor(System.UInt32, System.UInt32)", 0, e.id)
@@ -150,22 +151,29 @@ local function load()
 end
 -- Every effect a shell starts gets one CreatedEffectContainer, made by the effect manager for the object it belongs to. With a custom
 -- colour, the sword's own effects get it there as their root colour, which multiplies the colours in the file. V's cane keeps its look.
-local tinted, making, ownLook, tints = {}, false, false, 0         -- shell objects by address; inside createShell; inside our own request
-local function tint(c)
-    local path = try(function() return c:call("getAllPlayers"):call("get_Item", 0):call("get_ResourcePath") end)
-    if path and not path:find("UBW_") then return end    -- the orange sparks have no grey copy
+local tinted, making, tints = {}, false, 0               -- shell objects by address; inside createShell
+local function tint(c, mine)
+    local players = c:call("getAllPlayers"); local n = players:call("get_Count")
+    local path = string.lower(try(function() return players:call("get_Item", 0):call("get_Resource"):call("get_ResourcePath") end) or "")
+    local grey = path:find("ubw_colou") ~= nil          -- our copies; the orange sparks have none
+    if tints < 40 then tints = tints + 1; L("effect %s, %d players, of a cane: %s", path, n, tostring(mine)) end
+    if not grey and (not mine or path ~= "") then return end
     local colour = ValueType.new(sdk.find_type_definition("via.Color"))
     local function byte(x) return math.floor(math.max(0.0, math.min(1.0, x)) * 255 + 0.5) end
     colour:set_field("rgba", byte(tune.r) | byte(tune.g) << 8 | byte(tune.b) << 16 | 0xFF000000)
+    for i = 0, n - 1 do players:call("get_Item", i):call("set_Color", colour) end      -- at once, for the first particles
     c:call("setRootColor", colour)
-    tints = tints + 1; if tints <= 20 then L("tint %s: %s", tostring(path), tostring(colour:get_field("rgba"))) end
+    if tints <= 40 then
+        local now = try(function() return players:call("get_Item", 0):call("get_Color"):get_field("rgba") end)
+        L("  colour %08x, now %s", colour:get_field("rgba"), now and string.format("%08x", now) or "?")
+    end
 end
 sdk.hook(sdk.find_type_definition("via.effect.script.CreatedEffectContainer"):get_method(".ctor"), function(args)
     local st = thread.get_hook_storage(); st.c = nil
-    if not ownLook and (making or next(tinted) and tinted[sdk.to_int64(args[3])]) then st.c = args[2] end
+    if not ownLook and (making or next(tinted)) then st.c, st.mine = args[2], making or tinted[sdk.to_int64(args[3])] == true end
 end, function(r)
     local st = thread.get_hook_storage()
-    if st.c then local c = st.c; st.c = nil; guarded("tint", function() tint(sdk.to_managed_object(c)) end) end
+    if st.c then local c = st.c; st.c = nil; guarded("tint", function() tint(sdk.to_managed_object(c), st.mine) end) end
     return r
 end)
 local function create(v, what, pos, rot, kind)

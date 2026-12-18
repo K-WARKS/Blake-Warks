@@ -1,0 +1,69 @@
+"""the book's script against a stand-in game: normal reading, leaving in the loop, a refused line, a pause, DT outside battle"""
+import sys
+from lupa.lua54 import LuaRuntime
+L=LuaRuntime(unpack_returned_tuples=True); g=L.globals()
+L.execute(r'''
+T=0; os.clock=function() return T end
+LOG={}; log={info=function(s) print(string.format("   %6.2f %s",T,s)) end}
+json={load_file=function() return nil end,dump_file=function(f,s) SAVED=s end}
+imgui=setmetatable({},{__index=function() return function(...) return false end end})
+ValueType={new=function() return {} end}; Vector3f={new=function(x,y,z) return {x=x,y=y,z=z} end}
+local function O(name,m,f) local o={_m=m or {},_f=f or {},name=name}
+  function o:call(n,...) local x=self._m[n]; if x==nil then error("no "..self.name.."."..n) end; if type(x)=="function" then return x(self,...) end; return x end
+  function o:get_field(n) return self._f[n] end; function o:set_field(n,v) self._f[n]=v end
+  function o:get_type_definition() return {get_full_name=function() return name end} end
+  function o:get_address() return 77 end; function o:get_element(i) return 0x80 end; function o:add_ref() return self end
+  return o end
+HELD=false; NODE="None"; FRAME=0; LOCK=false; DT=5000; BATTLE=false; PAUSED=false; REFUSE=0; REQ=10; PLAY={}; WORKS=true
+press=O("press",nil,{["<maxTimer>k__BackingField"]=30,["<timer>k__BackingField"]=0})
+pad=O("pad",{isFrontInput=false,isBackInput=false}); pad._f["<keyAssignArray>k__BackingField"]=O("arr")
+setmetatable(pad._f,{__index=function(_,k) if k=="<padButton>k__BackingField" then return HELD and 0x80 or 0 end end})
+local lay=O("layer",{get_SequenceUpdateMode=0,set_SequenceUpdateMode=function() end,get_MotionBankID=20,get_MotionID=902,get_Frame=function() return FRAME end,set_Frame=function(_,f) FRAME=f end,get_Speed=function() return SPEED end,set_Speed=function(_,s) SPEED=s end}); SPEED=1
+motion=O("motion",{getLayer=function() return lay end})
+wc=O("wc",{["trigger(System.UInt32)"]=function(_,r) REQ=REQ+1; if REFUSE>0 then REFUSE=REFUSE-1; print(string.format("   %6.2f REFUSED %d",T,r)) else PLAY[REQ]=r; print(string.format("   %6.2f V SPEAKS %d",T,r)) end end,
+  ["stopTriggered(System.UInt32, System.Single)"]=function(_,r) print(string.format("   %6.2f V STOPS %d",T,r)) end})
+fsm=O("fsm",{getCurrentNodeName=function() return NODE end})
+go=O("go",{["getComponent(System.Type)"]=function(_,t) return ({["via.wwise.WwiseContainer"]=wc,["via.motion.Motion"]=motion,["via.motion.MotionFsm2"]=fsm})[t] end})
+v=O("app.PlayerV",{get_padInput=pad,get_GameObject=go,get_devilTriggerGauge=function() return DT end,get_isLockOn=function() return LOCK end,get_dtRecoveryPress=press,get_isBattle=function() return BATTLE end})
+HOOK={}; CB={}
+thread={get_hook_storage=function() ST=ST or {}; return ST end}
+local statics={["via.wwise.WwiseDriver.get_RequestId"]=function() return REQ end,["via.wwise.WwiseDriver.getPlayingIdfromRequestId"]=function(_,i) return PLAY[i] and 500+i or 0 end,
+ ["via.wwise.WwiseManager.getTriggerIdByRequestId"]=function(_,i) return PLAY[i] or 0 end}
+sdk={PreHookResult={},typeof=function(t) return t end,to_managed_object=function(x) return x end,to_int64=function(x) return x end,to_ptr=function(x) return x end,
+ get_managed_singleton=function(n) if n=="app.PlayerManager" then return O("pm",{get_manualPlayer=v}) elseif n=="app.GameManager" then return O("gm",{get_isPause=function() return PAUSED end}) end end,
+ find_type_definition=function(t) return {get_field=function(_,f) return {get_data=function() return 2 end} end,get_method=function(_,m) return {key=t.."."..m,call=function(_,...) local s=statics[t.."."..m]; if not WORKS or not s then error("no "..t.."."..m) end; return s(...) end} end} end,
+ hook=function(m,a,b) HOOK[m.key]={a,b} end}
+re=setmetatable({on_frame=function(f) CB.frame=f end},{__index=function() return function() end end})
+BOOK=O("book",{get_phase=function() return PHASE end,get_cachedBookMotion=motion}); PHASE=0
+function B(n) local h=HOOK["app.fsm2.player.pl0200.VBookAction."..n]; h[1]({0,BOOK}); h[2](0) end
+function GIVE() local h=HOOK["app.fsm2.player.PlayerDevilTriggerRecoveryAction.checkAddCondition"]; h[1]({}); return h[2](0) end
+''')
+code=open(sys.argv[1],encoding='utf8').read()
+i=code.index('local canesMenu = (function()'); j=code.index('\nend)()',i); code=code[:i]+'local canesMenu = function() end'+code[j+len('\nend)()'):]
+L.execute(code)
+def run(sec,**k):
+    for a,b in k.items(): g[a]=b
+    for _ in range(int(sec*60)):
+        g.T+=1/60
+        if not g.PAUSED:
+            if g.NODE.startswith('DTR'): g.B('update')
+            if g.NODE=='DTRecovery.Loop':
+                g.FRAME+=g.SPEED
+                if g.FRAME>=550 and g.PHASE==1: g.PHASE=2
+                elif g.FRAME<550 and g.PHASE==2: g.PHASE=3
+                if g.FRAME>=1280: g.NODE='DTRecovery.End'; g.ENDT=g.T+1
+            if g.NODE=='DTRecovery.End' and g.T>g.ENDT: leave()
+        g.CB.frame()
+def opened(): g.NODE='DTRecovery.Start'; g.PHASE=0; g.FRAME=0; g.B('start'); run(0.3); g.PHASE=1; run(0.3); g.NODE='DTRecovery.Loop'
+def leave(): g.B('end'); g.NODE='None'; g.PHASE=0
+def say(s): print('==',s)
+g.ENDT=0
+say('tap: one stanza'); run(0.05,HELD=True); opened(); run(0.1,HELD=False); run(26)
+say('DT empty: Angel, V jumps out of the book in the loop'); g.DT=0; run(0.05,HELD=True); opened(); run(3,HELD=False); leave(); run(2)
+say('opens it again at once'); run(0.05,HELD=True); opened(); run(2,HELD=False); leave(); run(12)
+say('a refused line'); g.DT=5000; g.REFUSE=2; run(0.05,HELD=True); opened(); run(0.1,HELD=False); run(26)
+say('a pause in the line, held on'); run(0.05,HELD=True); opened(); run(4); run(30,PAUSED=True); run(20,PAUSED=False); run(30,HELD=False)
+say('DT: option off / on, outside / in battle, above three bars'); run(0.05,HELD=True); opened()
+print('  off',g.GIVE())
+L.execute("imgui.tree_node=function() return true end")
+g.SAVED.downtime=True; g.DT=1000; print('  on',g.GIVE()); g.BATTLE=True; print('  battle',g.GIVE()); g.BATTLE=False; g.DT=3001; print('  full',g.GIVE()); leave(); g.DT=0; print('  no book',g.GIVE())

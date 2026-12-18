@@ -1,21 +1,27 @@
 -- Unlimited Blake Works combat probe: one summoned cane from Lua, built on Royal Fork's shell (shl0200_flash).
--- TEMPORARY. Logs [UBWP] lines to re2_framework_log.txt. Needs ubw_cane_00/01.efx (build/build_cane_efx.py).
--- v0.0.5-probe
+-- TEMPORARY. Logs [UBWP] lines to re2_framework_log.txt. Needs ubw_cane_00/01/hit.efx (build/build_cane_efx.py).
+-- v0.0.6-probe
 --
--- D-pad up:    a cane is summoned in front of V, waits a moment, then flies at the lock-on target.
---              Healthy enemy: a hit that weakens but can't kill (the enemy goes down for V's finishers).
---              Weakened enemy: Royal Fork's own stab and finish on that enemy.
--- D-pad right: a cane hangs in front of V (cane only).   D-pad left: the same with its summon smoke.
--- Buttons and the flight sliders are in the REFramework menu (Script Generated UI).
+-- D-pad up:    a cane is summoned in front of V, waits a moment, then flies (at the lock-on target if there is one)
+--              and hits whatever it touches. Healthy enemy: weakens, can't kill. Weakened enemy: Royal Fork's finish.
+-- D-pad right: a cane hangs in front of V for 3 s, with the current look.   D-pad left: next look, same test.
+-- Buttons and sliders are in the REFramework menu (Script Generated UI).
 --
--- Notes. The shell draws nothing in flight, so the script plays the cane effect on it. Without a lockonTarget the
--- shell's FSM just flies straight for 60 frames; the script overrides the position. Its "Attack" node is a plain hit
--- (150, no flags) on the lockonTarget only; for our shells the hit gets NoDie + DyingEnable while it is processed.
-local PAD = { [1] = "fly", [8] = "hangA", [4] = "hangB" }   -- via.hid.GamePadButton LUp, LRight, LLeft
-local EFX = { A = { id = 100, path = "VFX/EffectEditer/EFD_Player/EFD_pl0200/ubw_cane_00.efx" },
-              B = { id = 101, path = "VFX/EffectEditer/EFD_Player/EFD_pl0200/ubw_cane_01.efx" } }
-local tune = { speed = 30.0, wait = 0.20, smoke = true }
-local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable
+-- Notes. The shell draws nothing in flight, so the script plays the cane effects on it, and it moves the shell itself.
+-- Without a lockonTarget the FSM sits in Dummy.Move for 60 frames (restarted here for longer). The hit collider is the
+-- shell's own "Attack" set (4: 150 damage, no flags), registered every frame in flight; while such a hit is processed
+-- its attack data gets NoDie + DyingEnable.
+local PAD = { [1] = "fly", [8] = "hang", [4] = "next" }  -- via.hid.GamePadButton LUp, LRight, LLeft
+local DIR = "VFX/EffectEditer/EFD_Player/"
+local CANE  = { id = 100, path = DIR .. "EFD_pl0200/ubw_cane_00.efx" }
+local GLOW  = { id = 101, path = DIR .. "EFD_pl0200/ubw_cane_01.efx" }
+local HIT   = { id = 102, path = DIR .. "EFD_pl0200/ubw_cane_hit.efx" }
+local AURA  = { id = 103, path = DIR .. "EFD_weapon/EFD_wp08_000/efd_wp08_000_000_01.efx", z = -1.017 }  -- vanilla: Vergil's swords
+local LOOKS = { { "Royal Fork hover", CANE }, { "Royal Fork hover + glow", GLOW }, { "Royal Fork hover + Vergil's sword aura", CANE, AURA } }
+local SND = { summon = 3528059392, launch = 2364553944, hit = 2788081891 }  -- SND_MOT_PL0200_ALL_FINISH_PRE_FX,
+                                                         -- ..._SHELL_LAUNCH, SND_DF_PL0200_ALL_FINISH_SHELL_HIT
+local tune = { speed = 30.0, wait = 0.20, look = 1, stuck = 0.6 }
+local NODIE_DYING, COLLIDER = 0x4000001, 4               -- AttackFlag NoDie | DyingEnable; the shell's "Attack" request set
 local FLASH = "shl0200_flash"
 local function L(fmt, ...) log.info(string.format("[UBWP] t=%.2f " .. fmt, os.clock(), ...)) end
 local function try(f, ...) local ok, r = pcall(f, ...); if ok then return r end end
@@ -45,7 +51,7 @@ end
 
 -- 1) shells V creates: prefab, class, where, and what happens to them (FSM node, travel)
 local watch, seen, flashPrefab = {}, 0, nil
-local weaken = {}                                        -- HitController address -> true: this shell's hits can't kill
+local flying = {}                                        -- HitController address -> its cane, while it can hit
 local function watchShell(shell)
     if #watch >= 12 then return end
     seen = seen + 1
@@ -119,9 +125,15 @@ sdk.hook(hc:get_method("damageProc"), function(args)
     local st = thread.get_hook_storage(); st.t, st.aud = nil, nil
     try(function()
         local di = sdk.to_managed_object(args[3])
-        if weaken[di:call("get_AttackHitController"):get_address()] then
+        local s = flying[di:call("get_AttackHitController"):get_address()]
+        if s then
+            local t = sdk.to_managed_object(args[2])
             st.aud = di:call("get_AttackUserData"); st.flag = st.aud:get_field("AttackFlag")
             st.aud:set_field("AttackFlag", NODIE_DYING)
+            if not s.contact then
+                local p = di:call("get_Position")
+                s.contact = { pos = Vector3f.new(p.x, p.y, p.z), target = t:add_ref(), dying = t:call("isStateDying") }
+            end
         end
         if isV(goName(di:call("get_AttackOwnerObject"))) then st.t = sdk.to_managed_object(args[2]) end
     end)
@@ -163,21 +175,33 @@ local function holder(e)
     end
     return e.holder
 end
+local function oemOf(shell) return shell:call("get_GameObject"):call("getComponent(System.Type)", OEM) end
 local function play(shell, e)
-    local oem = shell:call("get_GameObject"):call("getComponent(System.Type)", OEM)
+    local oem = oemOf(shell)
     local data = oem and oem:call("getStandardData", 0, -1); if not data then return false end
     if not data:call("getElementFromID", e.id) then
         local src = data:call("getElementFromID", 0); if not src then return false end
         local el = sdk.create_instance("via.effect.script.EPVStandardData.Element"):add_ref()
         el:call(".ctor"); src:call("CopyTo", el)
         el:set_field("ID", e.id); el:call("setResourcesCount", 1); el:call("setResources", 0, holder(e))
+        if e.z then el:set_field("Offset", Vector3f.new(0, 0, e.z)) end
         data:get_field("Elements"):call("Add", el)
         L("effect element %d added", e.id)
     end
     return oem:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 0, e.id, -1) ~= nil
 end
-local function stopFx(shell, id)
-    shell:call("get_GameObject"):call("getComponent(System.Type)", OEM):call("killEffectFromFsm(System.UInt32, System.UInt32)", 0, id)
+local function stopFx(s)                                 -- the flight look (element 1, "cane pulled out", is never wanted)
+    local oem = oemOf(s.shell)
+    for i = 2, #(s.look or {}) do oem:call("killEffectFromFsm(System.UInt32, System.UInt32)", 0, s.look[i].id) end
+end
+local soundChecked = false
+local function sound(v, id, pos)
+    local wc = v:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer"))
+    if not wc then L("no sound container"); return end
+    if not soundChecked then soundChecked = true
+        for n, i in pairs(SND) do L("sound %s exists=%s", n, tostring(wc:call("exists(System.UInt32)", i))) end
+    end
+    wc:call("trigger(System.UInt32, via.vec3)", id, pos)
 end
 
 local function create(v, pos, rot)
@@ -185,68 +209,96 @@ local function create(v, pos, rot)
     local sh = sdk.get_managed_singleton("app.ShellManager"):call(CREATE, info:get_field("Shell") or flashPrefab, pos, rot, v, 0, 0, nil)
     local s = watch.last                                 -- the createShell hook has just put it there
     if not (sh and s and s.shell:get_address() == sh:get_address()) then return nil end
-    s.ours, s.v, s.stop, s.tries = true, v, num(info:get_field("TargetDistance")), 0
+    s.ours, s.v, s.tries, s.stage = true, v, 0, 0
     return s
 end
 local function spawn(kind)
     local v = getV(); if not v then L("spawn: V is not the player"); return end
+    if kind == "next" then tune.look = tune.look % #LOOKS + 1; kind = "hang" end
     local tr = v:call("get_GameObject"):call("get_Transform")
     local pos, fwd, rot = tr:call("get_Position"), tr:call("get_AxisZ"), tr:call("get_Rotation")
-    local from = Vector3f.new(pos.x + fwd.x * 1.2, pos.y + 1.5, pos.z + fwd.z * 1.2)
+    local from = Vector3f.new(pos.x + fwd.x * 1.4, pos.y + 1.5, pos.z + fwd.z * 1.4)
     local work = kind == "fly" and try(function() return v:call("get_lockOnTarget"):call("get_target") end) or nil
-    local dir = fwd
+    local dir = Vector3f.new(fwd.x, fwd.y, fwd.z)
     if work then dir, _, rot = aim(from, work:call("get_LockOnPos")) end
     local s = create(v, from, rot); if not s then L("spawn: %s failed", kind); return end
-    s.kind, s.pos3, s.dir, s.rot, s.work = kind, from, dir, rot, work and work:add_ref() or nil
-    s.efx = (kind == "hangB" or kind == "fly" and tune.smoke) and EFX.B or EFX.A
-    L("spawn: %s target=%s stop=%.2f speed=%.0f wait=%.2f", kind, work and vec(work:call("get_LockOnPos")) or "none", s.stop, tune.speed, tune.wait)
+    s.kind, s.pos3, s.dir, s.rot, s.look = kind, from, dir, rot, LOOKS[tune.look]
+    s.work = work and work:add_ref() or nil
+    sound(v, SND.summon, from)
+    L("spawn: %s look=%s target=%s speed=%.0f wait=%.2f", kind, s.look[1], work and vec(work:call("get_LockOnPos")) or "none", tune.speed, tune.wait)
 end
 
-local function arrive(s, at)
-    s.kind = "done"
-    local dying = try(function() return s.work:call("get_isDying") end)
-    local hold = at3(at, s.dir, -s.stop)
-    L("shell#%d ARRIVED, target %s dying=%s", s.n, vec(at), bool(dying))
-    stopFx(s.shell, s.efx.id)
-    if dying then                                        -- as the game does it: a shell at the enemy, with the enemy as its target
-        local f = create(s.v, hold, s.rot)
-        if f then
-            f.kind, f.work = "finish", s.work
-            f.shell:call("get_lockonTarget"):call("set_target", s.work)
-        end
-        s.shell:call("setAction", "Delete", 0, false)
-    else
-        s.pos3 = hold; transform(s.shell):call("set_Position", hold)
-        s.shell:call("get_lockonTarget"):call("set_target", s.work)
-        s.hc = s.shell:call("get_cachedHitController"):get_address(); weaken[s.hc] = true
-        s.shell:call("get_GameObject"):call("getComponent(System.Type)", OEM)      -- Royal Fork's stab and puncture
-            :call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 0, 0, -1)
-        s.shell:call("setAction", "Attack", 0, false)
-    end
+-- the enemy's LockOnTargetWork: Royal Fork's finish needs it as the shell's target
+local function workOf(hc)
+    return try(function() return hc:call("get_cachedGameModel"):call("get_cachedLockOnTarget"):call("get_work") end)
 end
-local function drive(s, node, age, dt)
-    if node == "" or node == "nil" then return end       -- not awake yet
+local function lockPos(s) local w = s.contact.work; return w and try(function() return w:call("get_LockOnPos") end) end
+local function onContact(s, now)
+    local c = s.contact
+    c.work = workOf(c.target); if c.work then c.work = c.work:add_ref() end
+    s.kind, s.hitAt = "stuck", now
+    if s.hc then flying[s.hc] = nil end
+    stopFx(s)
+    local centre = lockPos(s)
+    L("shell#%d CONTACT at %s, shell at %s, target centre %s, dying=%s", s.n, vec(c.pos), vec(s.pos3), vec(centre), bool(c.dying))
+    if c.dying and c.work then                           -- as the game does it: a shell with the enemy as its target
+        local f = create(s.v, at3(centre, s.dir, -1.0), s.rot)
+        if f then f.kind = "finish"; f.shell:call("get_lockonTarget"):call("set_target", c.work) end
+        s.kind = "over"; s.shell:call("setAction", "Delete", 0, false)
+        return
+    end
+    s.pos3 = c.pos
+    if centre then s.offset = Vector3f.new(c.pos.x - centre.x, c.pos.y - centre.y, c.pos.z - centre.z) end
+    transform(s.shell):call("set_Position", s.pos3)
+    play(s.shell, HIT); sound(s.v, SND.hit, c.pos)
+end
+local function drive(s, node, now, dt)
+    local age = now - s.born
+    if node == "" or node == "nil" or s.kind == "over" then return end   -- not awake yet / being deleted
     if s.kind == "finish" then                           -- the game's own timing: 0.9 s after the spawn
         if age > 0.9 and not s.finished then s.finished = true; s.shell:call("setAction", "Finish", 0, false) end
         return
     end
-    if s.kind == "done" then stopFx(s.shell, 1); return end   -- the "cane pulled out" effect
-    if not s.fx and s.tries < 10 then
-        s.tries = s.tries + 1; s.fx = play(s.shell, s.efx)
-        if s.fx or s.tries == 10 then L("shell#%d effect %d: %s after %d tries", s.n, s.efx.id, s.fx and "started" or "NOT started", s.tries) end
+    if node:find("Dummy.Action", 1, true) and s.kind == "fly" then       -- the FSM stuck it in the ground by itself
+        L("shell#%d hit the ground at %s", s.n, vec(s.pos3)); stopFx(s); s.kind = "ground"; s.pos3 = nil
+        if s.hc then flying[s.hc] = nil end
+        return
     end
-    if s.kind == "fly" then
-        local at, left = nil, math.huge
-        if s.work then at = s.work:call("get_LockOnPos"); s.dir, left, s.rot = aim(s.pos3, at) end
-        if age >= tune.wait then
-            local step = tune.speed * dt
-            if at and left - step <= s.stop then arrive(s, at); return end
-            s.pos3 = at3(s.pos3, s.dir, step)
+    if s.kind == "ground" then return end
+    if not s.fx and s.tries < 10 then
+        s.tries = s.tries + 1; s.fx = true
+        for i = 2, #s.look do s.fx = play(s.shell, s.look[i]) and s.fx end
+        if s.fx or s.tries == 10 then L("shell#%d look '%s': %s after %d tries", s.n, s.look[1], s.fx and "started" or "NOT started", s.tries) end
+    end
+    if s.contact and s.kind == "fly" then onContact(s, now); return end
+    local life = s.kind == "hang" and 3.0 or nil
+    if s.kind == "stuck" then
+        local centre = s.offset and lockPos(s)
+        if centre then s.pos3 = at3(centre, s.offset, 1) end
+        if now - s.hitAt > tune.stuck then s.kind = "over"; s.shell:call("setAction", "Delete", 0, false); return end
+    elseif s.kind == "fly" and age >= tune.wait then
+        if not s.launched then
+            s.launched = true; sound(s.v, SND.launch, s.pos3)
+            s.hc = s.shell:call("get_cachedHitController"):get_address(); flying[s.hc] = s
         end
+        local left = math.huge
+        if s.work then
+            local d, l, r = aim(s.pos3, s.work:call("get_LockOnPos"))
+            if l > 1.0 then s.dir, s.rot, left = d, r, l end             -- no more turning once it is on top of the enemy
+        end
+        s.pos3 = at3(s.pos3, s.dir, tune.speed * dt)
+        s.shell:call("registRequestCollider", COLLIDER)
+        if age > tune.wait + 1.5 then life = 0 end
+    end
+    if life and age > life then
+        L("shell#%d ends after %.2fs", s.n, age); stopFx(s); s.kind = "over"; s.shell:call("setAction", "Delete", 0, false); return
+    end
+    if age - s.stage * 0.8 > 0.8 then                    -- keep the FSM out of its 60-frame end
+        s.stage = s.stage + 1; s.shell:call("setAction", "Move", 0, false)
     end
 end
 local function place(s)                                  -- after the shell's own movement
-    if s.ours and s.pos3 and s.kind ~= "finish" then
+    if s.ours and s.pos3 and s.kind ~= "finish" and s.kind ~= "over" then
         local tr = transform(s.shell); tr:call("set_Position", s.pos3); tr:call("set_Rotation", s.rot)
     end
 end
@@ -274,7 +326,7 @@ re.on_application_entry("UpdateBehavior", function()
                 L("shell#%d%s +%.2fs node=%s pos=%s", s.n, s.ours and " OURS" or "", age, node, vec(transform(s.shell):call("get_Position"))); s.node = node
             end
             if s.ours then
-                local ok2, e = pcall(drive, s, node, age, dt)
+                local ok2, e = pcall(drive, s, node, now, dt)
                 if not ok2 and not s.failed then s.failed = true; L("shell#%d drive error: %s", s.n, tostring(e)) end
                 place(s)
             end
@@ -283,7 +335,7 @@ re.on_application_entry("UpdateBehavior", function()
         if not (ok and alive) or age > 10 then
             if not ok then L("shell#%d read error: %s", s.n, tostring(alive)) end
             L("shell#%d gone after %.2fs", s.n, age)
-            if s.hc then weaken[s.hc] = nil end
+            if s.hc then flying[s.hc] = nil end
             table.remove(watch, i)
         end
     end
@@ -293,14 +345,15 @@ re.on_application_entry("LateUpdateBehavior", function()
 end)
 re.on_draw_ui(function()
     if imgui.tree_node("UBW combat probe") then
+        imgui.text("Look: " .. LOOKS[tune.look][1])
         if imgui.button("Cane: summon and fly") then queued = "fly" end
-        if imgui.button("Cane: hang (cane only)") then queued = "hangA" end
-        if imgui.button("Cane: hang (with smoke)") then queued = "hangB" end
+        if imgui.button("Cane: hang for 3 s") then queued = "hang" end
+        if imgui.button("Next look") then queued = "next" end
         local c
         c, tune.speed = imgui.slider_float("Flight speed (m/s)", tune.speed, 10.0, 80.0)
-        c, tune.wait = imgui.slider_float("Wait before flying (s)", tune.wait, 0.0, 0.6)
-        c, tune.smoke = imgui.checkbox("Summon smoke on flying canes", tune.smoke)
+        c, tune.wait = imgui.slider_float("Wait before flying (s)", tune.wait, 0.0, 1.0)
+        c, tune.stuck = imgui.slider_float("Stuck in the enemy (s)", tune.stuck, 0.1, 2.0)
         imgui.tree_pop()
     end
 end)
-L("combat probe v0.0.5 loaded")
+L("combat probe v0.0.6 loaded")

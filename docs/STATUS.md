@@ -188,6 +188,12 @@ per page, then a page flip, repeating while unread blocks remain.
 - **Probe v0.0.5**: cane-only effects built from Royal Fork's (`build/build_cane_efx.py`), summon → wait → fly, hits that weaken,
   and Royal Fork's own stab + finish on a weakened enemy. See HANDOFF.
 
+## Probe v0.0.5 results (2026-12-18)
+- Royal Fork's finish on a weakened enemy works. On a healthy one the cane stopped 5 m short (wrong reading of
+  `TargetDistance`): no hit, no damage, puncture in the wrong place.
+- **Probe v0.0.6**: the cane carries its hit collider in flight and reacts at the real contact point; looks based on Royal Fork's
+  hover effect and on Vergil's sword aura, for K to choose from; Royal Fork's sounds. See HANDOFF.
+
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).

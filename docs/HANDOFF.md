@@ -30,8 +30,8 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
 - Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.0.5-probe with its two effect files
-  `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_00/01.efx.1769672` (placed by hand, not by Fluffy).
+  `reframework/autorun/ubw_combat_probe.lua` v0.0.6-probe with its effect files
+  `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_00/01/hit.efx.1769672` (placed by hand, not by Fluffy).
 
 ## Item 1 — Vorbis stanzas: done (TEST H, K: "Stanzas sounded good", 2026-12-18)
 - K reconverted with Vorbis Quality High: 32 WEMs, same format as V's lines (tag 0xFFFF, `fmt ` 0x42, 48 kHz mono).
@@ -132,22 +132,37 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - A cane flies, hits and damages (150 nominal, ~112 on a basic enemy) with the shell's `Attack` node, and kills outright.
 - Effect element 0 = Royal Fork's whole stab (cane, then puncture after ~3–5 frames), element 1 = the cane being pulled out.
 
-### The cane on its own
-- Element 0 is `efd_03_shl0200_000_00.efx`: 22 named layers. "Cane model 0" shows the cane for 5 frames, "cane model 1" holds it
-  until the effect ends, the rest is puncture, glass and smoke. `build/build_cane_efx.py` switches layers off in place:
-  `ubw_cane_00` (cane only) and `ubw_cane_01` (cane + summon smoke + light), cane held until stopped, tip at the shell's origin.
+### Probe v0.0.5 run (2026-12-18)
+- Finish on a weakened enemy works (Royal Fork's own steps). The cane alone looks right and points forward.
+- No damage, and the puncture short of the enemy: `FlashInfo.TargetDistance` is **5.0**, not the cane's gap to the enemy, and the
+  script held the shell there, out of its collider's reach.
+- K wants: puncture at the point of contact, Royal Fork's sounds, and a persistent glow so the canes read like Vergil's swords
+  (ideally Royal Fork's hover effect).
+
+### Effects and sounds
+- Royal Fork's hovering canes are V's effect container 0, element 20 ("canes placed around V", 16 copies):
+  `efd_03_pl0200_400_00.efx`. Layers: cane model 0 (20 frames), particle swirl (GPU1), flashes, smoke, glow, launch trail, glass.
+- The stab is the shell's element 0, `efd_03_shl0200_000_00.efx` (22 layers); element 1 is the cane being pulled out.
+- Vergil's persistent sword effect: `EFD_weapon/EFD_wp08_000/efd_wp08_000_000_01.efx` (vanilla, sword along +Z from 0).
+- `build/build_cane_efx.py` builds ours in place: `ubw_cane_00` (hover, held, steady swirl), `ubw_cane_01` (+ held glow), both with the
+  tip at the origin, and `ubw_cane_hit` (puncture at the origin at once, stuck cane for 40 frames).
 - Mesh `mesh_03_pl0200_000_00`: handle at z 0, tip at z +1.017.
 - Loaded from Lua: `sdk.create_resource("via.effect.EffectResource", path)` → holder → a copied `EPVStandardData.Element` with a
   new ID in the shell's own effect data → `requestEffectFromFsm(0, id, -1)`. No vanilla file is replaced.
+- Sound trigger names are request ids: murmur3 (UTF-16, seed 0xFFFFFFFF) of the name. Royal Fork: `SND_MOT_PL0200_ALL_FINISH_PRE_FX`
+  3528059392, `…_START` 3788301407, `…_LAUNCH` 641466944, `…_SHELL_LAUNCH` 2364553944, `…_SHELL_LAUNCH_AROUND` 3344017981,
+  `SND_DF_PL0200_ALL_FINISH_SHELL_HIT` 2788081891, `…_SHELL_GNDHIT` 3649376939; all in `snd_pl0200_sfx.wel`.
 
 ### Weaken, then finish
-- Healthy target: `Attack` node, with the attack data's flag set to NoDie + DyingEnable (0x4000001) only while `damageProc`
-  handles a hit of our shell. `DyingEnable` is what lets a non-familiar hit put an enemy into the Dying state.
-- Dying target: a second flash shell at the enemy with it as `lockonTarget` (its FSM then stabs by itself), `setAction("Finish")`
-  after 0.9 s: the same steps as Royal Fork.
+- In flight the script calls `Shell.registRequestCollider(4)` every frame (what the FSM's `SetRequestCollider` does), so the cane
+  hits whatever it touches, lock-on or not; `DamageInfo.Position` is the contact point.
+- While `damageProc` handles that hit, the attack data's flag is NoDie + DyingEnable (0x4000001). `DyingEnable` is what lets a
+  non-familiar hit put an enemy into the Dying state.
+- Dying target: a second flash shell with the enemy's `LockOnTargetWork` as `lockonTarget` (its FSM then stabs by itself),
+  `setAction("Finish")` after 0.9 s: the same steps as Royal Fork.
 
 ### Next steps
-1. K's run of probe v0.0.5: the cane alone (right), with smoke (left), summon-and-fly (up) on a healthy and on a weakened
-   enemy; flight speed and wait are sliders.
+1. K's run of probe v0.0.6: which look; contact point; damage and weakening; sounds; does a cane last longer than the shell's
+   60 frames (`setAction("Move")` every 0.8 s)? Spiral needs that.
 2. Read Vergil's summoned-sword parameters; build Spiral first; then the other three; then inputs + DT cost + 75 % damage.
 3. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe.

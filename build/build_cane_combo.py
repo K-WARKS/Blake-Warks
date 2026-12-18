@@ -19,10 +19,11 @@ SCALE = 0.971                                        # V's leg length / Vergil's
 GRIP = 17                                            # the frame of V's cane attack whose grip is used
 # req: V's request sets with spheres along the cane, from his powered-up taunt: 80 and 81 (its first two hits), 85 (around the hand)
 # ready, go: next attack pressed, started; all: everything else, walking too. Hit one has Vergil's times. Hit two ends the chain with the downtime
-# of V's own cane attack when it meets nothing (motion 5000, strike at 15): jump 35 frames after the strike, attack 40, the rest 50. Vergil's: 25, 25, 52.
+# of V's own cane attack when it meets nothing (motion 5000, strike at 15): attack 40 frames after the strike, the rest 50.
+# The jump keeps Vergil's time: DMC lets you jump out of recoveries. Vergil's: 25, 25, 52.
 HITS = [dict(id=1, src=100, start=5, back=(44, 82), name='UBW_Cane_A_1', hit=(10, 14), req=(80, 85), ready=8, go=15, all=43, jump=(5, 15),
              turn=9, snd=8, voice=2),
-        dict(id=2, src=101, start=0, back=(44, 100), name='UBW_Cane_A_2', hit=(7, 11), req=(81, 85), ready=42, go=47, all=57, jump=(37, 42),
+        dict(id=2, src=101, start=0, back=(44, 100), name='UBW_Cane_A_2', hit=(7, 11), req=(81, 85), ready=42, go=47, all=57, jump=(15, 25),
              turn=9, snd=5, voice=1)]
 
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)

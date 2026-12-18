@@ -25,19 +25,21 @@ local btr = obj{set_Parent=nop, set_ParentJoint=function(j) PLACE=j end, set_Loc
 local names={"EmissiveColor_Low","EmissiveColor_High","AlphaValue","DissolveTransparent","Other"}
 local mesh = obj{get_MaterialNum=1, getMaterialVariableNum=5, getMaterialVariableName=function(i,k) return names[k+1] end, setMaterialFloat4=function(i,k,x) MAT[names[k+1]]=x end, setMaterialFloat=function(i,k,x) MAT[names[k+1]]=x end, set_DrawDefault=nop}
 local el = obj{CopyTo=nop, [".ctor"]=nop, setResourcesCount=nop, setResources=nop}; els = obj{Add=nop}
-data = obj{getElementFromID=el}; data.f.Elements=els
-local oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffectFromFsm=function(c,id) assert(c==1); FX[#FX+1]=id; return obj{finishAll=function() FX[#FX+1]=-id end} end}
+data = obj{getElementFromID=function(id) return id<100 and el or nil end}; data.f.Elements=els
+NO = {}
+local oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffectFromFsm=function(c,id) assert(c==1); for _,x in pairs(shared.tinted) do assert(type(x)=='table') end FX[#FX+1]=id; return obj{finishAll=function() FX[#FX+1]=-id end} end}
 local wc = obj{trigger=function(id) SOUND[#SOUND+1]=id end}
 go = obj{get_Transform=btr, get_Valid=true, getComponent=function(t) return ({["via.render.Mesh"]=mesh, ["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
+vgo = obj{get_Transform=obj{get_Position=vec(0,0,0)}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 V = obj{get_cachedMotion=obj{getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
-  get_GameObject=obj{get_Transform=obj{get_Position=vec(0,0,0)}, get_UpdateSelf=true}, get_devilTriggerGauge=function() return DT end, get_isDamage=function() return DAMAGE end}
+  get_GameObject=vgo, get_devilTriggerGauge=function() return DT end, get_isDamage=function() return DAMAGE end}
 pips = {}; for i=0,9 do pips[i]=obj{get_ColorScale=vec(1,1,1,1), get_ColorOffset=vec(0,0,0), set_ColorScale=function(c) pips[i].s=c end, set_ColorOffset=function(c) pips[i].o=c end} end
 gui = obj{get_GameObject=obj{getComponent=obj{trigger=function(id) SOUND[#SOUND+1]=id end}}}; gui.f.c_DT_gauge=obj{get_Item=function(i) return pips[i] end}
 local store = {}; thread = {get_hook_storage=function() return store end}
-sdk = {typeof=function(t) return t end, create_resource=function(k,p) return obj{} end, get_managed_singleton=function() return obj{get_isPause=false} end,
+sdk = {create_managed_string=function(x) return x end, typeof=function(t) return t end, create_resource=function(k,p) return obj{} end, get_managed_singleton=function() return obj{get_isPause=false} end,
   create_instance=function(t) return t=="via.Prefab" and obj{[".ctor"]=nop, set_Path=nop, set_Standby=nop, get_Ready=true, instantiate=function() return go end}
      or t:find("Element") and el or obj{set_Resource=nop} end,
-  find_type_definition=function(t) return {get_method=function(_,m) return {t..":"..m, call=function() DESTROYED=DESTROYED+1 end} end} end, hook=function(m,a,b) HOOK[m[1]]={a,b} end, to_managed_object=function(x) return x end}
+  find_type_definition=function(t) return {get_method=function(_,m) return {t..":"..m, call=function(_,_,x) if t=="app.MenuSound" then SOUND[#SOUND+1]=x else DESTROYED=DESTROYED+1 end end} end} end, hook=function(m,a,b) HOOK[m[1]]={a,b} end, to_managed_object=function(x) return x end}
 log = {info=function(s) LOG[#LOG+1]=s end}
 re = {on_pre_application_entry=function(n,f) CB["pre"..n]=f end, on_application_entry=function(n,f) CB[n]=f end, on_script_reset=function(f) CB.reset=f end}
 NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, ready=function() return true end, weakenedNear=function() return NEAR end}
@@ -52,18 +54,18 @@ def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, got)
 now = lambda: (g.L0.bank, g.L0.id)
 def take(t): x = list(g[t].values()); L.execute(t + '={}'); return x
 g.tick(3); g.play(20, 5000); expect('without the blade: the cane', now(), (20, 5000)); g.play(0, 0)
-g.DT = 2500; g.press(8); expect('refused', g.shared.mirage, False); expect('its sound', take('SOUND'), [1866698787])
+g.DT = 2500; g.press(8); expect('refused', g.shared.mirage, False); expect('its sound', take('SOUND'), ['SND_DF_UI_CMN_ERROR'])
 expect('third pip red, second not', (g.pips[2].s is not None, g.pips[1].s is not None), (True, False)); g.tick(60); expect('pip restored', (g.pips[2].s.y, g.pips[2].o.x), (1, 0))
-g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 12, 13]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.392)
+g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 12, 13, 911]); expect('sound', take('SOUND'), [1588404319]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.2)
 g.DT = 1500; g.play(20, 5000); expect('first swing, also under three bars', now(), (191, 10)); expect('still on the back', g.PLACE, 'Chest'); g.tick(5); expect('in hand', g.PLACE, 'L_WeaponHand')
-g.tick(34); req = take('REQ'); expect('requests', (req[0], req[1], req[-1], len(req)), ('1:408:14', '1:13001:14', '1:13002:38', 36)); expect('own group again', g.hc.f.ColliderAssetIndex, 0)
-expect('sounds', take('SOUND'), [3438663417, 3664727337]); expect('trail', take('FX'), [100, -100])
+g.tick(34); req = take('REQ'); expect('requests', (req[0], req[1], req[-1], len(req)), ('1:402:14', '1:402:15', '1:12002:33', 18)); expect('own group again', g.hc.f.ColliderAssetIndex, 0)
+expect('sounds', take('SOUND'), [3438663417, 3664727337]); expect('trail', [x for x in take('FX') if abs(x) == 100], [100, -100, 100, -100])
 g.play(20, 5000); expect('second swing', now(), (191, 11)); expect('hit', g.dmg(), 7.5); g.DYING = True; expect('weakened: no damage', g.dmg(), 0.0)
-g.tick(45); g.play(20, 5000); expect('third swing', now(), (191, 12)); g.tick(70); g.play(20, 5000); expect('from the top', now(), (191, 10)); expect('kept in hand', g.PLACE, 'L_WeaponHand')
-g.tick(70); g.play(0, 5); expect('walks out: arm alone', (g.L1.bank, g.L1.id, g.PLACE), (191, 30, 'L_WeaponHand')); g.tick(44); expect('sheathed', g.PLACE, 'Chest'); g.tick(8); expect('arm let go', g.L1.bank, 0)
+g.tick(45); g.play(20, 5000); expect('third swing', now(), (191, 12)); take('FX'); g.tick(30); expect('thrust', take('FX'), [902, 100, 901, -902]); g.tick(40); g.play(20, 5000); expect('from the top', now(), (191, 10)); expect('kept in hand', g.PLACE, 'L_WeaponHand')
+g.tick(70); g.play(0, 5); expect('walks out: arm alone', (g.L1.bank, g.L1.id, g.PLACE), (191, 20, 'L_WeaponHand')); expect('from where it was', g.L1.frame >= 70, True); g.tick(50); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', g.L1.bank, 0)
 g.play(20, 5000); g.tick(20); g.DAMAGE = True; g.play(50, 1); expect('hit out of it: on the back at once', (g.PLACE, g.L1.bank), ('Chest', 0)); g.DAMAGE = False
 g.NEAR = True; g.play(20, 5000); expect('weakened near: V\'s own', now(), (20, 5000)); g.NEAR = False; g.play(0, 0)
-g.play(20, 5000); g.tick(10); g.DT = 900; g.tick(5); expect('under a bar: the move goes on', g.shared.mirage, True); g.play(20, 5000); expect('then it is the cane', now(), (20, 5000)); g.tick(2); expect('gone', g.shared.mirage, False)
+g.play(20, 5000); g.tick(10); g.DT = 900; g.tick(5); expect('under a bar: the move goes on', g.shared.mirage, True); g.play(20, 5000); expect('then it is the cane', now(), (20, 5000)); g.tick(2); expect('gone', g.shared.mirage, False); expect('its sound', g.SOUND[len(g.SOUND)], 1140299471)
 g.tick(100); expect('destroyed', g.DESTROYED, 1); g.play(0, 0)
 g.DT = 5000; g.press(8); g.play(20, 5000); g.tick(10); g.press(4); expect('switched during a swing', now(), (191, 10)); g.tick(110); g.play(0, 0); g.tick(3); expect('cane after it', g.shared.mirage, False)
 g.press(8); expect('drawn again while it fades', g.shared.mirage, True)

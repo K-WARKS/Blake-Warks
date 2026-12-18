@@ -12,8 +12,9 @@
 -- What is Vergil's: the shell (shl08_000_summonedsword: state machine, colliders, trail, aura, hit effects, sounds) and the numbers and
 -- steps of PlayerVergilPL.Spiral/Storm/Blistering/HeavyRainSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the finish.
 local VERGIL = "Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb"
-local COLOURS = { { "Violet", 1 }, { "Purple", 2 }, { "Pink", 3 }, { "Vergil's blue" }, { "Custom", 4 } }     -- the set of recoloured files
-local CUSTOM = 5                                         -- its files are grey and get their colour from the script
+local VIOLET = { 0.2, 0.055, 0.682 }                     -- K's
+local COLOURS = { { "Violet", 4, VIOLET }, { "Purple", 2 }, { "Pink", 3 }, { "Vergil's blue" }, { "Custom", 4 } }     -- the set of recoloured files
+local CUSTOM = 5                                         -- set 4 is grey and gets its colour from the script
 local DIR = "VFX/EffectEditer/EFD_Player/EFD_pl0200/"
 local BODY = { id = 100, path = DIR .. "ubw_cane_body.efx", follow = true }
 local CUT = { id = 104, path = DIR .. "ubw_cane_cut.efx" }
@@ -38,7 +39,7 @@ local BLISTER = { cost = 1000.0, size = 0.75, gap = 0.2, interval = 0.05, early 
 local RAIN = { cost = 1000.0, size = 0.7, wait = 0.5, interval = 0.02, radius = 3.0, gap = 0.3, height = 5.0, slope = 5.0, stick = 5.0, range = 64.0 }
 local MAX_RANGE = 32.0
 local tune = state.canes or {}; state.canes = tune       -- the settings, saved with the mod's
-for k, x in pairs({ enabled = true, size = 1.0, shadow = true, rumble = true, colour = 1, r = 0.26, g = 0.07, b = 1.0,
+for k, x in pairs({ enabled = true, size = 1.0, shadow = true, rumble = true, colour = 1, r = VIOLET[1], g = VIOLET[2], b = VIOLET[3],
                     line = 3, rain = 12 }) do            -- canes per Blistering line and in Heavy Rain: Vergil's level 2
     if type(tune[k]) ~= type(x) then tune[k] = x end
 end
@@ -152,24 +153,27 @@ end
 -- Every effect a shell starts gets one CreatedEffectContainer, made by the effect manager for the object it belongs to. With a custom
 -- colour, the sword's effects get it there; it multiplies the colours in the file. V's cane and puncture keep their look.
 local tinted, making = {}, false                         -- shell objects by address; inside createShell
-local function tint(c)
+local function hue() return tune.colour == CUSTOM and { tune.r, tune.g, tune.b } or COLOURS[tune.colour][3] end     -- nil: the files have it
+local function tint(c, rgb)
     local colour = ValueType.new(sdk.find_type_definition("via.Color"))
     local function byte(x) return math.floor(math.max(0.0, math.min(1.0, x)) * 255 + 0.5) end
-    colour:set_field("rgba", byte(tune.r) | byte(tune.g) << 8 | byte(tune.b) << 16 | 0xFF000000)
+    colour:set_field("rgba", byte(rgb[1]) | byte(rgb[2]) << 8 | byte(rgb[3]) << 16 | 0xFF000000)
     local players = c:call("getAllPlayers")
     for i = 0, players:call("get_Count") - 1 do players:call("get_Item", i):call("set_Color", colour) end      -- at once, for the first particles
     c:call("setRootColor", colour)
 end
 sdk.hook(sdk.find_type_definition("via.effect.script.CreatedEffectContainer"):get_method(".ctor"), function(args)
     local st = thread.get_hook_storage(); st.c = nil
-    if not ownLook and (making or next(tinted) and tinted[sdk.to_int64(args[3])] or next(shared.tinted) and shared.tinted[sdk.to_int64(args[3])]) then st.c = args[2] end
+    if ownLook then return end
+    local go = sdk.to_int64(args[3]); st.rgb = shared.tinted[go] or (making or tinted[go]) and hue()
+    if st.rgb then st.c = args[2] end
 end, function(r)
     local st = thread.get_hook_storage()
-    if st.c then local c = st.c; st.c = nil; guarded("tint", function() tint(sdk.to_managed_object(c)) end) end
+    if st.c then local c = st.c; st.c = nil; guarded("tint", function() tint(sdk.to_managed_object(c), st.rgb) end) end
     return r
 end)
 local function create(v, what, pos, rot, kind)
-    local custom = tune.colour == CUSTOM and kind ~= "finish"; making = custom
+    local custom = hue() ~= nil and kind ~= "finish"; making = custom
     local sh = try(function() return sdk.get_managed_singleton("app.ShellManager"):call(CREATE, what, pos, rot, v, 0, 0, nil) end); making = false
     if not sh then return nil end
     count = count + 1

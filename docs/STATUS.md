@@ -305,3 +305,9 @@ per page, then a page flip, repeating while unread blocks remain.
 ## v0.5.0-alpha (2026-12-18)
 - Mirage Edge, first part: D-pad right draws it (three bars; else the missing pips flash red with the menu's "no"), D-pad left is the cane; on V's back, in the left hand for Combo A; fades under one bar.
   Placed by hand in the game folder (script and 37 natives, needs a game restart); not yet run by K. Cane combo damage 75 % (30 / 37.5).
+- K's run: drawing, refusing, Combo A, switching, fading and the finish work. Wrong: putting the blade away (arm through the body), no trails, two hits per slash,
+  slash marks not mirrored, no sound for "no". Wanted: particles and sounds for appearing and going. Violet a little less saturated: K's own value is the default now.
+
+## v0.5.1-alpha (2026-12-18)
+- All of the above; what is to be seen and heard when the blade appears and goes can be chosen in the menu. The cane's turns in the second swing are smoothed.
+- Reading: Angel or a poem with a direction, held on, is followed by Auguries (K: the book stayed open in silence).

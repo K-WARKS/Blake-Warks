@@ -6,7 +6,7 @@ files stay as they are. The effects' textures are greyscale: all colour is in th
 One more copy is all grey, for the custom colour: the script multiplies it by the player's colour. The files with the orange sparks of a
 cane on armour or stone stay as they are there too."""
 import colorsys, os, struct, sys
-COLOURS = {'1': 262, '2': 282, '3': 308, '4': None}      # violet (V's cane glow and light: 4212ff, b178ff), purple, pink, grey
+COLOURS = {'2': 282, '3': 308, '4': None}                # purple, pink, grey (violet and custom colours: coloured by the script)
 SPARKS = ('efd_03_plcom_001_00.efx', 'efd_03_plcom_002_01.efx')
 BLUES, SPREAD = (165, 262), 0.35                         # the hues to move; how much of their differences is kept
 SHELL = 'Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb'
@@ -77,7 +77,7 @@ if __name__ == '__main__':
         print('colour', key, 'hue', hue); done = {}
         def effect(path):                                # the recoloured copy's path, or the same path if nothing in it is blue
             if path not in done:
-                d, n = (b'', 0) if hue is None and path.endswith(SPARKS) else recolour(read(path, '.1769672'), hue, key == '1'); folder, name = path.rsplit('/', 1); done[path] = path
+                d, n = (b'', 0) if hue is None and path.endswith(SPARKS) else recolour(read(path, '.1769672'), hue, key == '2'); folder, name = path.rsplit('/', 1); done[path] = path
                 if n:
                     last = folder.rsplit('/', 1)[1]; tag = ('UBW_colour' + '_' * 20)[:len(last) - 1] + key
                     done[path] = folder[:-len(last)] + tag + '/' + name; write(out, done[path], '.1769672', d)

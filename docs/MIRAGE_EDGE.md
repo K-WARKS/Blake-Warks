@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.5.0-alpha, not yet run by K): the blade, switching, Combo A. Next: Helm Breaker, High Time, Stinger.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.5.1-alpha): the blade, switching, Combo A. Next: Helm Breaker, High Time, Stinger.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -33,10 +33,15 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.5.0-alpha, not 
 ## How it works (`src/mirage_edge.lua`)
 - **Blade:** Vergil's weapon prefab without its last component (`app.WeaponForceEdge` needs Vergil), child of V's transform, on the joint `Chest` (Vergil's offset,
   mirrored) or `L_WeaponHand`. Glow: the material's `EmissiveColor_Low/High`. Container 1 of its effects: 0 aura, 11-13 appear; the trail is added as id 100.
-- **Swings:** `build/build_motions.py` makes bank 191 from Vergil's 100-102, mirrored onto V: 10-12, and 30 = the arm alone (from 3010, for motion layer 1). When V's state machine starts
+  An effect file can have emitter groups (`GroupNameParameters` of the element picks them): without the right group nothing is to be seen, as with
+  the trail in v0.5.0. Thrust and particles are added to V's own effects (container 1, ids 901-914).
+- **Swings:** `build/build_motions.py` makes bank 191 from Vergil's 100-102, mirrored onto V: 10-12, and 20-22 = the same with the left arm alone, for motion layer 1: the script starts them where V left the swing.
+  V's idle may only come in once the blade is on the back (frame 119 / 112 / 86); blending earlier pulled the arm out of its way (v0.5.0). When V's state machine starts
   20/5000 the next swing goes in its place. Voice, cancel windows and downtime are in the motions; hits, trail and sounds go by frame in the script.
 - **Hits:** `build/build_mirage_edge.py` makes `pl0200_UBW_Mirage.rcol` from `pl0800.rcol`. The script adds it to V's `RequestSetCollider` as group 1 and sets
   `HitController.ColliderAssetIndex` to 1 around `requestCollider(id, nil)`, once per frame of a window. The history of hits is by time (`HitDisableTime`), as for Vergil.
+  Vergil's level 1 sets (402-407, 12001-12006) hit once per slash, those of level 2 twice. We use the former with the damage of the latter, 20 x 75 %.
+  Slash marks (`HitMarkAngle`) and `AttackDir` are mirrored in the file. Windows end one frame before the -1 key.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic. Logging `[UBW mirage]` is in for the first run; remove it afterwards.
 

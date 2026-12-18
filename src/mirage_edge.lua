@@ -7,36 +7,45 @@
 -- summoned canes and no cane combo (shared.mirage tells the two modules), and B swings on press.
 -- Like the cane combo, this leaves V's state machine alone: when it starts his cane attack (bank 20, motion 5000), the next swing goes in its
 -- place. Near a weakened enemy V's own attack stays: that is the finish. The hits are Vergil's own request sets in a second collider file.
-local BANK, AWAY = 191, 30                               -- AWAY: the left arm alone puts the blade on his back, on motion layer 1
+local BANK, AWAY = 191, 10                               -- motion + AWAY: the rest of that swing with the left arm alone, on motion layer 1
 local SWING_BANK, SWING = 20, 5000
 local DRAW, KEEP = 3000.0, 1000.0                        -- DT: to draw it, to keep it
 local LEFT, RIGHT = 4, 8                                 -- via.hid.GamePadButton LLeft, LRight
-local AWAY_AT, AWAY_END = 43, 49
 local SND = { low = 3438663417, low2 = 3664727337, short = 3913863968, short2 = 4167079872, long = 4294718180, thrust = 3217489169, back = 3569142403 }  -- his SND_WHS_*, HOLD_TO_BACK
-local SND_CANCEL = 1866698787                            -- SND_DF_UI_CMN_CANCEL, in the HUD's container
--- Frames of Vergil's motions: the blade's way to the hand and back, the request sets with their windows (the 13000s are the wide extra hits
--- at concentration level 2), the trail, the sounds
+local SND_NO = "SND_DF_UI_CMN_ERROR"                     -- the menus' "not enough"
+-- Frames of Vergil's motions at his level 1, where every slash hits once: the blade's way to the hand and back, the request sets with their
+-- windows (the 12000s are boxes before him that help near hits), the trail, the sounds. all: from here on he can walk out.
 local SWINGS = {
-    [10] = { next = 11, hand = 5, back = 118, trail = { 7, 36 }, hits = { { 14, 22, 408, 13001 }, { 30, 38, 409, 13002 } },
-             sounds = { { 10, SND.low }, { 27, SND.low2 }, { 116, SND.back } } },
-    [11] = { next = 12, hand = 0, back = 111, trail = { 4, 42 }, hits = { { 5, 15, 410, 13003 }, { 18, 28, 411, 13004 }, { 37, 48, 412, 13005 } },
-             sounds = { { 8, SND.short }, { 21, SND.short2 }, { 32, SND.long }, { 109, SND.back } } },
-    [12] = { next = 10, hand = 0, back = 85, trail = { 21, 34 }, hits = { { 23, 26, 413, 13006 } }, sounds = { { 9, SND.thrust }, { 83, SND.back } } },
+    [10] = { next = 11, hand = 5, back = 119, all = 66, stop = 134, trail = { { 7, 14 }, { 30, 36 } },
+             hits = { { 14, 19, 402 }, { 15, 19, 12001 }, { 30, 33, 403 }, { 31, 33, 12002 } }, sounds = { { 10, SND.low }, { 27, SND.low2 }, { 85, SND.back } } },
+    [11] = { next = 12, hand = 0, back = 112, all = 85, stop = 131, trail = { { 4, 9 }, { 17, 28 }, { 37, 42 } },
+             hits = { { 5, 12, 404 }, { 7, 11, 12003 }, { 18, 25, 405 }, { 37, 45, 406 }, { 39, 45, 12005 } },
+             sounds = { { 8, SND.short }, { 21, SND.short2 }, { 32, SND.long }, { 93, SND.back } } },
+    [12] = { next = 10, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
+             sounds = { { 9, SND.thrust }, { 59, SND.back } }, fx = { { 18, "wind" }, { 25, "thrust" } } },
 }
 local FIRST = 10
--- where the blade is: Vergil's own offset on the chest, mirrored
-local BACK = { x = 0.145, y = 0.229, z = -0.158, q = { 0.088, -0.096, -0.731, 0.67 } }
+-- where the blade is: Vergil's own offset on the chest, mirrored, and a little closer (K). The motions have the same place in them.
+local BACK = { x = 0.145, y = 0.229, z = -0.125, q = { 0.088, -0.096, -0.731, 0.67 } }
 local RCOL = "Collision/CharacterCollider/Player/pl0200_UBW_Mirage.rcol"
-local TRAIL = { id = 100, from = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_10.efx" }
-local AURA, APPEAR = 0, { 11, 12, 13 }                   -- effects in container 1 of the weapon
+local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
+local AURA, APPEAR, PLAIN, LEVEL1 = 0, { 11, 12, 13 }, 4, 12     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL1 those of his level 1
+local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
+local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } } }
+-- to choose from in the menu: what is to be seen and heard when it appears and goes. All are V's own effects, but for the swords' sounds.
+local OWN = "VFX/EffectEditer/EFD_Player/EFD_pl0200/efd_03_pl0200_%s.efx"
+local PARTICLES = { { "Crystals rising", 911, "1000_00" }, { "Familiar returning", 912, "000_01" }, { "Crystal burst", 913, "002_04" }, { "Dark smoke", 914, "600_06" }, { "None" } }
+local SOUNDS = { { "Swords forming", 1588404319 }, { "Familiar called", 3005048639, true }, { "Familiar returning", 1140299471, true }, { "Trick", 4136297709, true },
+                 { "Swords fading", 31686193 }, { "Sword breaking", 2629862730 }, { "Glass", 3901340004 }, { "None" } }     -- true: in V's container, else the weapon's
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
-local LOOKS = { { 1, "UBW_colou1", { 0.196, 0.0, 0.514 }, { 0.392, 0.196, 0.988 } }, { 2, "UBW_colou2", { 0.369, 0.0, 0.514 }, { 0.659, 0.196, 0.988 } },
+local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colou2", { 0.369, 0.0, 0.514 }, { 0.659, 0.196, 0.988 } },
                 { 3, "UBW_colou3", { 0.514, 0.0, 0.435 }, { 0.988, 0.196, 0.976 } }, { 0, "EFD_pl0800", { 0.0, 0.188, 0.514 }, { 0.196, 0.792, 0.988 } },
-                { 4, "UBW_colou4" } }                    -- custom: grey files, coloured here
+                { 4, "UBW_colou4" } }                    -- violet and custom: grey files, coloured here
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+if tune.version ~= 2 then tune.version, tune.z = 2, nil end       -- K's depth is the default now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, come = 1, go = 2, comeSound = 1, goSound = 3 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -85,20 +94,44 @@ local function material(values)                          -- by variable name: a 
         end
     end
 end
-local function effect(id) local c = blade.oem:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 1, id, -1); return c and c:add_ref() end
-local function addTrail()                                -- Vergil's attack motions carry it; here it is one more entry of the weapon's own effects
-    local data = blade.oem:call("getStandardData", 1, -1); if not data then error("no effect data") end
-    local src = data:call("getElementFromID", AURA); if not src then error("no effect 0") end
-    local el = sdk.create_instance("via.effect.script.EPVStandardData.Element"):add_ref(); el:call(".ctor"); src:call("CopyTo", el)
-    el:set_field("ID", TRAIL.id); el:call("setResourcesCount", 1)
-    el:call("setResources", 0, holder("via.effect.EffectResource", string.format(TRAIL.from, blade.look[2])))
-    el:set_field("RelationType", 0); el:set_field("Offset", Vector3f.new(-0.04, 0.0, 0.0)); el:set_field("Rotation", Vector3f.new(0.0, 3.7, 0.0)); el:set_field("RotationOrder", 2)
-    data:get_field("Elements"):call("Add", el)
+local function request(oem, go, id, rgb)                 -- container 1 of either object; rgb colours it (shared.tinted is read while it is made)
+    local key = go:get_address(); local was = shared.tinted[key]; shared.tinted[key] = rgb or was
+    local ok, c = pcall(oem.call, oem, "requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 1, id, -1); shared.tinted[key] = was
+    if not ok then error(c) end
+    if not c then error("effect " .. id .. " did not start") end
+    return c:add_ref()
 end
-local function sound(id) local wc = component(blade.go, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", id) else error("no sound container") end end
+local function effect(id) return request(blade.oem, blade.go, id) end
+local function text(x) return sdk.create_managed_string(x) end
+local function add(to, like, id, path, e)                -- one more entry in an object's own effects, as a copy of one of the weapon's
+    local data = to:call("getStandardData", 1, -1); if not data then error("no effect data") end
+    local old = data:call("getElementFromID", id); local el = old
+    if not el then
+        local src = blade.oem:call("getStandardData", 1, -1):call("getElementFromID", like); if not src then error("no effect " .. like) end
+        el = sdk.create_instance("via.effect.script.EPVStandardData.Element"):add_ref(); el:call(".ctor"); src:call("CopyTo", el)
+        el:set_field("ID", id); el:call("setResourcesCount", 1); el:set_field("RelationType", 0); el:set_field("ParentDegree", 0); el:set_field("RelationChildId", -1)
+    end
+    el:call("setResources", 0, holder("via.effect.EffectResource", path))
+    el:set_field("JointName", text(e.joint or "")); el:set_field("Offset", Vector3f.new(table.unpack(e.at)))
+    if e.turn then el:set_field("Rotation", Vector3f.new(table.unpack(e.turn))); el:set_field("RotationOrder", 2) end
+    if not old then data:get_field("Elements"):call("Add", el) end
+end
+local function addEffects()                              -- Vergil's attack motions name these; they live in his own effects
+    add(blade.oem, LEVEL1, TRAIL, string.format(SLASH, blade.look[2], "10"), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } })
+    for _, e in pairs(THRUST) do add(blade.body, LEVEL1, e.id, string.format(SLASH, blade.look[2], e.file), { joint = "Null_Offset", at = e.at }) end
+    for _, e in ipairs(PARTICLES) do if e[2] then add(blade.body, PLAIN, e[2], string.format(OWN, e[3]), { joint = "Chest", at = { 0.0, 0.0, 0.0 } }) end end
+end
+local running = {}                                       -- some of them loop: told to end after a while
+local function onV(id, life, rgb) running[#running + 1] = { request(blade.body, blade.vgo, id, rgb), time + life } end
+local function sound(id, own) local wc = component(own and blade.vgo or blade.go, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", id) else error("no sound container") end end
 local function trail(on)
-    if on and not blade.trail then blade.trail = effect(TRAIL.id)
+    if on and not blade.trail then blade.trail = effect(TRAIL)
     elseif not on and blade.trail then blade.trail:call("finishAll"); blade.trail = nil end
+end
+local function show(what, noise)                         -- it appears, or goes
+    local p, n, c = PARTICLES[what] or {}, SOUNDS[noise] or {}, blade.glow.EmissiveColor_High; local m = math.max(c[1], c[2], c[3], 0.01)
+    if p[2] then guarded("particles " .. p[1], onV, p[2], 0.6, { c[1] / m, c[2] / m, c[3] / m }) end
+    if n[2] then guarded("sound " .. n[1], sound, n[2], n[3]) end
 end
 local function remove()
     if not blade then return end
@@ -109,27 +142,30 @@ end
 local function draw(v)
     local look = LOOKS[state.canes.colour] or LOOKS[1]; local prefab = load(look); if not prefab then L("the prefab is not loaded yet"); return end
     local body = v:call("get_GameObject"):call("get_Transform"); local go = prefab:call("instantiate(via.vec3)", body:call("get_Position")); if not go then error("no blade") end
-    go = go:add_ref(); blade = { go = go, tr = go:call("get_Transform"), look = look, v = v:get_address(), born = time }
-    if state.canes.colour == CUSTOM then
-        local c = state.canes; blade.hue = go:get_address(); shared.tinted[blade.hue] = true
-        look = { look[1], look[2], { c.r * 0.514, c.g * 0.514, c.b * 0.514 }, { c.r, c.g, c.b } }
+    go = go:add_ref(); blade = { go = go, tr = go:call("get_Transform"), look = look, v = v:get_address(), vgo = v:call("get_GameObject"), born = time }
+    local c = state.canes; local rgb = c.colour == CUSTOM and { c.r, c.g, c.b } or look.rgb
+    if rgb then
+        blade.hue = go:get_address(); shared.tinted[blade.hue] = rgb
+        look = { look[1], look[2], { rgb[1] * 0.514, rgb[2] * 0.514, rgb[3] * 0.514 }, rgb }
     end
     blade.mesh, blade.oem = component(go, "via.render.Mesh"), component(go, "via.effect.script.ObjectEffectManager")
+    blade.body = component(blade.vgo, "via.effect.script.ObjectEffectManager")
     blade.tr:call("set_Parent", body); place("back"); shared.mirage = true
     blade.glow = { EmissiveColor_Low = look[3], EmissiveColor_High = look[4] }
     L("drawn; DT %.0f", v:call("get_devilTriggerGauge"))
 end
 local function dressUp()                                 -- once its components are awake, a frame after it was made
-    guarded("material", material, blade.glow); guarded("trail data", addTrail)
+    guarded("material", material, blade.glow); guarded("effect data", addEffects)
     guarded("aura", function() blade.aura = effect(AURA) end)
-    for _, id in ipairs(APPEAR) do guarded("appear " .. id, effect, id) end
+    if tune.flash then for _, id in ipairs(APPEAR) do guarded("appear " .. id, effect, id) end end
+    show(tune.come, tune.comeSound)
 end
 local FADE, LINGER = 0.35, 1.2                           -- the mesh is gone after one, its effects after the other
 local function vanish()
     if blade.going then return end
     blade.going = time; shared.mirage = false; L("gone")
     guarded("trail", trail, false); if blade.aura then guarded("aura", blade.aura.call, blade.aura, "finishAll"); blade.aura = nil end
-    for _, id in ipairs(APPEAR) do guarded("appear " .. id, effect, id) end
+    show(tune.go, tune.goSound)
 end
 
 -- 2) no: the missing bars of the DT gauge flash red, with the menu's "no" sound
@@ -153,8 +189,7 @@ sdk.hook(sdk.find_type_definition("app.ui1016GUI"):get_method("doUpdate"), funct
 end)
 local function refuse(dt)
     refused = { at = time, from = math.floor(dt / 1000) }; L("not enough DT: %.0f", dt)
-    if not hud then L("no HUD yet"); return end
-    local wc = component(hud.g:call("get_GameObject"), "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", SND_CANCEL) else L("the HUD has no sound container") end
+    sdk.find_type_definition("app.MenuSound"):get_method("triggerSystem(System.String)"):call(nil, SND_NO)
 end
 
 -- 3) the hits: Vergil's collider file as one more group of V's
@@ -172,7 +207,7 @@ local function colliders(v)                              -- the group's index, o
     if not group.ready and try(rsc.call, rsc, "getRequestSetUserData(System.UInt32, System.UInt32)", group.index, 408) then group.ready = true; L("colliders ready") end
     return group.ready and group.index or nil
 end
-local function request(v, ids)
+local function strike(v, ids)
     local index = colliders(v); if not index then error("the colliders are not ready") end
     local hc = v:call("get_cachedHitController"); local own = hc:get_field("ColliderAssetIndex")
     hc:set_field("ColliderAssetIndex", index)
@@ -193,10 +228,12 @@ end, function(r) return r end)
 
 -- 4) the swings
 local function layer(v, i) return v:call("get_cachedMotion"):call("getLayer", i) end
-local function away(v, on)                               -- the arm alone, or stop it
-    local l = layer(v, 1); L("arm layer: bank %s motion %s rate %.2f", tostring(l:call("get_MotionBankID")), tostring(l:call("get_MotionID")), l:call("get_BlendRate"))
-    if on then l:call("changeMotion", BANK, AWAY, 0.0, 6.0, 2, 1) else l:call("changeMotion", 0, 0xFFFFFFFF, 0.0, 8.0, 2, 1) end
-    blade.away = on and 0.0 or nil
+local function away(v, swing, f)                         -- the left arm goes on with this swing on its own; without a swing: let go of it
+    local l = layer(v, 1)
+    if swing then
+        local s = SWINGS[swing]; l:call("changeMotion", BANK, swing + AWAY, math.max(f, s.all), f < s.all and 8.0 or 2.0, 2, 1)
+    else l:call("changeMotion", 0, 0xFFFFFFFF, 0.0, 10.0, 2, 1) end
+    blade.away = swing
 end
 local last, at = nil, 0.0                                -- V's motion and its frame one frame ago
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting his cane attack?
@@ -205,7 +242,7 @@ local function start(v, l, b, id, f)                     -- before the motion up
         local new = SWINGS[was] and SWINGS[was].next or FIRST
         l:call("changeMotion", BANK, new, 0.0, new == FIRST and tune.blend or math.min(tune.blend, 4.0), 2, 1)
         b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); playing = { id = new, at = -1.0 }
-        if blade.away then guarded("arm", away, v, false) end
+        if blade.away then guarded("arm", away, v) end
         if SWINGS[was] then place("hand") end
         guarded("trail", trail, false); L("swing %d, DT %.0f", new, v:call("get_devilTriggerGauge"))
     end
@@ -214,24 +251,25 @@ end
 local function follow(v)                                 -- after it: everything that goes by the frame
     local l = layer(v, 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
-        playing = nil; guarded("trail", trail, false)
+        local old = playing; playing = nil; guarded("trail", trail, false)
         if blade and blade.place == "hand" then
-            if v:call("get_isDamage") or last == "swing" then place("back") else guarded("arm", away, v, true) end
+            if v:call("get_isDamage") or last == "swing" then place("back") else guarded("arm", away, v, old.id, old.at) end
         end
     end
     if playing and blade then
         local s, from = SWINGS[id], playing.at; playing.at = f
         if f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
-        guarded("trail", trail, f >= s.trail[1] and f <= s.trail[2])
+        local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
+        for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then guarded(x[2], onV, THRUST[x[2]].id, 0.2, blade.hue and blade.glow.EmissiveColor_High) end end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
-        for _, h in ipairs(s.hits) do if f >= h[1] and f <= h[2] then guarded("request", request, v, h) end end
+        for _, h in ipairs(s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h) end end
     elseif blade and blade.away then
-        local a = layer(v, 1)
-        if a:call("get_MotionBankID") ~= BANK or a:call("get_MotionID") ~= AWAY then blade.away = nil; place("back"); L("the arm motion was replaced")
+        local a, s = layer(v, 1), SWINGS[blade.away]
+        if a:call("get_MotionBankID") ~= BANK or a:call("get_MotionID") ~= blade.away + AWAY then blade.away = nil; place("back"); L("the arm motion was replaced")
         else
             local g = a:call("get_Frame")
-            if g >= AWAY_AT and blade.place == "hand" then place("back"); guarded("sound", sound, SND.back) end
-            if g >= AWAY_END then away(v, false) end
+            if g >= s.back and blade.place == "hand" then place("back") end
+            if g >= s.stop then away(v) end
         end
     end
 end
@@ -246,6 +284,7 @@ re.on_application_entry("UpdateBehavior", function()
     if try(function() return sdk.get_managed_singleton("app.GameManager"):call("get_isPause") end) == true
         or try(function() return v:call("get_GameObject"):call("get_UpdateSelf") end) == false then return end
     time = time + math.min(try(function() return v:call("get_deltaSec") end) or 0.0, 0.05)
+    for i = #running, 1, -1 do if time > running[i][2] then local c = table.remove(running, i)[1]; try(c.call, c, "finishAll") end end
     if not tune.enabled then if blade then remove() end; return end
     guarded("load", load, LOOKS[state.canes.colour] or LOOKS[1]); guarded("colliders", colliders, v); guarded("bank", shared.ready, v)
     local pad = v:call("get_padInput"); local now = pad and pad:get_field("<padButton>k__BackingField") or 0; local new = now & ~pressed; pressed = now
@@ -279,6 +318,11 @@ return function()                                        -- the menu
     local c, x = imgui.checkbox("Mirage Edge on D-pad right (three bars of DT), cane on D-pad left", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
+    c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
+    for _, e in ipairs({ { "come", "Appears: particles", PARTICLES }, { "comeSound", "Appears: sound", SOUNDS }, { "go", "Goes: particles", PARTICLES }, { "goSound", "Goes: sound", SOUNDS } }) do
+        local names = {}; for i, n in ipairs(e[3]) do names[i] = n[1] end
+        c, x = imgui.combo(e[2], tune[e[1]], names); if c then tune[e[1]] = x; changed = true end
+    end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end

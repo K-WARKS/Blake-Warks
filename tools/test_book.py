@@ -75,3 +75,8 @@ say('DT: option off / on, outside / in battle, above three bars'); run(0.05,HELD
 print('  off',g.GIVE())
 L.execute("imgui.tree_node=function() return true end")
 g.SAVED.downtime=True; g.DT=1000; print('  on',g.GIVE()); g.BATTLE=True; print('  battle',g.GIVE()); g.BATTLE=False; g.DT=3001; print('  full',g.GIVE()); leave(); g.DT=0; print('  no book',g.GIVE())
+say('Angel with the button held on: Auguries after it, and no farther than its own end'); run(20,HELD=False,DT=0); n=g.SAVED.bookmarks.auguries
+run(0.05,HELD=True); opened(); run(34); print('  node',g.NODE,'bookmark',n,'>',g.SAVED.bookmarks.auguries); assert g.SAVED.bookmarks.auguries!=n and g.NODE=='DTRecovery.Loop'
+say('lock-on + back, held on'); run(40,HELD=False); g.DT=5000; g.LOCK=True; n=g.SAVED.bookmarks.auguries
+L.execute("pad._m.isBackInput=true"); run(0.05,HELD=True); opened(); run(30); print('  bookmark',n,'>',g.SAVED.bookmarks.auguries); assert g.SAVED.bookmarks.auguries!=n
+say('Angel, let go: only Angel'); run(40,HELD=False); g.LOCK=False; g.DT=0; n=g.SAVED.bookmarks.auguries; run(0.05,HELD=True); opened(); run(0.1,HELD=False); run(40); assert g.SAVED.bookmarks.auguries==n

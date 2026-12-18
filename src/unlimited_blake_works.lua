@@ -1,12 +1,12 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.5.0-alpha
+-- v0.5.1-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
 --   DT under one bar      "The Angel that presided o'er my birth" (whatever the stick says)
 --   lock-on + forward / back   other poems (slots for later; empty slots read Auguries)
---   keep holding          V turns the page and reads on until the poem ends or you let go
+--   keep holding          V turns the page and reads on until Auguries ends or you let go; after another poem he goes on with Auguries
 -- Controls (V's cane attack, B by default; a tap is his own attack):
 --   hold                  Spiral Canes; hold again and let go to fire them
 --   lock-on + back, hold                  Storm Canes
@@ -116,9 +116,10 @@ local function poemFor(slot)
     for i, p in ipairs(POEMS) do if p.slot == slot then return i end end
 end
 
-local function chooseAtPress(v, pad)
+local function chooseAtPress(v, pad, after)               -- after: the button is still held and this poem has ended
     local okg, gauge = pcall(function() return v:call("get_devilTriggerGauge") end)
-    if okg and gauge and gauge < 1000.0 and poemFor("dt_empty") then return poemFor("dt_empty") end
+    if not after and okg and gauge and gauge < 1000.0 and poemFor("dt_empty") then return poemFor("dt_empty") end
+    if after and after.slot ~= "dt_empty" then return poemFor("neutral") or 1 end
     local ok, lock = pcall(function() return v:call("get_isLockOn") end)
     if ok and lock then
         if pad:call("isFrontInput", state.directionDeg) and poemFor("forward") then return poemFor("forward") end
@@ -182,6 +183,15 @@ local function checkVoice()
     if t >= voice.secs then isRead() end
 end
 
+-- Angel and the poems with a direction are short: held on, the reading goes over to the next poem once their last line has been said
+-- (or surely runs). Auguries closes the book at its end.
+local function goOn(v, pad)
+    if not held or not pad or not reading or queued or reading.next <= #reading.poem.stanzas or reading.poem.slot == "neutral" then return end
+    if not voice or voice.poem ~= reading.poem or not (voice.over or voice.id and clock() - voice.at > 1.0) then return end
+    local p = POEMS[chooseAtPress(v, pad, reading.poem)]; if p == reading.poem then return end
+    reading.poem, reading.next = p, poemNext(p)
+end
+
 local function playQueued(v)
     if not queued or clock() < queued.at then return end
     if clock() < busyUntil then return end
@@ -216,6 +226,7 @@ re.on_frame(function()
     end
 
     checkVoice()
+    goOn(v, pad)
     playQueued(v)
 
     local fsm = comp(v, "via.motion.MotionFsm2"); if not fsm then return end
@@ -336,7 +347,7 @@ end, function(r)
     return ok and give and sdk.to_ptr(1) or r
 end)
 
-local shared = { mirage = false, tinted = {} }           -- between the modules: is Mirage Edge out; objects whose effects get the custom colour
+local shared = { mirage = false, tinted = {} }           -- between the modules: is Mirage Edge out; colours for the effects of objects
 local canesMenu = --@@CANES@@
 local comboMenu = --@@COMBO@@
 local mirageMenu = --@@MIRAGE@@

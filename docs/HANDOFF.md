@@ -28,7 +28,7 @@ Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are 
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.5.0-alpha, and the motions, colliders, prefabs and effects of the combo and Mirage Edge placed beside it). K installs
+- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.5.1-alpha, and the motions, colliders, prefabs and effects of the combo and Mirage Edge placed beside it). K installs
   it in place of "TEST H". The hand-placed script, probe and effect files were moved to `<game>/_to_delete` for K to delete.
 - Rebuild: `python3 build/build_mod.py …` (below) for the bank and `poems.lua`, then
   `python3 build/package.py <its out dir> <extracted natives> <out> <rszdmc5.json>`. Extracted natives needed: the sword shell's prefab, its five
@@ -343,5 +343,5 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
 ### Next steps
 1. K confirmed v0.4.2's bars and attack delay; v0.4.3 gives the jump back. Open: a trail on the swing, the air tap. Hit 1 can still be walked out of at
    frame 43 (V's own attack: 65) and started again.
-2. Mirage Edge: `docs/MIRAGE_EDGE.md` has the settled design and how it works. v0.5.0-alpha (blade, switching, Combo A) waits for K's first run; read its log, then Helm Breaker.
-   Extracted natives it needs besides the above: `pl0800_forceedge.motlist.85`, `pl0800.rcol.10`, `wp08_001_forceedge.pfb.16` with its effect prefabs and `.efx`, `efd_03_pl0800_004_10.efx`.
+2. Mirage Edge: `docs/MIRAGE_EDGE.md` has the settled design and how it works. v0.5.1-alpha (blade, switching, Combo A) waits for K's second run; read its log, then Helm Breaker.
+   Extracted natives it needs besides the above: `pl0800_forceedge.motlist.85`, `pl0800.rcol.10`, `wp08_001_forceedge.pfb.16` with its effect prefabs and `.efx`, `efd_03_pl0800_004_10`, `_20` and `_102.efx`.

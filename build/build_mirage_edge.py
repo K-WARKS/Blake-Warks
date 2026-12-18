@@ -1,8 +1,8 @@
 """Build the blade of V's Mirage Edge: colliders, prefab and effects, from Vergil's.
 usage: python3 build_mirage_edge.py <folder with the extracted natives/> <out natives/ folder> <rszdmc5.json>
 
-Colliders: pl0800.rcol with the blade's hits moved from R_WeaponHand to L_WeaponHand (where V has the blade), 75 % of the damage, half the DT,
-and the flags NoDie | DyingEnable: they weaken but never kill. The script gives it to V as a second set beside his own file.
+Colliders: pl0800.rcol with the blade's hits moved from R_WeaponHand to L_WeaponHand (where V has the blade), the slash marks and knock directions
+mirrored, 75 % of the damage, half the DT, and the flags NoDie | DyingEnable: they weaken but never kill. The script gives it to V as a second set beside his own file.
 Prefab: Vergil's weapon without its WeaponForceEdge component, which needs Vergil; one per colour, with recoloured copies of its effects,
 made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's blue. The blade's own material is coloured by the script."""
 import json, os, struct, sys
@@ -11,8 +11,13 @@ from build_sword_colours import COLOURS, murmur, native, paths, recolour, swap, 
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
-TRAIL = 'VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_10.efx'
-BLADE = [range(400, 480), range(800, 870), range(13000, 13100)]         # Force Edge; the 13000s are its wide extra hits at concentration level 2
+SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102')]     # trail, thrust, thrust's wind-up
+BLADE = [range(400, 480), range(800, 870), range(12000, 12100), range(13000, 13100)]     # Force Edge; the 12000s and 13000s are boxes before him that help near hits
+# Combo A uses the sets of Vergil's level 1: one hit per slash. At level 2 every slash hits twice, which makes the enemy twitch; a slash
+# gets the damage and DT of those two hits together.
+COMBO = {402: 18, 403: 20, 404: 14, 405: 16, 406: 18, 12001: 18, 12002: 20, 12003: 14, 12004: 16, 12005: 18}; COMBO_DAMAGE = 20
+MARK = {3: 8, 8: 3, 4: 7, 7: 4, 5: 6, 6: 5}                                # HitMarkAngle, left and right exchanged
+DIRECTION = {a: b for x in ((2, 8), (3, 7), (4, 6), (10, 16), (11, 15), (12, 14), (19, 25), (20, 24), (21, 23)) for a, b in (x, x[::-1])}      # AttackDir
 DAMAGE, DT, NODIE_DYING = 0.75, 0.5, 0x4000001
 
 def fields(R, d, b):
@@ -52,6 +57,10 @@ def colliders(d, R):
         if kind != 'app.AttackUserData': continue                # only checks for a target, as Stinger's
         for key, k in (('DamageValue', DAMAGE), ('DevilTriggerAdd', DT)):
             o = f[key][0]; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] * k)
+        if sid in COMBO:
+            struct.pack_into('<f', d, f['DamageValue'][0], COMBO_DAMAGE * DAMAGE); struct.pack_into('<f', d, f['DevilTriggerAdd'][0], COMBO[sid] * 2 * DT)
+        for key, swap_ in (('HitMarkAngle', MARK), ('AttackDir', DIRECTION)):
+            o = f[key][0]; v, = struct.unpack_from('<i', d, o); struct.pack_into('<i', d, o, swap_.get(v, v))
         o = f['AttackFlag'][0]; struct.pack_into('<Q', d, o, struct.unpack_from('<Q', d, o)[0] | NODIE_DYING); hits += 1
     print('  %d hits, %d shapes moved to the left hand' % (hits, moved)); return bytes(d)
 
@@ -77,5 +86,5 @@ if __name__ == '__main__':
             s = read(sub, '.16')
             for fx in paths(s, '.efx'): s = swap(s, fx, effect(fx))
             write(out, sub.replace(EPV, epv), '.16', s); d = swap(d, sub, sub.replace(EPV, epv))
-        write(out, top.replace(EPV, epv), '.16', d); print('  colour', key, effect(TRAIL))
+        write(out, top.replace(EPV, epv), '.16', d); print('  colour', key, *(effect(p).rsplit('/', 2)[1:] for p in SLASH))
         write(out, PREFAB.replace('wp08_001', 'ubw_mir' + key), '.16', swap(blade, top, top.replace(EPV, epv)))

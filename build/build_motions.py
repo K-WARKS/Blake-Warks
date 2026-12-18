@@ -29,12 +29,17 @@ HITS = [dict(id=1, src=100, start=5, back=(44, 82), name='UBW_Cane_A_1', hit=(10
              turn=9, snd=5, voice=1)]
 
 # Mirage Edge. ready/go: the next swing; all, jump as above. swap: the frames in which Vergil has the blade in his other hand.
-SWINGS = [dict(id=10, src=100, start=4, back=(100, 135), name='UBW_Mirage_A_1', ready=29, go=46, jump=(29, 46), all=66, turn=9, voice=1),
-          dict(id=11, src=101, start=0, back=(95, 132), name='UBW_Mirage_A_2', ready=43, go=58, jump=(38, 53), all=85, turn=11, voice=2, swap=(14, 63)),
-          dict(id=12, src=102, start=0, back=(72, 107), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, voice=2)]
+# back: from the frame in which the blade is on the back; only then V's idle may come in, or the arm leaves the blade's way to the back.
+SWINGS = [dict(id=10, src=100, start=4, back=(119, 135), name='UBW_Mirage_A_1', ready=29, go=46, jump=(29, 46), all=66, turn=9, voice=1),
+          dict(id=11, src=101, start=0, back=(112, 132), name='UBW_Mirage_A_2', ready=43, go=58, jump=(38, 53), all=85, turn=11, voice=2, swap=(14, 63)),
+          dict(id=12, src=102, start=0, back=(86, 107), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, voice=2)]
 
-# putting the blade away with the arm alone, for when V walks out of a swing; the base is V's own motion for one arm
-AWAY = dict(id=30, src=3010, name='UBW_Mirage_Away', base=21)
+# Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
+# without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
+# own motion for one arm.
+AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_'), base=21) for hit in SWINGS]
+# where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
+BACK = np.array([[0.145, 0.229, -0.125]]), np.array([[-0.096, -0.731, 0.67, 0.088]]); LAND = 14
 
 def smooth(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
 def other(n): return {'L': 'R', 'R': 'L'}[n[0]] + n[1:] if n[:2] in ('L_', 'R_') else n
@@ -65,6 +70,12 @@ def inv(a): q = qinv(a[1]); return -qrot(q, a[0]), q
 def flip(a): return a[0] * [-1, 1, 1], a[1] * [1, -1, -1, 1]
 def mix(a, b, w): return a[0] * (1 - w)[:, None] + b[0] * w[:, None], slerp(a[1], b[1], w)
 
+def calm(q, width=2.0):
+    """takes the jerks out of a rotation track"""
+    q = q / np.linalg.norm(q, axis=1)[:, None]; q = q * np.where(np.cumprod(np.r_[1.0, np.where((q[1:] * q[:-1]).sum(1) < 0, -1.0, 1.0)]) < 0, -1, 1)[:, None]
+    k = np.exp(-np.arange(-6, 7) ** 2 / (2 * width ** 2)); out = np.stack([np.convolve(np.pad(q[:, c], 6, mode='edge'), k / k.sum(), 'valid') for c in range(4)], 1)
+    return out / np.linalg.norm(out, axis=1)[:, None]
+
 def swing(hit, ids, gids):
     """a Mirage Edge move: Vergil's whole body mirrored, blade in V's left hand, cane in his right, changing places where Vergil changes hands"""
     src = gids[hit['src']]; n = int(src.frames) + 1; fr = np.arange(n, dtype=float)
@@ -86,16 +97,14 @@ def swing(hit, ids, gids):
     full = {**out, 'L_WeaponHand': rep(idle['L_WeaponHand']), 'R_WeaponHand': rep(idle['R_WeaponHand'])}; W = world(ids[5000].bones, full)
     grip = rep(cut['R_WeaponHand'])
     blade = mix(mul(W['L_Hand'], flip(G['R_WeaponHand'])), mul(W['R_Hand'], flip(G['L_WeaponHand'])), other_hand)
-    cane = mix(mul(W['R_Hand'], mix(rep(idle['R_WeaponHand']), grip, w)), mul(W['L_Hand'], flip(grip)), other_hand)
+    blade = mix(blade, mul(W['Chest'], rep(BACK)), smooth((fr - hit['back'][0] + 1 + LAND) / LAND))
+    passing = smooth((fr - a + 4) / 8) * (1 - smooth((fr - b + 4) / 8))
+    cane = mix(mul(W['R_Hand'], mix(rep(idle['R_WeaponHand']), grip, w)), mul(W['L_Hand'], flip(grip)), passing); cane = cane[0], calm(cane[1])
     out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade); out['R_WeaponHand'] = mul(inv(W['R_Hand']), cane)
     return out
 
-def away(ids, gids):
-    src = gids[AWAY['src']]; fr = np.arange(int(src.frames) + 1, dtype=float); G = local(src, fr); idle = local(ids[0], np.zeros(1)); out = {}
-    for joint in ids[AWAY['base']].bones:
-        name = joint['name']; g = flip(G[other(name)]) if name[0] == 'L' else flip(G['Hip'])
-        out[name] = (g[0] if name == 'L_WeaponHand' else idle.get(name, g)[0].repeat(len(fr), 0)[:len(fr)], g[1])
-    return out
+def away(hit, ids, gids):
+    P = swing(hit['of'], ids, gids); return {other(b['name']): P[other(b['name'])] for b in ids[hit['base']].bones if other(b['name']) in P}
 
 # --- writing ---
 def positive(q):                                     # the format leaves w out and takes it as positive
@@ -211,8 +220,8 @@ def build(natives, out):
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'yamato'))
     files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, gids)) for h in HITS], category)
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + [AWAY],
-        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS] + [motion(AWAY, ids, away(ids, gids))], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + AWAY,
+        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

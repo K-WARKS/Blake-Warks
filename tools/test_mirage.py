@@ -12,14 +12,14 @@ local function vec(x,y,z,w) return {x=x,y=y,z=z,w=w} end
 Vector3f={new=function(x,y,z) return vec(x,y,z) end}; Vector4f={new=vec}; Quaternion={new=function(w,x,y,z) return vec(x,y,z,w) end}
 DT, DYING, DAMAGE, PAD, DESTROYED = 5000, false, false, 0, 0
 L0, L2 = {bank=0,id=0,frame=0}, {bank=0,id=0xFFFFFFFF,frame=0}
-local function lay(get,set) return obj{get_MotionBankID=function() return get().bank end, get_MotionID=function() return get().id end, get_Frame=function() return get().frame end, get_BlendRate=1.0,
+local function lay(get,set) return obj{get_MotionBankID=function() return get().bank end, get_MotionID=function() return get().id end, get_Frame=function() return get().frame end, get_BlendRate=1.0, get_Speed=function() return get().speed or 1.0 end, set_Speed=function(x) get().speed=x end,
   changeMotion=function(b,i,f,inter) set({bank=b,id=i,frame=f}) end} end
 local layers = {[0]=lay(function() return L0 end, function(x) L0=x end), [2]=lay(function() return L2 end, function(x) L2=x end)}      -- no layer 1: it adds, nothing of ours may play there
 groups = 1
 rsc = obj{getRequestSetGroupsCount=function() return groups end, setRequestSetGroupsCount=function(n) groups=n end, setRequestSetGroups=function(i,g) assert(i==1) end,
   getRequestSetUserData=function(g,id) return g==1 and groups==2 and id==408 and {} or nil end}
-hc = obj{requestCollider=function(id) REQ[#REQ+1]=string.format("%d:%d:%d", hc.f.ColliderAssetIndex, id, L0.frame) end}; hc.f.ColliderAssetIndex=0
-pad = obj{}; pad.f["<padButton>k__BackingField"]=0
+hc = obj{requestCollider=function(id) REQ[#REQ+1]=string.format("%d:%d:%d", hc.f.ColliderAssetIndex, id, math.floor(L0.frame)) end}; hc.f.ColliderAssetIndex=0
+pad = obj{isBackInput=function() return BACKWARD end}; pad.f["<padButton>k__BackingField"]=0
 PLACE = nil
 local btr = obj{set_Parent=nop, set_ParentJoint=function(j) PLACE=j end, set_LocalPosition=nop, set_LocalRotation=nop}
 local names={"EmissiveColor_Low","EmissiveColor_High","AlphaValue","DissolveTransparent","Other"}
@@ -30,16 +30,18 @@ NO = {}
 local oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffectFromFsm=function(c,id) assert(c==1); for _,x in pairs(shared.tinted) do assert(type(x)=='table') end FX[#FX+1]=id; return obj{finishAll=function() FX[#FX+1]=-id end} end}
 local wc = obj{trigger=function(id) SOUND[#SOUND+1]=id end}
 go = obj{get_Transform=btr, get_Valid=true, getComponent=function(t) return ({["via.render.Mesh"]=mesh, ["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
-vgo = obj{get_Transform=obj{get_Position=vec(0,0,0)}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
+LOCK, BACKWARD, FLOWN, Y = false, false, {}, 0
+vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,0) end}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 V = obj{get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
-  get_GameObject=vgo, get_devilTriggerGauge=function() return DT end, get_isDamage=function() return DAMAGE end}
+  get_GameObject=vgo, get_devilTriggerGauge=function() return DT end, get_isDamage=function() return DAMAGE end,
+  get_isLockOn=function() return LOCK end, set_speedY=function(x) SPEED=x; FLOWN[#FLOWN+1]=x end, set_inertiaVector=nop}
 pips = {}; for i=0,9 do pips[i]=obj{get_ColorScale=vec(1,1,1,1), get_ColorOffset=vec(0,0,0), set_ColorScale=function(c) pips[i].s=c end, set_ColorOffset=function(c) pips[i].o=c end} end
 gui = obj{get_GameObject=obj{getComponent=obj{trigger=function(id) SOUND[#SOUND+1]=id end}}}; gui.f.c_DT_gauge=obj{get_Item=function(i) return pips[i] end}
 local store = {}; thread = {get_hook_storage=function() return store end}
 sdk = {create_managed_string=function(x) return x end, typeof=function(t) return t end, create_resource=function(k,p) return obj{} end, get_managed_singleton=function() return obj{get_isPause=false} end,
   create_instance=function(t) return t=="via.Prefab" and obj{[".ctor"]=nop, set_Path=nop, set_Standby=nop, get_Ready=true, instantiate=function() return go end}
      or t:find("Element") and el or obj{set_Resource=nop} end,
-  find_type_definition=function(t) return {get_method=function(_,m) return {t..":"..m, call=function(_,_,x) if t=="app.MenuSound" then SOUND[#SOUND+1]=x else DESTROYED=DESTROYED+1 end end} end} end, hook=function(m,a,b) HOOK[m[1]]={a,b} end, to_managed_object=function(x) return x end}
+  find_type_definition=function(t) return {get_method=function(_,m) return {t..":"..m, call=function(_,_,x) if t=="app.MenuSound" then SOUND[#SOUND+1]=x else DESTROYED=DESTROYED+1 end end} end} end, hook=function(m,a,b) HOOK[m[1]]={a,b} end, to_managed_object=function(x) return x end, to_ptr=function(x) return "ptr"..x end}
 log = {info=function(s) LOG[#LOG+1]=s end}
 local function chain(n,f) local was=CB[n]; CB[n]=was and function() was(); f() end or f end       -- the engine runs them all, in order
 re = {on_pre_application_entry=function(n,f) chain("pre"..n,f) end, on_application_entry=function(n,f) chain(n,f) end, on_script_reset=function(f) CB.reset=f end}
@@ -78,4 +80,14 @@ g.tick(100); expect('destroyed', g.DESTROYED, 1); g.play(0, 0)
 g.DT = 5000; g.press(8); g.play(20, 5000); g.tick(10); g.press(4); expect('switched during a swing', now(), (191, 10)); g.tick(110); g.play(0, 0); g.tick(20); expect('cane after it', g.shared.mirage, False)
 g.press(8); expect('drawn again while it fades', g.shared.mirage, True)
 g.tick(100); g.press(8); g.play(20, 5000); g.tick(70); g.play(0, 5); expect('arm busy', arm(), (191, 20)); g.CB.reset(); expect('script reset meanwhile: arm let go', arm(), EMPTY)
+g.tick(100); g.press(8); g.play(0, 0); hook = lambda t: L.eval('HOOK["%s"][2]("own")' % t); GAMBIT, FINISH = 'app.PlayerV.UserVariablesM04:get_tutorialAirTrickDisable', 'app.fsm2.player.pl0200.VFinishAttackCondition:evaluate'
+expect('Gambit off', hook(GAMBIT), 'ptr1'); g.play(20, 6000); expect('air, no direction: his own', now(), (20, 6000)); g.play(0, 1010); expect('and the fall after it', now(), (0, 1010))
+g.LOCK = g.BACKWARD = True; g.Y = 7.5; take('FX'); take('SOUND'); take('REQ'); take('FLOWN'); g.play(20, 6000); expect('Helm Breaker', now(), (191, 30)); expect('speed', g.L0.speed, 1.3); expect('no finish in it', hook(FINISH), 'ptr0')
+L.execute('for i=1,13 do L0.frame=L0.frame+0.3; tick(1) end'); expect('in hand', g.PLACE, 'L_WeaponHand'); fl = take('FLOWN'); expect('up, then down, and almost back', (max(fl) > 0.05, min(fl) < -0.05, abs(sum(x - 0.008 for x in fl) - 0.045) < 0.06), (True, True, True))
+expect('wind-up hits', [x[:8] for x in take('REQ')[:3]], ['1:454:12', '1:454:14', '1:12061:']); g.play(0, 1010); expect('the drop', (now(), g.PLACE), ((191, 31), 'L_WeaponHand')); g.tick(9); fl = take('FLOWN'); expect('faster and faster, to a limit', (round(fl[0], 3), round(fl[-1], 3)), (-0.642, -1.492)); expect('finish condition is its own again', hook(FINISH), 'own')
+take('REQ'); g.Y = 0; g.play(0, 1020); expect('the landing', now(), (191, 32)); g.tick(5); expect('from high up', take('REQ'), ['1:853:3', '1:853:4', '1:853:5']); expect('ground', sorted(x for x in take('FX') if x in (903, 904)), [903, 904])
+expect('sounds', take('SOUND'), [3596298276, 270035326]); g.tick(26); expect('arm ready', arm(), (191, 42)); g.play(0, 5); g.tick(25); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', arm(), EMPTY)
+g.Y = 2; g.play(20, 6000); g.tick(3); g.Y = 0; take('REQ'); g.play(0, 1020); g.tick(6); expect('lands in the wind-up, low', (now(), take('REQ')), ((191, 32), ['1:456:3', '1:456:4', '1:456:5'])); g.tick(16); g.play(20, 5000); expect('Combo A after it', now(), (191, 10)); g.play(0, 0); g.tick(80)
+g.play(20, 6000); g.tick(5); g.DAMAGE = True; g.play(50, 1); expect('hit out of it: on the back, no arm', (g.PLACE, arm()), ('Chest', EMPTY)); g.DAMAGE = False; take('FLOWN'); g.tick(5); expect('his speed is his own', take('FLOWN'), [])
+g.press(4); g.tick(100); expect('Gambit back', hook(GAMBIT), 'own'); g.play(20, 6000); expect('with the cane: his own', now(), (20, 6000)); g.play(0, 0); g.LOCK = False
 errors = [x for x in g.LOG.values() if 'error' in x]; expect('errors', errors, [])

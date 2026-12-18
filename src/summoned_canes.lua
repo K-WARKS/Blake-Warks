@@ -5,6 +5,7 @@
 -- Spiral: hold V's cane button (B) 0.6 s: seven canes circle V. Hold it again: after 1.2 s they stop; let go: they fly out.
 -- Storm:  lock-on + stick away from the enemy + hold B 0.3 s: seven canes circle the enemy, stop, and stab it once B is let go.
 -- Blistering: lock-on + stick towards the enemy + hold B 0.3 s: two lines of canes beside V, aimed at the enemy; let go: they go one by one.
+--         As Vergil's it needs no enemy: then forward is where V looks, and there they fly. Storm and Heavy Rain need one, his too.
 -- Heavy Rain: lock-on + stick away, then towards the enemy + hold B 0.3 s: canes over the enemy; let go: they come down.
 -- V's own cane attack comes when the button is let go, and not at all if the hold was used for the canes.
 -- The ring weakens but never finishes. A fired cane is a stab: puncture on contact, Royal Fork's finish on a weakened enemy.
@@ -353,7 +354,6 @@ local function blisterAim(v)                             -- the locked enemy, el
     blister.centre = c
 end
 local function blisterStart(v)
-    if not lockTarget(v) then return end
     blister = { t = HOLD, state = "hold" }; blisterAim(v)
     local first = summon(v, "blister", BLISTER, function(s, i)
         local line, k = BLISTER.lines[(i - 1) % 2 + 1], BLISTER.gap * ((i - 1) // 2)      -- left, right, left, ...
@@ -484,15 +484,9 @@ end, function(r)
     if st.pad then st.pad:set_field(PB, st.on); st.pad:set_field(PBD, st.dn); st.pad:set_field(PBU, st.up); st.pad = nil end
     return r
 end)
-local function stickSide(v, pad)                         -- lock-on held: the stick "back" or "forward" from the enemy, as seen on the screen
+local function stickSide(v, pad)                         -- lock-on held: "back" or "forward", by the test of the game's own commands (within 45 degrees)
     if not v:call("get_isLockOn") then return nil end
-    local ax = pad:get_field("<axisRaw_L>k__BackingField"); if ax.x * ax.x + ax.y * ax.y < 0.25 then return nil end
-    local lock, e = lockTarget(v); if not lock then return nil end
-    local cam = transform(sdk.get_primary_camera()); local z, x = cam:call("get_AxisZ"), cam:call("get_AxisX")     -- it looks along -Z
-    local wx, wz = x.x * ax.x - z.x * ax.y, x.z * ax.x - z.z * ax.y
-    local p = transform(v):call("get_Position"); local ex, ez = e.x - p.x, e.z - p.z
-    local c = (wx * ex + wz * ez) / math.max(math.sqrt((wx * wx + wz * wz) * (ex * ex + ez * ez)), 0.0001)
-    return c < -0.7 and "back" or c > 0.7 and "forward" or nil       -- within 45 degrees
+    return pad:call("isFrontInput", 45.0) and "forward" or pad:call("isBackInput", 45.0) and lockTarget(v) and "back" or nil
 end
 local COMMAND = 0.5                                      -- back, then forward: how long the back still counts when the button goes down
 local function input(v, dt)
@@ -506,7 +500,7 @@ local function input(v, dt)
         local now = b.t < HOLD; b.t = b.t + dt; now = now and b.t >= HOLD         -- the one moment that decides
         local to = now and (side or b.side) or b.t >= HOLD and side == "back" and "back" or nil
         if to == "back" and not storm then queued = "storm"
-        elseif to == "forward" and time - b.back < COMMAND + b.t then if not rain then queued = "rain" end
+        elseif to == "forward" and time - b.back < COMMAND + b.t and lockTarget(v) then if not rain then queued = "rain" end
         elseif to == "forward" then if not blister then queued = "blister" end
         elseif not b.ring and not ring and b.t >= SPIRAL.create then queued = "spiral"
         elseif b.ring and ring and ring.state == "turn" and b.t >= SPIRAL.charge then queued = "spiral" end

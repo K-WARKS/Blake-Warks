@@ -316,4 +316,11 @@ per page, then a page flip, repeating while unread blocks remain.
 ## v0.5.2-alpha (2026-12-18)
 - Putting the blade away while walking: the cause was the layer. The arm's motion played on layer 1, which adds; a log of 421 frames shows the arm as walk x put-away to 2-3 degrees.
   Now on layer 2, started two frames before V can walk (on the frame of the change the blade's joint jumped by 20-55 degrees). It lets go when he is hit, reads, swings again, or the script is reset.
-- What K picked for appearing and going is the default. Not yet run by K.
+- What K picked for appearing and going is the default. K's run: good.
+
+## v0.6.0-alpha (2026-12-18)
+- Helm Breaker (lock-on + back + B in the air), from Vergil's motions, hits and sounds. Two new natives: the game must be restarted.
+- Gambit is off while Mirage Edge is out. Blistering canes without an enemy. The book drops a line that waited for its page when it closes (proven in `tools/test_book.py`).
+- Red pips: the inner panel `c_gauge_in` is tinted too; the log says once per refusal which panels are visible (`@@PIPS`, temporary).
+- The stand-ins kept one callback per engine event only, so the kit's `mock9.py` had not tested the canes since Mirage Edge came in. Both run all of them now.
+- Not yet run by K.

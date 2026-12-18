@@ -1,6 +1,6 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.5.2-alpha
+-- v0.6.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -141,7 +141,7 @@ end
 
 -- delay: seconds after the page key (0 for Page1, which needs no turn)
 local function pageTurned(delay)
-    if not reading or queued or not stanzasLeft() then return end   -- one line waiting at most; silent page when done
+    if not reading or queued or not stanzasLeft() or lastNode == "DTRecovery.End" then return end   -- one line waiting at most; silent page when done
     local n = reading.next
     local st = reading.poem.stanzas[n]
     queued = { req = st[1], secs = st[2], poem = reading.poem, n = n, at = clock() + delay }
@@ -303,6 +303,7 @@ re.on_frame(function()
         reading.node = node
         if node == "DTRecovery.End" then
             if held and not stanzasLeft() then finishedLatch = true end
+            queued = nil                                        -- the book closes: a line that waited for its page is for next time
         end
     end
 end)

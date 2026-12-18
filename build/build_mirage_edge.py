@@ -16,6 +16,8 @@ BLADE = [range(400, 480), range(800, 870), range(12000, 12100), range(13000, 131
 # Combo A uses the sets of Vergil's level 1: one hit per slash. At level 2 every slash hits twice, which makes the enemy twitch; a slash
 # gets the damage and DT of those two hits together.
 COMBO = {402: 18, 403: 20, 404: 14, 405: 16, 406: 18, 12001: 18, 12002: 20, 12003: 14, 12004: 16, 12005: 18}; COMBO_DAMAGE = 20
+# Helm Breaker: the sets of level 1 with damage and DT of level 2: wind-up, drop, landing, the boxes of the first two; 853: the landing after more than 6 m
+HELM = {454: (25, 105), 455: (25, 40), 456: (50, 56), 12061: (25, 105), 12062: (25, 40), 853: (75, 56)}
 MARK = {3: 8, 8: 3, 4: 7, 7: 4, 5: 6, 6: 5}                                # HitMarkAngle, left and right exchanged
 DIRECTION = {a: b for x in ((2, 8), (3, 7), (4, 6), (10, 16), (11, 15), (12, 14), (19, 25), (20, 24), (21, 23)) for a, b in (x, x[::-1])}      # AttackDir
 DAMAGE, DT, NODIE_DYING = 0.75, 0.5, 0x4000001
@@ -59,6 +61,7 @@ def colliders(d, R):
             o = f[key][0]; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] * k)
         if sid in COMBO:
             struct.pack_into('<f', d, f['DamageValue'][0], COMBO_DAMAGE * DAMAGE); struct.pack_into('<f', d, f['DevilTriggerAdd'][0], COMBO[sid] * 2 * DT)
+        if sid in HELM: [struct.pack_into('<f', d, f[key][0], x * k) for key, x, k in zip(('DamageValue', 'DevilTriggerAdd'), HELM[sid], (DAMAGE, DT))]
         for key, swap_ in (('HitMarkAngle', MARK), ('AttackDir', DIRECTION)):
             o = f[key][0]; v, = struct.unpack_from('<i', d, o); struct.pack_into('<i', d, o, swap_.get(v, v))
         o = f['AttackFlag'][0]; struct.pack_into('<Q', d, o, struct.unpack_from('<Q', d, o)[0] | NODIE_DYING); hits += 1

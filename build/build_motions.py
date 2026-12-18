@@ -34,10 +34,18 @@ SWINGS = [dict(id=10, src=100, start=4, back=(119, 135), name='UBW_Mirage_A_1', 
           dict(id=11, src=101, start=0, back=(112, 132), name='UBW_Mirage_A_2', ready=43, go=58, jump=(38, 53), all=85, turn=11, voice=2, swap=(14, 63)),
           dict(id=12, src=102, start=0, back=(86, 107), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, voice=2)]
 
+# Helm Breaker: wind-up, drop, landing. The wind-up takes the place of V's cane attack in the air (6000), whose action moves him as Vergil's does, and the drop that of
+# his fall: from frame 0 on he falls freely (free), so the script has his speed. The drop is one frame of Vergil's; hold = so many frames of it. Nothing cancels these two.
+# shake: the numbers of Vergil's camera shake and rumble, for three frames.
+NEVER = (9999, 10000)
+HELM = [dict(id=30, src=300, start=0, back=NEVER, name='UBW_Mirage_Helm_1', base=6000, turn=9, spin=45.0, voice=3),
+        dict(id=31, src=301, start=0, back=NEVER, name='UBW_Mirage_Helm_2', base=6000, hold=60),
+        dict(id=32, src=302, start=0, back=(50, 62), name='UBW_Mirage_Helm_3', ready=9, go=20, jump=(4, 15), all=30, shake=3)]
+
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
 # own motion for one arm.
-AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_'), base=21) for hit in SWINGS]
+AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm'), base=21) for hit in SWINGS + HELM[2:]]
 # where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
 BACK = np.array([[0.145, 0.229, -0.125]]), np.array([[-0.096, -0.731, 0.67, 0.088]]); LAND = 14
 
@@ -78,8 +86,8 @@ def calm(q, width=2.0):
 
 def swing(hit, ids, gids):
     """a Mirage Edge move: Vergil's whole body mirrored, blade in V's left hand, cane in his right, changing places where Vergil changes hands"""
-    src = gids[hit['src']]; n = int(src.frames) + 1; fr = np.arange(n, dtype=float)
-    G = local(src, fr); idle = local(ids[0], np.zeros(1)); cut = local(ids[5000], np.array([float(GRIP)]))
+    src = gids[hit['src']]; n = hit.get('hold', int(src.frames)) + 1; fr = np.arange(n, dtype=float)
+    G = local(src, fr * ('hold' not in hit)); idle = local(ids[0], np.zeros(1)); cut = local(ids[5000], np.array([float(GRIP)]))
     into = smooth(fr / hit['start']) if hit['start'] else np.ones(n); w = into * (1 - smooth((fr - hit['back'][0]) / (hit['back'][1] - hit['back'][0])))
     a, b = hit.get('swap', (9999, 9999)); other_hand = smooth((fr - a + 1) / 3) * (1 - smooth((fr - b + 1) / 3))      # 1 = blade right, cane left
     rep = lambda x: tuple(v.repeat(n, 0) for v in x); finger = lambda name: name[:2] in ('L_', 'R_') and any(f in name for f in FINGER)
@@ -137,6 +145,8 @@ def edit_clips(buf, m, hit, frames):
             o = H[2] + 40 * (cs + k); struct.pack_into('<f', buf, o, f)
             if v is not None: struct.pack_into('<d' if kind == 'd' else '<q', buf, o + 16, v)
         struct.pack_into('<ff', buf, q + 4, keys[0][0], keys[-1][0]); struct.pack_into('<H', buf, q + 80, len(keys))
+    def lend(H, i, donor, keys):                                                             # a property without keys gets the place of another one's, of the same type
+        at, = struct.unpack_from('<Q', buf, H[1] + 112 * donor + 72); struct.pack_into('<QH', buf, H[1] + 112 * i + 72, at, len(keys)); prop(H, i, keys)
     C = clips(m); end = float(frames)
     for no in range(2):
         co, H, nt, td = clip(no); struct.pack_into('<f', buf, co + 8, end)
@@ -146,18 +156,25 @@ def edit_clips(buf, m, hit, frames):
             for i in range(first, first + t['pc']): at.setdefault(P[i]['name'], i)
             p = lambda name, keys, kind='i': prop(H, at[name], keys, kind)
             if t['name'].endswith('ColliderReqTracks'):
-                for r in '1234': p('reqId' + r, [(0, None), (end, None)])
+                if ti == 1: spare = [at['reqId7'], at['reqId8']]
+                for r in '1234':
+                    if P[at['reqId' + r]]['cm']: p('reqId' + r, [(0, None), (end, None)])
                 if 'hit' in hit: a, b = hit['hit']; p('reqId5', [(a, hit['req'][0]), (b, -1)]); p('reqId6', [(a, hit['req'][1]), (b, -1)])
                 else: p('reqId5', []); p('reqId6', [])                                          # the script asks for the blade's hits
                 p('reqId7', []); p('reqId8', [])
                 if ti == 1: struct.pack_into('<iIII', buf, td + 16 * (ti - 1), -1, 0, 0, 0)     # one track for V's normal and powered-up state
                 if ti == 2: [p('reqId' + r, []) for r in '123456']
             elif t['name'] == 'app.PlayerGilverTrack':
-                for what, a, b in (('Command', hit['ready'], hit['go']), ('Jump', *hit['jump']), ('Provoke', hit['all'] - 10, hit['all'])):
+                for what, a, b in (('Command', hit['ready'], hit['go']), ('Jump', *hit['jump']), ('Provoke', hit['all'] - 10, hit['all'])) if 'all' in hit else ():
                     p(what + 'Reserve', [(a, 1), (b, 0)]); p(what + 'Start', [(b, 1), (end, 1)])
-                p('AllStart', [(hit['all'], 1), (end, 1)]); p('ConstShortWeapon', [(0, None), (end, None)])
+                if 'all' in hit: p('AllStart', [(hit['all'], 1), (end, 1)])
+                else: [p(x, []) for x in ('CommandReserve', 'CommandStart', 'JumpReserve', 'JumpStart', 'ProvokeReserve', 'ProvokeStart', 'AllStart', 'JumpTrigger')]
+                p('ConstShortWeapon', [(0, None), (end, None)])
+                if 'shake' in hit: [lend(H, at[x], d, [(0, hit['shake']), (3, -1)]) for x, d in zip(('CameraShake', 'PadShake'), spare)]
+            elif t['name'] == 'app.SequenceTrackObject.AnimationMoveTrack': p('FreeFallStart', [(0, 1)]); p('JumpTrigger', [])
             elif t['name'] == 'app.player.RotationSpeedTrack':
-                p('RotationSpeed', [(0, 20.0), (hit['turn'], 20.0)], 'd'); full = hit['turn']
+                if 'turn' in hit: p('RotationSpeed', [(0, hit.get('spin', 20.0)), (hit['turn'], 20.0)], 'd'); full = hit['turn']
+                else: p('RotationSpeed', []); p('RotationType', []); full = -1
             elif t['name'] in ('app.GameModelEnableTrack', 'app.AfterImageTrack'):               # V vanishes into his stab
                 for i in range(first, first + t['pc']): prop(H, i, [])
                 full = -1
@@ -168,12 +185,13 @@ def edit_clips(buf, m, hit, frames):
                 for i in range(first, first + t['pc']): prop(H, i, [(hit['snd'], None)])         # the cut through the air, not the cane set down
                 full = hit['snd']; struct.pack_into('<f', buf, q + 8, full)
             elif t['name'] == 'via.wwise.WwiseManualTriggerTracks': prop(H, first, [(hit['snd'] + 2, None)]); full = hit['snd'] + 2; struct.pack_into('<f', buf, q + 8, full)
+            elif t['name'] == 'app.WwiseFacialTriggerTracks' and 'voice' not in hit: prop(H, first, []); full = -1
             elif t['name'] == 'app.WwiseFacialTriggerTracks': prop(H, first, [(hit['voice'], None)]); full = hit['voice']; struct.pack_into('<f', buf, q + 8, full)
             if ti == 0 and no == 1: struct.pack_into('<f', buf, q + 8, 0.0)
             struct.pack_into('<f', buf, q + 12, full)
 
 def motion(hit, ids, P):
-    m = ids[hit.get('base', 5000)]; arm = 'base' in hit; size = min(x.o for x in ids.values() if x and x.o > m.o) - m.o
+    m = ids[hit.get('base', 5000)]; arm = 'of' in hit; size = min(x.o for x in ids.values() if x and x.o > m.o) - m.o
     frames = len(P['root'][0]) - 1
     buf = bytearray(m.d[m.o:m.o + size]); bh, bc = U(buf, 16, '2Q'); nc = U(buf, 0x6A, 'H')[0]
     if not arm: edit_clips(buf, m, hit, frames)
@@ -185,7 +203,7 @@ def motion(hit, ids, P):
             b = side[other(next(x['name'] for x in m.bones if x['hash'] == struct.unpack_from('<I', table, 24 * i + 4)[0]))]
             struct.pack_into('<H', table, 24 * i, b['i']); struct.pack_into('<I', table, 24 * i + 4, b['hash'])
     buf[bc:last] = b'\0' * (last - bc)                  # the old keys
-    byhash = {b['hash']: b['name'] for b in m.bones}; heads = []
+    byhash = {b['hash']: b['name'] for b in m.bones}; heads = []; own = local(m, np.zeros(1)); P = {**own, **P}       # own: two joints of his coat that only 6000 moves
     for i in range(nc):
         name = byhash[struct.unpack_from('<I', table, 24 * i + 4)[0]]; t, q = P[name]; fl = table[24 * i + 2]; hs = []
         if fl & 1: hs.append(track(buf, 't', t, frames))
@@ -220,8 +238,8 @@ def build(natives, out):
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'yamato'))
     files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, gids)) for h in HITS], category)
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + AWAY,
-        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + AWAY,
+        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

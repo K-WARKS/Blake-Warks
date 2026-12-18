@@ -80,3 +80,8 @@ run(0.05,HELD=True); opened(); run(34); print('  node',g.NODE,'bookmark',n,'>',g
 say('lock-on + back, held on'); run(40,HELD=False); g.DT=5000; g.LOCK=True; n=g.SAVED.bookmarks.auguries
 L.execute("pad._m.isBackInput=true"); run(0.05,HELD=True); opened(); run(30); print('  bookmark',n,'>',g.SAVED.bookmarks.auguries); assert g.SAVED.bookmarks.auguries!=n
 say('Angel, let go: only Angel'); run(40,HELD=False); g.LOCK=False; g.DT=0; n=g.SAVED.bookmarks.auguries; run(0.05,HELD=True); opened(); run(0.1,HELD=False); run(40); assert g.SAVED.bookmarks.auguries==n
+say('the book closes while a line waits for its page: the line is for next time'); run(40,HELD=False); g.DT=5000; n=g.SAVED.bookmarks.auguries; r=g.REQ
+run(0.05,HELD=True); opened(); run(0.2,HELD=False); run(20)
+g.NODE='None'; leave(); run(5); m=g.SAVED.bookmarks.auguries; run(0.05,HELD=True); opened()
+while g.FRAME<551 or g.PHASE==1: run(1/60)
+run(0.1); r=g.REQ; g.NODE='DTRecovery.End'; g.ENDT=g.T+3; run(0.2,HELD=False); run(8); print('  lines after it',g.REQ-r); assert g.REQ==r

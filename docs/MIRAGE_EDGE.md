@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.5.1-alpha): the blade, switching, Combo A. Next: Helm Breaker, High Time, Stinger.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.6.0-alpha): the blade, switching, Combo A, Helm Breaker. Next: High Time, Stinger.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -25,7 +25,8 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.5.1-alpha): the
 - Menus after the first three moves work, with everything unlocked until then; first a small test each for the button menu and the shop. Later the shop sells the
   four cane formations and what Vergil has to buy for Mirage Edge. The cane combo is free: it is how the cane works now. Purchases go into our own file, not the save.
 - V starts every mission with the cane. Stinger Lv1 comes with the blade.
-- Helm Breaker is B in the air: Vergil has it and nothing about it is supernatural (K). Later, perhaps, some of Nero's moves.
+- Helm Breaker is lock-on + back + B in the air (K; plain B stays free, perhaps for some of Nero's aerial moves). Vergil has it and nothing about it is supernatural.
+- Gambit is off while the blade is out: it is a cane move.
 - For the animals' moves, lean on V's own motions: Shadow's sprint and side dodge, Griffon's back dodge and double jump.
 - The cane combo does 75 % too: 30 and 37.5.
 - Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
@@ -42,10 +43,20 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.5.1-alpha): the
   `HitController.ColliderAssetIndex` to 1 around `requestCollider(id, nil)`, once per frame of a window. The history of hits is by time (`HitDisableTime`), as for Vergil.
   Vergil's level 1 sets (402-407, 12001-12006) hit once per slash, those of level 2 twice. We use the former with the damage of the latter, 20 x 75 %.
   Slash marks (`HitMarkAngle`) and `AttackDir` are mirrored in the file. Windows end one frame before the -1 key.
+- **Helm Breaker:** three motions in the places V's own states give them: 30 for his cane attack in the air (20/6000, `FinishAttack.Air.Swing`), 31 for the fall that state goes over to (0/1010,
+  `BaseMove.Fall`), 32 for the landing (0/1020, `FallEnd`); 42 puts the blade away. In the first two he falls freely (`FreeFallStart` at 0 in the motion), and the script sets `speedY` each frame.
+  Vergil's numbers: wind-up and drop at 1.3 times the speed (`PlayerVergilSpeedTrack`), up 0.487 m by frame 11 and back, then 0.5 m per frame and 0.15 more each frame (his `MoveCurve`; ours stops at
+  1.5, so that he can't pass through a floor). Hits 454/455/456 with the damage of level 2 x 75 %: 18.75, 18.75, 37.5; after more than 6 m 853 for the landing, 56.25 (his altitude check, landing only).
+  Landing: attack 20, jump 15, walk 30; camera shake and rumble 3 are keys in the motion. `VFinishAttackCondition` answers no in the wind-up, or a weakened enemy near would turn it into V's finish.
+- **Gambit** (`AirTrick`): `UserVariablesM04.get_tutorialAirTrickDisable`, the switch of mission 4's tutorial, answers yes while the blade is out. The game asks it at every way into the move.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic. Logging `[UBW mirage]` is in for the first run; remove it afterwards.
 
 ## Facts
+- **Vertical speed:** `Character.checkFall` moves him by `speedY` (metres per frame, up is positive) and takes gravity off it, 0.007-0.01 per frame, in every state that is not "fly".
+- **Directions:** `PadInput.isFrontInput(45)` / `isBackInput(45)` read `leverAngleDeg`, the stick against the enemy, or without one against what the game uses then. All commands (`LeverCommand`) go by it.
+- Curves in a state machine: kit `curve.py <motfsm2> <number in the bhvt.py listing>`; the second half of a key's second word is its time as a half float.
+- Sound ids of a weapon's events are the murmur3 hash of the name in UTF-16 (`murmur` in `build_sword_colours.py`).
 - **V's motion layers** (logged in the game): 0 the body; 1 **adds** its joints to what is below (`BlendMode` AddBlend, `pl0200_add.motfsm2`); 2 **overwrites** (`pl0200_override.motfsm2`:
   book, landing, hurt while walking). Part-body motions of ours go on layer 2, and only while it is empty (bank 0, motion 0xFFFFFFFF). On layer 1 the put-away was added to the walk and
   the blade came out 20-41 cm off his back. `L_WeaponHand` is not blended by the engine when layer 0 changes motion: it jumps in one frame.

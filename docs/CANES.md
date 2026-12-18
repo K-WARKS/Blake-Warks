@@ -228,6 +228,8 @@ Source: `src/summoned_canes.lua`, put into the mod's script by the build. K's sp
   V's axes turned towards the enemy; they follow him and aim at the lock-on point, else at the last enemy, else straight ahead. After letting
   go: left, right, left, … every 0.05 s, the first at once, or after 0.5 s if B was held 0.5 s or less.
   Shell: `IsBlistering`, `IsPenetrate`, `swordType` 1, `homingType` 2 (UntilForward, uses the owner's lock-on). Sounds 0xc3b874c6 at V, 0x4381f5c1.
+- **Without an enemy** (read in the code): `generateStormSwords` and `generateHeavyRain` return at once when `lockOnTarget` is null, `BlisteringSwordsController` never asks. So Blistering works
+  with nobody there, straight ahead, and the other two don't; the same for V since v0.6.0.
 - `HeavyRainSwordsController`: around the lock-on point within 3 m (at least 0.3 m apart, five tries), 5 m up or less under a ceiling, pointing
   down with up to 5° of slope. They stay there; 0.5 s after letting go they fall, 0.02 s apart.
   Shell: `IsHeavyRain`, `IsPenetrate`, `swordType` 4, range 64 m, `FrameAfterStick` 300. Sounds 0xd9d16828, 0x2032f779, each at its cane.

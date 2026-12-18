@@ -182,6 +182,12 @@ per page, then a page flip, repeating while unread blocks remain.
   `lockonTarget` to take its hitting branch. K was right that Royal Fork's extra canes are leftovers without a target.
 - **Probe v0.0.4**: starts the cane effect itself, flies to the lock-on target, and uses the shell's plain `Attack` node. See HANDOFF.
 
+## Probe v0.0.4 results (2026-12-18)
+- First working cane: flies, hits, damages. But it kills healthy enemies outright, and Royal Fork's effect brings its puncture
+  along in flight. K wants weaken-then-finish, and Royal Fork's cane on its own.
+- **Probe v0.0.5**: cane-only effects built from Royal Fork's (`build/build_cane_efx.py`), summon → wait → fly, hits that weaken,
+  and Royal Fork's own stab + finish on a weakened enemy. See HANDOFF.
+
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).

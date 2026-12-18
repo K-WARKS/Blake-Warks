@@ -5,4 +5,5 @@
 *.wav
 *.mp3
 *.ogg
+*.efx*
 __pycache__/

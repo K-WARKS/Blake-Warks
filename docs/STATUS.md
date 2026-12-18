@@ -170,12 +170,12 @@ per page, then a page flip, repeating while unread blocks remain.
 ## Blocked / needs K
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
-## TEST H / probe v0.0.2 (2026-12-18, waiting for K's run)
-- **TEST H**: Auguries' 32 recorded stanzas as Wwise Vorbis (Quality High); bank 6.9 MB instead of 38 MB, validated with
-  `tools/validate.py`. Script unchanged. 72–78 kbps against V's 84–101: about 1–1.5 quality steps lower, but the
-  decode stays within 0.5 dB of the source up to 16 kHz. K judges by ear.
-- **Kill rule** read from the exe: V's attacks can't kill because their attack data carries `AttackFlag.NoDie`; see
-  HANDOFF. **Probe v0.0.2** prints the rule's inputs per hit and spawns one `shl0200_flash.pfb` on F7.
+## TEST H + probe v0.0.2 results (2026-12-18)
+- **TEST H passed** ("Stanzas sounded good"): Auguries' 32 recorded stanzas as Wwise Vorbis (Quality High, 72–78 kbps);
+  bank 6.9 MB instead of 38 MB, validated with `tools/validate.py`. Script unchanged. Item closed.
+- **Kill rule confirmed**: V's attacks can't kill because their attack data carries `AttackFlag.NoDie`; the Checkmate and Royal
+  Fork finishers have `OneHitDie` instead. Table and the flash shell's timeline in HANDOFF.
+- F7 never reached the script (no log line). **Probe v0.0.3**: spawns the two kinds of flash shell from the D-pad.
 
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script

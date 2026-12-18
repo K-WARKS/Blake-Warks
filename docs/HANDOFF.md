@@ -28,18 +28,17 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Installed now: Fluffy mod "Blake-Warks TEST G" (bank + wel; TEST H is to replace it),
+- Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.0.2-probe.
+  `reframework/autorun/ubw_combat_probe.lua` v0.0.3-probe.
 
-## Open item 1 — compress the stanzas (Vorbis): built, waiting for K's listening test
+## Item 1 — Vorbis stanzas: done (TEST H, K: "Stanzas sounded good", 2026-12-18)
 - K reconverted with Vorbis Quality High: 32 WEMs, same format as V's lines (tag 0xFFFF, `fmt ` 0x42, 48 kHz mono).
   72–78 kbps, below V's 84–101 on lines over 6 s: re-encoding V's own takes with libvorbis matches them at
   about q6, K's at between q4 and q5. Against the source WAVs the stanzas keep their exact length, lose ~0.1 dB of
   level and stay within 0.5 dB in every band up to 16 kHz (the recordings are MP3s with nothing above that).
 - Bank: 6.9 MB (38 MB as PCM, vanilla 3.5 MB). `tools/validate.py` passes; the poem table, and so the script, is
   unchanged from v0.2.0-alpha. Test zip: `<scratch>/Blake-Warks tests/UBW_TEST_H.zip` (replaces TEST G).
-- If K hears a difference: a custom Vorbis conversion with QualityFactor 6 in the Wwise project, then reconvert.
 - Rebuild: `python3 build/build_mod.py <vanilla bank> <vanilla wel> <stanza mp3 dir> <out> <wem dir>`, then
   `python3 tools/validate.py <vanilla bank> <vanilla wel> <built bank> <built wel> [wav dir]`.
 
@@ -61,9 +60,9 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Royal Fork: `PlayerV.actionRoyalFork` = setCommandAction + lock-on target list + `createAfterImage`.
   Probe run (K: plain cane hit; weaken with familiars → cane hit → Checkmate; again → finish with Royal Fork):
   - `Prefab/Character/Player/Shell/shl0200_afterimage.pfb` (afterimage), then **9 × `shl0200_flash.pfb`**
-    at once — the likely spectral-cane shell — then a second afterimage that lands the kill.
+    at once — the likely spectral-cane shell — then a second afterimage.
   - Plain cane hits: dmg 70, `checkNoDieAttack` = true (can't kill). Checkmate kill: dmg 1000, noDie = false.
-    Royal Fork: flash hit dmg 150, noDie = true; then a 0-damage afterimage hit with noDie = false that kills.
+    Royal Fork: flash hit dmg 150, noDie = true; then a 0-damage hit with noDie = false that kills.
     DamageInfo.Flag was 0x30001 on all of them; the attack data printed only as `app.AttackUserData`.
   - So "can finish" is not about V owning the hit: the killing hits are the takedown/Checkmate ones.
 - Kill rule entry points: `app.HitController.checkNoDieAttack(DamageInfo) → bool` (instance; DamageInfo via
@@ -74,7 +73,7 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   numbers (counts, timings, speeds, damage) from his parameter user files (`app.player.VergilPLParameter…
   SummonedSwordParameter`), extracted with pakx.
 
-### Kill rule, read from the exe (probe v0.0.2 is to confirm it in game)
+### Kill rule, read from the exe and confirmed in game (probe v0.0.2)
 - `HitController.checkNoDieAttack` (0x1423842c0) returns true when the AttackUserData has `AttackFlag.NoDie` (bit 0),
   or the attacking HitController has `isAttackNoDie` (familiars; their hits also get `NoDieFromServant`), or the data
   has `EnableHitCatchOthers` (bit 43) and the target was caught. `calcDamageValue` turns it into `DamageInfo.Flag`
@@ -95,10 +94,26 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Vergil's shell: `shl08_000_summonedsword.pfb`, class `app.player.SummonedSwordPLShell`, FSM variables IsSpiral / IsStorm /
   IsBlistering / IsHeavyRain / IsFire / Speed* / Frame*.
 
+### Probe v0.0.2 run (2026-12-18)
+| Hit | Attack id | AttackFlag | noDie |
+|---|---|---|---|
+| plain cane | V_Finish_Check (1315) | NoDie, Catch, CaughtNoReaction | yes |
+| Checkmate kill | V_Finish_PullOut (1317), 1000 | OneHitDie, NoGuard, … | **no** |
+| Royal Fork, flash shell | V_Finish_Stab (1316), 150 | NoDie, Catch, DyingEnable | yes |
+| Royal Fork, kill (same flash shell, second collider) | V_Finish_PullOut (1317), 0 | OneHitDie | **no** |
+| familiars | Shadow_* / Griffon_* | none, but `isAttackNoDie` on their HitController | yes |
+- The Royal Fork kill comes from the flash shell itself, in its Finish node (not from an afterimage).
+- A weakened enemy sits at hp 1, dying, with `EnableVCheckMate`. V's hits do real damage before that (70 → 52 hp here).
+- Flash shell (class `app.Shell`, no subclass, lifetime 1.0) timeline: created → Wait → either **Hit.Update** (the real one,
+  starts at the target, hits after ~0.2 s → Hit.Stab → Hit.Wait) or **Dummy.Move** (the 8 dummies: start above the target and
+  fly straight, ~30 m/s, until the ground → Dummy.Action.Update → Dummy.Action.Wait, stuck there). 0.9 s in, the game calls
+  `Shell.setAction("Finish")` on the real one and `"DummyEnd"` on the dummies → Delete.
+- The FSM has user variables Hit, Finish, Timer, Vmode; Hit presumably picks the branch (v0.0.3 sets it).
+- The keyboard key (F7 via `reframework:is_key_down`) never registered; v0.0.3 uses the D-pad, plus menu buttons.
+
 ### Next steps
-1. K's run of probe v0.0.2: plain cane hit, weaken → Checkmate, weaken → Royal Fork; then F7 (one flash shell from
-   Lua), without and with lock-on. Read the `[UBWP]` lines: hit lines (kill-rule inputs, verdict, hp after), shell
-   node timeline.
-2. From the F7 run: does the shell show, move, hit and damage on its own, or does it need `setAction` / velocity?
+1. K's run of probe v0.0.3: D-pad up = dummy-type cane, D-pad right = hit-type cane whose hits may kill. Does each show,
+   fly, stick, hit and damage; does the hit-type kill a weakened enemy?
+2. Pick the cane projectile from that (dummy = the flight, hit = the attack), or fall back to the Air Trick shell's mesh.
 3. Read Vergil's summoned-sword parameters; build Spiral first; then the other three; then inputs + DT cost.
 4. Remove the combat probe when it has done its job.

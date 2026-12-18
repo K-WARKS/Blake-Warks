@@ -5,7 +5,7 @@ _Written 2026-12-18 at the end of the first chat. Read this, then `docs/STATUS.m
 ## What UBW is
 A full V overhaul for DMC5 (Steam, current), by K. Part 1, **the book**, is done and tested: a tap on DT Recovery
 reads; holding keeps V reading, page after page; per-poem bookmarks; Auguries of Innocence in full (33 stanzas:
-V's own opening take + K's recordings); "The Angel that presided o'er my birth" when the DT gauge is empty;
+V's own opening take + K's recordings); "The Angel that presided o'er my birth" when DT is under one bar;
 lock-on + forward / back are slots for later poems (back = placeholder "The hours of folly…").
 Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are done and confirmed by K; Mirage Edge as a second weapon is next.
 
@@ -28,11 +28,13 @@ Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are 
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.3.1-alpha for the test). K installs
+- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.4.0-alpha, and the combo's `pl0200_ubw_cane.motbank/.motlist` placed beside it). K installs
   it in place of "TEST H". The hand-placed script, probe and effect files were moved to `<game>/_to_delete` for K to delete.
 - Rebuild: `python3 build/build_mod.py …` (below) for the bank and `poems.lua`, then
   `python3 build/package.py <its out dir> <extracted natives> <out>`. Extracted natives needed: the sword shell's prefab, its five
-  effect prefabs, the seven `.efx` they name, and Royal Fork's `efd_03_pl0200_400_00` and `efd_03_shl0200_000_00`.
+  effect prefabs, the seven `.efx` they name, Royal Fork's `efd_03_pl0200_400_00` and `efd_03_shl0200_000_00`,
+  V's `pl0200_battle.motlist.85` and Vergil's `pl0800_yamato.motlist.85` (the original is in patch_005; with a Yamato mod installed Fluffy blanks its
+  entry there, so `pakx.py` says MISSING and the loose file is the mod's: take it by entry instead).
 
 ## Item 1 — Vorbis stanzas: done (TEST H, K: "Stanzas sounded good", 2026-12-18)
 - K reconverted with Vorbis Quality High: 32 WEMs, same format as V's lines (tag 0xFFFF, `fmt ` 0x42, 48 kHz mono).
@@ -307,7 +309,31 @@ Source: `src/summoned_canes.lua`, put into the mod's script by the build. K's sp
 - `python3 tools/test_book.py <built script>` runs the book's script against a stand-in game (needs lupa).
 - Temporary logging: `[UBW] …` (book opened / closed, line started or not) and `[UBW canes] effect … / colour …` (first 40).
 
+### v0.3.1-alpha run (2026-12-18)
+- K: custom colours work, no more silent V (also after jump cancels), DT Rhyme Downtime fills to three bars, vanilla DT near enemies fine.
+- K's two wishes, in v0.4.0: Angel when DT is under one bar (gauge < 1000), and a stanza only counts as read once its line has played to the end
+  (the page need not turn). A line the game cut off before its end is asked for once more. `tools/test_book.py` covers these.
+
+## Item 4 — Cane combo (groundwork for Mirage Edge), v0.4.0-alpha: built, not yet run
+K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use the scabbard), mirrored; with an empty DT bar the cane still bounces off.
+- **Skeletons:** V and Vergil share joint names, hierarchy and axes, and left and right are exact mirror images. Mirroring a motion = swap `L_`/`R_`,
+  negate x of translations, negate y and z of rotations. Only the hip's height differs (V's legs are 0.971 of Vergil's). The engine has a mirror switch
+  (`TreeLayer.MirrorSymmetry`, `Fsm2ActionPlayMotion.Mirror`), unused in both state machines and untested. We bake instead, because
+  Vergil's sequence tracks name his colliders and sounds. The baked cane points 8 degrees off the mirrored scabbard; hands land within 8 cm.
+- **Tools:** `tools/mot.py` reads motlist.85 / mot.65: joints, key tracks, sampling, forward kinematics, sequence tracks
+  (`python3 tools/mot.py <motlist> <id …>`). `build/build_cane_combo.py` writes our motion list and bank (bank 190, motions 1 and 2): V's cane
+  attack (bank 20, motion 5000) with the joints' keys replaced and Vergil's timing in the sequence tracks. Start and end blend with V's battle idle.
+- **Timing (frames):** hit 1 strikes 10-14, next attack from 15, all cancels from 43; hit 2 strikes 7-11, 25, 52. Hit 2 carries V 1.9 m forward, hit 1 0.4 m.
+- **Hits:** V's own request sets 80, 81, 85 (his powered-up taunt, `BP挑発`) have the same three spheres on `R_WeaponHand` as Vergil's 30 / 32 on
+  `L_WeaponHand`. The script writes Vergil's numbers (40 / 50 damage, reaction 50, blunt) into their `AttackUserData` for the swing and puts the old ones back.
+  AttackFlag NoDie | DyingEnable: weakens, never kills.
+- **V's cane attack in his state machine:** `Checkmate > FinishAttack > Ground > Swing` (motion 5000) → `Success` if sets 50-58 (flag Catch) caught a weakened
+  enemy (frame 18), → `Repelled` (5020) if they hit a healthy one (frame 13). Our motions don't have those sets, so there is neither bounce nor finish.
+- **Script (`src/cane_combo.lua`):** before UpdateMotion it looks at layer 0; when the game has started 20/5000 it changes to 190/1, or 190/2 if the attack came
+  out of 190/1. It leaves V's own attack alone with DT 0 (bounce) and with a weakened enemy within 4 m in front (finish). In the air nothing changes yet.
+  The bank goes into a dynamic bank slot behind slot 0, which the game uses for shared throws. `python3 tools/test_combo.py src/cane_combo.lua` tests the logic.
+- Temporary logging: `[UBW combo] …` (attack seen, hit chosen, what ended it, hits landing).
+
 ### Next steps
-1. K's run of v0.3.1-alpha: custom colour, the book after being interrupted, DT Rhyme Downtime. Read the log.
-2. Remove the temporary logging, build the zip.
-3. D-pad left / right: Mirage Edge and the cane as V's two weapons.
+1. K's run of v0.4.0-alpha; read `[UBW combo]`. Then: trail and sounds of the swing, the air tap, remove the logging, send the zip.
+2. D-pad left / right: Mirage Edge and the cane as V's two weapons, with Force Edge's motions through the same converter.

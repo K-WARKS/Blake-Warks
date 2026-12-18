@@ -1,0 +1,44 @@
+"""Stand-in game for src/cane_combo.lua: usage python3 tools/test_combo.py <built script or src/cane_combo.lua>"""
+import os, sys
+from lupa.lua54 import LuaRuntime
+L = LuaRuntime(); code = open(sys.argv[1], encoding='utf8').read()
+if 'CANE COMBO' not in code: code = 'state, save, getV = {}, function() end, function() return V end\nMENU = (function()\n' + code + '\nend)()'
+L.execute('''
+LOG, CB, HOOK = {}, {}, {}
+function obj(m) return setmetatable({m=m, f={}}, {__index={call=function(s,n,...) n=n:match("^[%w_]+"); local x=s.m[n]; if x==nil then error("no method "..n) end
+   if type(x)=="function" then return x(...) end return x end, get_field=function(s,k) return s.f[k] end, set_field=function(s,k,x) assert(s.f[k]~=nil,k); s.f[k]=x end,
+   add_ref=function(s) return s end, get_address=function(s) return tostring(s.m) end, create_holder=function(s) return s end}}) end
+DT, DYING, EZ, slots = 5000, false, 2, 0
+mot = {bank=0, id=0, frame=0}; bankIn = false
+layer = obj{get_MotionBankID=function() return mot.bank end, get_MotionID=function() return mot.id end, get_Frame=function() return mot.frame end,
+  changeMotion=function(b,i,f,inter,mode,curve) assert(bankIn); CHANGED=inter; mot={bank=b,id=i,frame=f} end}
+motion = obj{getLayer=layer, hasMotion=function(b,i) return bankIn and b==190 end, getDynamicMotionBankCount=function() return slots end,
+  getDynamicMotionBank=function() end, setDynamicMotionBankCount=function(n) slots=n end, setDynamicMotionBank=function(i,b) assert(i<slots and i>0); bankIn=true end}
+UD = {}; for _,id in ipairs{80,81,85} do UD[id]=obj{}; for _,k in ipairs{"AttackDir","DamageValue","StylishPoint","DevilTriggerAdd","HitDisableTime","DmgReactionValue","DamageType","DamageTypeLean",
+  "DamageTypeBlown","HitStopSpeed","HitStopTime","HitMarkAngle","HitEffType","HitSeType","StylishTime","HitBackDir","BlownTransType","SuctionParamID","AttrPhysics","AttackFlag","GuardDmgValue","SameAttackID"} do UD[id].f[k]=-7 end end
+local function at(x,z) return obj{get_Transform=obj{get_Position={x=x,y=0,z=z}, get_AxisZ={x=0,y=0,z=1}}} end
+vhc = obj{}; ehc = obj{isStateDying=function() return DYING end}
+V = obj{get_cachedMotion=motion, get_cachedRequestSetCollider=obj{getRequestSetUserData=function(id) return UD[id] end}, get_GameObject=at(0,0), get_devilTriggerGauge=function() return DT end, get_cachedHitController=vhc}
+enemy = obj{get_cachedHitController=ehc, get_GameObject=function() return at(0,EZ) end}
+list = obj{get_Count=1, get_Item=function() return enemy end}
+sdk = {create_resource=function() return obj{} end, create_instance=function() return obj{set_MotionBank=function() end} end, get_managed_singleton=function() return obj{getAliveEnemyList=list} end,
+  find_type_definition=function() return {get_method=function() end} end, hook=function(m,a,b) HOOK.pre=a end, to_managed_object=function(x) return x end}
+log = {info=function(s) LOG[#LOG+1]=s end}; re = {on_pre_application_entry=function(n,f) CB[n]=f end, on_script_reset=function(f) CB.reset=f end}
+function tick(n) for i=1,n or 1 do CB.UpdateMotion(); mot.frame=mot.frame+1 end end
+function play(b,i) mot={bank=b,id=i,frame=0}; tick(1) end
+''')
+L.execute(code); g = L.globals()
+def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, got); assert got == want, (what, got, want)
+now = lambda: (g.mot.bank, g.mot.id)
+g.tick(3)
+g.play(20, 5000); expect('first tap', now(), (190, 1)); expect('damage', g.UD[80].f.DamageValue, 40.0)
+g.tick(20); g.play(20, 5000); expect('second tap', now(), (190, 2)); expect('damage', g.UD[81].f.DamageValue, 50.0); expect('first set put back', g.UD[80].f.DamageValue, -7)
+g.tick(30); g.play(20, 5000); expect('third tap starts over', now(), (190, 1))
+g.play(0, 0); expect('numbers put back', [g.UD[i].f[k] for i in (80, 81, 85) for k in ('DamageValue', 'AttackFlag', 'SameAttackID')], [-7] * 9)
+g.DT = 0; g.play(20, 5000); expect('no DT: V\'s own', now(), (20, 5000)); g.tick(5); g.DT = 10; g.tick(5); expect('not changed halfway', now(), (20, 5000))
+g.play(20, 5000); expect('again right after it, with DT', now(), (190, 1)); g.play(0, 0)
+g.DYING = True; g.play(20, 5000); expect('weakened in front: V\'s own', now(), (20, 5000)); g.play(0, 0)
+g.EZ = -3; g.play(20, 5000); expect('weakened behind', now(), (190, 1)); g.EZ = 2
+di = L.eval('obj{get_AttackHitController=vhc}'); L.execute('function dmg(d) d.f.Damage=40; d.f.DamageReaction=50; d.f.DamageReactionSubBelowThreshold=1; HOOK.pre{nil, ehc, d} return d.f.Damage end')
+expect('weakened enemy hit', g.dmg(di), 0.0)
+errors = [x for x in g.LOG.values() if 'error' in x or 'no field' in x]; expect('errors', errors, [])

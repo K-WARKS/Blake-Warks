@@ -1,10 +1,10 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.3.1-alpha
+-- v0.4.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
---   DT gauge empty        "The Angel that presided o'er my birth" (whatever the stick says)
+--   DT under one bar      "The Angel that presided o'er my birth" (whatever the stick says)
 --   lock-on + forward / back   other poems (slots for later; empty slots read Auguries)
 --   keep holding          V turns the page and reads on until the poem ends or you let go
 -- Controls (V's cane attack, B by default; a tap is his own attack):
@@ -41,11 +41,11 @@
 --   Leaving:  a jump, a hit or an attack can take V out of the book at any point; the reading is over then, and a line that waits for
 --             its page is dropped. Opening the book again while the old line still runs stops that line.
 --   Refusals: V's voice request can be refused while he says something more important. The sound driver tells whether a line started;
---             a refused one is asked for again and keeps its place in the poem.
+--             a refused one, or one cut off by another line, is asked for again and keeps its place in the poem.
 --   DT:       the game only gives DT for reading in battle, with an enemy within 20 m (PlayerDevilTriggerRecoveryAction). The option
 --             "DT Rhyme Downtime" gives it outside battle too, up to three bars.
---   Bookmarks: next stanza per poem, saved to reframework/data/unlimited_blake_works.json. Finishing a poem resets
---             its bookmark, and V closes the book.
+--   Bookmarks: next stanza per poem, saved to reframework/data/unlimited_blake_works.json. A stanza counts as read once its line
+--             has played to the end. At the end of a poem V closes the book, and the poem starts over next time.
 
 local POEMS = --@@POEMS@@
 
@@ -118,7 +118,7 @@ end
 
 local function chooseAtPress(v, pad)
     local okg, gauge = pcall(function() return v:call("get_devilTriggerGauge") end)
-    if okg and gauge and gauge < 1.0 and poemFor("dt_empty") then return poemFor("dt_empty") end
+    if okg and gauge and gauge < 1000.0 and poemFor("dt_empty") then return poemFor("dt_empty") end
     local ok, lock = pcall(function() return v:call("get_isLockOn") end)
     if ok and lock then
         if pad:call("isFrontInput", state.directionDeg) and poemFor("forward") then return poemFor("forward") end
@@ -146,42 +146,49 @@ local function pageTurned(delay)
     queued = { req = st[1], secs = st[2], poem = reading.poem, n = n, at = clock() + delay }
 end
 
-local voice = nil             -- the line asked for last: { req, secs, poem, n, from = first request number, at, started }
-local driverWorks = false     -- the sound driver has found one of our lines before
-local function L(fmt, ...) log.info(string.format("[UBW] " .. fmt, ...)) end
+local voice = nil             -- the line asked for last: { req, secs, poem, n, from = first request number, at, id = its request, over }
+local driverWorks, endSeen = false, false     -- the sound driver has found one of our lines before, and seen one end
 local Driver, Manager = sdk.find_type_definition("via.wwise.WwiseDriver"), sdk.find_type_definition("via.wwise.WwiseManager")
 local function requestNumber() local ok, n = pcall(function() return Driver:get_method("get_RequestId"):call(nil) end) return ok and type(n) == "number" and n or nil end
-local function lineStarted()
-    local now = requestNumber(); if not voice.from or not now then return false end
+local function isPlaying(id) return Driver:get_method("getPlayingIdfromRequestId"):call(nil, id) ~= 0 end
+local function findRequest()
+    local now = requestNumber(); if not voice.from or not now then return nil end
     for id = voice.from, math.min(now, voice.from + 300) do
-        if Manager:get_method("getTriggerIdByRequestId"):call(nil, id) == voice.req and Driver:get_method("getPlayingIdfromRequestId"):call(nil, id) ~= 0 then return true end
+        if Manager:get_method("getTriggerIdByRequestId"):call(nil, id) == voice.req and id ~= voice.last and isPlaying(id) then return id end
     end
-    return false
+end
+local function isRead() voice.over = true; state.bookmarks[voice.poem.key] = voice.n + 1; save() end     -- may pass the end: poemNext wraps it
+local function sayAgain(cut)
+    local w = voice; w.over, busyUntil = true, 0
+    if reading and reading.poem == w.poem then
+        reading.next = w.n; queued = { req = w.req, secs = w.secs, poem = w.poem, n = w.n, at = clock() + 0.3, cut = cut }
+    end
 end
 local function checkVoice()
-    if not voice or voice.started or voice.checked then return end
-    local ok, on = pcall(lineStarted)
-    if ok and on then
-        voice.started, driverWorks = true, true
-        L("%s %d: started after %.2f s", voice.poem.key, voice.n, clock() - voice.at)
-    elseif clock() - voice.at > 0.6 then
-        L("%s %d: did not start (driver %s, requests %s to %s)", voice.poem.key, voice.n, ok and tostring(driverWorks) or tostring(on), tostring(voice.from), tostring(requestNumber()))
-        local w = voice; w.checked = true
-        if driverWorks and reading and reading.poem == w.poem and not queued then       -- refused: ask again, from the same place
-            busyUntil = 0; reading.next = w.n; state.bookmarks[w.poem.key] = w.n; save()
-            queued = { req = w.req, secs = w.secs, poem = w.poem, n = w.n, at = clock() + 0.3 }
+    if not voice or voice.over then return end
+    local t = clock() - voice.at
+    if not voice.id and t < 1.0 then
+        local ok, id = pcall(findRequest); if ok and id then voice.id, driverWorks = id, true end
+        if driverWorks and not voice.id and t > 0.6 then return sayAgain() end                       -- refused
+    end
+    if voice.id then
+        local ok, on = pcall(isPlaying, voice.id)
+        if ok and not on then
+            if t > voice.secs - 0.7 then endSeen = true
+            elseif voice.paused then busyUntil = clock(); return isRead()                            -- it may have run on in the pause menu
+            elseif endSeen and not voice.cut then return sayAgain(true) end    -- cut off; asked for again once
         end
     end
+    if t >= voice.secs then isRead() end
 end
 
 local function playQueued(v)
     if not queued or clock() < queued.at then return end
     if clock() < busyUntil then return end
     local wc = comp(v, "via.wwise.WwiseContainer"); if not wc then return end
-    voice = { req = queued.req, secs = queued.secs, poem = queued.poem, n = queued.n, from = requestNumber(), at = clock() }
+    voice = { req = queued.req, secs = queued.secs, poem = queued.poem, n = queued.n, cut = queued.cut, last = voice and voice.id, from = requestNumber(), at = clock() }
     pcall(function() wc:call("trigger(System.UInt32)", queued.req) end)
     busyUntil = clock() + queued.secs + 0.25
-    state.bookmarks[queued.poem.key] = queued.n + 1; save()   -- may pass the end: poemNext wraps it for the next reading
     if reading and reading.poem == queued.poem then reading.next = queued.n + 1 end
     queued = nil
 end
@@ -189,7 +196,7 @@ end
 re.on_frame(function()
     local now = os.clock(); if paused then stood = stood + now - wall end; wall = now
     local ok, p = pcall(function() return sdk.get_managed_singleton("app.GameManager"):call("get_isPause") end); paused = ok and p == true
-    if paused then return end
+    if paused then if voice then voice.paused = true end; return end
     local v = getV(); if not v then held = false; return end
 
     local pad = v:call("get_padInput")
@@ -284,12 +291,7 @@ re.on_frame(function()
     if node ~= reading.node then
         reading.node = node
         if node == "DTRecovery.End" then
-            local p = reading.poem
-            local left = stanzasLeft()
-            if not left then
-                state.bookmarks[p.key] = 1; save()
-                if held then finishedLatch = true end
-            end
+            if held and not stanzasLeft() then finishedLatch = true end
         end
     end
 end)
@@ -300,13 +302,14 @@ local function phaseOf(me) local ok, ph = pcall(function() return me:call("get_p
 sdk.hook(td:get_method("start"), function(args)
     local me = sdk.to_managed_object(args[2]); if not me then return end
     lastPhase[me:get_address()] = phaseOf(me)       -- the value left over from the previous reading
-    if not reading then local p = POEMS[chosen] or POEMS[1]; reading = { poem = p, node = "", next = poemNext(p) } end
-    L("book opened: %s, stanza %d of %d, old line for another %.1f s", reading.poem.key, reading.next, #reading.poem.stanzas, math.max(0, busyUntil - clock()))
-    if voice and busyUntil - clock() > 1.0 then     -- V left the book in the middle of a line: it makes way for the new one
-        local v = getV(); local wc = v and comp(v, "via.wwise.WwiseContainer")
-        pcall(function() wc:call("stopTriggered(System.UInt32, System.Single)", voice.req, 0.2) end)
-        busyUntil = clock() + 0.2
+    if voice and not voice.over then                  -- V left the book in the middle of a line
+        if busyUntil - clock() > 1.0 then             -- it makes way, and is read again when its turn comes
+            local v = getV(); local wc = v and comp(v, "via.wwise.WwiseContainer")
+            pcall(function() wc:call("stopTriggered(System.UInt32, System.Single)", voice.req, 0.2) end)
+            voice.over, busyUntil = true, clock() + 0.2
+        else isRead() end
     end
+    if not reading then local p = POEMS[chosen] or POEMS[1]; reading = { poem = p, node = "", next = poemNext(p) } end
     reading.book = me; rewound = false
 end, function(r) return r end)
 sdk.hook(td:get_method("update"), function(args)
@@ -319,7 +322,6 @@ sdk.hook(td:get_method("update"), function(args)
 end, function(r) return r end)
 sdk.hook(td:get_method("end"), function(args)
     local me = sdk.to_managed_object(args[2]); if me then lastPhase[me:get_address()] = nil end
-    if reading then L("book closed at %s%s", reading.node, queued and ", a line was waiting" or "") end
     reading, queued = nil, nil                         -- also when V is taken out of the loop: an old reading would stay silent next time
     rewound = false
 end, function(r) return r end)
@@ -335,6 +337,7 @@ end, function(r)
 end)
 
 local canesMenu = --@@CANES@@
+local comboMenu = --@@COMBO@@
 
 re.on_draw_ui(function()
     if not imgui.tree_node("Unlimited Blake Works") then return end
@@ -349,5 +352,6 @@ re.on_draw_ui(function()
     end
     if imgui.button("Reset bookmarks") then state.bookmarks = {}; save() end
     canesMenu()
+    comboMenu()
     imgui.tree_pop()
 end)

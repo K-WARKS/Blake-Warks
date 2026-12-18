@@ -285,3 +285,7 @@ per page, then a page flip, repeating while unread blocks remain.
    pages keep turning while held (End → `setCurrentNode("DTRecovery.Loop", 2, nil)`); DT gain per loop.
 2. Find V's provoke motion and the frame range of Page2 so the page can be looped while held.
 2. Test (a) replace one line, (b) sequence, (c) add one line, (d) long-line cut-off.
+
+## v0.4.0-alpha (2026-12-18)
+- v0.3.1 confirmed by K (custom colours, no silent readings, DT Rhyme Downtime). New: Angel under one bar of DT; only fully spoken stanzas count as read.
+- New: cane combo (Vergil's two scabbard hits, mirrored, on V's cane tap). Built and tested against a stand-in, waiting for K's run. Details: HANDOFF, item 4.

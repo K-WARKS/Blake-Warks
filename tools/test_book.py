@@ -14,13 +14,13 @@ local function O(name,m,f) local o={_m=m or {},_f=f or {},name=name}
   function o:get_type_definition() return {get_full_name=function() return name end} end
   function o:get_address() return 77 end; function o:get_element(i) return 0x80 end; function o:add_ref() return self end
   return o end
-HELD=false; NODE="None"; FRAME=0; LOCK=false; DT=5000; BATTLE=false; PAUSED=false; REFUSE=0; REQ=10; PLAY={}; WORKS=true
+HELD=false; NODE="None"; FRAME=0; LOCK=false; DT=5000; BATTLE=false; PAUSED=false; REFUSE=0; REQ=10; PLAY={}; ENDS={}; SECS={}; WORKS=true
 press=O("press",nil,{["<maxTimer>k__BackingField"]=30,["<timer>k__BackingField"]=0})
 pad=O("pad",{isFrontInput=false,isBackInput=false}); pad._f["<keyAssignArray>k__BackingField"]=O("arr")
 setmetatable(pad._f,{__index=function(_,k) if k=="<padButton>k__BackingField" then return HELD and 0x80 or 0 end end})
 local lay=O("layer",{get_SequenceUpdateMode=0,set_SequenceUpdateMode=function() end,get_MotionBankID=20,get_MotionID=902,get_Frame=function() return FRAME end,set_Frame=function(_,f) FRAME=f end,get_Speed=function() return SPEED end,set_Speed=function(_,s) SPEED=s end}); SPEED=1
 motion=O("motion",{getLayer=function() return lay end})
-wc=O("wc",{["trigger(System.UInt32)"]=function(_,r) REQ=REQ+1; if REFUSE>0 then REFUSE=REFUSE-1; print(string.format("   %6.2f REFUSED %d",T,r)) else PLAY[REQ]=r; print(string.format("   %6.2f V SPEAKS %d",T,r)) end end,
+wc=O("wc",{["trigger(System.UInt32)"]=function(_,r) REQ=REQ+1; if REFUSE>0 then REFUSE=REFUSE-1; print(string.format("   %6.2f REFUSED %d",T,r)) else PLAY[REQ]=r; ENDS[REQ]=T+SECS[r]; print(string.format("   %6.2f V SPEAKS %d",T,r)) end end,
   ["stopTriggered(System.UInt32, System.Single)"]=function(_,r) print(string.format("   %6.2f V STOPS %d",T,r)) end})
 fsm=O("fsm",{getCurrentNodeName=function() return NODE end})
 go=O("go",{["getComponent(System.Type)"]=function(_,t) return ({["via.wwise.WwiseContainer"]=wc,["via.motion.Motion"]=motion,["via.motion.MotionFsm2"]=fsm})[t] end})
@@ -39,6 +39,8 @@ function B(n) local h=HOOK["app.fsm2.player.pl0200.VBookAction."..n]; h[1]({0,BO
 function GIVE() local h=HOOK["app.fsm2.player.PlayerDevilTriggerRecoveryAction.checkAddCondition"]; h[1]({}); return h[2](0) end
 ''')
 code=open(sys.argv[1],encoding='utf8').read()
+import re
+for r,s in re.findall(r'\{ (\d+), ([\d.]+) \}',code): g.SECS[int(r)]=float(s)
 i=code.index('local canesMenu = (function()'); j=code.index('\nend)()',i); code=code[:i]+'local canesMenu = function() end'+code[j+len('\nend)()'):]
 L.execute(code)
 def run(sec,**k):
@@ -53,6 +55,8 @@ def run(sec,**k):
                 elif g.FRAME<550 and g.PHASE==2: g.PHASE=3
                 if g.FRAME>=1280: g.NODE='DTRecovery.End'; g.ENDT=g.T+1
             if g.NODE=='DTRecovery.End' and g.T>g.ENDT: leave()
+        for i in list(g.ENDS.keys()):
+            if g.T>g.ENDS[i]: g.PLAY[i]=None; g.ENDS[i]=None
         g.CB.frame()
 def opened(): g.NODE='DTRecovery.Start'; g.PHASE=0; g.FRAME=0; g.B('start'); run(0.3); g.PHASE=1; run(0.3); g.NODE='DTRecovery.Loop'
 def leave(): g.B('end'); g.NODE='None'; g.PHASE=0
@@ -63,6 +67,10 @@ say('DT empty: Angel, V jumps out of the book in the loop'); g.DT=0; run(0.05,HE
 say('opens it again at once'); run(0.05,HELD=True); opened(); run(2,HELD=False); leave(); run(12)
 say('a refused line'); g.DT=5000; g.REFUSE=2; run(0.05,HELD=True); opened(); run(0.1,HELD=False); run(26)
 say('a pause in the line, held on'); run(0.05,HELD=True); opened(); run(4); run(30,PAUSED=True); run(20,PAUSED=False); run(30,HELD=False)
+say('Auguries left in the line, then read: the same stanza twice'); run(0.05,HELD=True); opened(); run(3,HELD=False); leave(); run(1)
+run(0.05,HELD=True); opened(); run(0.1,HELD=False); run(26); leave(); run(15)
+say('a hit cuts the line off: it comes again next time'); run(0.05,HELD=True); opened(); run(4,HELD=False); leave(); g.PLAY[g.REQ]=None; run(15)
+print('  bookmark',g.SAVED.bookmarks.auguries); run(0.05,HELD=True); opened(); run(2,HELD=False); leave(); run(15)
 say('DT: option off / on, outside / in battle, above three bars'); run(0.05,HELD=True); opened()
 print('  off',g.GIVE())
 L.execute("imgui.tree_node=function() return true end")

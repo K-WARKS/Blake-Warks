@@ -175,6 +175,8 @@ per page, then a page flip, repeating while unread blocks remain.
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).
    Poem slots: `neutral` Auguries; `dt_empty` Angel (DT gauge < 1, any direction); `forward` free;
    `back` placeholder ("The hours of folly…"). Debug logging removed.
+**See `docs/HANDOFF.md` for the current state and next steps (written for a fresh chat).**
+
 1. **Combat (same mod: UBW becomes a full V overhaul; summoned canes first, Mirage Edge later)**.
    K's spec: summoned canes = Vergil's summoned-sword patterns with V's spectral cane; inputs Hold B
    (Spiral), lock-on + back + hold B (Storm), lock-on + forward + hold B (Blistering; tap stays V's move),
@@ -186,8 +188,10 @@ per page, then a page flip, repeating while unread blocks remain.
    Kill rule: `HitController.checkNoDieAttack(DamageInfo)` → bool; familiar hits carry
    `DamageInfo.Flags.NoDieFromServant` (enemy goes Dying, Checkmate finishes). DamageInfo (via HitInfo)
    has AttackOwnerObject / AttackUserData. Probe `scripts/probe/ubw_combat_probe.lua` (temporary) logs
-   V-side shell prefabs and each hit's noDie verdict.
-2. **Vorbis**: K converts `DMC5\Unlimited Blake Works\wwise_input\ubw_auguries_NN.wav` (48 kHz mono,
+   V-side shell prefabs and each hit's noDie verdict. First run: Royal Fork = `shl0200_afterimage.pfb` +
+   9 × `shl0200_flash.pfb` (likely the spectral cane); only takedown/Checkmate hits are noDie = false.
+2. **Vorbis**: the first Wwise conversion came out PCM (project default never changed); `UBW.wproj` now
+   defaults to factory "Vorbis Quality High"; `build_mod.py` takes a WEM dir. K converts `DMC5\Unlimited Blake Works\wwise_input\ubw_auguries_NN.wav` (48 kHz mono,
    levelled) in Wwise Authoring (2017.1 to match bank v125; 2017.2 / 2016.2 fallback) at a quality near
    vanilla (V's lines: Vorbis, 48 kHz mono, ~93 kbps, 78–104 on long clips). The build then takes the
    .wem files as-is (plugin 0x00040001) instead of PCM. Check: `fmt ` size 0x42 like vanilla; decodes.

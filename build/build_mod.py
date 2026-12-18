@@ -1,6 +1,8 @@
 """Build Unlimited Blake Works: V's English voice bank + event list with one event per stanza, and the poem
 table for the REFramework script.
-usage: python3 build_mod.py <vanilla pl0200_v.bnk.2.x64.en> <vanilla snd_pl0200_v.wel.11> <blocks dir> <out dir>
+usage: python3 build_mod.py <vanilla pl0200_v.bnk.2.x64.en> <vanilla snd_pl0200_v.wel.11> <blocks dir> <out dir> [wem dir]
+With [wem dir], K's stanza N is taken from Wwise's own output there (ubw_auguries_NN_<hash>.wem, Vorbis,
+converted from wwise_input/ubw_auguries_NN.wav) instead of being stored as 16-bit PCM.
 Stanza sources: ("v", wem_id, template_sound) reuses one of V's own takes; ("k", file) is one of K's
 blocks (any format ffmpeg reads; levelled to V's reading level and stored as 16-bit PCM);
 ("req", request_id, seconds) is one of V's existing lines, played through its vanilla request."""
@@ -16,6 +18,7 @@ VOICE_MIXER = 663303014                             # actor-mixer holding V's li
 PLAY_TEMPLATE = 737566874                           # the book event's Play action (copied for new events)
 PCM_TEMPLATE = 345184297                            # sound object cloned for K's PCM blocks
 TARGET_RMS_DB = -28.2
+PLUGIN_VORBIS = 0x00040001
 
 POEMS = [  # (key, title, slot, stanzas); slot: neutral | dt_empty | forward | back (lock-on + direction)
     ("auguries", "Auguries of Innocence", "neutral", [
@@ -43,7 +46,18 @@ def wem_seconds(w):
         if cid == b'data' and fmt == 0xFFFE: return sz / (2 * ch * rate)
         o += 8 + sz + (sz & 1)
 
-def main(bank_path, wel_path, blocks, out):
+def vorbis_wem(wem_dir, key, n):
+    """Wwise-converted WEM for stanza n of poem `key` (newest if Wwise left several), or None."""
+    if not wem_dir: return None
+    hits = [f for f in os.listdir(wem_dir) if re.fullmatch(r'ubw_%s_%02d_[0-9A-F]+\.wem' % (key, n), f)]
+    if not hits: return None
+    f = max(hits, key=lambda h: os.path.getmtime(os.path.join(wem_dir, h)))
+    w = open(os.path.join(wem_dir, f), 'rb').read()
+    i = w.find(b'fmt '); tag = int.from_bytes(w[i + 8:i + 10], 'little')
+    assert tag == 0xFFFF, '%s is not Vorbis (fmt tag 0x%04x): set the Wwise conversion to Vorbis' % (f, tag)
+    return w
+
+def main(bank_path, wel_path, blocks, out, wem_dir=None):
     bank = Bank(open(bank_path, 'rb').read()); wel = open(wel_path, 'rb').read()
     exts = {os.path.splitext(f)[0]: os.path.join(blocks, f) for f in os.listdir(blocks)}
     bank.empty_event(BOOK_EVENT)
@@ -65,9 +79,15 @@ def main(bank_path, wel_path, blocks, out):
                 bank.clone_sound(st[2], sid, VOICE_MIXER, st[1])
                 secs = wem_seconds(bank.media[st[1]])
             else:
-                wid = fnv1_32(tag + '_wem'); w = pcm_wem(load(exts[st[1]]))
-                bank.clone_sound(PCM_TEMPLATE, sid, VOICE_MIXER, wid, media=w, plugin=PLUGIN_PCM)
-                secs = wem_seconds(w)
+                wid = fnv1_32(tag + '_wem')
+                v = vorbis_wem(wem_dir, key, int(re.search(r'(\d+)$', st[1]).group(1)))
+                if v:   # Wwise Vorbis, as V's own lines (the template sound is one of them)
+                    bank.clone_sound(PCM_TEMPLATE, sid, VOICE_MIXER, wid, media=v, plugin=PLUGIN_VORBIS)
+                    secs = wem_seconds(v)
+                else:
+                    w = pcm_wem(load(exts[st[1]]))
+                    bank.clone_sound(PCM_TEMPLATE, sid, VOICE_MIXER, wid, media=w, plugin=PLUGIN_PCM)
+                    secs = wem_seconds(w)
             bank.add_play_event(eid, aid, sid, PLAY_TEMPLATE)
             wel_new.append((req, eid)); rows.append((req, round(secs, 2)))
         table.append((key, title, slot, rows))
@@ -88,4 +108,4 @@ def main(bank_path, wel_path, blocks, out):
     open(os.path.join(out, 'unlimited_blake_works.lua'), 'w').write(src.replace('--@@POEMS@@', body))
 
 if __name__ == '__main__':
-    main(*sys.argv[1:5])
+    main(*sys.argv[1:6])

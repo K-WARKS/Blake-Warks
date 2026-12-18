@@ -28,7 +28,7 @@ Part 2, **combat**: the **summoned canes** (Vergil's four sword formations) are 
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.4.3-alpha, and the combo's `pl0200_ubw_cane.motbank/.motlist` placed beside it). K installs
+- Package: `build/package.py` makes the one Fluffy zip (script, bank, effects): v0.3.0-alpha, in `<scratch>/Blake-Warks tests/` (installed; its script replaced by hand with v0.4.4-alpha, and the combo's `pl0200_ubw_cane.motbank/.motlist` placed beside it). K installs
   it in place of "TEST H". The hand-placed script, probe and effect files were moved to `<game>/_to_delete` for K to delete.
 - Rebuild: `python3 build/build_mod.py …` (below) for the bank and `poems.lua`, then
   `python3 build/package.py <its out dir> <extracted natives> <out>`. Extracted natives needed: the sword shell's prefab, its five
@@ -330,7 +330,7 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
   the jump keeps Vergil's 25 (K: DMC jump-cancels liberally). K wants this one, not
   the bounce's (60, v0.4.1). Hit 2 carries V 1.9 m forward, hit 1 0.4 m.
 - **Hits:** V's own request sets 80, 81, 85 (his powered-up taunt, `BP挑発`) have the same three spheres on `R_WeaponHand` as Vergil's 30 / 32 on
-  `L_WeaponHand`. The script writes Vergil's numbers (40 / 50 damage, reaction 50, blunt) into their `AttackUserData` for the swing and puts the old ones back.
+  `L_WeaponHand`. The script writes Vergil's numbers (40 / 50 damage, reaction 50, blunt; half of his DT) into their `AttackUserData` for the swing and puts the old ones back.
   AttackFlag NoDie | DyingEnable: weakens, never kills.
 - **V's cane attack in his state machine:** `Checkmate > FinishAttack > Ground > Swing` (motion 5000) → `Success` if sets 50-58 (flag Catch) caught a weakened
   enemy (frame 18), → `Repelled` (5020) if they hit a healthy one (frame 13). Our motions don't have those sets, so there is neither bounce nor finish.

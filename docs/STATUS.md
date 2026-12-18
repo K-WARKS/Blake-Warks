@@ -298,3 +298,6 @@ per page, then a page flip, repeating while unread blocks remain.
 
 ## v0.4.3-alpha (2026-12-18)
 - Jump out of hit two from frame 25 again (Vergil's time, as in v0.4.0). Mirage Edge: design round with K started.
+
+## v0.4.4-alpha (2026-12-18)
+- The cane combo's hits build half the DT that Vergil's do (K). Script only.

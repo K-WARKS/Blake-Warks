@@ -8,14 +8,22 @@ Design rounds with K, started 2026-12-18. Nothing is built yet. Build only once 
   while he reads.
 - Draw it with 3 bars of DT or more. Below that: the missing pips flash red and a negative sound plays, no animation. Once out it stays until DT is under one
   bar; then it fizzles out (an existing particle) after the current move.
-- First D-pad right = Mirage Edge, left = cane; perhaps one toggle later. K would like native button binding for V's four D-pad directions, and the moves as
-  native shop skills with names and prices.
+- D-pad right = Mirage Edge, left = cane to start with; later one native action "Change Weapon" on left and right. Up and down get no action of ours, but V's
+  players should be able to bind the game's actions to them. Switching during an attack counts from the next attack.
 - Supernatural moves need a reason. Moves with an animal: its familiar, or full DT (his current maximum), which then replaces the familiar and costs nothing.
   "Rarer as the bar grows also matches V's human body deteriorating" (K). Other supernatural moves, such as Round Trip, always cost one pip.
 - Stinger (lock-on + forward + B): Shadow as the wave under his feet, as in his sprint. High Time (lock-on + back + B): the slash is always there; only the
   rise (hold) needs Griffon, who lifts him as in the double jump. At full DT: white hair and a violet trail.
 - Neither familiar nor full DT: the first swing of Combo A, with the red flash and the sound.
 - It weakens and never kills. B near a weakened enemy is V's own cane finish.
+- Drawing it: the blade forms on his back with a violet flash, without stopping him, and stays visible there while it is equipped. Summoned canes still out
+  vanish as it appears. After an attack he sheathes it with Vergil's arm-only motion and can already walk.
+- B with lock-on + direction is always the move; only plain B near a weakened enemy finishes.
+- The familiars only carry V, they don't hit. If one is busy, the rule of the sprint / double jump applies. Griffon lifts V by the cane (his right hand), since
+  his left has the blade.
+- 75 % of Vergil's level 2 damage, half of his DT per hit, his timings and jump cancels; to be adjusted by feel.
+- Menus after the first three moves work, with everything unlocked until then; first a small test each for the button menu and the shop. Later the shop sells the
+  four cane formations and what Vergil has to buy for Mirage Edge. The cane combo is free: it is how the cane works now. Purchases go into our own file, not the save.
 - First build: draw and put away, Combo A, High Time, Stinger. In the air B stays V's own. The other moves get their own talk.
 
 ## Facts
@@ -27,5 +35,6 @@ Design rounds with K, started 2026-12-18. Nothing is built yet. Build only once 
 - **Button menu:** `app.ui4000GUI` fills its list from `app.config.KeyAssign.LinkList` (per character: `Link{ID, GameAction, Button, Default}`). V's list has no
   entry for GameActions 8-11 (the D-pad styles of Dante). `GameData.KeyAssignArray` is in the save. Adding links looks possible; untested.
 - **Shop:** `app.ui2020GUI` sells `app.SkillPriceParameter{SkillID, NameID, MemoID, CommandID, Price, UnlockID, Mission, ...}` from `SkillPriceData` lists. The
-  categories Cane (27) and MirageEdge (30) exist. Owned skills are bits in `app.menu.SkillMemory` (offset 300 for V, 301-342 used). Texts are message ids.
+  categories Cane (27) and MirageEdge (30) exist. Owned skills are bits in `app.menu.SkillMemory` (offset 300 for V, 301-342 used). Vergil's own
+  list for Mirage Edge: Combo B, Round Trip, Helm Breaker Lv2, Stinger Lv2, Million Stab, Drive, Overdrive, Deep Stinger. Texts are message ids.
   Adding entries looks possible; untested. No public DMC5 mod found that adds skills to the shop.

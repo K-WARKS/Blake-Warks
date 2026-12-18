@@ -11,9 +11,10 @@ local PATH = "Animation/Player/pl0200/pl0200_UBW_Cane.motbank"
 local MIN_DT = 3000.0                                    -- three bars
 local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable: weakens, never kills
 local REACH = 4.0                                        -- a weakened enemy this near and in front: V's own attack
--- V's own hits with the cane's shape (his powered-up taunt) lend their colliders; these are the numbers of Vergil's two scabbard hits
-local HIT = { [ONE] = { sets = { 80, 85 }, id = 20080, AttackDir = 15, DamageValue = 40.0, StylishPoint = 100.0, DevilTriggerAdd = 32.0, HitDisableTime = 15.0 },
-              [TWO] = { sets = { 81, 85 }, id = 20081, AttackDir = 11, DamageValue = 50.0, StylishPoint = 150.0, DevilTriggerAdd = 38.4, HitDisableTime = 10.0 } }
+-- V's own hits with the cane's shape (his powered-up taunt) lend their colliders; these are the numbers of Vergil's two scabbard hits,
+-- with half of his DT
+local HIT = { [ONE] = { sets = { 80, 85 }, id = 20080, AttackDir = 15, DamageValue = 40.0, StylishPoint = 100.0, DevilTriggerAdd = 16.0, HitDisableTime = 15.0 },
+              [TWO] = { sets = { 81, 85 }, id = 20081, AttackDir = 11, DamageValue = 50.0, StylishPoint = 150.0, DevilTriggerAdd = 19.2, HitDisableTime = 10.0 } }
 local BOTH = { DmgReactionValue = 50.0, DamageType = -1, DamageTypeLean = 1, DamageTypeBlown = -1, HitStopSpeed = 0.2, HitStopTime = 1.0, HitMarkAngle = 0,
                HitEffType = 6, HitSeType = 3, StylishTime = 300.0, HitBackDir = 0, BlownTransType = 0, SuctionParamID = -1, AttrPhysics = 1, AttackFlag = NODIE_DYING }
 local tune = state.combo or {}; state.combo = tune

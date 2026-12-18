@@ -10,12 +10,13 @@ V's voice bank + event list (`natives/x64/sound/...`), built by `build/build_mod
 
 Status, findings and next steps: [docs/STATUS.md](docs/STATUS.md).
 
-## Tools (`tools/`, Python 3, stdlib only)
+## Tools (`tools/`, Python 3, stdlib only unless noted)
 | Script | Purpose |
 |---|---|
 | `hirc.py <bank>` | Wwise bank (v125 / Wwise 2017.1) reader: sections, DIDX, HIRC events, actions, random/sequence containers, sounds, parent links. |
 | `events.py <bank>` | One line per event: target container, its mode, and every clip (WEM id and length). |
 | `tree.py <bank>` | Event → action → container → sound tree. |
+| `validate.py <vanilla bank> <vanilla wel> <bank> <wel> [wavs]` | Checks a build: vanilla content untouched, every request resolves, every stanza decodes (needs numpy and pyvgmstream). |
 | `wems.py` | WEM header info (channels, rate, sample count) without decoding. |
 
 Extraction uses `tools/pak/pakx.py` from DMC5-Power-Chord.

@@ -28,22 +28,20 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   from Ekey/REE.PAK.Tool `Projects/DMC5_STM_Release.list`. Disassembly: `tools/disasm.py` there (capstone),
   with the exe and a `funcs.tsv` (address → method, built from the dump) staged into the container.
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
-- Installed now: Fluffy mod "Blake-Warks TEST G" (bank + wel), `reframework/autorun/unlimited_blake_works.lua`
-  v0.2.0-alpha, and the temporary `reframework/autorun/ubw_combat_probe.lua` v0.0.1-probe.
+- Installed now: Fluffy mod "Blake-Warks TEST G" (bank + wel; TEST H is to replace it),
+  `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
+  `reframework/autorun/ubw_combat_probe.lua` v0.0.2-probe.
 
-## Open item 1 — compress the stanzas (Vorbis)
-- K's 32 stanzas are levelled 48 kHz mono WAVs in `<scratch>/Unlimited Blake Works/wwise_input/ubw_auguries_NN.wav`.
-- K's Wwise 2017 project is `<scratch>/Unlimited Blake Works/UBW/`. Its first conversion came out as PCM (the
-  project's default conversion was never changed). Claude set `UBW.wproj`'s DefaultConversion to the factory
-  **Vorbis Quality High** `{53A9DE0F-3F4F-4B59-8614-3F9E3C7358FC}` (backup: `UBW.wproj.before_vorbis`).
-  K reconverts (select the 32 sounds → right-click → Convert… → Windows).
-- Output: `UBW/.cache/Windows/SFX/ubw_auguries_NN_<hash>.wem`. Check: `fmt ` tag 0xFFFF, size 0x42 like V's
-  lines, 48 kHz mono, ~80–100 kbps (V's lines average 93). Too far off → another factory preset
-  (Vorbis Quality Medium / Auto Detect High) or a custom quality in the ShareSet.
-- Build: `python3 build/build_mod.py <vanilla bank> <vanilla wel> <stanza mp3 dir> <out> <wem dir>`; it uses the
-  newest Vorbis WEM per stanza and refuses non-Vorbis ones. Validate as in STATUS (all requests resolve,
-  vanilla untouched, every stanza decodes with pyvgmstream: preload libogg/libvorbis/libvorbisfile with
-  RTLD_GLOBAL). Package a Fluffy zip (bank + wel), split if > 25 MB.
+## Open item 1 — compress the stanzas (Vorbis): built, waiting for K's listening test
+- K reconverted with Vorbis Quality High: 32 WEMs, same format as V's lines (tag 0xFFFF, `fmt ` 0x42, 48 kHz mono).
+  72–78 kbps, below V's 84–101 on lines over 6 s: re-encoding V's own takes with libvorbis matches them at
+  about q6, K's at between q4 and q5. Against the source WAVs the stanzas keep their exact length, lose ~0.1 dB of
+  level and stay within 0.5 dB in every band up to 16 kHz (the recordings are MP3s with nothing above that).
+- Bank: 6.9 MB (38 MB as PCM, vanilla 3.5 MB). `tools/validate.py` passes; the poem table, and so the script, is
+  unchanged from v0.2.0-alpha. Test zip: `<scratch>/Blake-Warks tests/UBW_TEST_H.zip` (replaces TEST G).
+- If K hears a difference: a custom Vorbis conversion with QualityFactor 6 in the Wwise project, then reconvert.
+- Rebuild: `python3 build/build_mod.py <vanilla bank> <vanilla wel> <stanza mp3 dir> <out> <wem dir>`, then
+  `python3 tools/validate.py <vanilla bank> <vanilla wel> <built bank> <built wel> [wav dir]`.
 
 ## Open item 2 — summoned canes (K's spec)
 - Vergil's summoned-sword patterns, with V's spectral cane as the projectile, on inputs nothing else uses:
@@ -76,10 +74,31 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   numbers (counts, timings, speeds, damage) from his parameter user files (`app.player.VergilPLParameter…
   SummonedSwordParameter`), extracted with pakx.
 
+### Kill rule, read from the exe (probe v0.0.2 is to confirm it in game)
+- `HitController.checkNoDieAttack` (0x1423842c0) returns true when the AttackUserData has `AttackFlag.NoDie` (bit 0),
+  or the attacking HitController has `isAttackNoDie` (familiars; their hits also get `NoDieFromServant`), or the data
+  has `EnableHitCatchOthers` (bit 43) and the target was caught. `calcDamageValue` turns it into `DamageInfo.Flag`
+  bit 6 (NoDie). `DamageInfo.Flag` is a bit mask: 1 << `DamageInfo.Flags`.
+- So V's own attacks can't kill because their attack data says NoDie, and the finishing hits can because theirs
+  doesn't. V's identity, `EnableVCheckMate` and the takedown state play no part in that check;
+  `EnableVCheckMate` / `isStateDying` decide whether a catch becomes a Checkmate (`PlayerV.isCheckmate`).
+- An enemy enters Dying (`updateRegionDamage` → `setDying`) when a NoDie hit leaves it at the floor and the attack data
+  has `DyingEnable` (bit 26) or the attacker is a familiar.
+- Plan for the canes: keep the flash shell's attack data as it is and answer `checkNoDieAttack` with false for hits
+  whose attacking HitController belongs to a shell we spawned. Royal Fork and V's cane stay vanilla.
+- Royal Fork = FSM action `app.fsm2.player.pl0200.FlashFinish`; numbers in `PlayerV.CharacteristicParameter.Skill.Flash`
+  (`FlashInfo`: Shell prefab, DTCost, LockOnRange, MaxDummyNum…). One real flash + dummies; `finish()` sends the
+  shells on with `Shell.setAction` if the target is Dying.
+- `shl0200_flash.pfb` has **no mesh**: the cane is an effect (`epv_shl0200_000`). FSM nodes: Wait, Dummy, Move, Attack,
+  Stab, Finish, Release, Delete. `shl0200_airtrick.pfb` does carry the cane mesh (`wp02_000`, with an AlphaValue) —
+  the fallback if the effect can't be steered.
+- Vergil's shell: `shl08_000_summonedsword.pfb`, class `app.player.SummonedSwordPLShell`, FSM variables IsSpiral / IsStorm /
+  IsBlistering / IsHeavyRain / IsFire / Speed* / Frame*.
+
 ### Next steps
-1. Probe v0.0.2: identify each attack's data (resource path / AttackId of the AttackUserData), the flash shell's
-   own attack data, and what makes the Royal Fork / Checkmate hits noDie = false (EnableVCheckMate? the takedown
-   state?). Then decide how the canes finish (their own attack data with DyingEnable, or hand off to V's takedown).
-2. Spawn one `shl0200_flash.pfb` from Lua next to V on a key press; check it hits and damages.
+1. K's run of probe v0.0.2: plain cane hit, weaken → Checkmate, weaken → Royal Fork; then F7 (one flash shell from
+   Lua), without and with lock-on. Read the `[UBWP]` lines: hit lines (kill-rule inputs, verdict, hp after), shell
+   node timeline.
+2. From the F7 run: does the shell show, move, hit and damage on its own, or does it need `setAction` / velocity?
 3. Read Vergil's summoned-sword parameters; build Spiral first; then the other three; then inputs + DT cost.
 4. Remove the combat probe when it has done its job.

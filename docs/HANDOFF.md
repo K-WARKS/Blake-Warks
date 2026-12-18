@@ -30,7 +30,7 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
 - Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.3.1-probe with its effect files
+  `reframework/autorun/ubw_combat_probe.lua` v0.4.0-probe with its effect files
   `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_body/cut.efx.1769672` (placed by hand, not by Fluffy;
   `ubw_cane_00/01/aura/hit` are unused leftovers there).
 
@@ -238,8 +238,8 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 
 ### Storm (probe v0.3.0)
 - Input: lock-on + stick away from the enemy + hold B 0.3 s (Vergil's time). "Away" = within 45° of straight back, from the stick, the
-  camera and the enemy's direction. The log also prints `Player.commandType` (bits of `app.CommandType`, e.g. `LeverBackW`), to see
-  whether the game's own command check can replace that.
+  camera and the enemy's direction. `Player.commandType` is no use here: it read 0
+  every time a formation came out (v0.3.1 log).
 - Vergil's steps (`StormSwordsController.doUpdate` / `lateUpdate`): circle around the lock-on point, radius 1.5 m, 540°/s, pointing in
   (target − sword); 0.5 s turning, 0.15 s braking (the tilt goes with it), then still for as long as the button is held; 0.1 s after
   letting go all fire. If the target is no longer valid by then, they are dropped.
@@ -247,8 +247,27 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Storm's attack data lets an enemy be hit again only after 60 frames, so one volley is one damaging hit, as with Vergil.
 - A ring that is out stays out.
 
+### Probe v0.3.1 run (2026-12-18)
+- K: the pause is fixed, Storm works and executes. Log: level 2 attack data active, Vergil's 200 a hit, no script errors.
+
+### Blistering and Heavy Rain (probe v0.4.0)
+- Input, decided once when B has been held 0.3 s, by the stick then (or, if it is back in the middle, as it was at the press): towards the
+  enemy = Blistering; towards, with "away" at most 0.5 s before the press or any time after it = Heavy Rain. Away still gives Storm, also
+  later than 0.3 s. A shorter press is V's own attack, on release.
+- Counts are Vergil's level 2, not the 7 of Spiral and Storm: 2 × 3 for Blistering, 12 for Heavy Rain. Both have a slider in the probe's menu.
+- `BlisteringSwordsController`: lines from (±0.5, 2.1, 0) towards (±0.75, 1.25, 0.25) (`pl0800_summonedswordcommon.user`), 0.2 m apart, in
+  V's axes turned towards the enemy; they follow him and aim at the lock-on point, else at the last enemy, else straight ahead. After letting
+  go: left, right, left, … every 0.05 s, the first at once, or after 0.5 s if B was held 0.5 s or less.
+  Shell: `IsBlistering`, `IsPenetrate`, `swordType` 1, `homingType` 2 (UntilForward, uses the owner's lock-on). Sounds 0xc3b874c6 at V, 0x4381f5c1.
+- `HeavyRainSwordsController`: around the lock-on point within 3 m (at least 0.3 m apart, five tries), 5 m up or less under a ceiling, pointing
+  down with up to 5° of slope. They stay there; 0.5 s after letting go they fall, 0.02 s apart.
+  Shell: `IsHeavyRain`, `IsPenetrate`, `swordType` 4, range 64 m, `FrameAfterStick` 300. Sounds 0xd9d16828, 0x2032f779, each at its cane.
+  Ceiling: his `castRay` with `Filter.TerrainCheckEnemy`; its hit point is an out parameter, so the script bisects with the yes/no version.
+- Both go through enemies (`IsPenetrate`), so a cane that executes one is not removed and can hit the next.
+- `setupHeavyRain` reads Vergil and must not be called; `setupBlistering` only sets the two variables.
+
 ### Next steps
-1. K's run of v0.3.0: pause, Storm (input, look, timing, execution), level 2 damage.
-2. Blistering (`IsBlistering`, lock-on + forward + hold B; a tap stays V's own move) and Heavy Rain (`IsHeavyRain`, back → forward).
+1. K's run of v0.4.0: Blistering and Heavy Rain (input, look, timing, execution), V's own lock-on + forward + B on a tap.
+2. With that confirmed: remove the probe's logging of the two.
 3. Recolour Vergil's effects to V's purple / pink (own copies of the efx files).
 4. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.

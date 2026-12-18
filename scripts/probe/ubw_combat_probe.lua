@@ -1,15 +1,17 @@
 -- Unlimited Blake Works combat probe: Vergil's sword formations for V, run by Vergil's own sword shell, looking like Royal Fork's cane.
 -- TEMPORARY. Logs [UBWP] lines to re2_framework_log.txt. Needs ubw_cane_body/cut.efx (build/build_cane_efx.py).
--- v0.3.1-probe
+-- v0.4.0-probe
 --
 -- Spiral: hold V's cane button (B) 0.6 s: seven canes circle V. Hold it again: after 1.2 s they stop; let go: they fly out.
 -- Storm:  lock-on + stick away from the enemy + hold B 0.3 s: seven canes circle the enemy, stop, and stab it once B is let go.
+-- Blistering: lock-on + stick towards the enemy + hold B 0.3 s: two lines of canes beside V, aimed at the enemy; let go: they go one by one.
+-- Heavy Rain: lock-on + stick away, then towards the enemy + hold B 0.3 s: canes over the enemy; let go: they come down.
 -- V's own cane attack comes when the button is let go, and not at all if the hold was used for the canes.
 -- D-pad right: Spiral without the holding (summon, stop, fire). D-pad up: DT +3000 (test only).
 -- The ring weakens but never finishes. A fired cane is a stab: puncture on contact, Royal Fork's finish on a weakened enemy.
 --
 -- What is Vergil's: the shell (shl08_000_summonedsword: state machine, colliders, trail, aura, hit effects, sounds) and the numbers and
--- steps of PlayerVergilPL.SpiralSwordsController / StormSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the finish.
+-- steps of PlayerVergilPL.Spiral/Storm/Blistering/HeavyRainSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the finish.
 local SWORD = "Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb"
 local DIR = "VFX/EffectEditer/EFD_Player/EFD_pl0200/"
 local BODY = { id = 100, path = DIR .. "ubw_cane_body.efx", follow = true }
@@ -17,7 +19,8 @@ local CUT  = { id = 104, path = DIR .. "ubw_cane_cut.efx" }
 local CANE_MESH, CANE_MDF = "Character/Weapon/wp02_000/wp02_000.mesh", "Character/Weapon/wp02_000/wp02_000.mdf2"   -- for the shadow
 local HANDLE = -0.2                                      -- the cane's handle relative to the shell, as in ubw_cane_body
 local SND = { summon = 0x5ead205f, charged = 0x2f059875, fire = 0x789f88d, over = 0x1e37e31,     -- all in the shell's own sound container
-              storm = 0x615eb4ce, stormFire = 0x212a617f }
+              storm = 0x615eb4ce, stormFire = 0x212a617f,
+              blister = 0xc3b874c6, blisterFire = 0x4381f5c1, rain = 0xd9d16828, rainFire = 0x2032f779 }
 local SND_EXECUTE = 3528059392                           -- V's SND_MOT_PL0200_ALL_FINISH_PRE_FX
 local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
 local PAD = { [8] = "step", [1] = "dt" }                 -- via.hid.GamePadButton LRight, LUp
@@ -27,9 +30,13 @@ local NUM, LEVEL = 7, 1                                  -- canes; Vergil's conc
 local SPIRAL = { create = 0.6, charge = 1.2, cost = 1000.0, radius = 1.0, speed = 360.0, tilt = 2.5, tiltSpeed = 180.0, height = 1.2,
                  size = 0.7, life = 30.0, arm = 1.0, durability = 7, wait = 0.2 }
 local FIRE = { SpeedForwardMove = 200.0 / 60, SpeedBackwardMove = 5.0 / 60, FrameBackwardMove = 0.1 * 60, FrameAfterStick = 0.1 * 60 }
-local STORM = { create = 0.3, cost = 1000.0, radius = 1.5, speed = 540.0, tilt = 2.5, tiltSpeed = 180.0, size = 0.7, turn = 0.5, brake = 0.15, wait = 0.1 }
+local HOLD = 0.3                                         -- the formations with a direction
+local STORM = { cost = 1000.0, radius = 1.5, speed = 540.0, tilt = 2.5, tiltSpeed = 180.0, size = 0.7, turn = 0.5, brake = 0.15, wait = 0.1 }
+local BLISTER = { cost = 1000.0, size = 0.75, gap = 0.2, interval = 0.05, early = 0.5,       -- two lines, in V's own axes (x = his left)
+                  lines = { { from = { 0.5, 2.1, 0.0 }, to = { 0.75, 1.25, 0.25 } }, { from = { -0.5, 2.1, 0.0 }, to = { -0.75, 1.25, 0.25 } } } }
+local RAIN = { cost = 1000.0, size = 0.7, wait = 0.5, interval = 0.02, radius = 3.0, gap = 0.3, height = 5.0, slope = 5.0, stick = 5.0, range = 64.0 }
 local MAX_RANGE = 32.0
-local tune = { size = 1.0, shadow = true }
+local tune = { size = 1.0, shadow = true, line = 3, rain = 12 }     -- canes per Blistering line and in Heavy Rain: Vergil's level 2
 
 local time, playing, paused = 0.0, false, false          -- V's own time (follows slow motion); is V the player?
 local function L(fmt, ...) log.info(string.format("[UBWP] t=%.2f " .. fmt, time, ...)) end
@@ -160,8 +167,8 @@ local function shadow(s)                                 -- a real cane that is 
     m:call("setMesh", holder("via.render.MeshResource", CANE_MESH)); m:call("set_Material", holder("via.render.MeshMaterialResource", CANE_MDF))
     m:call("set_DrawDefault", false); m:call("set_DrawShadowCast", true)
     local tr = go:call("get_Transform"); tr:call("set_Parent", transform(s.shell))
-    tr:call("set_LocalPosition", Vector3f.new(0, 0, HANDLE / SPIRAL.size)); tr:call("set_LocalRotation", Quaternion.new(1, 0, 0, 0))
-    local k = tune.size / SPIRAL.size; tr:call("set_LocalScale", Vector3f.new(k, k, k))
+    tr:call("set_LocalPosition", Vector3f.new(0, 0, HANDLE / s.size)); tr:call("set_LocalRotation", Quaternion.new(1, 0, 0, 0))
+    local k = tune.size / s.size; tr:call("set_LocalScale", Vector3f.new(k, k, k))
 end
 local function dropLook(s)
     if s.fx then try(function() s.fx:call("killAll") end); s.fx = nil end
@@ -192,7 +199,20 @@ end
 -- 5) the formations
 local ring = nil                                         -- Spiral: { t, turn, state = "turn" | "stopped" | "fire" }
 local storm = nil                                        -- Storm: { t, turn, rate, state = "turn" | "brake" | "hold" | "fire", centre, lock }
+local blister = nil                                      -- Blistering: { t, state = "hold" | "fire", centre, lock }
+local rain = nil                                         -- Heavy Rain: { state = "hold" | "fire" }
+local function put(s, x, y, z, dx, dy, dz)
+    s.pos, s.dir, s.rot = Vector3f.new(x, y, z), Vector3f.new(dx, dy, dz), look(dx, dy, dz)
+    local tr = transform(s.shell); tr:call("set_Position", s.pos); tr:call("set_Rotation", s.rot)
+end
 local function place(s)                                  -- on a circle around V (pointing out) or the enemy (pointing in), slightly tilted
+    if s.kind == "blister" and blister then              -- a fixed place beside V, seen towards the enemy, and aimed at it
+        local p, c, o = transform(s.v):call("get_Position"), blister.centre, s.offset
+        local yaw = math.atan(c.x - p.x, c.z - p.z); local sy, cy = math.sin(yaw), math.cos(yaw)
+        local x, y, z = p.x + o[1] * cy + o[3] * sy, p.y + o[2], p.z - o[1] * sy + o[3] * cy
+        local dx, dy, dz = c.x - x, c.y - y, c.z - z; local d = math.max(math.sqrt(dx * dx + dy * dy + dz * dz), 0.001)
+        put(s, x, y, z, dx / d, dy / d, dz / d); return
+    end
     local f, n = nil, nil
     if s.kind == "ring" then f, n = ring, SPIRAL elseif s.kind == "storm" then f, n = storm, STORM end
     if not f then return end
@@ -201,34 +221,36 @@ local function place(s)                                  -- on a circle around V
     local a, phi = s.angle + math.rad(n.speed) * f.turn, math.rad(n.tiltSpeed) * f.turn
     local x, y, z = math.sin(a), math.tan(math.rad(n.tilt) * f.rate) * math.sin(a - phi), math.cos(a)
     local k = f == ring and 1 or -1
-    s.dir = Vector3f.new(x * k, y * k, z * k); s.rot = look(x * k, y * k, z * k)
-    s.pos = Vector3f.new(c.x + x * n.radius, c.y + y * n.radius, c.z + z * n.radius)
-    local tr = transform(s.shell); tr:call("set_Position", s.pos); tr:call("set_Rotation", s.rot)
+    put(s, c.x + x * n.radius, c.y + y * n.radius, c.z + z * n.radius, x * k, y * k, z * k)
 end
 local function each(kind, f) for _, s in ipairs(canes) do if s.kind == kind then f(s) end end end
-local function summon(v, kind, n, setup)                 -- the shells of one formation; the first one, or nil without DT
+local function summon(v, kind, n, setup, total)                 -- the shells of one formation; the first one, or nil without DT
     if not load() then L("%s: the sword shell is still loading", kind); return nil end
     local gauge = num(v:call("get_devilTriggerGauge"))
     if gauge < n.cost then L("%s: DT %.0f is not enough", kind, gauge); return nil end
     v:call("addDevilTriggerGauge", -n.cost, 1, false)
-    local p = transform(v):call("get_Position")
-    for i = 1, NUM do
+    local p = transform(v):call("get_Position"); total = total or NUM
+    for i = 1, total do
         local s = create(v, prefab, Vector3f.new(p.x, p.y + SPIRAL.height, p.z), look(0, 0, 1), kind); if not s then error("no shell") end
-        s.angle = 2 * math.pi * (i - 1) / NUM
+        s.size, s.angle = n.size, 2 * math.pi * (i - 1) / total
         transform(s.shell):call("set_LocalScale", Vector3f.new(n.size, n.size, n.size))
-        set(s, "uint", "SkillLevel", LEVEL); set(s, "float", "MaxRange", MAX_RANGE); setup(s)
+        set(s, "uint", "SkillLevel", LEVEL); set(s, "float", "MaxRange", n.range or MAX_RANGE); setup(s, i)
     end
-    L("%s: %d canes, DT %.0f -> %.0f", kind, NUM, gauge, num(v:call("get_devilTriggerGauge")))
-    return canes[#canes - NUM + 1]
+    L("%s: %d canes, DT %.0f -> %.0f", kind, total, gauge, num(v:call("get_devilTriggerGauge")))
+    return canes[#canes - total + 1]
 end
-local function launch(kind, snd)                         -- SummonedSwordPLShell.fire: pulled back 5 m/s for 0.1 s, then 200 m/s along its own direction
-    each(kind, function(s)
-        s.kind, s.firedAt, s.from, s.hits = "fly", time, s.pos, {}
-        s.shell:set_field("IsDamageReflect", true); s.shell:set_field("IsStartMove", true)
-        for k, x in pairs(FIRE) do set(s, "float", k, x) end
-        set(s, "boolean", "IsPrepareFire", true); sound(s, snd)
-    end)
-    L("%s: fired", kind)
+local function fire(s, snd, stick)                       -- SummonedSwordPLShell.fire: pulled back 5 m/s for 0.1 s, then 200 m/s along its own direction
+    s.kind, s.firedAt, s.from, s.hits = "fly", time, s.pos, {}
+    s.shell:set_field("IsDamageReflect", true); s.shell:set_field("IsStartMove", true)
+    for k, x in pairs(FIRE) do set(s, "float", k, x) end
+    if stick then set(s, "float", "FrameAfterStick", stick * 60) end
+    set(s, "boolean", "IsPrepareFire", true); sound(s, snd)
+end
+local function launch(kind, snd) each(kind, function(s) fire(s, snd) end); L("%s: fired", kind) end
+local function launchTimed(kind, dt, snd, stick)         -- each by its own timer; true once all are gone
+    local left = 0
+    each(kind, function(s) s.timer = s.timer - dt; if s.timer <= 0 then fire(s, snd, stick) else left = left + 1 end end)
+    return left == 0
 end
 
 -- Spiral: PlayerVergilPL.SpiralSwordsController
@@ -298,13 +320,83 @@ local function stormUpdate(v, dt, held)
     end
 end
 
+-- Blistering: PlayerVergilPL.BlisteringSwordsController
+local function blisterAim(v)                             -- the locked enemy, else the last one, else straight ahead
+    local o, c = lockTarget(v)
+    if o then blister.lock = o:add_ref() elseif blister.lock and try(function() return blister.lock:call("get_isValid") end) then c = blister.lock:call("get_lockOnPosition") end
+    if not c then local p, f = transform(v):call("get_Position"), transform(v):call("get_AxisZ"); c = Vector3f.new(p.x + f.x * 100, p.y + 1.5, p.z + f.z * 100) end
+    blister.centre = c
+end
+local function blisterStart(v)
+    if not lockTarget(v) then return end
+    blister = { t = HOLD, state = "hold" }; blisterAim(v)
+    local first = summon(v, "blister", BLISTER, function(s, i)
+        local line, k = BLISTER.lines[(i - 1) % 2 + 1], BLISTER.gap * ((i - 1) // 2)      -- left, right, left, ...
+        local a, e = line.from, line.to; local x, y, z = e[1] - a[1], e[2] - a[2], e[3] - a[3]; k = k / math.sqrt(x * x + y * y + z * z)
+        s.offset, s.timer, s.through = { a[1] + x * k, a[2] + y * k, a[3] + z * k }, BLISTER.interval * (i - 1), true
+        s.shell:call("set_swordType", 1); s.shell:call("set_homingType", 2); s.shell:call("set_isLeftSide", i % 2 == 1)                -- UntilForward
+        set(s, "boolean", "IsBlistering", true); set(s, "boolean", "IsPenetrate", true); place(s)
+    end, 2 * tune.line)
+    if not first then blister = nil; return end
+    component(first.shell, "via.wwise.WwiseContainer"):call("trigger(System.UInt32, via.vec3)", SND.blister, transform(v):call("get_Position"))
+end
+local function blisterUpdate(v, dt, held)
+    blister.t = blister.t + dt; blisterAim(v)
+    if blister.state == "hold" and not held then
+        blister.state = "fire"; L("blister: let go after %.2f s", blister.t)
+        if blister.t <= BLISTER.early then each("blister", function(s) s.timer = s.timer + BLISTER.early end) end
+    end
+    if blister.state == "fire" and launchTimed("blister", dt, SND.blisterFire) then blister = nil end
+end
+
+-- Heavy Rain: PlayerVergilPL.HeavyRainSwordsController
+local function clearHeight(x, y, z)                      -- how far up there is room: the 5 m, or less under a ceiling
+    local cs = sdk.get_managed_singleton("app.Collision.CollisionSystem")
+    local filter = sdk.find_type_definition("app.Collision.CollisionSystem.Filter"):get_field("TerrainCheckEnemy"):get_data(nil)
+    local function blocked(h) return cs:call("castRay(via.vec3, via.vec3, via.physics.FilterInfo)", Vector3f.new(x, y, z), Vector3f.new(x, y + h, z), filter) end
+    if not blocked(RAIN.height) then return RAIN.height end
+    local lo, hi = 0.0, RAIN.height
+    for _ = 1, 6 do local m = (lo + hi) / 2; if blocked(m) then hi = m else lo = m end end
+    return lo
+end
+local function rainStart(v)
+    local _, c = lockTarget(v); if not c then return end
+    rain = { state = "hold" }
+    local used, low = {}, RAIN.height
+    local first = summon(v, "rain", RAIN, function(s, i)
+        local x, y, z = nil, nil, nil
+        for _ = 1, 5 do                                  -- up to five tries to keep clear of the others
+            local r, a = math.random() * RAIN.radius, math.random() * 2 * math.pi
+            x, z = c.x + r * math.sin(a), c.z + r * math.cos(a)
+            local free = true
+            for _, u in ipairs(used) do if (u[1] - x) ^ 2 + (u[2] - z) ^ 2 < RAIN.gap * RAIN.gap then free = false end end
+            if free then break end
+        end
+        used[i] = { x, z }
+        local h = try(clearHeight, x, c.y, z); if not h then L("rain: the ceiling check failed"); h = RAIN.height end
+        low = math.min(low, h); y = c.y + h
+        local tilt, a = math.rad(math.random() * RAIN.slope), math.random() * 2 * math.pi
+        s.timer, s.through = RAIN.wait + RAIN.interval * (i - 1), true
+        s.shell:call("set_swordType", 4)
+        set(s, "boolean", "IsHeavyRain", true); set(s, "boolean", "IsPenetrate", true)
+        put(s, x, y, z, math.sin(tilt) * math.sin(a), -math.cos(tilt), math.sin(tilt) * math.cos(a))
+        sound(s, SND.rain)
+    end, tune.rain)
+    if not first then rain = nil; return end
+    L("rain: over %s, lowest at %.2f m", vec(c), low)
+end
+local function rainUpdate(_, dt, held)
+    if rain.state == "hold" and not held then rain.state = "fire"; L("rain: let go") end
+    if rain.state == "fire" and launchTimed("rain", dt, SND.rainFire, RAIN.stick) then rain = nil end
+end
+
 -- 6) per frame
 local function strikes(s)                                -- a fired cane's hits, read before its shell is gone
     local hits = s.hits; s.hits = {}
     if s.kind ~= "fly" then return end
     for _, h in ipairs(hits) do
         guarded("puncture", playAt, s.shell, CUT, h.pos, s.rot)
-        if h.dying then execute(s, h); try(stop, s); return end
+        if h.dying then execute(s, h); if not s.through then try(stop, s); return end end
     end
 end
 local function drive(s)
@@ -318,7 +410,7 @@ local function drive(s)
     end
     local node = tostring(s.shell:call("get_cachedFSM2"):call("getCurrentNodeName", 0))
     if node ~= s.node then
-        s.node = node; if s.storm or s.kind == "storm" then s.storm = true; L("cane#%d (%s) node %s at %s", s.n, s.kind, node, vec(transform(s.shell):call("get_Position"))) end
+        s.node = node; if s.through then L("cane#%d (%s) node %s at %s", s.n, s.kind, node, vec(transform(s.shell):call("get_Position"))) end
     end
     local mesh = component(s.shell, "via.render.Mesh")   -- Vergil's sword: there for the effects' bones, not to be seen
     if mesh then mesh:call("set_DrawDefault", false); mesh:call("set_DrawShadowCast", false) end
@@ -348,7 +440,7 @@ end
 local PB, PBD, PBU = "<padButton>k__BackingField", "<padButtonDown>k__BackingField", "<padButtonUp>k__BackingField"
 local TAP = 3                                            -- frames the late press lasts
 local lastPad, queued = 0, nil
-local b = { pad = nil, held = false, t = 0.0, used = false, tap = 0, down = false }
+local b = { pad = nil, held = false, t = 0.0, used = false, tap = 0, down = false, back = -10.0 }
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
     local st = thread.get_hook_storage(); st.pad = nil
     if not playing or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
@@ -356,7 +448,7 @@ sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), fun
         local pad, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pad:get_field(PB), pad:get_field(PBD), pad:get_field(PBU)
         local raw = on & bit ~= 0
-        if raw and not b.held then b.t, b.used, b.ring, b.tap = 0.0, false, ring ~= nil, 0 end
+        if raw and not b.held then b.t, b.used, b.ring, b.tap, b.fresh = 0.0, false, ring ~= nil, 0, true end
         if b.held and not raw then b.released = true; if not b.used then b.tap = TAP end end
         b.held = raw
         local now = b.tap > 0; if now then b.tap = b.tap - 1 end
@@ -371,36 +463,40 @@ end, function(r)
     if st.pad then st.pad:set_field(PB, st.on); st.pad:set_field(PBD, st.dn); st.pad:set_field(PBU, st.up); st.pad = nil end
     return r
 end)
-local function stickBack(v, pad)                         -- lock-on held and the stick away from the enemy, as seen on the screen
-    if not v:call("get_isLockOn") then return false end
-    local lock, e = lockTarget(v); if not lock then return false end
-    local ax = pad:get_field("<axisRaw_L>k__BackingField"); if ax.x * ax.x + ax.y * ax.y < 0.25 then return false end
+local function stickSide(v, pad)                         -- lock-on held: the stick "back" or "forward" from the enemy, as seen on the screen
+    if not v:call("get_isLockOn") then return nil end
+    local ax = pad:get_field("<axisRaw_L>k__BackingField"); if ax.x * ax.x + ax.y * ax.y < 0.25 then return nil end
+    local lock, e = lockTarget(v); if not lock then return nil end
     local cam = transform(sdk.get_primary_camera()); local z, x = cam:call("get_AxisZ"), cam:call("get_AxisX")     -- it looks along -Z
     local wx, wz = x.x * ax.x - z.x * ax.y, x.z * ax.x - z.z * ax.y
     local p = transform(v):call("get_Position"); local ex, ez = e.x - p.x, e.z - p.z
     local c = (wx * ex + wz * ez) / math.max(math.sqrt((wx * wx + wz * wz) * (ex * ex + ez * ez)), 0.0001)
-    return c < -0.7, c                                   -- within 45 degrees of straight back
+    return c < -0.7 and "back" or c > 0.7 and "forward" or nil       -- within 45 degrees
 end
+local COMMAND = 0.5                                      -- back, then forward: how long the back still counts when the button goes down
 local function input(v, dt)
     local pad = v:call("get_padInput"); b.pad = pad and pad:get_address(); if not pad then return end
     local dpad = num(pad:get_field(PB)) & 15
     for bit, what in pairs(PAD) do if dpad & ~lastPad & bit ~= 0 then queued = what end end
     lastPad = dpad
+    local side = stickSide(v, pad); if side == "back" then b.back = time end
+    if b.fresh then b.fresh = false; b.side = side end
     if b.released then
         b.released = false
         if b.used and b.ring and ring and ring.state == "stopped" then queued = "step" end
-    elseif b.held and not b.used then
-        b.t = b.t + dt
-        local back, c = false, nil
-        if not storm and not b.refused and b.t >= STORM.create then back, c = stickBack(v, pad) end
-        if back then
-            queued = "storm"; L("Storm input: cosine %.2f, command type 0x%x", c, num(v:call("get_commandType")))
-        elseif not b.ring and not ring and not b.refused and b.t >= SPIRAL.create then queued = "step"
+    elseif b.held and not b.used and not b.refused then
+        local now = b.t < HOLD; b.t = b.t + dt; now = now and b.t >= HOLD         -- the one moment that decides
+        local to = now and (side or b.side) or b.t >= HOLD and side == "back" and "back" or nil
+        if to == "back" and not storm then queued = "storm"
+        elseif to == "forward" and time - b.back < COMMAND + b.t then if not rain then queued = "rain" end
+        elseif to == "forward" then if not blister then queued = "blister" end
+        elseif not b.ring and not ring and b.t >= SPIRAL.create then queued = "step"
         elseif b.ring and ring and ring.state == "turn" and b.t >= SPIRAL.charge then queued = "step" end
+        if queued and to then L("input: %s (stick %s, at the press %s, back %.2f s ago)", queued, tostring(side), tostring(b.side), time - b.back) end
     end
     if not b.held then b.refused = false end
 end
-local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) end; canes, flying, finishing, ring, storm = {}, {}, {}, nil, nil end
+local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) end; canes, flying, finishing, ring, storm, blister, rain = {}, {}, {}, nil, nil, nil, nil end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); playing = v ~= nil
     if not v then if #canes > 0 then reset() end; return end
@@ -415,8 +511,14 @@ re.on_application_entry("UpdateBehavior", function()
         local what = queued; queued = nil
         if what == "dt" then guarded("dt", function() v:call("addDevilTriggerGauge", 3000.0, 1, true) end)
         elseif what == "storm" then
-            if not guarded("storm start", stormStart, v) then storm = nil end
+            if not guarded("storm start", stormStart, v) then storm = nil; each("storm", stop) end
             if storm then b.used = b.held else b.refused = true end
+        elseif what == "blister" then
+            if not guarded("blister start", blisterStart, v) then blister = nil; each("blister", stop) end
+            if blister then b.used = b.held else b.refused = true end
+        elseif what == "rain" then
+            if not guarded("rain start", rainStart, v) then rain = nil; each("rain", stop) end
+            if rain then b.used = b.held else b.refused = true end
         elseif not ring then
             if not guarded("start", ringStart, v) then ring = nil end
             if ring then b.used = b.held else b.refused = true end       -- no DT: the button stays V's attack
@@ -425,6 +527,8 @@ re.on_application_entry("UpdateBehavior", function()
     end
     if ring then guarded("ring", ringUpdate, v, dt) end
     if storm then guarded("storm", stormUpdate, v, dt, b.held) end
+    if blister then guarded("blister", blisterUpdate, v, dt, b.held) end
+    if rain then guarded("rain", rainUpdate, v, dt, b.held) end
     for i = #canes, 1, -1 do
         local s = canes[i]; guarded("strikes", strikes, s)
         if gone(s) then
@@ -437,13 +541,16 @@ re.on_application_entry("LateUpdateBehavior", function() if paused then return e
 re.on_script_reset(function() pcall(reset) end)
 re.on_draw_ui(function()
     if imgui.tree_node("UBW combat probe") then
-        imgui.text(string.format("Spiral: %s, Storm: %s, %d shells", ring and ring.state or "none", storm and storm.state or "none", #canes))
+        imgui.text(string.format("Spiral: %s, Storm: %s, Blistering: %s, Heavy Rain: %s, %d shells", ring and ring.state or "none", storm and storm.state or "none",
+            blister and blister.state or "none", rain and rain.state or "none", #canes))
         if imgui.button("Summon / stop / fire") then queued = "step" end
         if imgui.button("DT +3000") then queued = "dt" end
         local c
         c, tune.size = imgui.slider_float("Cane size (next summon)", tune.size, 0.5, 2.0)
+        c, tune.line = imgui.slider_int("Blistering: canes per line", tune.line, 2, 4)
+        c, tune.rain = imgui.slider_int("Heavy Rain: canes", tune.rain, 6, 24)
         c, tune.shadow = imgui.checkbox("Cane shadows (next summon)", tune.shadow)
         imgui.tree_pop()
     end
 end)
-L("combat probe v0.3.1 loaded")
+L("combat probe v0.4.0 loaded")

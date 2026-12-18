@@ -30,7 +30,7 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
 - Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.3.0-probe with its effect files
+  `reframework/autorun/ubw_combat_probe.lua` v0.3.1-probe with its effect files
   `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_body/cut.efx.1769672` (placed by hand, not by Fluffy;
   `ubw_cane_00/01/aura/hit` are unused leftovers there).
 
@@ -52,8 +52,8 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   - lock-on + back→forward + hold B → Heavy Rain Canes
   - no plain-press summoned sword (B press is V's cane attack, which starts a takedown on weakened enemies);
     rotate stick + B is also taken.
-- Vergil's DT cost. **7 canes** (V has no concentration; Vergil's highest level as the base). Damage against Vergil's: **the circling
-  ring 1.14×, fired canes 0.5×** (they are mostly there to execute).
+- Vergil's DT cost. **7 canes; every summoned-cane attack does 100 % of Vergil's level 2 damage** (V has no concentration). The shell
+  variable `SkillLevel` = 1 picks that attack data: ring 8.5 a cut, fired Spiral 100, Storm 200, Blistering 58.3, Heavy Rain 55. Range stays 32 m.
 - Behaviour is Vergil's exactly, above all the firing; in effect a reskin of his formations with other stats. Keep the sword trail, the
   swords' own hit effect, and the stop + sound when the fire charge is complete. Shadows if they are cheap.
 - **Only stabs execute** a weakened enemy, and only stabs show the puncture: a fired cane does, the circling ring never.
@@ -248,7 +248,7 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - A ring that is out stays out.
 
 ### Next steps
-1. K's run of v0.3.0: pause, Storm (input, look, timing, execution), the ring at 1.14×.
+1. K's run of v0.3.0: pause, Storm (input, look, timing, execution), level 2 damage.
 2. Blistering (`IsBlistering`, lock-on + forward + hold B; a tap stays V's own move) and Heavy Rain (`IsHeavyRain`, back → forward).
 3. Recolour Vergil's effects to V's purple / pink (own copies of the efx files).
 4. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.

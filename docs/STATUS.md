@@ -216,6 +216,8 @@ per page, then a page flip, repeating while unread blocks remain.
 - Open: the shadows still turned in the pause menu (wrong pause flag).
 - **Probe v0.3.0**: pause by the game's real flag, and the second formation, **Storm**. Deployed, waiting for K's run. See HANDOFF.
 
+- **Probe v0.3.1** (before K's run of v0.3.0): all canes do Vergil's level 2 damage, unscaled (K). Only stabs still execute.
+
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).

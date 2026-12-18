@@ -1,6 +1,6 @@
 -- Unlimited Blake Works combat probe: Vergil's sword formations for V, run by Vergil's own sword shell, looking like Royal Fork's cane.
 -- TEMPORARY. Logs [UBWP] lines to re2_framework_log.txt. Needs ubw_cane_body/cut.efx (build/build_cane_efx.py).
--- v0.3.0-probe
+-- v0.3.1-probe
 --
 -- Spiral: hold V's cane button (B) 0.6 s: seven canes circle V. Hold it again: after 1.2 s they stop; let go: they fly out.
 -- Storm:  lock-on + stick away from the enemy + hold B 0.3 s: seven canes circle the enemy, stop, and stab it once B is let go.
@@ -9,7 +9,7 @@
 -- The ring weakens but never finishes. A fired cane is a stab: puncture on contact, Royal Fork's finish on a weakened enemy.
 --
 -- What is Vergil's: the shell (shl08_000_summonedsword: state machine, colliders, trail, aura, hit effects, sounds) and the numbers and
--- steps of PlayerVergilPL.SpiralSwordsController / StormSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the damage, the finish.
+-- steps of PlayerVergilPL.SpiralSwordsController / StormSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the finish.
 local SWORD = "Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb"
 local DIR = "VFX/EffectEditer/EFD_Player/EFD_pl0200/"
 local BODY = { id = 100, path = DIR .. "ubw_cane_body.efx", follow = true }
@@ -22,14 +22,13 @@ local SND_EXECUTE = 3528059392                           -- V's SND_MOT_PL0200_A
 local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
 local PAD = { [8] = "step", [1] = "dt" }                 -- via.hid.GamePadButton LRight, LUp
 local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable
-local NUM, LEVEL = 7, 2                                  -- canes; Vergil's concentration level, 0-2
+local NUM, LEVEL = 7, 1                                  -- canes; Vergil's concentration level, 0-2: 1 is his level 2, for its damage
 -- VergilPLParameter.SummonedSwordParameter (pl0800.scn)
 local SPIRAL = { create = 0.6, charge = 1.2, cost = 1000.0, radius = 1.0, speed = 360.0, tilt = 2.5, tiltSpeed = 180.0, height = 1.2,
                  size = 0.7, life = 30.0, arm = 1.0, durability = 7, wait = 0.2 }
 local FIRE = { SpeedForwardMove = 200.0 / 60, SpeedBackwardMove = 5.0 / 60, FrameBackwardMove = 0.1 * 60, FrameAfterStick = 0.1 * 60 }
 local STORM = { create = 0.3, cost = 1000.0, radius = 1.5, speed = 540.0, tilt = 2.5, tiltSpeed = 180.0, size = 0.7, turn = 0.5, brake = 0.15, wait = 0.1 }
 local MAX_RANGE = 32.0
-local RATE = { ring = 1.14, fly = 0.5 }                  -- damage against Vergil's
 local tune = { size = 1.0, shadow = true }
 
 local time, playing, paused = 0.0, false, false          -- V's own time (follows slow motion); is V the player?
@@ -64,7 +63,7 @@ sdk.hook(range:get_method("evaluate"), function()
     if playing then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r) if thread.get_hook_storage().skip then return sdk.to_ptr(0) end return r end)
 
--- 2) our hits: half of Vergil's damage, and an enemy is weakened instead of killed
+-- 2) our hits: Vergil's damage, but an enemy is weakened instead of killed
 local canes, flying, count = {}, {}, 0                   -- live shells; the same by the address of their HitController
 local function hp(t) return num(try(function() return t:call("get_hitPoint") end)) end
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
@@ -74,8 +73,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         local s = flying[di:call("get_AttackHitController"):get_address()]; if not s then return end
         local t, aud, p = sdk.to_managed_object(args[2]), di:call("get_AttackUserData"), di:call("get_Position")
         local dying, raw = t:call("isStateDying"), num(di:get_field("Damage"))
-        di:set_field("Damage", dying and 0.0 or raw * (RATE[s.kind] or 0.5))
-        if dying then di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end    -- don't knock it out of that state
+        if dying then di:set_field("Damage", 0.0); di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end    -- don't knock it out of that state
         st.s, st.t, st.di, st.raw, st.hp, st.flag = s, t, di, raw, hp(t), num(aud:get_field("AttackFlag"))
         aud:set_field("AttackFlag", st.flag | NODIE_DYING); st.aud = aud
         s.hits[#s.hits + 1] = { pos = Vector3f.new(p.x, p.y, p.z), target = t:add_ref(), dying = dying }
@@ -448,4 +446,4 @@ re.on_draw_ui(function()
         imgui.tree_pop()
     end
 end)
-L("combat probe v0.3.0 loaded")
+L("combat probe v0.3.1 loaded")

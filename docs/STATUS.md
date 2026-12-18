@@ -211,6 +211,11 @@ per page, then a page flip, repeating while unread blocks remain.
 - **Probe v0.2.1**: both fixed; V's cane attack now comes on release of B and is dropped when the hold was used for the canes (K's
   design). Deployed, waiting for K's run. See HANDOFF.
 
+## Probe v0.2.1 results (2026-12-18)
+- **Spiral confirmed by K**: firing, puncture, execution, B on release. Ring damage goes to 1.14× Vergil's, fired canes stay at 0.5×.
+- Open: the shadows still turned in the pause menu (wrong pause flag).
+- **Probe v0.3.0**: pause by the game's real flag, and the second formation, **Storm**. Deployed, waiting for K's run. See HANDOFF.
+
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).

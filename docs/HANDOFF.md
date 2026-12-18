@@ -30,7 +30,7 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
 - Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.2.1-probe with its effect files
+  `reframework/autorun/ubw_combat_probe.lua` v0.3.0-probe with its effect files
   `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_body/cut.efx.1769672` (placed by hand, not by Fluffy;
   `ubw_cane_00/01/aura/hit` are unused leftovers there).
 
@@ -52,7 +52,8 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   - lock-on + back→forward + hold B → Heavy Rain Canes
   - no plain-press summoned sword (B press is V's cane attack, which starts a takedown on weakened enemies);
     rotate stick + B is also taken.
-- Vergil's DT cost. Spiral: **7 canes, each 50 % of Vergil's damage** (V has no concentration; taken from Vergil's highest level).
+- Vergil's DT cost. **7 canes** (V has no concentration; Vergil's highest level as the base). Damage against Vergil's: **the circling
+  ring 1.14×, fired canes 0.5×** (they are mostly there to execute).
 - Behaviour is Vergil's exactly, above all the firing; in effect a reskin of his formations with other stats. Keep the sword trail, the
   swords' own hit effect, and the stop + sound when the fire charge is complete. Shadows if they are cheap.
 - **Only stabs execute** a weakened enemy, and only stabs show the puncture: a fired cane does, the circling ring never.
@@ -230,8 +231,24 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   one call sees the button as up while it is held and as a 3-frame press after it is let go. Other actions and the raw pad are unchanged.
 - Consequence: Royal Fork (rotate the stick + B) and lock-on + direction + B also come on release.
 
+### Probe v0.2.1 run (2026-12-18)
+- Spiral is done: firing, puncture, execution by fired canes only, B on release with every direction, all confirmed by K.
+- The pause menu still turned the shadows: `GameManager.IsPause` is not the pause state. `GameManager.get_isPause()` (`CurrentPause` ≠ 0)
+  is; `PauseManager` then switches off the objects' `UpdateSelf`. The script checks both.
+
+### Storm (probe v0.3.0)
+- Input: lock-on + stick away from the enemy + hold B 0.3 s (Vergil's time). "Away" = within 45° of straight back, from the stick, the
+  camera and the enemy's direction. The log also prints `Player.commandType` (bits of `app.CommandType`, e.g. `LeverBackW`), to see
+  whether the game's own command check can replace that.
+- Vergil's steps (`StormSwordsController.doUpdate` / `lateUpdate`): circle around the lock-on point, radius 1.5 m, 540°/s, pointing in
+  (target − sword); 0.5 s turning, 0.15 s braking (the tilt goes with it), then still for as long as the button is held; 0.1 s after
+  letting go all fire. If the target is no longer valid by then, they are dropped.
+- Shell: `IsStorm`, `swordType` 2, `homingType` 6 with `FirstLockOnObject`. Sounds: summon 0x615eb4ce at the enemy, fire 0x212a617f.
+- Storm's attack data lets an enemy be hit again only after 60 frames, so one volley is one damaging hit, as with Vergil.
+- A ring that is out stays out.
+
 ### Next steps
-1. K's run of v0.2.1: firing, execution by fired canes, B on release, pause. Whether the ring's damage should go above 50 % (slider).
-2. Storm, Blistering, Heavy Rain on the same shell (`IsStorm`, `IsBlistering`, `IsHeavyRain`) with their lock-on + direction inputs.
+1. K's run of v0.3.0: pause, Storm (input, look, timing, execution), the ring at 1.14×.
+2. Blistering (`IsBlistering`, lock-on + forward + hold B; a tap stays V's own move) and Heavy Rain (`IsHeavyRain`, back → forward).
 3. Recolour Vergil's effects to V's purple / pink (own copies of the efx files).
 4. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.

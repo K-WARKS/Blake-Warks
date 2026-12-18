@@ -1,21 +1,23 @@
--- Unlimited Blake Works combat probe: Spiral Canes = Vergil's Spiral Swords, run by his own sword shell, looking like Royal Fork's cane.
+-- Unlimited Blake Works combat probe: Vergil's sword formations for V, run by Vergil's own sword shell, looking like Royal Fork's cane.
 -- TEMPORARY. Logs [UBWP] lines to re2_framework_log.txt. Needs ubw_cane_body/cut.efx (build/build_cane_efx.py).
--- v0.2.1-probe
+-- v0.3.0-probe
 --
--- Hold V's cane button (B) 0.6 s: seven canes circle V. Hold it again: after 1.2 s they stop with Vergil's sound; let go: they fly out.
--- V's own cane attack comes when the button is let go, and not at all if the hold did one of these two things.
--- D-pad right: the same without the holding (summon, then stop, then fire). D-pad up: DT +3000 (test only).
+-- Spiral: hold V's cane button (B) 0.6 s: seven canes circle V. Hold it again: after 1.2 s they stop; let go: they fly out.
+-- Storm:  lock-on + stick away from the enemy + hold B 0.3 s: seven canes circle the enemy, stop, and stab it once B is let go.
+-- V's own cane attack comes when the button is let go, and not at all if the hold was used for the canes.
+-- D-pad right: Spiral without the holding (summon, stop, fire). D-pad up: DT +3000 (test only).
 -- The ring weakens but never finishes. A fired cane is a stab: puncture on contact, Royal Fork's finish on a weakened enemy.
 --
 -- What is Vergil's: the shell (shl08_000_summonedsword: state machine, colliders, trail, aura, hit effects, sounds) and the numbers and
--- steps of PlayerVergilPL.SpiralSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the damage, the finish.
+-- steps of PlayerVergilPL.SpiralSwordsController / StormSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the damage, the finish.
 local SWORD = "Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb"
 local DIR = "VFX/EffectEditer/EFD_Player/EFD_pl0200/"
 local BODY = { id = 100, path = DIR .. "ubw_cane_body.efx", follow = true }
 local CUT  = { id = 104, path = DIR .. "ubw_cane_cut.efx" }
 local CANE_MESH, CANE_MDF = "Character/Weapon/wp02_000/wp02_000.mesh", "Character/Weapon/wp02_000/wp02_000.mdf2"   -- for the shadow
 local HANDLE = -0.2                                      -- the cane's handle relative to the shell, as in ubw_cane_body
-local SND = { summon = 0x5ead205f, charged = 0x2f059875, fire = 0x789f88d, over = 0x1e37e31 }   -- all in the shell's own sound container
+local SND = { summon = 0x5ead205f, charged = 0x2f059875, fire = 0x789f88d, over = 0x1e37e31,     -- all in the shell's own sound container
+              storm = 0x615eb4ce, stormFire = 0x212a617f }
 local SND_EXECUTE = 3528059392                           -- V's SND_MOT_PL0200_ALL_FINISH_PRE_FX
 local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
 local PAD = { [8] = "step", [1] = "dt" }                 -- via.hid.GamePadButton LRight, LUp
@@ -25,8 +27,10 @@ local NUM, LEVEL = 7, 2                                  -- canes; Vergil's conc
 local SPIRAL = { create = 0.6, charge = 1.2, cost = 1000.0, radius = 1.0, speed = 360.0, tilt = 2.5, tiltSpeed = 180.0, height = 1.2,
                  size = 0.7, life = 30.0, arm = 1.0, durability = 7, wait = 0.2 }
 local FIRE = { SpeedForwardMove = 200.0 / 60, SpeedBackwardMove = 5.0 / 60, FrameBackwardMove = 0.1 * 60, FrameAfterStick = 0.1 * 60 }
+local STORM = { create = 0.3, cost = 1000.0, radius = 1.5, speed = 540.0, tilt = 2.5, tiltSpeed = 180.0, size = 0.7, turn = 0.5, brake = 0.15, wait = 0.1 }
 local MAX_RANGE = 32.0
-local tune = { size = 1.0, shadow = true, rate = 0.5 }   -- rate: damage against Vergil's
+local RATE = { ring = 1.14, fly = 0.5 }                  -- damage against Vergil's
+local tune = { size = 1.0, shadow = true }
 
 local time, playing, paused = 0.0, false, false          -- V's own time (follows slow motion); is V the player?
 local function L(fmt, ...) log.info(string.format("[UBWP] t=%.2f " .. fmt, time, ...)) end
@@ -70,7 +74,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         local s = flying[di:call("get_AttackHitController"):get_address()]; if not s then return end
         local t, aud, p = sdk.to_managed_object(args[2]), di:call("get_AttackUserData"), di:call("get_Position")
         local dying, raw = t:call("isStateDying"), num(di:get_field("Damage"))
-        di:set_field("Damage", dying and 0.0 or raw * tune.rate)
+        di:set_field("Damage", dying and 0.0 or raw * (RATE[s.kind] or 0.5))
         if dying then di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end    -- don't knock it out of that state
         st.s, st.t, st.di, st.raw, st.hp, st.flag = s, t, di, raw, hp(t), num(aud:get_field("AttackFlag"))
         aud:set_field("AttackFlag", st.flag | NODIE_DYING); st.aud = aud
@@ -187,51 +191,63 @@ local function execute(s, h)                             -- as Royal Fork does i
     L("cane#%d finishes %s", s.n, name(h.target))
 end
 
--- 5) the ring: PlayerVergilPL.SpiralSwordsController
-local ring = nil                                         -- { t, turn, state = "turn" | "stopped" | "fire" }
-local function place(s)
-    if s.kind ~= "ring" or not ring then return end
-    local p = transform(s.v):call("get_Position")
-    local a, phi = s.angle + math.rad(SPIRAL.speed) * ring.turn, math.rad(SPIRAL.tiltSpeed) * ring.turn
-    local y = math.tan(math.rad(SPIRAL.tilt)) * math.sin(a - phi)
-    s.dir = Vector3f.new(math.sin(a), y, math.cos(a)); s.rot = look(s.dir.x, y, s.dir.z)
-    s.pos = Vector3f.new(p.x + s.dir.x * SPIRAL.radius, p.y + SPIRAL.height + y * SPIRAL.radius, p.z + s.dir.z * SPIRAL.radius)
+-- 5) the formations
+local ring = nil                                         -- Spiral: { t, turn, state = "turn" | "stopped" | "fire" }
+local storm = nil                                        -- Storm: { t, turn, rate, state = "turn" | "brake" | "hold" | "fire", centre, lock }
+local function place(s)                                  -- on a circle around V (pointing out) or the enemy (pointing in), slightly tilted
+    local f, n = nil, nil
+    if s.kind == "ring" then f, n = ring, SPIRAL elseif s.kind == "storm" then f, n = storm, STORM end
+    if not f then return end
+    local c = f.centre
+    if f == ring then local p = transform(s.v):call("get_Position"); c = Vector3f.new(p.x, p.y + SPIRAL.height, p.z) end
+    local a, phi = s.angle + math.rad(n.speed) * f.turn, math.rad(n.tiltSpeed) * f.turn
+    local x, y, z = math.sin(a), math.tan(math.rad(n.tilt) * f.rate) * math.sin(a - phi), math.cos(a)
+    local k = f == ring and 1 or -1
+    s.dir = Vector3f.new(x * k, y * k, z * k); s.rot = look(x * k, y * k, z * k)
+    s.pos = Vector3f.new(c.x + x * n.radius, c.y + y * n.radius, c.z + z * n.radius)
     local tr = transform(s.shell); tr:call("set_Position", s.pos); tr:call("set_Rotation", s.rot)
 end
 local function each(kind, f) for _, s in ipairs(canes) do if s.kind == kind then f(s) end end end
-local function ringStart(v)
-    if not load() then L("Spiral: the sword shell is still loading"); return end
+local function summon(v, kind, n, setup)                 -- the shells of one formation; the first one, or nil without DT
+    if not load() then L("%s: the sword shell is still loading", kind); return nil end
     local gauge = num(v:call("get_devilTriggerGauge"))
-    if gauge < SPIRAL.cost then L("Spiral: DT %.0f is not enough", gauge); return end
-    ring = { t = 0.0, turn = 0.0, state = "turn" }
-    local p, first = transform(v):call("get_Position"), nil
+    if gauge < n.cost then L("%s: DT %.0f is not enough", kind, gauge); return nil end
+    v:call("addDevilTriggerGauge", -n.cost, 1, false)
+    local p = transform(v):call("get_Position")
     for i = 1, NUM do
-        local s = create(v, prefab, Vector3f.new(p.x, p.y + SPIRAL.height, p.z), look(0, 0, 1), "ring"); if not s then error("no shell") end
-        s.angle = 2 * math.pi * (i - 1) / NUM; first = first or s
-        transform(s.shell):call("set_LocalScale", Vector3f.new(SPIRAL.size, SPIRAL.size, SPIRAL.size))
+        local s = create(v, prefab, Vector3f.new(p.x, p.y + SPIRAL.height, p.z), look(0, 0, 1), kind); if not s then error("no shell") end
+        s.angle = 2 * math.pi * (i - 1) / NUM
+        transform(s.shell):call("set_LocalScale", Vector3f.new(n.size, n.size, n.size))
+        set(s, "uint", "SkillLevel", LEVEL); set(s, "float", "MaxRange", MAX_RANGE); setup(s)
+    end
+    L("%s: %d canes, DT %.0f -> %.0f", kind, NUM, gauge, num(v:call("get_devilTriggerGauge")))
+    return canes[#canes - NUM + 1]
+end
+local function launch(kind, snd)                         -- SummonedSwordPLShell.fire: pulled back 5 m/s for 0.1 s, then 200 m/s along its own direction
+    each(kind, function(s)
+        s.kind, s.firedAt, s.from, s.hits = "fly", time, s.pos, {}
+        s.shell:set_field("IsDamageReflect", true); s.shell:set_field("IsStartMove", true)
+        for k, x in pairs(FIRE) do set(s, "float", k, x) end
+        set(s, "boolean", "IsPrepareFire", true); sound(s, snd)
+    end)
+    L("%s: fired", kind)
+end
+
+-- Spiral: PlayerVergilPL.SpiralSwordsController
+local function ringStart(v)
+    ring = { t = 0.0, turn = 0.0, rate = 1.0, state = "turn" }
+    local first = summon(v, "ring", SPIRAL, function(s)
         s.shell:call("set_swordType", 3); s.shell:call("set_hitCount", SPIRAL.durability)
         s.shell:call("setupSpiral", SPIRAL.arm)          -- IsSpiral, IsSpiralRotate, FrameUntilSpiralAttack
-        set(s, "uint", "SkillLevel", LEVEL); set(s, "float", "MaxRange", MAX_RANGE)
         place(s)
-    end
-    v:call("addDevilTriggerGauge", -SPIRAL.cost, 1, false)
-    sound(first, SND.summon, v:call("get_GameObject"))
-    L("Spiral: %d canes, DT %.0f -> %.0f", NUM, gauge, num(v:call("get_devilTriggerGauge")))
+    end)
+    if first then sound(first, SND.summon, v:call("get_GameObject")) else ring = nil end
 end
 local function ringStop(v)                               -- charged: the ring stands still and no longer cuts
     ring.state = "stopped"; local first = nil
     each("ring", function(s) first = first or s; set(s, "boolean", "IsSpiralRotate", false) end)
     if first then sound(first, SND.charged, v:call("get_GameObject")) end
     L("Spiral: stopped, let go to fire")
-end
-local function ringFire()                                -- SummonedSwordPLShell.fire: pulled back 5 m/s for 0.1 s, then 200 m/s along its own direction
-    each("ring", function(s)
-        s.kind, s.firedAt, s.from, s.hits = "fly", time, s.pos, {}
-        s.shell:set_field("IsDamageReflect", true); s.shell:set_field("IsStartMove", true)
-        for k, x in pairs(FIRE) do set(s, "float", k, x) end
-        set(s, "boolean", "IsPrepareFire", true); sound(s, SND.fire)
-    end)
-    L("Spiral: fired"); ring = nil
 end
 local function ringUpdate(v, dt)
     local left = 0; each("ring", function() left = left + 1 end)
@@ -244,7 +260,43 @@ local function ringUpdate(v, dt)
             each("ring", function(s) stop(s) end); ring = nil
         end
     elseif ring.state == "fire" then
-        ring.wait = ring.wait - dt; if ring.wait <= 0 then ringFire() end
+        ring.wait = ring.wait - dt; if ring.wait <= 0 then launch("ring", SND.fire); ring = nil end
+    end
+end
+
+-- Storm: PlayerVergilPL.StormSwordsController
+local function lockTarget(v)                             -- the enemy V is locked on to, if it is in range
+    local o = v:call("get_lockOnTarget"); if not o or not o:call("get_isValid") then return nil end
+    local a, b = transform(v):call("get_Position"), o:call("get_lockOnPosition"); local x, y, z = a.x - b.x, a.y - b.y, a.z - b.z
+    if x * x + y * y + z * z > MAX_RANGE * MAX_RANGE then return nil end
+    return o, b
+end
+local function stormStart(v)
+    local lock, centre = lockTarget(v); if not lock then return end
+    storm = { t = 0.0, turn = 0.0, rate = 1.0, state = "turn", lock = lock:add_ref(), centre = centre }
+    local first = summon(v, "storm", STORM, function(s)
+        s.shell:call("set_swordType", 2); s.shell:call("set_homingType", 6); s.shell:call("set_FirstLockOnObject", lock)   -- FirstLockOn
+        set(s, "boolean", "IsStorm", true); place(s)
+    end)
+    if not first then storm = nil; return end
+    component(first.shell, "via.wwise.WwiseContainer"):call("trigger(System.UInt32, via.vec3)", SND.storm, centre)
+end
+local function stormUpdate(v, dt, held)
+    local valid = try(function() return storm.lock:call("get_isValid") end)
+    if valid then storm.centre = storm.lock:call("get_lockOnPosition") end
+    if storm.state == "turn" then
+        storm.turn = storm.turn + dt; if storm.turn >= STORM.turn then storm.state = "brake" end
+    elseif storm.state == "brake" then                   -- the turning dies down, and the tilt with it
+        storm.t = storm.t + dt; storm.rate = math.max(0.0, math.min(1.0, 1.0 - storm.t / STORM.brake)); storm.turn = storm.turn + dt * storm.rate
+        if storm.t >= STORM.brake then storm.state = "hold" end
+    elseif storm.state == "hold" then
+        if not held then storm.state, storm.wait = "fire", STORM.wait end
+    else
+        storm.wait = storm.wait - dt
+        if storm.wait > 0 then return end
+        if valid then launch("storm", SND.stormFire)
+        else L("Storm: the enemy is gone"); each("storm", function(s) stop(s) end) end
+        storm = nil
     end
 end
 
@@ -268,7 +320,7 @@ local function drive(s)
     end
     local node = tostring(s.shell:call("get_cachedFSM2"):call("getCurrentNodeName", 0))
     if node ~= s.node then
-        s.node = node; if s.n % NUM == 1 or s.kind == "fly" then L("cane#%d (%s) node %s at %s", s.n, s.kind, node, vec(transform(s.shell):call("get_Position"))) end
+        s.node = node; if s.storm or s.kind == "storm" then s.storm = true; L("cane#%d (%s) node %s at %s", s.n, s.kind, node, vec(transform(s.shell):call("get_Position"))) end
     end
     local mesh = component(s.shell, "via.render.Mesh")   -- Vergil's sword: there for the effects' bones, not to be seen
     if mesh then mesh:call("set_DrawDefault", false); mesh:call("set_DrawShadowCast", false) end
@@ -284,7 +336,7 @@ local function drive(s)
     if s.kind == "fly" then
         local p = transform(s.shell):call("get_Position"); local dx, dy, dz = p.x - s.from.x, p.y - s.from.y, p.z - s.from.z
         if dx * dx + dy * dy + dz * dz > MAX_RANGE * MAX_RANGE or time - s.firedAt > 5.0 then stop(s) end
-    else
+    elseif s.kind == "ring" then
         local n = num(s.shell:call("get_hitCount")); if n == 0 or n > SPIRAL.durability then stop(s) end
     end
 end
@@ -321,6 +373,16 @@ end, function(r)
     if st.pad then st.pad:set_field(PB, st.on); st.pad:set_field(PBD, st.dn); st.pad:set_field(PBU, st.up); st.pad = nil end
     return r
 end)
+local function stickBack(v, pad)                         -- lock-on held and the stick away from the enemy, as seen on the screen
+    if not v:call("get_isLockOn") then return false end
+    local lock, e = lockTarget(v); if not lock then return false end
+    local ax = pad:get_field("<axisRaw_L>k__BackingField"); if ax.x * ax.x + ax.y * ax.y < 0.25 then return false end
+    local cam = transform(sdk.get_primary_camera()); local z, x = cam:call("get_AxisZ"), cam:call("get_AxisX")     -- it looks along -Z
+    local wx, wz = x.x * ax.x - z.x * ax.y, x.z * ax.x - z.z * ax.y
+    local p = transform(v):call("get_Position"); local ex, ez = e.x - p.x, e.z - p.z
+    local c = (wx * ex + wz * ez) / math.max(math.sqrt((wx * wx + wz * wz) * (ex * ex + ez * ez)), 0.0001)
+    return c < -0.7, c                                   -- within 45 degrees of straight back
+end
 local function input(v, dt)
     local pad = v:call("get_padInput"); b.pad = pad and pad:get_address(); if not pad then return end
     local dpad = num(pad:get_field(PB)) & 15
@@ -331,25 +393,32 @@ local function input(v, dt)
         if b.used and b.ring and ring and ring.state == "stopped" then queued = "step" end
     elseif b.held and not b.used then
         b.t = b.t + dt
-        if not b.ring and not ring and not b.refused and b.t >= SPIRAL.create then queued = "step"
+        local back, c = false, nil
+        if not storm and not b.refused and b.t >= STORM.create then back, c = stickBack(v, pad) end
+        if back then
+            queued = "storm"; L("Storm input: cosine %.2f, command type 0x%x", c, num(v:call("get_commandType")))
+        elseif not b.ring and not ring and not b.refused and b.t >= SPIRAL.create then queued = "step"
         elseif b.ring and ring and ring.state == "turn" and b.t >= SPIRAL.charge then queued = "step" end
     end
     if not b.held then b.refused = false end
 end
-local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) end; canes, flying, finishing, ring = {}, {}, {}, nil end
+local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) end; canes, flying, finishing, ring, storm = {}, {}, {}, nil, nil end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); playing = v ~= nil
     if not v then if #canes > 0 then reset() end; return end
     guarded("load", load)
-    local p = try(function() return sdk.get_managed_singleton("app.GameManager"):get_field("IsPause") end) == true
-        or (canes[1] ~= nil and try(function() return canes[1].shell:call("get_isPaused") end) == true)
-    if p ~= paused then paused = p; if p then b.held, b.tap, b.released = false, 0, false end end
+    local p = try(function() return sdk.get_managed_singleton("app.GameManager"):call("get_isPause") end) == true
+        or try(function() return v:call("get_GameObject"):call("get_UpdateSelf") end) == false
+    if p ~= paused then paused = p; L("pause %s", tostring(p)); if p then b.held, b.tap, b.released = false, 0, false end end
     if paused then return end                            -- V's last frame time would go on counting
     local dt = math.min(num(try(function() return v:call("get_deltaSec") end)), 0.05); time = time + dt
     guarded("input", input, v, dt)
     if queued then
         local what = queued; queued = nil
         if what == "dt" then guarded("dt", function() v:call("addDevilTriggerGauge", 3000.0, 1, true) end)
+        elseif what == "storm" then
+            if not guarded("storm start", stormStart, v) then storm = nil end
+            if storm then b.used = b.held else b.refused = true end
         elseif not ring then
             if not guarded("start", ringStart, v) then ring = nil end
             if ring then b.used = b.held else b.refused = true end       -- no DT: the button stays V's attack
@@ -357,6 +426,7 @@ re.on_application_entry("UpdateBehavior", function()
         elseif ring.state == "stopped" then ring.state, ring.wait = "fire", SPIRAL.wait end
     end
     if ring then guarded("ring", ringUpdate, v, dt) end
+    if storm then guarded("storm", stormUpdate, v, dt, b.held) end
     for i = #canes, 1, -1 do
         local s = canes[i]; guarded("strikes", strikes, s)
         if gone(s) then
@@ -369,14 +439,13 @@ re.on_application_entry("LateUpdateBehavior", function() if paused then return e
 re.on_script_reset(function() pcall(reset) end)
 re.on_draw_ui(function()
     if imgui.tree_node("UBW combat probe") then
-        imgui.text(string.format("Spiral: %s, %d shells", ring and ring.state or "none", #canes))
+        imgui.text(string.format("Spiral: %s, Storm: %s, %d shells", ring and ring.state or "none", storm and storm.state or "none", #canes))
         if imgui.button("Summon / stop / fire") then queued = "step" end
         if imgui.button("DT +3000") then queued = "dt" end
         local c
         c, tune.size = imgui.slider_float("Cane size (next summon)", tune.size, 0.5, 2.0)
-        c, tune.rate = imgui.slider_float("Damage (x Vergil's)", tune.rate, 0.1, 20.0)
         c, tune.shadow = imgui.checkbox("Cane shadows (next summon)", tune.shadow)
         imgui.tree_pop()
     end
 end)
-L("combat probe v0.2.1 loaded")
+L("combat probe v0.3.0 loaded")

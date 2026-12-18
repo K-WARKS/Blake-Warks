@@ -1,6 +1,6 @@
 -- Blake-Warks: V reads William Blake from his book. Poem chosen on the press, a bookmark per poem,
 -- pages keep turning while the button is held.
--- v0.1.6-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
+-- v0.1.7-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -22,6 +22,9 @@
 --             has stanzas left, both are set back to frame 540 just before the End key, so the game turns
 --             the page again at 550 and the script reads the next stanza once the page has turned
 --             (Page-turn delay after the key, set in the menu).
+--   Rewinds:  a backward frame jump fires the skipped range's sequence events in reverse (the page-turn
+--             sound played at the jump and again at the turn), so during Loop both layers run with
+--             SequenceUpdateMode.DisableReverseEvent; their own modes are restored when the book leaves Loop.
 --   Pacing:   page keys wait for the line. Before a key (Page2 at 550, or the close at 1280 once the button
 --             is released) V's layer 2 and the book are slowed just enough for the key to land "Turn lead"
 --             seconds before the line ends (default -0.3: 0.3 s after; never below 0.25x). Holding past Page2, the rewind happens when the line is
@@ -41,7 +44,7 @@ state.activationFrames = nil   -- v0.1.0/0.1.1 setting, no longer used
 if type(state.directionDeg) ~= "number" then state.directionDeg = 60 end
 if type(state.turnDelay) ~= "number" then state.turnDelay = 1.5 end   -- seconds from a page key to the page being turned
 if type(state.turnLead) ~= "number" then state.turnLead = -0.3 end   -- page key relative to the end of the line (s; negative = after)
-if type(state.bookSync) ~= "number" then state.bookSync = 0 end      -- frames the book is set ahead of V on a rewind
+state.bookSync = nil   -- v0.1.6 setting, no longer used
 local function save() json.dump_file(CFG_FILE, state) end
 
 -- TEMPORARY debug logging (remove once the v0.1.0 bugs are understood)
@@ -89,6 +92,11 @@ local REWIND_AT, REWIND_TO, PAGE2, SEQ_END = 1260, 540, 550, 1280
 local REWIND_MIN = 100        -- never rewind into the book's opening frames
 local MIN_SPEED = 0.25
 local paced = false           -- layer speeds changed this reading
+-- A backward set_Frame plays the skipped range in reverse and fires its sequence events (the page-turn
+-- sound at ~550 played at the jump and again at the real turn). While reading, both layers run with
+-- via.motion.SequenceUpdateMode.DisableReverseEvent; their own modes come back when the book leaves Loop.
+local SEQ_NO_REVERSE = 2
+local savedModes = nil        -- { {layer, mode}, ... } while the guard is on
 local rewound = false         -- set back this page; read the stanza once the page turns
 local finishedLatch = false   -- poem ended while held: keep the press timer empty until release
 local dbgNode, dbgBook, dbgBookMot = nil, nil, nil
@@ -179,6 +187,11 @@ re.on_frame(function()
     local ok, node = pcall(function() return fsm:call("getCurrentNodeName", 2) end)
     node = ok and tostring(node) or ""
     if node ~= dbgNode then
+        if savedModes and node ~= "DTRecovery.Loop" then
+            for _, e in ipairs(savedModes) do pcall(function() e[1]:call("set_SequenceUpdateMode", e[2]) end) end
+            D("sequence guard off (%d layers restored)", #savedModes)
+            savedModes = nil
+        end
         if paced and node ~= "DTRecovery.Loop" then
             paced = false
             pcall(function()
@@ -196,6 +209,17 @@ re.on_frame(function()
         local okl, layer = pcall(function() return comp(v, "via.motion.Motion"):call("getLayer", 2) end)
         local okb, blayer = pcall(function() return reading.book:call("get_cachedBookMotion"):call("getLayer", 0) end)
         if okl and layer and okb and blayer and layer:call("get_MotionBankID") == READ_BANK and layer:call("get_MotionID") == READ_MOTION then
+            if not savedModes then
+                savedModes = {}
+                for _, l in ipairs({ layer, blayer }) do
+                    local okm, m = pcall(function() return l:call("get_SequenceUpdateMode") end)
+                    if okm and m ~= SEQ_NO_REVERSE then
+                        savedModes[#savedModes + 1] = { l, m }
+                        pcall(function() l:call("set_SequenceUpdateMode", SEQ_NO_REVERSE) end)
+                    end
+                end
+                D("sequence guard on (%d layers changed)", #savedModes)
+            end
             local f, now = layer:call("get_Frame"), os.clock()
             local T = speechEnd(); if T then T = T - state.turnLead end
             local function speed(x)
@@ -224,7 +248,7 @@ re.on_frame(function()
                 if f >= REWIND_AT or due then
                     local to = REWIND_TO
                     if T and not due then to = math.max(REWIND_MIN, math.floor(PAGE2 - (T - now) * 60)) end
-                    pcall(function() layer:call("set_Frame", to); blayer:call("set_Frame", to + state.bookSync) end)
+                    pcall(function() layer:call("set_Frame", to); blayer:call("set_Frame", to) end)
                     rewound = true
                     D("rewind: %.0f -> %d (line ends in %.1fs)", f, to, T and (T - now) or 0)
                 end
@@ -282,8 +306,6 @@ re.on_draw_ui(function()
     if c then state.turnDelay = d; save() end
     c, d = imgui.slider_float("Turn lead (s, + = turn before the line ends)", state.turnLead, -1.5, 2.0, "%.2f")
     if c then state.turnLead = d; save() end
-    c, d = imgui.slider_int("Book sync (frames ahead of V on a page loop)", state.bookSync, -15, 15)
-    if c then state.bookSync = d; save() end
     for _, p in ipairs(POEMS) do
         imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))
     end

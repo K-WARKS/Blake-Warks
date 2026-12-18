@@ -101,6 +101,14 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
   the sequence) and landed at 461–525.
 - Stanza files renamed to stanza numbers (2–6 = the old blocks, same bytes); 7–12 added.
 
+## v0.1.6 results (2026-12-18)
+- Sliders made no audible difference. The page-turn sound is not early: it plays **at the loop jump**
+  and again at the real turn. Cause: a backward `set_Frame` plays the skipped range in reverse and fires
+  its sequence events (page-turn sound at ~550). `SequenceUpdateMode` = Always 0 / PlayOnly 1 /
+  DisableReverseEvent 2 / Disable 3.
+- The slight animation jump on the loop is accepted (K).
+- K finished Auguries: stanzas 2–33 (`auguries_of_innocence_<n>.mp3`). Transcripts follow the poem.
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
@@ -157,7 +165,12 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-0. **v0.1.6-alpha + TEST F**: Auguries stanzas 1–12 (lines 1–48: V's take + K's stanzas 2–12; build
+0. **v0.1.7-alpha + TEST G**: all of Auguries of Innocence: V's take + K's stanzas 2–33 (33 stanzas,
+   372 s, 132 lines). Page-loop sound fix: during `DTRecovery.Loop`, V's layer 2 and the book layer run
+   with `via.motion.SequenceUpdateMode.DisableReverseEvent` (2), restored when the book leaves Loop.
+   Book sync slider removed (wrong cause). Bank is 38 MB as PCM (vanilla 3.5 MB); the zip is 30 MB.
+   Previously:
+   **v0.1.6-alpha + TEST F**: Auguries stanzas 1–12 (lines 1–48: V's take + K's stanzas 2–12; build
    picks up `auguries_of_innocence_<n>` in number order and refuses gaps). Two tuning sliders for K:
    **Turn lead** (page key relative to the line's end; default −0.3 = 0.3 s after, + = turn earlier) and
    **Book sync** (frames the book is set ahead of V on a page loop; default 0) for the page-turn sound

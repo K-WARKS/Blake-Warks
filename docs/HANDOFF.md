@@ -30,9 +30,9 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
 - Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.1.0-probe with its effect files
-  `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_00/aura/hit/cut.efx.1769672` (placed by hand, not by Fluffy;
-  `ubw_cane_01` is an unused leftover there).
+  `reframework/autorun/ubw_combat_probe.lua` v0.2.0-probe with its effect files
+  `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_body/cut.efx.1769672` (placed by hand, not by Fluffy;
+  `ubw_cane_00/01/aura/hit` are unused leftovers there).
 
 ## Item 1 — Vorbis stanzas: done (TEST H, K: "Stanzas sounded good", 2026-12-18)
 - K reconverted with Vorbis Quality High: 32 WEMs, same format as V's lines (tag 0xFFFF, `fmt ` 0x42, 48 kHz mono).
@@ -52,7 +52,10 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   - lock-on + back→forward + hold B → Heavy Rain Canes
   - no plain-press summoned sword (B press is V's cane attack, which starts a takedown on weakened enemies);
     rotate stick + B is also taken.
-- Vergil's DT cost, 75 % of Vergil's damage, and the canes can finish enemies the way Royal Fork does.
+- Vergil's DT cost. Spiral: **7 canes, each 50 % of Vergil's damage** (V has no concentration; taken from Vergil's highest level).
+- Behaviour is Vergil's exactly, above all the firing; in effect a reskin of his formations with other stats. Keep the sword trail, the
+  swords' own hit effect, and the stop + sound when the fire charge is complete. Shadows if they are cheap.
+- **Only stabs execute** a weakened enemy, and only stabs show the puncture: a fired cane does, the circling ring never.
 - Kills (K, 2026-12-18): a cane must **not** kill a healthy enemy outright. It weakens first (the enemy goes into the
   "candle" state, as with the familiars); the next cane on a weakened enemy does Royal Fork's finish on it.
 - Look, chosen by K: **Royal Fork's hovering cane + Vergil's persistent sword aura**. Not the Air Trick cane.
@@ -150,11 +153,10 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   `efd_03_pl0200_400_00.efx`. Layers: cane model 0 (20 frames), particle swirl (GPU1), flashes, smoke, glow, launch trail, glass.
 - The stab is the shell's element 0, `efd_03_shl0200_000_00.efx` (22 layers); element 1 is the cane being pulled out.
 - Vergil's persistent sword effect: `EFD_weapon/EFD_wp08_000/efd_wp08_000_000_01.efx` (vanilla, sword along +Z from 0).
-- `build/build_cane_efx.py` builds ours in place: `ubw_cane_00` (hover, held, steady swirl), `ubw_cane_aura` (Vergil's aura),
-  both with the tip at the origin; `ubw_cane_hit` (puncture at the origin at once, stuck cane for 40 frames) and `ubw_cane_cut` (the
-  puncture without the cane).
-- The "shadow" K saw with Vergil's aura: most of its layers are parented to the bone `_000` of Vergil's sword. Our shell has no such
-  bone, so they stayed where the shell was created. `ubw_cane_aura` switches those layers off; what K saw on the cane is unchanged.
+- `build/build_cane_efx.py` builds ours in place: `ubw_cane_body` (hovering cane, held, steady swirl, where Vergil's sword mesh sits) and
+  `ubw_cane_cut` (the puncture without a cane).
+- Most layers of Vergil's aura, the spinning sword trail among them, are parented to the bone `_000` of his sword mesh. On a shell
+  without that mesh they stay where it was created. With Vergil's own shell (mesh hidden, not removed) they work.
 - Mesh `mesh_03_pl0200_000_00`: handle at z 0, tip at z +1.017.
 - Loaded from Lua: `sdk.create_resource("via.effect.EffectResource", path)` → holder → a copied `EPVStandardData.Element` with a
   new ID in the shell's own effect data → `requestEffectFromFsm(0, id, -1)`. No vanilla file is replaced.
@@ -191,14 +193,31 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   radius 1 / 3 / 5 m, 5° slope.
 - DT: `Player.addDevilTriggerGauge(-cost, 1, false)`, the call Vergil's controller makes. Button held: `PadInput.buttonOnFlags`.
 
-### Probe v0.1.0: Spiral
-- Hold B 0.6 s → ring; hold B 1.2 s and release → fired. D-pad right does the same, D-pad up adds DT (test only).
-- Each shell sits 0.35 m behind its cane's handle, so the 1 m hit sphere ends about where the tip does.
-- Attack data while a hit is processed: Vergil's values × 0.75, NoDie + DyingEnable. Restored right after.
-- Differs from Vergil: the canes are longer, so the handle sits at 0.85 m (slider); fired canes do 60 m/s, Royal Fork's speed.
+### Probe v0.1.0 run (2026-12-18)
+- Hold B works. V's cane attack at the start of the press only gets in the way when he is moving.
+- The hand-made ring is not what K wants (see the spec above). Circling hits did 112 instead of ~6: `DamageInfo.Damage` is filled when the
+  hit is made, so changing `AttackUserData.DamageValue` inside `damageProc` is too late. Scale `DamageInfo.Damage` there instead;
+  `AttackFlag` is still read later, so that override works.
+
+### Vergil's sword shell under V (probe v0.2.0)
+- `shl08_000_summonedsword.pfb` is self-contained: aura and trail (automatic effect), hit and shatter effects, colliders, and a sound
+  container with the weapon's event list (`snd_wp08_000_bst.wel`), which has the controller's sounds too: summon 0x5ead205f,
+  fire charge complete 0x2f059875, fire 0x789f88d, over 0x1e37e31. Loaded with a `via.Prefab` set to standby.
+- It needs Vergil in one place: `SummonSwordsRangeCondition.awake` reads his parameters and throws without him, which would leave a
+  range of 0. The script skips `awake` / `evaluate` while V is the player and checks the 32 m itself. `setup()` and `fire()` also
+  read his parameters, so the script sets their variables directly. Sticking and Air Trick are only for his plain swords.
+- State machine (variables by `SummonedSwordPLShell.VariableHash`, set through `VariableHubAccessor` on `cachedFSM2.findUserVariable(0)`):
+  Spiral (cuts) → `IsSpiralRotate` false → SpiralAttack (no collider) → `IsFire` → Back (5 m/s for 0.1 s) → Forward (200 m/s)
+  → hit, terrain or range → shatter, delete. `IsCancel` (what `finish(true)` sets) deletes it.
+- Controller (`SpiralSwordsController.doUpdate`): hold 0.6 s creates; after letting go, hold 1.2 s → `IsSpiralRotate` false + sound, and
+  the angle stops advancing; 0.2 s after letting go all swords fire in the same frame, each along its own direction. The ring keeps
+  following the player until then. Worn-out swords (7 hits) and the end after 30 s use `finish(true)`.
+- Look: sword mesh not drawn, `ubw_cane_body` on the shell at its own scale, and V's real cane mesh (`wp02_000`) as a child that is only
+  drawn into shadows.
 
 ### Next steps
-1. K's run of v0.1.0: ring, look without the shadow, damage and weakening, the finish from the ring, firing, DT cost, hold B against V's own
-   cane attack.
-2. Storm, Blistering, Heavy Rain with their lock-on + direction inputs.
-3. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.
+1. K's run of v0.2.0: does the shell run under V; stop + sound + firing; trail; hit effects; cane size and shadow; ring weakens, fired
+   canes execute.
+2. B while moving: V's attack. Options to put to K: hold the press back while the stick is moved, or leave it.
+3. Storm, Blistering, Heavy Rain on the same shell (`IsStorm`, `IsBlistering`, `IsHeavyRain`) with their lock-on + direction inputs.
+4. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.

@@ -200,6 +200,11 @@ per page, then a page flip, repeating while unread blocks remain.
 - K dropped the single cane: formations only, Spiral first.
 - **Probe v0.1.0**: Spiral on hold B with Vergil's own numbers, at 75 % damage. Deployed, waiting for K's run. See HANDOFF.
 
+## Probe v0.1.0 results (2026-12-18)
+- Hold B works. K wants Vergil's behaviour itself, not a recreation: trail, the stop and sound on full charge, his hit effects. The ring
+  must not execute and shows no puncture; only fired canes do. Stats: 7 canes at 50 % damage each.
+- **Probe v0.2.0**: the canes now are Vergil's own sword shells with the cane's look. Deployed, waiting for K's run. See HANDOFF.
+
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).

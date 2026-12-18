@@ -1,0 +1,89 @@
+"""Recoloured copies of Vergil's summoned-sword effects for V's canes (DMC5, efx v1769672, pfb v16).
+usage: python3 build_sword_colours.py <folder with the extracted natives/> <out dir>
+Reads the sword shell's prefab, follows its effect prefabs down to the .efx files, and writes, per colour, a copy of that chain in which
+every blue is turned to V's side of the spectrum. New paths are as long as the old ones, so everything is patched in place and Vergil's own
+files stay as they are. The effects' textures are greyscale: all colour is in the .efx. Whites, greys and the orange sparks are left alone."""
+import colorsys, os, struct, sys
+COLOURS = {'1': 262, '2': 282, '3': 308}                 # violet (V's cane glow and light: 4212ff, b178ff), purple, pink
+BLUES, SPREAD = (165, 262), 0.35                         # the hues to move; how much of their differences is kept
+SHELL = 'Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb'
+EPV, EFD = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_000/', 'VFX/EffectEditer/EFD_Player/'
+# attribute type id: offsets of its colours, the first two being the base colour and the other end of its random range
+TYPES = {15: (4, 8), 17: (8, 12), 20: (4, 8, 64, 68, 72), 21: (4, 8, 104, 108, 112), 29: (4, 8), 33: (4, 8, 60, 64, 68), 34: (4, 8), 105: (8, 12), 107: (16, 20)}
+
+def murmur(s, h=0xFFFFFFFF):
+    m = 0xFFFFFFFF; rot = lambda x, r: (x << r | x >> (32 - r)) & m
+    mix = lambda k: rot(k * 0xcc9e2d51 & m, 15) * 0x1b873593 & m
+    n = len(s); e = n & ~3
+    for i in range(0, e, 4): h = (rot(h ^ mix(struct.unpack_from('<I', s, i)[0]), 13) * 5 + 0xe6546b64) & m
+    if n & 3: h ^= mix(int.from_bytes(s[e:], 'little'))
+    h ^= n; h = (h ^ h >> 16) * 0x85ebca6b & m; h = (h ^ h >> 13) * 0xc2b2ae35 & m
+    return h ^ h >> 16
+
+def layers(d):
+    """(name, start, end) of every layer, those of nested effects too."""
+    out, o = [], d.find(b'efxr')
+    while o >= 0:
+        _, _, n, size, actions, fields = struct.unpack_from('<6I', d, o); pos = o + 36 + size
+        names = bytes(d[o + 36:pos]).split(b'\0')[actions + fields:actions + fields + n]
+        for nm in names:
+            i = d.index(struct.pack('<I', murmur(nm)), pos); out.append((nm.decode(), i)); pos = i + 4
+        o = d.find(b'efxr', o + 4)
+    marks = sorted([i for _, i in out] + [len(d)] + [k for k in range(len(d) - 4) if d[k:k + 4] == b'efxr'])
+    return [(nm, i, min(x for x in marks if x > i)) for nm, i in out]
+
+def colours(d, start, end):
+    """Offsets of a layer's colours: attributes are type, unique id, values; recognised by a known type and sensible first values."""
+    if struct.unpack_from('<I', d, start + 12)[0] != 1: return                  # no Spawn first: a root without looks
+    fine = lambda x: x == 0 or 0.001 <= x <= 1000
+    for p in range(start + 150, end - 30):                                      # past Spawn, Transform3D and ParentOptions, which all have
+        kind, uid, flags = struct.unpack_from('<3I', d, p)
+        if kind not in TYPES or not 0 < uid < 0x10000 or flags >= 0x10000: continue
+        offs = TYPES[kind]; rate, strength = struct.unpack_from('<2f', d, p + 8 + offs[1] + 4)
+        if kind == 34 and rate < 8 or kind == 17 and fine(rate) or kind not in (17, 34) and fine(rate) and fine(strength): yield kind, [p + 8 + o for o in offs if p + 12 + o <= end]
+
+def turn(rgb, to):
+    h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb)); h *= 360
+    if s < 0.04 or not BLUES[0] <= h < BLUES[1]: return rgb
+    return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(((to + (h - 215) * SPREAD) % 360) / 360, s, v))
+
+def recolour(d, to, log=None):
+    d, n = bytearray(d), 0
+    for nm, a, b in layers(d):
+        for kind, offs in colours(d, a, b):
+            old = [bytes(d[o:o + 3]) for o in offs]; new = [bytes(turn(c, to)) for c in old]
+            for o, c in zip(offs, new): d[o:o + 3] = c
+            n += old != new
+            if log and old != new: print('    %-14s' % nm, ' '.join(x.hex() + '>' + y.hex() for x, y in zip(old, new) if x != y))
+    return bytes(d), n
+
+def native(root, path, version):
+    return os.path.join(root, 'natives', 'x64', *(path.lower() + version).split('/'))
+def wide(s): return s.encode('utf-16le')
+def paths(d, ext):
+    import re
+    return sorted({m.group().decode('utf-16le') for m in re.finditer(rb'(?:[\x21-\x7e]\x00){12,}', d) if m.group().endswith(wide(ext))})
+def swap(d, old, new): assert len(old) == len(new) and wide(old) in d, (old, new); return d.replace(wide(old), wide(new))
+def write(out, path, version, d):
+    f = native(out, path, version); os.makedirs(os.path.dirname(f), exist_ok=True); open(f, 'wb').write(d)
+
+if __name__ == '__main__':
+    src, out = sys.argv[1:3]; read = lambda p, v: open(native(src, p, v), 'rb').read()
+    for key, hue in COLOURS.items():
+        print('colour', key, 'hue', hue); done = {}
+        def effect(path):                                # the recoloured copy's path, or the same path if nothing in it is blue
+            if path not in done:
+                d, n = recolour(read(path, '.1769672'), hue, key == '1'); folder, name = path.rsplit('/', 1); done[path] = path
+                if n:
+                    last = folder.rsplit('/', 1)[1]; tag = ('UBW_colour' + '_' * 20)[:len(last) - 1] + key
+                    done[path] = folder[:-len(last)] + tag + '/' + name; write(out, done[path], '.1769672', d)
+                print('  %-24s %d layers' % (name, n))
+            return done[path]
+        epv = EPV.replace('EPV_wp08_000', 'EPV_UBW_col' + key); shell = read(SHELL, '.16'); top, = [p for p in paths(shell, '.pfb') if p.startswith(EPV)]
+        d = read(top, '.16')
+        for sub in paths(d, '.pfb'):
+            s = read(sub, '.16')
+            for fx in paths(s, '.efx'): s = swap(s, fx, effect(fx))
+            write(out, sub.replace(EPV, epv), '.16', s); d = swap(d, sub, sub.replace(EPV, epv))
+        write(out, top.replace(EPV, epv), '.16', d)
+        write(out, SHELL.replace('shl08_000', 'ubw_cane%s' % key), '.16', swap(shell, top, top.replace(EPV, epv)))

@@ -218,7 +218,8 @@ per page, then a page flip, repeating while unread blocks remain.
 
 - **Probe v0.3.1** (before K's run of v0.3.0): all canes do Vergil's level 2 damage, unscaled (K). Only stabs still execute.
   K's run: pause fixed, Storm confirmed.
-- **Probe v0.4.0**: the last two formations, **Blistering** and **Heavy Rain**. Deployed, waiting for K's run. See HANDOFF.
+- **Probe v0.4.0**: the last two formations, **Blistering** and **Heavy Rain**. K's run: both confirmed; rumble missing.
+- **Probe v0.5.0**: Vergil's effects recoloured (violet, purple, pink to choose from) and his rumble. Deployed, waiting for K's run. See HANDOFF.
 
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script

@@ -30,9 +30,9 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
 - Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.4.0-probe with its effect files
+  `reframework/autorun/ubw_combat_probe.lua` v0.5.0-probe with its effect files
   `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_body/cut.efx.1769672` (placed by hand, not by Fluffy;
-  `ubw_cane_00/01/aura/hit` are unused leftovers there).
+  `ubw_cane_00/01/aura/hit` are unused leftovers there) and the 33 files of the recoloured sword effects (everything with `ubw` in its path).
 
 ## Item 1 — Vorbis stanzas: done (TEST H, K: "Stanzas sounded good", 2026-12-18)
 - K reconverted with Vorbis Quality High: 32 WEMs, same format as V's lines (tag 0xFFFF, `fmt ` 0x42, 48 kHz mono).
@@ -266,8 +266,20 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Both go through enemies (`IsPenetrate`), so a cane that executes one is not removed and can hit the next.
 - `setupHeavyRain` reads Vergil and must not be called; `setupBlistering` only sets the two variables.
 
+### Probe v0.4.0 run (2026-12-18)
+- K: both formations confirmed (input, follow, timing, sticking, execution, V's own tap attack, cane counts 6 and 12). Missing: rumble.
+- 30 exceptions in `finish`, all when the scene was already gone (restart from the pause menu). Harmless; the script now checks first.
+
+### Colour and rumble (probe v0.5.0)
+- Vergil's effect chain: shell prefab → `epv_shl03_000_summonedsword_pl` → auto (aura, trail, light), CharacterHit and prg (shatter, sparks)
+  prefabs → 7 `.efx`. The textures are greyscale (`*_ALPG`), so all the colour is in the `.efx`.
+- `build/build_sword_colours.py` writes copies of the whole chain with every blue turned to violet (262°), purple (282°) or pink (308°), in
+  place, with paths of the same length; Vergil's own files are not replaced. Whites, greys, the orange sparks and `efd_03_plcom_001_00`
+  (orange only) stay. The script picks the shell prefab: `ubw_cane1/2/3_summonedsword.pfb`, or Vergil's own for blue.
+- V's own palette for comparison: cane glow 4212ff, light b178ff, trail 31165f, flash 513fca, accent 9b1ea6.
+- Rumble: `PlayerVergilPL.RequestPadShake(PadShakeIndex)` once per fired sword = entry 0 (Spiral, Storm) or 3 (Blistering, Heavy Rain) of
+  `PlayerCommonParameter.PadShakePreset.PadShakeDataList`, then `PadShake.requestShake()`. V has the same list.
+
 ### Next steps
-1. K's run of v0.4.0: Blistering and Heavy Rain (input, look, timing, execution), V's own lock-on + forward + B on a tap.
-2. With that confirmed: remove the probe's logging of the two.
-3. Recolour Vergil's effects to V's purple / pink (own copies of the efx files).
-4. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.
+1. K's run of v0.5.0: which colour, anything still blue, rumble.
+2. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.

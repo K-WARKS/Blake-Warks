@@ -343,4 +343,4 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
 ### Next steps
 1. K confirmed v0.4.2's bars and attack delay; v0.4.3 gives the jump back. Open: a trail on the swing, the air tap. Hit 1 can still be walked out of at
    frame 43 (V's own attack: 65) and started again.
-2. D-pad left / right: Mirage Edge and the cane as V's two weapons, with Force Edge's motions through the same converter.
+2. Mirage Edge: the design is being settled with K, see `docs/MIRAGE_EDGE.md`. No code before he says it is complete.

@@ -17,6 +17,7 @@ Status, findings and next steps: [docs/STATUS.md](docs/STATUS.md).
 | `events.py <bank>` | One line per event: target container, its mode, and every clip (WEM id and length). |
 | `tree.py <bank>` | Event → action → container → sound tree. |
 | `validate.py <vanilla bank> <vanilla wel> <bank> <wel> [wavs]` | Checks a build: vanilla content untouched, every request resolves, every stanza decodes (needs numpy and pyvgmstream). |
+| `rsz.py <rszdmc5.json> <file>` | Fields of every component and FSM action in a prefab, FSM or collider file. |
 | `wems.py` | WEM header info (channels, rate, sample count) without decoding. |
 
 Extraction uses `tools/pak/pakx.py` from DMC5-Power-Chord.

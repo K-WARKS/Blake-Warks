@@ -30,7 +30,7 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
 - Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.0.3-probe.
+  `reframework/autorun/ubw_combat_probe.lua` v0.0.4-probe.
 
 ## Item 1 — Vorbis stanzas: done (TEST H, K: "Stanzas sounded good", 2026-12-18)
 - K reconverted with Vorbis Quality High: 32 WEMs, same format as V's lines (tag 0xFFFF, `fmt ` 0x42, 48 kHz mono).
@@ -104,16 +104,28 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 | familiars | Shadow_* / Griffon_* | none, but `isAttackNoDie` on their HitController | yes |
 - The Royal Fork kill comes from the flash shell itself, in its Finish node (not from an afterimage).
 - A weakened enemy sits at hp 1, dying, with `EnableVCheckMate`. V's hits do real damage before that (70 → 52 hp here).
-- Flash shell (class `app.Shell`, no subclass, lifetime 1.0) timeline: created → Wait → either **Hit.Update** (the real one,
-  starts at the target, hits after ~0.2 s → Hit.Stab → Hit.Wait) or **Dummy.Move** (the 8 dummies: start above the target and
-  fly straight, ~30 m/s, until the ground → Dummy.Action.Update → Dummy.Action.Wait, stuck there). 0.9 s in, the game calls
-  `Shell.setAction("Finish")` on the real one and `"DummyEnd"` on the dummies → Delete.
-- The FSM has user variables Hit, Finish, Timer, Vmode; Hit presumably picks the branch (v0.0.3 sets it).
-- The keyboard key (F7 via `reframework:is_key_down`) never registered; v0.0.3 uses the D-pad, plus menu buttons.
+- Flash shell (class `app.Shell`, no subclass) timeline in Royal Fork: created → Wait → **Hit** branch (a shell with a
+  target) or **Dummy** branch (no target: flies straight, sticks in the ground). 0.9 s in, the game calls `Shell.setAction`.
+
+### How Royal Fork uses the shell (exe + FSM, after probe v0.0.3)
+- `PlayerV.createShell` (0x142406d30) takes every enemy within `LockOnRange` (15) and spawns one flash shell per enemy at
+  target − direction × `TargetDistance`, with `shell.lockonTarget.target` = that enemy's `LockOnTargetWork`. Then it fills up to
+  `MaxDummyNum` (10) with shells that have no target. (K's point: they are leftovers, not a different kind of cane.)
+- The branch is the FSM's `LostTargetCondition`: no valid `lockonTarget` → Dummy. Setting the "Hit" variable does nothing.
+- `FlashFinish.finish`: no target → `DummyEnd`; target Dying → `Finish` (OneHitDie collider); other characters → `Release`;
+  targets that aren't characters → `Attack`.
+- Colliders (all `IsLockonTargetOnly`): 0 Stab (150, NoDie + Catch + DyingEnable), 1 Finish, 2 Finish for V mode, 3 Release,
+  **4 Attack: id 1318, 150 damage, 100 reaction, no flags** → a plain hit that can kill, no grab. Best fit for the canes.
+- Flight is `MoveStraight` 1 m/frame for 60 frames. **The FSM draws nothing in flight**: the effect starts on Stab (container 0,
+  element 0) or on an end / attack node (element 1). Both efx carry the cane mesh (`mesh_03_pl0200_000_00`, `wp02_000.mdf2`).
+  Request it by hand: `ObjectEffectManager.requestEffectFromFsm(0, element, -1)` on the shell's GameObject.
+- Air Trick shell: real cane mesh (`wp02_000.mesh` + AlphaValue), MoveStraight 2.25 m/frame; the fallback for the visual.
+
+### Probe v0.0.3 run
+- D-pad and menu buttons both spawned shells (K saw nothing: invisible in flight, and no target so no hit). F7 is just dead.
 
 ### Next steps
-1. K's run of probe v0.0.3: D-pad up = dummy-type cane, D-pad right = hit-type cane whose hits may kill. Does each show,
-   fly, stick, hit and damage; does the hit-type kill a weakened enemy?
-2. Pick the cane projectile from that (dummy = the flight, hit = the attack), or fall back to the Air Trick shell's mesh.
-3. Read Vergil's summoned-sword parameters; build Spiral first; then the other three; then inputs + DT cost.
-4. Remove the combat probe when it has done its job.
+1. K's run of probe v0.0.4: D-pad up = cane flies at the lock-on target and goes into `Attack` on arrival; right / left = cane
+   hanging in front of V with effect 0 / 1. Visible? Which effect, right way round? Damage, kill?
+2. Read Vergil's summoned-sword parameters; build Spiral first; then the other three; then inputs + DT cost + 75 % damage.
+3. Remove the combat probe when it has done its job.

@@ -177,6 +177,11 @@ per page, then a page flip, repeating while unread blocks remain.
   Fork finishers have `OneHitDie` instead. Table and the flash shell's timeline in HANDOFF.
 - F7 never reached the script (no log line). **Probe v0.0.3**: spawns the two kinds of flash shell from the D-pad.
 
+## Probe v0.0.3 results (2026-12-18)
+- Shells did spawn, but nothing was visible and nothing was hit: the shell draws no effect in flight, and it needs a
+  `lockonTarget` to take its hitting branch. K was right that Royal Fork's extra canes are leftovers without a target.
+- **Probe v0.0.4**: starts the cane effect itself, flies to the lock-on target, and uses the shell's plain `Attack` node. See HANDOFF.
+
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).

@@ -1,13 +1,17 @@
--- Unlimited Blake Works combat probe: does a flash shell (shl0200_flash, Royal Fork's cane) work when Lua
--- spawns it, and can its hit be allowed to kill.
+-- Unlimited Blake Works combat probe: one summoned cane from Lua, built on Royal Fork's shell (shl0200_flash):
+-- does it look like a cane, fly, hit and kill.
 -- TEMPORARY. Logs [UBWP] lines to re2_framework_log.txt.
--- v0.0.3-probe
+-- v0.0.4-probe
 --
--- D-pad up:    one flash shell as Royal Fork's dummies run (FSM variable Hit = false), in front of V
--- D-pad right: the same with Hit = true, as Royal Fork's real cane runs; its hits are allowed to kill
--- Both aim at the lock-on target if there is one, else straight ahead. The same two as buttons in the
--- REFramework menu (Script Generated UI), in case the D-pad doesn't arrive.
-local PAD_DUMMY, PAD_HIT = 1, 8                          -- via.hid.GamePadButton LUp, LRight
+-- D-pad up:    a cane flies at the lock-on target (straight ahead without one) and hits on arrival
+-- D-pad right: a cane hangs in front of V with the shell's effect 0 (the stuck cane)
+-- D-pad left:  the same with effect 1 (the cane breaking up)
+-- The same three as buttons in the REFramework menu (Script Generated UI).
+--
+-- The shell draws nothing by itself in flight: its FSM starts the cane effect only on a stab or a ground hit, so
+-- the script requests it. Without a lockonTarget the FSM takes its leftover branch, which flies straight (1 m per
+-- frame, 60 frames). Its "Attack" node is a plain hit (150, no flags: it can kill) on the lockonTarget only.
+local PAD = { [1] = "fly", [8] = "hover0", [4] = "hover1" }   -- via.hid.GamePadButton LUp, LRight, LLeft
 local FLASH = "shl0200_flash"
 local function L(fmt, ...) log.info(string.format("[UBWP] t=%.2f " .. fmt, os.clock(), ...)) end
 local function try(f, ...) local ok, r = pcall(f, ...); if ok then return r end end
@@ -37,7 +41,6 @@ end
 
 -- 1) shells V creates: prefab, class, where, and what happens to them (FSM node, travel)
 local watch, seen, flashPrefab = {}, 0, nil
-local mine = {}                                          -- HitController address -> true, for shells spawned here
 local function vars(shell)                               -- the shell FSM's user variables
     local hub = shell:call("get_cachedFSM2"):call("findUserVariable()")
     local out = {}
@@ -102,12 +105,11 @@ local function targetState(t)
         bool(try(function() return t:call("isStateDying") end)), bool(try(function() return t:call("isEnableVCheckMate") end)))
 end
 sdk.hook(hc:get_method("checkNoDieAttack"), function(args)
-    local st = thread.get_hook_storage(); st.hit, st.mine = nil, false
+    local st = thread.get_hook_storage(); st.hit = nil
     try(function()
         local di = sdk.to_managed_object(args[3])
         local owner = goName(di:call("get_AttackOwnerObject")); if not isV(owner) then return end
         local ah, aud = di:call("get_AttackHitController"), di:call("get_AttackUserData")
-        st.mine = mine[ah:get_address()] == true
         local f = num(aud:get_field("AttackFlag")); local id, ty = aud:get_field("AttackID"), aud:get_field("DamageType")
         st.hit = string.format("hit %s [%s] <- %s via %s  id=%s(%s) type=%s value=%.0f dmg=%.0f  NoDieBit=%s hcNoDie=%s flags=0x%x %s  info=0x%x",
             compName(sdk.to_managed_object(args[2])), targetState(sdk.to_managed_object(args[2])), owner, compName(ah),
@@ -116,8 +118,7 @@ sdk.hook(hc:get_method("checkNoDieAttack"), function(args)
     end)
 end, function(r)
     local st = thread.get_hook_storage()
-    if st.hit then L("%s  => noDie=%s%s", st.hit, bool((sdk.to_int64(r) & 1) == 1), st.mine and " -> allowed to kill" or "") end
-    if st.mine then return sdk.to_ptr(0) end
+    if st.hit then L("%s  => noDie=%s", st.hit, bool((sdk.to_int64(r) & 1) == 1)) end
     return r
 end)
 sdk.hook(hc:get_method("damageProc"), function(args)
@@ -141,18 +142,17 @@ local function getV()
     if p and p:get_type_definition():get_full_name() == "app.PlayerV" then return p end
 end
 local CREATE = "createShell(via.Prefab, via.vec3, via.Quaternion, app.GameModel, System.Int32, System.Int32, app.ShellManager.DelayParameter)"
-local function spawn(asHit)
+local OEM = sdk.typeof("via.effect.script.ObjectEffectManager")
+local function transform(shell) return shell:call("get_GameObject"):call("get_Transform") end
+local function spawn(kind)
     local v = getV(); if not v then L("spawn: V is not the player"); return end
     local info = v:get_field("CharacteristicParameter"):get_field("Skill"):get_field("Flash")
     local prefab = info:get_field("Shell") or flashPrefab
-    if not prefab then L("spawn: no flash prefab"); return end
-    L("spawn: prefab %s standby=%s  Royal Fork: cost=%.0f range=%.1f dummies=%s", tostring(prefab:call("get_Path")),
-        tostring(try(function() return prefab:call("get_Standby") end)), num(info:get_field("DTCost")), num(info:get_field("LockOnRange")), tostring(info:get_field("MaxDummyNum")))
     local tr = v:call("get_GameObject"):call("get_Transform")
     local pos, fwd = tr:call("get_Position"), tr:call("get_AxisZ")
     local from = Vector3f.new(pos.x + fwd.x * 1.2, pos.y + 1.3, pos.z + fwd.z * 1.2)
     local rot = tr:call("get_Rotation")
-    local work = try(function() return v:call("get_lockOnTarget"):call("get_target") end)
+    local work = kind == "fly" and try(function() return v:call("get_lockOnTarget"):call("get_target") end) or nil
     local at = work and try(function() return work:call("get_LockOnPos") end)
     if at then                                           -- look rotation from the shell to the target (+Z forward)
         local dx, dy, dz = at.x - from.x, at.y - from.y, at.z - from.z
@@ -161,13 +161,36 @@ local function spawn(asHit)
         rot = Quaternion.new(cy * cp, cy * sp, sy * cp, -sy * sp)
     end
     local sh = sdk.get_managed_singleton("app.ShellManager"):call(CREATE, prefab, from, rot, v, 0, 0, nil)
-    L("spawn: %s at %s target=%s -> %s", asHit and "HIT" or "DUMMY", vec(from), at and vec(at) or "none", sh and "shell" or "nil")
-    if not sh then return end
+    L("spawn: %s at %s target=%s -> %s", kind, vec(from), at and vec(at) or "none", sh and "shell" or "nil")
     local s = watch.last                                 -- the createShell hook has just put it there
-    if s and s.shell:get_address() == sh:get_address() then s.ours, s.want = true, asHit end
+    if sh and s and s.shell:get_address() == sh:get_address() then
+        s.ours, s.kind, s.from, s.tries = true, kind, from, 0
+        s.element = kind == "hover1" and 1 or 0
+        if at then s.work, s.stop = work:add_ref(), num(info:get_field("TargetDistance")) end
+    end
 end
-local function request(asHit)
-    local ok, e = pcall(spawn, asHit); if not ok then L("spawn failed: %s", tostring(e)) end
+
+-- per frame, for a cane of ours: the effect, the hover, the arrival
+local function drive(s, node)
+    if node == "" or node == "nil" then return end       -- not awake yet
+    if not s.fx and s.tries < 10 then
+        s.tries = s.tries + 1
+        local oem = s.shell:call("get_GameObject"):call("getComponent(System.Type)", OEM)
+        s.fx = oem and oem:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 0, s.element, -1)
+        if s.fx or s.tries == 10 then L("shell#%d effect %d: %s after %d tries", s.n, s.element, s.fx and "started" or "NOT started", s.tries) end
+    end
+    local tr = transform(s.shell)
+    if s.kind ~= "fly" then tr:call("set_Position", s.from); return end
+    if not s.work or s.arrived then return end
+    local at = s.work:call("get_LockOnPos"); local p = tr:call("get_Position")
+    local dx, dy, dz = at.x - p.x, at.y - p.y, at.z - p.z
+    local f = tr:call("get_AxisZ")
+    if dx * f.x + dy * f.y + dz * f.z > s.stop + 0.5 then return end   -- distance left along the flight
+    s.arrived = true
+    tr:call("set_Position", Vector3f.new(at.x - f.x * s.stop, at.y - f.y * s.stop, at.z - f.z * s.stop))
+    s.shell:call("get_lockonTarget"):call("set_target", s.work)
+    s.shell:call("setAction", "Attack", 0, false)
+    L("shell#%d ARRIVED from %s, target %s -> Attack", s.n, vec(p), vec(at))
 end
 
 local lastPad, queued = 0, nil
@@ -176,46 +199,43 @@ re.on_application_entry("UpdateBehavior", function()
     local bits = pad and num(pad:get_field("<padButton>k__BackingField")) or 0
     local dpad = bits & 15
     if dpad ~= lastPad then
-        if dpad ~= 0 then L("d-pad %d", dpad) end
-        local pressed = dpad & ~lastPad; lastPad = dpad
-        if pressed & PAD_DUMMY ~= 0 then queued = "dummy" elseif pressed & PAD_HIT ~= 0 then queued = "hit" end
+        for b, kind in pairs(PAD) do if dpad & ~lastPad & b ~= 0 then queued = kind end end
+        lastPad = dpad
     end
-    if queued then local q = queued; queued = nil; request(q == "hit") end
+    if queued then
+        local kind = queued; queued = nil
+        local ok, e = pcall(spawn, kind); if not ok then L("spawn failed: %s", tostring(e)) end
+    end
     for i = #watch, 1, -1 do
         local s = watch[i]
         local age = os.clock() - s.born
         local ok, alive = pcall(function()
             if s.node == "Delete" or s.shell:call("get_isDelete") then return false end
             local node = tostring(s.shell:call("get_cachedFSM2"):call("getCurrentNodeName", 0))
-            if s.ours and not s.hc then                  -- as soon as the shell has woken up
-                local hcs = s.shell:call("get_cachedHitController")
-                if hcs then s.hc = hcs:get_address(); if s.want then mine[s.hc] = true end end
+            if s.ours then
+                local ok2, e = pcall(drive, s, node)
+                if not ok2 and not s.failed then s.failed = true; L("shell#%d drive error: %s", s.n, tostring(e)) end
             end
-            if s.ours and s.want and not s.set then
-                local h = vars(s.shell).Hit
-                if h then h:call("set_Bool", true); s.set = true; L("shell#%d Hit set to true in node '%s'", s.n, node) end
-            end
-            local tr = s.shell:call("get_GameObject"):call("get_Transform"); local p = tr:call("get_Position")
+            local p = transform(s.shell):call("get_Position")
             if node ~= s.node then
-                L("shell#%d%s +%.2fs node=%s pos=%s fwd=%s %s", s.n, s.ours and " OURS" or "", age, node, vec(p), vec(tr:call("get_AxisZ")), varText(s.shell)); s.node = node; s.logged = age
-            elseif s.ours and age - s.logged > 0.1 then
-                L("shell#%d OURS +%.2fs        pos=%s", s.n, age, vec(p)); s.logged = age
+                L("shell#%d%s +%.2fs node=%s pos=%s %s", s.n, s.ours and " OURS" or "", age, node, vec(p), varText(s.shell)); s.node = node
             end
             s.pos = p
             return true
         end)
         if not (ok and alive) or age > 10 then
             if not ok then L("shell#%d read error: %s", s.n, tostring(alive)) end
-            L("shell#%d gone after %.2fs, last pos %s", s.n, age, vec(s.pos)); if s.hc then mine[s.hc] = nil end
+            L("shell#%d gone after %.2fs, last pos %s", s.n, age, vec(s.pos))
             table.remove(watch, i)
         end
     end
 end)
 re.on_draw_ui(function()
     if imgui.tree_node("UBW combat probe") then
-        if imgui.button("Spawn cane: dummy") then queued = "dummy" end
-        if imgui.button("Spawn cane: hit") then queued = "hit" end
+        if imgui.button("Cane: fly at target") then queued = "fly" end
+        if imgui.button("Cane: hang, effect 0") then queued = "hover0" end
+        if imgui.button("Cane: hang, effect 1") then queued = "hover1" end
         imgui.tree_pop()
     end
 end)
-L("combat probe v0.0.3 loaded")
+L("combat probe v0.0.4 loaded")

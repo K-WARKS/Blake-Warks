@@ -1,6 +1,12 @@
-# Blake-Warks
+# Unlimited Blake Works
 
-DMC5 mod: more William Blake lines for V's book-reading taunt, read in order instead of at random.
+DMC5 mod: V reads William Blake from his book (DT Recovery). A tap opens the book; holding keeps him
+reading, page after page; each poem keeps a bookmark. Auguries of Innocence in full (V's own opening line,
+then K's stanzas); "The Angel that presided o'er my birth" when the DT gauge is empty; lock-on + forward /
+back are slots for more poems.
+
+Files: `reframework/autorun/unlimited_blake_works.lua` (from `src/`, poem table filled in by the build) and
+V's voice bank + event list (`natives/x64/sound/...`), built by `build/build_mod.py`.
 
 Status, findings and next steps: [docs/STATUS.md](docs/STATUS.md).
 

@@ -1,10 +1,11 @@
--- Blake-Warks: V reads William Blake from his book. Poem chosen on the press, a bookmark per poem,
--- pages keep turning while the button is held.
--- v0.1.7-alpha (temporary debug logging on: [BLAKE] lines in re2_framework_log.txt)
+-- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
+-- poem, pages keep turning while the button is held.
+-- v0.2.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
---   lock-on + forward     the second poem      lock-on + back     the third poem
+--   DT gauge empty        "The Angel that presided o'er my birth" (whatever the stick says)
+--   lock-on + forward / back   other poems (slots for later; empty slots read Auguries)
 --   keep holding          V turns the page and reads on until the poem ends or you let go
 --
 -- How it works
@@ -27,18 +28,19 @@
 --             SequenceUpdateMode.DisableReverseEvent; their own modes are restored when the book leaves Loop.
 --   Pacing:   page keys wait for the line. Before a key (Page2 at 550, or the close at 1280 once the button
 --             is released) V's layer 2 and the book are slowed just enough for the key to land "Turn lead"
---             seconds before the line ends (default -0.3: 0.3 s after; never below 0.25x). Holding past Page2, the rewind happens when the line is
---             about to end rather than at a fixed frame, and a line that outlasts the sequence gets a
+--             seconds before the line ends (default -0.3: 0.3 s after; never below 0.25x). Holding past
+--             Page2, the rewind happens when the line is about to end rather than at a fixed frame, and a line that outlasts the sequence gets a
 --             deeper rewind, so the next turn always follows the end of the line.
 --             When a poem ends with the button still held, the press timer is kept empty until release,
 --             so the game does not re-open the book and start the poem over.
---   Bookmarks: next stanza per poem, saved to reframework/data/blake_warks.json. Finishing a poem resets
+--   Bookmarks: next stanza per poem, saved to reframework/data/unlimited_blake_works.json. Finishing a poem resets
 --             its bookmark, and V closes the book.
 
 local POEMS = --@@POEMS@@
 
-local CFG_FILE = "blake_warks.json"
-local state = json.load_file(CFG_FILE) or {}
+local CFG_FILE = "unlimited_blake_works.json"
+local OLD_CFG = "blake_warks.json"   -- alpha builds before the rename
+local state = json.load_file(CFG_FILE) or json.load_file(OLD_CFG) or {}
 if type(state.bookmarks) ~= "table" then state.bookmarks = {} end
 state.activationFrames = nil   -- v0.1.0/0.1.1 setting, no longer used
 if type(state.directionDeg) ~= "number" then state.directionDeg = 60 end
@@ -46,11 +48,6 @@ if type(state.turnDelay) ~= "number" then state.turnDelay = 1.5 end   -- seconds
 if type(state.turnLead) ~= "number" then state.turnLead = -0.3 end   -- page key relative to the end of the line (s; negative = after)
 state.bookSync = nil   -- v0.1.6 setting, no longer used
 local function save() json.dump_file(CFG_FILE, state) end
-
--- TEMPORARY debug logging (remove once the v0.1.0 bugs are understood)
-local DEBUG = true
-local t0 = os.clock()
-local function D(fmt, ...) if DEBUG then log.info(string.format("[BLAKE] t=%.2f " .. fmt, os.clock() - t0, ...)) end end
 
 local PI = sdk.find_type_definition("app.PadInput")
 local DTR = PI:get_field("DTRecovery"):get_data(nil)
@@ -99,20 +96,21 @@ local SEQ_NO_REVERSE = 2
 local savedModes = nil        -- { {layer, mode}, ... } while the guard is on
 local rewound = false         -- set back this page; read the stanza once the page turns
 local finishedLatch = false   -- poem ended while held: keep the press timer empty until release
-local dbgNode, dbgBook, dbgBookMot = nil, nil, nil
-local BOOKMOT = {}
-pcall(function()
-    local bm = sdk.find_type_definition("app.fsm2.player.pl0200.VBookAction.BookMotion")
-    for _, n in ipairs({ "Open", "Loop", "Close_Page1", "Close_Page2" }) do BOOKMOT[bm:get_field(n):get_data(nil)] = n end
-end)
+local lastNode = nil          -- FSM tree 2 node seen last frame
+
+local function poemFor(slot)
+    for i, p in ipairs(POEMS) do if p.slot == slot then return i end end
+end
 
 local function chooseAtPress(v, pad)
+    local okg, gauge = pcall(function() return v:call("get_devilTriggerGauge") end)
+    if okg and gauge and gauge < 1.0 and poemFor("dt_empty") then return poemFor("dt_empty") end
     local ok, lock = pcall(function() return v:call("get_isLockOn") end)
     if ok and lock then
-        if pad:call("isFrontInput", state.directionDeg) and POEMS[2] then return 2 end
-        if pad:call("isBackInput", state.directionDeg) and POEMS[3] then return 3 end
+        if pad:call("isFrontInput", state.directionDeg) and poemFor("forward") then return poemFor("forward") end
+        if pad:call("isBackInput", state.directionDeg) and poemFor("back") then return poemFor("back") end
     end
-    return 1
+    return poemFor("neutral") or 1
 end
 
 local function stanzasLeft()
@@ -136,13 +134,9 @@ end
 
 local function playQueued(v)
     if not queued or os.clock() < queued.at then return end
-    if os.clock() < busyUntil then
-        if not queued.waitLogged then queued.waitLogged = true; D("stanza %s #%d waits %.2fs for the previous one", queued.poem.key, queued.n, busyUntil - os.clock()) end
-        return
-    end
+    if os.clock() < busyUntil then return end
     local wc = comp(v, "via.wwise.WwiseContainer"); if not wc then return end
-    local ok = pcall(function() wc:call("trigger(System.UInt32)", queued.req) end)
-    D("stanza %s #%d req=%d (%.1fs) trigger=%s", queued.poem.key, queued.n, queued.req, queued.secs, tostring(ok))
+    pcall(function() wc:call("trigger(System.UInt32)", queued.req) end)
     busyUntil = os.clock() + queued.secs + 0.25
     state.bookmarks[queued.poem.key] = queued.n + 1; save()   -- may pass the end: poemNext wraps it for the next reading
     if reading and reading.poem == queued.poem then reading.next = queued.n + 1 end
@@ -151,14 +145,6 @@ end
 
 re.on_frame(function()
     local v = getV(); if not v then held = false; return end
-
-    -- undo v0.1.0/0.1.1's lowered threshold if this game session still has it
-    pcall(function()
-        local prm = v:get_field("CharacteristicParameter"):get_field("Skill"):get_field("DTRecovery")
-        if prm:get_field("ActivetionTime") < 30 then prm:set_field("ActivetionTime", 30.0) end
-        local pc = v:call("get_dtRecoveryPress")
-        if pc and pc:get_field("<maxTimer>k__BackingField") < 30 then pc:set_field("<maxTimer>k__BackingField", 30.0) end
-    end)
 
     local pad = v:call("get_padInput")
     if pad then
@@ -171,11 +157,6 @@ re.on_frame(function()
                 pc:set_field("<timer>k__BackingField", pc:get_field("<maxTimer>k__BackingField"))
             end)
         end
-        if h ~= held then
-            local pc = v:call("get_dtRecoveryPress")
-            D("button %s  poem=%s  press timer=%s max=%s", h and "DOWN" or "UP", POEMS[chosen].key,
-              tostring(pc and pc:get_field("<timer>k__BackingField")), tostring(pc and pc:get_field("<maxTimer>k__BackingField")))
-        end
         held = h
         if not held then finishedLatch = false end
         if finishedLatch then pcall(function() v:call("get_dtRecoveryPress"):set_field("<timer>k__BackingField", 0.0) end) end
@@ -186,10 +167,9 @@ re.on_frame(function()
     local fsm = comp(v, "via.motion.MotionFsm2"); if not fsm then return end
     local ok, node = pcall(function() return fsm:call("getCurrentNodeName", 2) end)
     node = ok and tostring(node) or ""
-    if node ~= dbgNode then
+    if node ~= lastNode then
         if savedModes and node ~= "DTRecovery.Loop" then
             for _, e in ipairs(savedModes) do pcall(function() e[1]:call("set_SequenceUpdateMode", e[2]) end) end
-            D("sequence guard off (%d layers restored)", #savedModes)
             savedModes = nil
         end
         if paced and node ~= "DTRecovery.Loop" then
@@ -199,8 +179,7 @@ re.on_frame(function()
                 if reading and reading.book then reading.book:call("get_cachedBookMotion"):call("getLayer", 0):call("set_Speed", 1.0) end
             end)
         end
-        dbgNode = node
-        D("FSM2 %s  held=%s reading=%s", node, tostring(held), reading and reading.poem.key or "nil")
+        lastNode = node
         if node == "DTRecovery.Start" then     -- the press has been used: clear it so it can't re-open the book
             pcall(function() v:call("get_dtRecoveryPress"):set_field("<timer>k__BackingField", 0.0) end)
         end
@@ -218,14 +197,12 @@ re.on_frame(function()
                         pcall(function() l:call("set_SequenceUpdateMode", SEQ_NO_REVERSE) end)
                     end
                 end
-                D("sequence guard on (%d layers changed)", #savedModes)
             end
             local f, now = layer:call("get_Frame"), os.clock()
             local T = speechEnd(); if T then T = T - state.turnLead end
             local function speed(x)
                 local cur = layer:call("get_Speed") or 1
                 if math.abs(cur - x) > 0.01 then
-                    if math.abs(cur - x) > 0.05 then D("pace: speed %.2f -> %.2f at frame %.0f", cur, x, f) end
                     layer:call("set_Speed", x); blayer:call("set_Speed", x); paced = x ~= 1.0
                 end
             end
@@ -250,7 +227,6 @@ re.on_frame(function()
                     if T and not due then to = math.max(REWIND_MIN, math.floor(PAGE2 - (T - now) * 60)) end
                     pcall(function() layer:call("set_Frame", to); blayer:call("set_Frame", to) end)
                     rewound = true
-                    D("rewind: %.0f -> %d (line ends in %.1fs)", f, to, T and (T - now) or 0)
                 end
             else
                 paceTo(SEQ_END)                                 -- released or poem done: close after the line
@@ -267,7 +243,6 @@ re.on_frame(function()
                 state.bookmarks[p.key] = 1; save()
                 if held then finishedLatch = true end
             end
-            D("End: poem %s left=%s held=%s", p.key, tostring(left), tostring(held))
         end
     end
 end)
@@ -278,8 +253,6 @@ local function phaseOf(me) local ok, ph = pcall(function() return me:call("get_p
 sdk.hook(td:get_method("start"), function(args)
     local me = sdk.to_managed_object(args[2]); if not me then return end
     lastPhase[me:get_address()] = phaseOf(me)       -- the value left over from the previous reading
-    dbgBook = me; dbgBookMot = nil
-    D("VBookAction start (stale phase %s), reading=%s", tostring(lastPhase[me:get_address()]), reading and reading.poem.key or "nil")
     if not reading then local p = POEMS[chosen] or POEMS[1]; reading = { poem = p, node = "", next = poemNext(p) } end
     reading.book = me; rewound = false
 end, function(r) return r end)
@@ -288,20 +261,17 @@ sdk.hook(td:get_method("update"), function(args)
     local a = me:get_address(); local ph = phaseOf(me)
     if ph ~= lastPhase[a] then
         lastPhase[a] = ph
-        D("VBookAction phase %s", tostring(ph))
         if ph == 1 then pageTurned(0) elseif ph == 2 then pageTurned(state.turnDelay) end
     end
 end, function(r) return r end)
 sdk.hook(td:get_method("end"), function(args)
     local me = sdk.to_managed_object(args[2]); if me then lastPhase[me:get_address()] = nil end
-    D("VBookAction end, node=%s", reading and reading.node or "-")
-    if dbgBook == me then dbgBook = nil end
     if reading and reading.node ~= "DTRecovery.Loop" then reading = nil end
     rewound = false
 end, function(r) return r end)
 
 re.on_draw_ui(function()
-    if not imgui.tree_node("Blake-Warks") then return end
+    if not imgui.tree_node("Unlimited Blake Works") then return end
     local c, d = imgui.slider_float("Page-turn delay (s)", state.turnDelay, 0.0, 3.0, "%.2f")
     if c then state.turnDelay = d; save() end
     c, d = imgui.slider_float("Turn lead (s, + = turn before the line ends)", state.turnLead, -1.5, 2.0, "%.2f")

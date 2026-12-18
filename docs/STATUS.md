@@ -1,4 +1,4 @@
-# Status
+# Status — Unlimited Blake Works (repo: Blake-Warks)
 
 _Last updated: 2026-12-17_
 
@@ -109,6 +109,12 @@ More Blake lines for V's book taunt, played in sequence. Prove the method with K
 - The slight animation jump on the loop is accepted (K).
 - K finished Auguries: stanzas 2–33 (`auguries_of_innocence_<n>.mp3`). Transcripts follow the poem.
 
+## v0.1.7 results (2026-12-18)
+- "Auguries is basically perfect." (page-turn sound fix works.)
+- K: Angel only when the DT gauge is empty (frees the lock-on slots); mod name "Unlimited Blake Works";
+  compress the stanzas to vanilla's level (bank size itself is fine).
+- Next for K after this: a separate V combat project (Mirage Edge + summoned canes) — not in this repo.
+
 ## Design (K, 2026-12-17, supersedes earlier notes)
 - Auguries of Innocence opens with V's **own** "To see a World…" take; K's blocks continue the poem.
 - Several poems, picked on the book press: neutral = Auguries; lock-on + forward / back = other poems.
@@ -165,7 +171,16 @@ per page, then a page flip, repeating while unread blocks remain.
 - Repo access: Blake-Warks is private; the session credential reaches only the public K-WARKS repos.
 
 ## Next
-0. **v0.1.7-alpha + TEST G**: all of Auguries of Innocence: V's take + K's stanzas 2–33 (33 stanzas,
+0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script
+   `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).
+   Poem slots: `neutral` Auguries; `dt_empty` Angel (DT gauge < 1, any direction); `forward` free;
+   `back` placeholder ("The hours of folly…"). Debug logging removed.
+1. **Vorbis**: K converts `DMC5\Unlimited Blake Works\wwise_input\ubw_auguries_NN.wav` (48 kHz mono,
+   levelled) in Wwise Authoring (2017.1 to match bank v125; 2017.2 / 2016.2 fallback) at a quality near
+   vanilla (V's lines: Vorbis, 48 kHz mono, ~93 kbps, 78–104 on long clips). The build then takes the
+   .wem files as-is (plugin 0x00040001) instead of PCM. Check: `fmt ` size 0x42 like vanilla; decodes.
+   Previously:
+   **v0.1.7-alpha + TEST G**: all of Auguries of Innocence: V's take + K's stanzas 2–33 (33 stanzas,
    372 s, 132 lines). Page-loop sound fix: during `DTRecovery.Loop`, V's layer 2 and the book layer run
    with `via.motion.SequenceUpdateMode.DisableReverseEvent` (2), restored when the book leaves Loop.
    Book sync slider removed (wrong cause). Bank is 38 MB as PCM (vanilla 3.5 MB); the zip is 30 MB.

@@ -175,7 +175,19 @@ per page, then a page flip, repeating while unread blocks remain.
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).
    Poem slots: `neutral` Auguries; `dt_empty` Angel (DT gauge < 1, any direction); `forward` free;
    `back` placeholder ("The hours of folly…"). Debug logging removed.
-1. **Vorbis**: K converts `DMC5\Unlimited Blake Works\wwise_input\ubw_auguries_NN.wav` (48 kHz mono,
+1. **Combat (same mod: UBW becomes a full V overhaul; summoned canes first, Mirage Edge later)**.
+   K's spec: summoned canes = Vergil's summoned-sword patterns with V's spectral cane; inputs Hold B
+   (Spiral), lock-on + back + hold B (Storm), lock-on + forward + hold B (Blistering; tap stays V's move),
+   lock-on + back→forward + hold B (Heavy Rain). Vergil's DT cost, 75 % damage, can finish enemies like
+   Royal Fork. B = V's cane attack (takedown on weakened enemies); rotate-stick + B is also taken.
+   Research so far: `ShellManager.createShell(prefab, pos, [rot,] owner, level, id, delay)` /
+   `createShell(ShellCreateParameter)` spawn projectiles. `PlayerV.actionRoyalFork` sets a command
+   action, picks a lock-on target and calls `createAfterImage` (`app.Pl0200AfterImageShell`).
+   Kill rule: `HitController.checkNoDieAttack(DamageInfo)` → bool; familiar hits carry
+   `DamageInfo.Flags.NoDieFromServant` (enemy goes Dying, Checkmate finishes). DamageInfo (via HitInfo)
+   has AttackOwnerObject / AttackUserData. Probe `scripts/probe/ubw_combat_probe.lua` (temporary) logs
+   V-side shell prefabs and each hit's noDie verdict.
+2. **Vorbis**: K converts `DMC5\Unlimited Blake Works\wwise_input\ubw_auguries_NN.wav` (48 kHz mono,
    levelled) in Wwise Authoring (2017.1 to match bank v125; 2017.2 / 2016.2 fallback) at a quality near
    vanilla (V's lines: Vorbis, 48 kHz mono, ~93 kbps, 78–104 on long clips). The build then takes the
    .wem files as-is (plugin 0x00040001) instead of PCM. Check: `fmt ` size 0x42 like vanilla; decodes.

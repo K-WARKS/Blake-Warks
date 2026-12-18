@@ -1,8 +1,9 @@
 -- Unlimited Blake Works combat probe: Spiral Canes = Vergil's Spiral Swords, run by his own sword shell, looking like Royal Fork's cane.
 -- TEMPORARY. Logs [UBWP] lines to re2_framework_log.txt. Needs ubw_cane_body/cut.efx (build/build_cane_efx.py).
--- v0.2.0-probe
+-- v0.2.1-probe
 --
 -- Hold V's cane button (B) 0.6 s: seven canes circle V. Hold it again: after 1.2 s they stop with Vergil's sound; let go: they fly out.
+-- V's own cane attack comes when the button is let go, and not at all if the hold did one of these two things.
 -- D-pad right: the same without the holding (summon, then stop, then fire). D-pad up: DT +3000 (test only).
 -- The ring weakens but never finishes. A fired cane is a stab: puncture on contact, Royal Fork's finish on a weakened enemy.
 --
@@ -16,18 +17,18 @@ local CANE_MESH, CANE_MDF = "Character/Weapon/wp02_000/wp02_000.mesh", "Characte
 local HANDLE = -0.2                                      -- the cane's handle relative to the shell, as in ubw_cane_body
 local SND = { summon = 0x5ead205f, charged = 0x2f059875, fire = 0x789f88d, over = 0x1e37e31 }   -- all in the shell's own sound container
 local SND_EXECUTE = 3528059392                           -- V's SND_MOT_PL0200_ALL_FINISH_PRE_FX
-local CANE_BUTTON = 0x1000                               -- PadInput.buttonOnFlags: GameAction Special0, B by default
+local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
 local PAD = { [8] = "step", [1] = "dt" }                 -- via.hid.GamePadButton LRight, LUp
 local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable
-local NUM, RATE, LEVEL = 7, 0.5, 2                       -- canes; damage against Vergil's; his concentration level, 0-2
+local NUM, LEVEL = 7, 2                                  -- canes; Vergil's concentration level, 0-2
 -- VergilPLParameter.SummonedSwordParameter (pl0800.scn)
 local SPIRAL = { create = 0.6, charge = 1.2, cost = 1000.0, radius = 1.0, speed = 360.0, tilt = 2.5, tiltSpeed = 180.0, height = 1.2,
                  size = 0.7, life = 30.0, arm = 1.0, durability = 7, wait = 0.2 }
 local FIRE = { SpeedForwardMove = 200.0 / 60, SpeedBackwardMove = 5.0 / 60, FrameBackwardMove = 0.1 * 60, FrameAfterStick = 0.1 * 60 }
 local MAX_RANGE = 32.0
-local tune = { size = 1.0, shadow = true }
+local tune = { size = 1.0, shadow = true, rate = 0.5 }   -- rate: damage against Vergil's
 
-local time, playing = 0.0, false                         -- V's own time (stops in pause, follows slow motion); is V the player?
+local time, playing, paused = 0.0, false, false          -- V's own time (follows slow motion); is V the player?
 local function L(fmt, ...) log.info(string.format("[UBWP] t=%.2f " .. fmt, time, ...)) end
 local function try(f, ...) local ok, r = pcall(f, ...); if ok then return r end end
 local failed = {}
@@ -61,8 +62,6 @@ end, function(r) if thread.get_hook_storage().skip then return sdk.to_ptr(0) end
 
 -- 2) our hits: half of Vergil's damage, and an enemy is weakened instead of killed
 local canes, flying, count = {}, {}, 0                   -- live shells; the same by the address of their HitController
-local blocked = false
-sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("actionRoyalFork"), function() blocked = true end, function(r) return r end)
 local function hp(t) return num(try(function() return t:call("get_hitPoint") end)) end
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
     local st = thread.get_hook_storage(); st.s, st.aud = nil, nil
@@ -71,7 +70,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         local s = flying[di:call("get_AttackHitController"):get_address()]; if not s then return end
         local t, aud, p = sdk.to_managed_object(args[2]), di:call("get_AttackUserData"), di:call("get_Position")
         local dying, raw = t:call("isStateDying"), num(di:get_field("Damage"))
-        di:set_field("Damage", dying and 0.0 or raw * RATE)
+        di:set_field("Damage", dying and 0.0 or raw * tune.rate)
         if dying then di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end    -- don't knock it out of that state
         st.s, st.t, st.di, st.raw, st.hp, st.flag = s, t, di, raw, hp(t), num(aud:get_field("AttackFlag"))
         aud:set_field("AttackFlag", st.flag | NODIE_DYING); st.aud = aud
@@ -230,7 +229,7 @@ local function ringFire()                                -- SummonedSwordPLShell
         s.kind, s.firedAt, s.from, s.hits = "fly", time, s.pos, {}
         s.shell:set_field("IsDamageReflect", true); s.shell:set_field("IsStartMove", true)
         for k, x in pairs(FIRE) do set(s, "float", k, x) end
-        set(s, "boolean", "IsFire", true); sound(s, SND.fire)
+        set(s, "boolean", "IsPrepareFire", true); sound(s, SND.fire)
     end)
     L("Spiral: fired"); ring = nil
 end
@@ -290,48 +289,83 @@ local function drive(s)
     end
 end
 
-local lastPad, queued, press = 0, nil, nil
-local function input(v, dt)
-    local pad = v:call("get_padInput"); if not pad then return end
-    local dpad = num(pad:get_field("<padButton>k__BackingField")) & 15
-    for b, what in pairs(PAD) do if dpad & ~lastPad & b ~= 0 then queued = what end end
-    lastPad = dpad
-    if num(pad:get_field("<buttonOnFlags>k__BackingField")) & CANE_BUTTON ~= 0 then
-        if not press then press = { t = 0.0, ring = ring ~= nil }; blocked = false end
-        press.t = press.t + dt
-        if blocked then press.done = true end            -- rotate the stick + B is Royal Fork
-        if press.done then return end
-        if not press.ring and press.t >= SPIRAL.create then press.done = true; queued = "step" end
-        if press.ring and press.t >= SPIRAL.charge and ring and ring.state == "turn" then press.done = true; queued = "step"; press.stopped = true end
-    elseif press then
-        if press.stopped and ring and ring.state == "stopped" then queued = "step" end
-        press = nil
-    end
+local function gone(s)                                   -- deleted by itself, or with the scene
+    return not try(function() return s.shell:call("get_Valid") end) or try(function() return s.shell:call("get_isDelete") end) ~= false
 end
-local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) end; canes, flying, finishing, ring, press = {}, {}, {}, nil, nil end
+
+-- 7) input. PadInput.update asks checkButton(button, flag) once per action. For V's cane action that one call gets our version of the
+--    button: nothing while it is held, and a short press when it is let go unless the hold was used for the canes.
+local PB, PBD, PBU = "<padButton>k__BackingField", "<padButtonDown>k__BackingField", "<padButtonUp>k__BackingField"
+local TAP = 3                                            -- frames the late press lasts
+local lastPad, queued = 0, nil
+local b = { pad = nil, held = false, t = 0.0, used = false, tap = 0, down = false }
+sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
+    local st = thread.get_hook_storage(); st.pad = nil
+    if not playing or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
+    guarded("button", function()
+        local pad, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
+        local on, dn, up = pad:get_field(PB), pad:get_field(PBD), pad:get_field(PBU)
+        local raw = on & bit ~= 0
+        if raw and not b.held then b.t, b.used, b.ring, b.tap = 0.0, false, ring ~= nil, 0 end
+        if b.held and not raw then b.released = true; if not b.used then b.tap = TAP end end
+        b.held = raw
+        local now = b.tap > 0; if now then b.tap = b.tap - 1 end
+        st.pad, st.on, st.dn, st.up = pad, on, dn, up
+        pad:set_field(PB, now and on | bit or on & ~bit)
+        pad:set_field(PBD, now and not b.down and dn | bit or dn & ~bit)
+        pad:set_field(PBU, b.down and not now and up | bit or up & ~bit)
+        b.down = now
+    end)
+end, function(r)
+    local st = thread.get_hook_storage()
+    if st.pad then st.pad:set_field(PB, st.on); st.pad:set_field(PBD, st.dn); st.pad:set_field(PBU, st.up); st.pad = nil end
+    return r
+end)
+local function input(v, dt)
+    local pad = v:call("get_padInput"); b.pad = pad and pad:get_address(); if not pad then return end
+    local dpad = num(pad:get_field(PB)) & 15
+    for bit, what in pairs(PAD) do if dpad & ~lastPad & bit ~= 0 then queued = what end end
+    lastPad = dpad
+    if b.released then
+        b.released = false
+        if b.used and b.ring and ring and ring.state == "stopped" then queued = "step" end
+    elseif b.held and not b.used then
+        b.t = b.t + dt
+        if not b.ring and not ring and not b.refused and b.t >= SPIRAL.create then queued = "step"
+        elseif b.ring and ring and ring.state == "turn" and b.t >= SPIRAL.charge then queued = "step" end
+    end
+    if not b.held then b.refused = false end
+end
+local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) end; canes, flying, finishing, ring = {}, {}, {}, nil end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); playing = v ~= nil
     if not v then if #canes > 0 then reset() end; return end
     guarded("load", load)
+    local p = try(function() return sdk.get_managed_singleton("app.GameManager"):get_field("IsPause") end) == true
+        or (canes[1] ~= nil and try(function() return canes[1].shell:call("get_isPaused") end) == true)
+    if p ~= paused then paused = p; if p then b.held, b.tap, b.released = false, 0, false end end
+    if paused then return end                            -- V's last frame time would go on counting
     local dt = math.min(num(try(function() return v:call("get_deltaSec") end)), 0.05); time = time + dt
     guarded("input", input, v, dt)
     if queued then
         local what = queued; queued = nil
         if what == "dt" then guarded("dt", function() v:call("addDevilTriggerGauge", 3000.0, 1, true) end)
-        elseif not ring then if not guarded("start", ringStart, v) then ring = nil end
-        elseif ring.state == "turn" then guarded("stop", ringStop, v)
+        elseif not ring then
+            if not guarded("start", ringStart, v) then ring = nil end
+            if ring then b.used = b.held else b.refused = true end       -- no DT: the button stays V's attack
+        elseif ring.state == "turn" then guarded("stop", ringStop, v); b.used = b.held
         elseif ring.state == "stopped" then ring.state, ring.wait = "fire", SPIRAL.wait end
     end
     if ring then guarded("ring", ringUpdate, v, dt) end
     for i = #canes, 1, -1 do
         local s = canes[i]; guarded("strikes", strikes, s)
-        if try(function() return s.shell:call("get_isDelete") end) ~= false then
+        if gone(s) then
             if s.hc then flying[s.hc] = nil end
             dropLook(s); table.remove(canes, i)
         else guarded("drive " .. s.kind, drive, s); guarded("place", place, s) end
     end
 end)
-re.on_application_entry("LateUpdateBehavior", function() for _, s in ipairs(canes) do pcall(place, s); guarded("strikes", strikes, s) end end)
+re.on_application_entry("LateUpdateBehavior", function() if paused then return end; for _, s in ipairs(canes) do pcall(place, s); guarded("strikes", strikes, s) end end)
 re.on_script_reset(function() pcall(reset) end)
 re.on_draw_ui(function()
     if imgui.tree_node("UBW combat probe") then
@@ -340,8 +374,9 @@ re.on_draw_ui(function()
         if imgui.button("DT +3000") then queued = "dt" end
         local c
         c, tune.size = imgui.slider_float("Cane size (next summon)", tune.size, 0.5, 2.0)
+        c, tune.rate = imgui.slider_float("Damage (x Vergil's)", tune.rate, 0.1, 20.0)
         c, tune.shadow = imgui.checkbox("Cane shadows (next summon)", tune.shadow)
         imgui.tree_pop()
     end
 end)
-L("combat probe v0.2.0 loaded")
+L("combat probe v0.2.1 loaded")

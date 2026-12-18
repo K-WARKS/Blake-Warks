@@ -205,6 +205,12 @@ per page, then a page flip, repeating while unread blocks remain.
   must not execute and shows no puncture; only fired canes do. Stats: 7 canes at 50 % damage each.
 - **Probe v0.2.0**: the canes now are Vergil's own sword shells with the cane's look. Deployed, waiting for K's run. See HANDOFF.
 
+## Probe v0.2.0 results (2026-12-18)
+- The canes run on Vergil's sword shell; look, trail, effects, sounds and shadow confirmed by K. They stopped but did not fire (wrong
+  trigger variable), and the shadows went on turning in the pause menu.
+- **Probe v0.2.1**: both fixed; V's cane attack now comes on release of B and is dropped when the hold was used for the canes (K's
+  design). Deployed, waiting for K's run. See HANDOFF.
+
 ## Next
 0. **v0.2.0-alpha** (script only, TEST G bank): renamed **Unlimited Blake Works** (script
    `unlimited_blake_works.lua`, settings `unlimited_blake_works.json`, read from the old file once).

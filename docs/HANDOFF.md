@@ -30,7 +30,7 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Files over 25 MB can't go through device_commit_files: split, commit the parts, `cat` them on the device.
 - Installed now: Fluffy mod "Unlimited Blake Works TEST H" (bank + wel),
   `reframework/autorun/unlimited_blake_works.lua` v0.2.0-alpha, and the temporary
-  `reframework/autorun/ubw_combat_probe.lua` v0.2.0-probe with its effect files
+  `reframework/autorun/ubw_combat_probe.lua` v0.2.1-probe with its effect files
   `natives/x64/vfx/effectediter/efd_player/efd_pl0200/ubw_cane_body/cut.efx.1769672` (placed by hand, not by Fluffy;
   `ubw_cane_00/01/aura/hit` are unused leftovers there).
 
@@ -207,7 +207,7 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
   range of 0. The script skips `awake` / `evaluate` while V is the player and checks the 32 m itself. `setup()` and `fire()` also
   read his parameters, so the script sets their variables directly. Sticking and Air Trick are only for his plain swords.
 - State machine (variables by `SummonedSwordPLShell.VariableHash`, set through `VariableHubAccessor` on `cachedFSM2.findUserVariable(0)`):
-  Spiral (cuts) → `IsSpiralRotate` false → SpiralAttack (no collider) → `IsFire` → Back (5 m/s for 0.1 s) → Forward (200 m/s)
+  Spiral (cuts) → `IsSpiralRotate` false → SpiralAttack (no collider) → `IsPrepareFire` → Back (5 m/s for 0.1 s) → Forward (200 m/s)
   → hit, terrain or range → shatter, delete. `IsCancel` (what `finish(true)` sets) deletes it.
 - Controller (`SpiralSwordsController.doUpdate`): hold 0.6 s creates; after letting go, hold 1.2 s → `IsSpiralRotate` false + sound, and
   the angle stops advancing; 0.2 s after letting go all swords fire in the same frame, each along its own direction. The ring keeps
@@ -215,9 +215,23 @@ Part 2, **combat**: summoned canes first, then Mirage Edge as a second weapon. N
 - Look: sword mesh not drawn, `ubw_cane_body` on the shell at its own scale, and V's real cane mesh (`wp02_000`) as a child that is only
   drawn into shadows.
 
+### Probe v0.2.0 run (2026-12-18)
+- Vergil's shell runs under V: canes, hidden sword, trail, cutting effect, sounds, size and shadow are right. K will want Vergil's
+  colours in all of these changed to V's purple / pink aura later.
+- Canes stopped but never flew: the script set `IsFire`. With a pull-back time above 0, `SummonedSwordPLShell.fire` sets `IsPrepareFire`.
+- "The ring does not weaken": it hits, for about 3 HP. The enemy's hit history lets only one sword of the whole ring cut every 16
+  frames, so a full ring (7 canes × 7 hits) can take about 150 HP off a 1000 HP Hell Caina. That is Vergil's design at 50 %.
+- Shadows turned on the pause screen: V's `deltaSec` keeps its last value there. The script now stops while `GameManager.IsPause`.
+
+### B button (probe v0.2.1, K's design)
+- V's cane attack comes when B is let go; a hold that brought out or stopped the canes suppresses it. Without enough DT the button stays
+  his attack.
+- Done at `PadInput.checkButton(button, flag)`, which `PadInput.update` calls once per action: for V's pad and the cane action (0x1000) that
+  one call sees the button as up while it is held and as a 3-frame press after it is let go. Other actions and the raw pad are unchanged.
+- Consequence: Royal Fork (rotate the stick + B) and lock-on + direction + B also come on release.
+
 ### Next steps
-1. K's run of v0.2.0: does the shell run under V; stop + sound + firing; trail; hit effects; cane size and shadow; ring weakens, fired
-   canes execute.
-2. B while moving: V's attack. Options to put to K: hold the press back while the stick is moved, or leave it.
-3. Storm, Blistering, Heavy Rain on the same shell (`IsStorm`, `IsBlistering`, `IsHeavyRain`) with their lock-on + direction inputs.
+1. K's run of v0.2.1: firing, execution by fired canes, B on release, pause. Whether the ring's damage should go above 50 % (slider).
+2. Storm, Blistering, Heavy Rain on the same shell (`IsStorm`, `IsBlistering`, `IsHeavyRain`) with their lock-on + direction inputs.
+3. Recolour Vergil's effects to V's purple / pink (own copies of the efx files).
 4. Ship the effect files in the Fluffy package; remove the hand-placed copies and the probe; move the canes into the mod's script.

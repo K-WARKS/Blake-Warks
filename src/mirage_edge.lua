@@ -7,7 +7,8 @@
 -- summoned canes and no cane combo (shared.mirage tells the two modules), and B swings on press.
 -- Like the cane combo, this leaves V's state machine alone: when it starts his cane attack (bank 20, motion 5000), the next swing goes in its
 -- place. Near a weakened enemy V's own attack stays: that is the finish. The hits are Vergil's own request sets in a second collider file.
-local BANK, AWAY = 191, 10                               -- motion + AWAY: the rest of that swing with the left arm alone, on motion layer 1
+local BANK, AWAY = 191, 10                               -- motion + AWAY: the rest of that swing with the left arm alone
+local ARM, EMPTY, EARLY = 2, 0xFFFFFFFF, 2               -- V's motion layer for one arm (it overwrites; layer 1 adds to what is below); no motion; frames it starts before he can walk
 local SWING_BANK, SWING = 20, 5000
 local DRAW, KEEP = 3000.0, 1000.0                        -- DT: to draw it, to keep it
 local LEFT, RIGHT = 4, 8                                 -- via.hid.GamePadButton LLeft, LRight
@@ -45,7 +46,7 @@ local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
 if tune.version ~= 2 then tune.version, tune.z = 2, nil end       -- K's depth is the default now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, come = 1, go = 2, comeSound = 1, goSound = 3 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, come = 2, go = 2, comeSound = 2, goSound = 3 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -133,8 +134,10 @@ local function show(what, noise)                         -- it appears, or goes
     if p[2] then guarded("particles " .. p[1], onV, p[2], 0.6, { c[1] / m, c[2] / m, c[3] / m }) end
     if n[2] then guarded("sound " .. n[1], sound, n[2], n[3]) end
 end
+local letGo
 local function remove()
     if not blade then return end
+    if blade.away then try(function() letGo(getV(), 4.0) end) end                                           -- or his arm would stay where it is
     if blade.hue then shared.tinted[blade.hue] = nil end
     local go = blade.go; blade = nil; shared.mirage = false
     guarded("destroy", function() sdk.find_type_definition("via.GameObject"):get_method("destroy(via.GameObject)"):call(nil, go) end)
@@ -228,21 +231,27 @@ end, function(r) return r end)
 
 -- 4) the swings
 local function layer(v, i) return v:call("get_cachedMotion"):call("getLayer", i) end
-local function away(v, swing, f)                         -- the left arm goes on with this swing on its own; without a swing: let go of it
-    local l = layer(v, 1)
-    if swing then
-        local s = SWINGS[swing]; l:call("changeMotion", BANK, swing + AWAY, math.max(f, s.all), f < s.all and 8.0 or 2.0, 2, 1)
-    else l:call("changeMotion", 0, 0xFFFFFFFF, 0.0, 10.0, 2, 1) end
-    blade.away = swing
+local function arm(v)                                    -- the arm's layer, and whose motion is on it: "ours", "free", or nil for V's own (the book, a landing)
+    local l = layer(v, ARM); local b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
+    return l, b == BANK and id > AWAY * 2 - 1 and "ours" or id == EMPTY and "free" or nil
+end
+local function away(v, swing, f)                         -- the left arm goes on with this swing on its own, if its layer is free
+    local l, whose = arm(v); if not whose then return end
+    local s = SWINGS[swing]; local from = s.all - EARLY
+    l:call("changeMotion", BANK, swing + AWAY, math.max(f, from), f < from and 8.0 or 0.0, 2, 1); blade.away = swing
+end
+letGo = function(v, frames)
+    local l, whose = arm(v); if whose == "ours" then l:call("changeMotion", 0, EMPTY, 0.0, frames, 2, 1) end
+    blade.away = nil
 end
 local last, at = nil, 0.0                                -- V's motion and its frame one frame ago
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting his cane attack?
     local fresh = b == SWING_BANK and id == SWING and (last ~= "swing" or f < at); local was = last
     if fresh and blade and not blade.going and not blade.leave and v:call("get_devilTriggerGauge") >= KEEP and shared.ready(v) and not shared.weakenedNear(v) then
         local new = SWINGS[was] and SWINGS[was].next or FIRST
-        l:call("changeMotion", BANK, new, 0.0, new == FIRST and tune.blend or math.min(tune.blend, 4.0), 2, 1)
+        local blend = new == FIRST and tune.blend or math.min(tune.blend, 4.0); l:call("changeMotion", BANK, new, 0.0, blend, 2, 1)
         b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); playing = { id = new, at = -1.0 }
-        if blade.away then guarded("arm", away, v) end
+        if blade.away then guarded("arm", letGo, v, blend) end
         if SWINGS[was] then place("hand") end
         guarded("trail", trail, false); L("swing %d, DT %.0f", new, v:call("get_devilTriggerGauge"))
     end
@@ -252,8 +261,11 @@ local function follow(v)                                 -- after it: everything
     local l = layer(v, 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
         local old = playing; playing = nil; guarded("trail", trail, false)
-        if blade and blade.place == "hand" then
-            if v:call("get_isDamage") or last == "swing" then place("back") else guarded("arm", away, v, old.id, old.at) end
+        if blade and (v:call("get_isDamage") or last == "swing") then
+            if blade.away then guarded("arm", letGo, v, 4.0) end
+            place("back")
+        elseif blade and blade.place == "hand" and not blade.away then
+            guarded("arm", away, v, old.id, old.at); if not blade.away then place("back") end
         end
     end
     if playing and blade then
@@ -263,13 +275,14 @@ local function follow(v)                                 -- after it: everything
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then guarded(x[2], onV, THRUST[x[2]].id, 0.2, blade.hue and blade.glow.EmissiveColor_High) end end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
         for _, h in ipairs(s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h) end end
+        if f >= s.all - EARLY and f < s.back and not blade.away then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
     elseif blade and blade.away then
-        local a, s = layer(v, 1), SWINGS[blade.away]
-        if a:call("get_MotionBankID") ~= BANK or a:call("get_MotionID") ~= blade.away + AWAY then blade.away = nil; place("back"); L("the arm motion was replaced")
+        local s, a, whose = SWINGS[blade.away], arm(v)
+        if whose ~= "ours" or v:call("get_isDamage") then letGo(v, 4.0); place("back")                      -- V needs the arm himself
         else
             local g = a:call("get_Frame")
             if g >= s.back and blade.place == "hand" then place("back") end
-            if g >= s.stop then away(v) end
+            if g >= s.stop then letGo(v, 10.0) end
         end
     end
 end

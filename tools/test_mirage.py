@@ -11,10 +11,10 @@ local function nop() end
 local function vec(x,y,z,w) return {x=x,y=y,z=z,w=w} end
 Vector3f={new=function(x,y,z) return vec(x,y,z) end}; Vector4f={new=vec}; Quaternion={new=function(w,x,y,z) return vec(x,y,z,w) end}
 DT, DYING, DAMAGE, PAD, DESTROYED = 5000, false, false, 0, 0
-L0, L1 = {bank=0,id=0,frame=0}, {bank=0,id=0,frame=0}
+L0, L2 = {bank=0,id=0,frame=0}, {bank=0,id=0xFFFFFFFF,frame=0}
 local function lay(get,set) return obj{get_MotionBankID=function() return get().bank end, get_MotionID=function() return get().id end, get_Frame=function() return get().frame end, get_BlendRate=1.0,
   changeMotion=function(b,i,f,inter) set({bank=b,id=i,frame=f}) end} end
-local layers = {[0]=lay(function() return L0 end, function(x) L0=x end), [1]=lay(function() return L1 end, function(x) L1=x end)}
+local layers = {[0]=lay(function() return L0 end, function(x) L0=x end), [2]=lay(function() return L2 end, function(x) L2=x end)}      -- no layer 1: it adds, nothing of ours may play there
 groups = 1
 rsc = obj{getRequestSetGroupsCount=function() return groups end, setRequestSetGroupsCount=function(n) groups=n end, setRequestSetGroups=function(i,g) assert(i==1) end,
   getRequestSetUserData=function(g,id) return g==1 and groups==2 and id==408 and {} or nil end}
@@ -31,7 +31,7 @@ local oem = obj{getStandardData=function(c) assert(c==1) return data end, reques
 local wc = obj{trigger=function(id) SOUND[#SOUND+1]=id end}
 go = obj{get_Transform=btr, get_Valid=true, getComponent=function(t) return ({["via.render.Mesh"]=mesh, ["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 vgo = obj{get_Transform=obj{get_Position=vec(0,0,0)}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
-V = obj{get_cachedMotion=obj{getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
+V = obj{get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
   get_GameObject=vgo, get_devilTriggerGauge=function() return DT end, get_isDamage=function() return DAMAGE end}
 pips = {}; for i=0,9 do pips[i]=obj{get_ColorScale=vec(1,1,1,1), get_ColorOffset=vec(0,0,0), set_ColorScale=function(c) pips[i].s=c end, set_ColorOffset=function(c) pips[i].o=c end} end
 gui = obj{get_GameObject=obj{getComponent=obj{trigger=function(id) SOUND[#SOUND+1]=id end}}}; gui.f.c_DT_gauge=obj{get_Item=function(i) return pips[i] end}
@@ -41,9 +41,10 @@ sdk = {create_managed_string=function(x) return x end, typeof=function(t) return
      or t:find("Element") and el or obj{set_Resource=nop} end,
   find_type_definition=function(t) return {get_method=function(_,m) return {t..":"..m, call=function(_,_,x) if t=="app.MenuSound" then SOUND[#SOUND+1]=x else DESTROYED=DESTROYED+1 end end} end} end, hook=function(m,a,b) HOOK[m[1]]={a,b} end, to_managed_object=function(x) return x end}
 log = {info=function(s) LOG[#LOG+1]=s end}
-re = {on_pre_application_entry=function(n,f) CB["pre"..n]=f end, on_application_entry=function(n,f) CB[n]=f end, on_script_reset=function(f) CB.reset=f end}
+local function chain(n,f) local was=CB[n]; CB[n]=was and function() was(); f() end or f end       -- the engine runs them all, in order
+re = {on_pre_application_entry=function(n,f) chain("pre"..n,f) end, on_application_entry=function(n,f) chain(n,f) end, on_script_reset=function(f) CB.reset=f end}
 NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, ready=function() return true end, weakenedNear=function() return NEAR end}
-function tick(n) for i=1,n or 1 do CB.UpdateBehavior(); CB.preUpdateMotion(); L0.frame=L0.frame+1; L1.frame=L1.frame+1; CB.UpdateMotion()
+function tick(n) for i=1,n or 1 do CB.UpdateBehavior(); CB.preUpdateMotion(); L0.frame=L0.frame+1; L2.frame=L2.frame+1; CB.UpdateMotion()
   HOOK["app.ui1016GUI:doUpdate"][1]{nil,gui}; HOOK["app.ui1016GUI:doUpdate"][2](1) end end
 function play(b,i) L0={bank=b,id=i,frame=0}; tick(1) end
 function press(x) pad.f["<padButton>k__BackingField"]=x; tick(1); pad.f["<padButton>k__BackingField"]=0; tick(2) end
@@ -56,17 +57,25 @@ def take(t): x = list(g[t].values()); L.execute(t + '={}'); return x
 g.tick(3); g.play(20, 5000); expect('without the blade: the cane', now(), (20, 5000)); g.play(0, 0)
 g.DT = 2500; g.press(8); expect('refused', g.shared.mirage, False); expect('its sound', take('SOUND'), ['SND_DF_UI_CMN_ERROR'])
 expect('third pip red, second not', (g.pips[2].s is not None, g.pips[1].s is not None), (True, False)); g.tick(60); expect('pip restored', (g.pips[2].s.y, g.pips[2].o.x), (1, 0))
-g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 12, 13, 911]); expect('sound', take('SOUND'), [1588404319]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.2)
+g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 12, 13, 912]); expect('sound', take('SOUND'), [3005048639]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.2)
 g.DT = 1500; g.play(20, 5000); expect('first swing, also under three bars', now(), (191, 10)); expect('still on the back', g.PLACE, 'Chest'); g.tick(5); expect('in hand', g.PLACE, 'L_WeaponHand')
 g.tick(34); req = take('REQ'); expect('requests', (req[0], req[1], req[-1], len(req)), ('1:402:14', '1:402:15', '1:12002:33', 18)); expect('own group again', g.hc.f.ColliderAssetIndex, 0)
 expect('sounds', take('SOUND'), [3438663417, 3664727337]); expect('trail', [x for x in take('FX') if abs(x) == 100], [100, -100, 100, -100])
 g.play(20, 5000); expect('second swing', now(), (191, 11)); expect('hit', g.dmg(), 7.5); g.DYING = True; expect('weakened: no damage', g.dmg(), 0.0)
 g.tick(45); g.play(20, 5000); expect('third swing', now(), (191, 12)); take('FX'); g.tick(30); expect('thrust', take('FX'), [902, 100, 901, -902]); g.tick(40); g.play(20, 5000); expect('from the top', now(), (191, 10)); expect('kept in hand', g.PLACE, 'L_WeaponHand')
-g.tick(70); g.play(0, 5); expect('walks out: arm alone', (g.L1.bank, g.L1.id, g.PLACE), (191, 20, 'L_WeaponHand')); expect('from where it was', g.L1.frame >= 70, True); g.tick(50); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', g.L1.bank, 0)
-g.play(20, 5000); g.tick(20); g.DAMAGE = True; g.play(50, 1); expect('hit out of it: on the back at once', (g.PLACE, g.L1.bank), ('Chest', 0)); g.DAMAGE = False
+arm = lambda: (g.L2.bank, g.L2.id); EMPTY = (0, 0xFFFFFFFF)
+g.tick(62); expect('arm layer free until shortly before he can walk', arm(), EMPTY); g.tick(4); expect('then on both layers', (now(), arm()), ((191, 10), (191, 20))); expect('in step', g.L2.frame, g.L0.frame)
+g.tick(4); f = g.L2.frame; g.play(0, 5); expect('walks out: the arm goes on', (arm(), g.L2.frame, g.PLACE), ((191, 20), f + 1, 'L_WeaponHand')); g.tick(50); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', arm(), EMPTY)
+g.play(20, 5000); g.tick(140); g.play(0, 0); g.tick(3); expect('standing: on the back, arm let go', (g.PLACE, arm()), ('Chest', EMPTY))
+g.play(20, 5000); g.tick(50); g.play(0, 7); expect('jumps out early: the arm alone', (arm(), g.L2.frame), ((191, 20), 64)); g.tick(5); g.DAMAGE = True; g.tick(1); expect('hit meanwhile: let go', (g.PLACE, arm()), ('Chest', EMPTY)); g.DAMAGE = False
+g.play(20, 5000); g.tick(70); g.play(0, 5); g.tick(3); L.execute('L2={bank=20,id=901,frame=0}'); g.tick(2); expect('reads meanwhile: the arm is his', (g.PLACE, arm()), ('Chest', (20, 901)))
+g.play(20, 5000); g.tick(70); g.play(0, 5); expect('layer taken: on the back, his motion stays', (g.PLACE, arm()), ('Chest', (20, 901))); L.execute('L2={bank=0,id=0xFFFFFFFF,frame=0}')
+g.play(20, 5000); g.tick(70); g.play(0, 5); g.tick(3); g.play(20, 5000); expect('swings again meanwhile: arm let go', (now(), arm()), ((191, 10), EMPTY)); g.play(0, 0); g.tick(80)
+g.play(20, 5000); g.tick(20); g.DAMAGE = True; g.play(50, 1); expect('hit out of it: on the back at once', (g.PLACE, arm()), ('Chest', EMPTY)); g.DAMAGE = False
 g.NEAR = True; g.play(20, 5000); expect('weakened near: V\'s own', now(), (20, 5000)); g.NEAR = False; g.play(0, 0)
 g.play(20, 5000); g.tick(10); g.DT = 900; g.tick(5); expect('under a bar: the move goes on', g.shared.mirage, True); g.play(20, 5000); expect('then it is the cane', now(), (20, 5000)); g.tick(2); expect('gone', g.shared.mirage, False); expect('its sound', g.SOUND[len(g.SOUND)], 1140299471)
 g.tick(100); expect('destroyed', g.DESTROYED, 1); g.play(0, 0)
-g.DT = 5000; g.press(8); g.play(20, 5000); g.tick(10); g.press(4); expect('switched during a swing', now(), (191, 10)); g.tick(110); g.play(0, 0); g.tick(3); expect('cane after it', g.shared.mirage, False)
+g.DT = 5000; g.press(8); g.play(20, 5000); g.tick(10); g.press(4); expect('switched during a swing', now(), (191, 10)); g.tick(110); g.play(0, 0); g.tick(20); expect('cane after it', g.shared.mirage, False)
 g.press(8); expect('drawn again while it fades', g.shared.mirage, True)
+g.tick(100); g.press(8); g.play(20, 5000); g.tick(70); g.play(0, 5); expect('arm busy', arm(), (191, 20)); g.CB.reset(); expect('script reset meanwhile: arm let go', arm(), EMPTY)
 errors = [x for x in g.LOG.values() if 'error' in x]; expect('errors', errors, [])

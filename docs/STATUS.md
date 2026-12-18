@@ -312,3 +312,8 @@ per page, then a page flip, repeating while unread blocks remain.
 - All of the above; what is to be seen and heard when the blade appears and goes can be chosen in the menu. The cane's turns in the second swing are smoothed.
 - Reading: Angel or a poem with a direction, held on, is followed by Auguries (K: the book stayed open in silence).
 - K's run: standing, hits, marks, trails, sounds and the book work; walking and running out of a swing do not. His list is in `docs/HANDOFF.md`.
+
+## v0.5.2-alpha (2026-12-18)
+- Putting the blade away while walking: the cause was the layer. The arm's motion played on layer 1, which adds; a log of 421 frames shows the arm as walk x put-away to 2-3 degrees.
+  Now on layer 2, started two frames before V can walk (on the frame of the change the blade's joint jumped by 20-55 degrees). It lets go when he is hit, reads, swings again, or the script is reset.
+- What K picked for appearing and going is the default. Not yet run by K.

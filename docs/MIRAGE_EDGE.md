@@ -35,7 +35,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.5.1-alpha): the
   mirrored) or `L_WeaponHand`. Glow: the material's `EmissiveColor_Low/High`. Container 1 of its effects: 0 aura, 11-13 appear; the trail is added as id 100.
   An effect file can have emitter groups (`GroupNameParameters` of the element picks them): without the right group nothing is to be seen, as with
   the trail in v0.5.0. Thrust and particles are added to V's own effects (container 1, ids 901-914).
-- **Swings:** `build/build_motions.py` makes bank 191 from Vergil's 100-102, mirrored onto V: 10-12, and 20-22 = the same with the left arm alone, for motion layer 1: the script starts them where V left the swing.
+- **Swings:** `build/build_motions.py` makes bank 191 from Vergil's 100-102, mirrored onto V: 10-12, and 20-22 = the same with the left arm alone, for motion layer 2: the script starts them two frames before V can walk, in step with the swing, so the change is not seen.
   V's idle may only come in once the blade is on the back (frame 119 / 112 / 86); blending earlier pulled the arm out of its way (v0.5.0). When V's state machine starts
   20/5000 the next swing goes in its place. Voice, cancel windows and downtime are in the motions; hits, trail and sounds go by frame in the script.
 - **Hits:** `build/build_mirage_edge.py` makes `pl0200_UBW_Mirage.rcol` from `pl0800.rcol`. The script adds it to V's `RequestSetCollider` as group 1 and sets
@@ -46,6 +46,9 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.5.1-alpha): the
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic. Logging `[UBW mirage]` is in for the first run; remove it afterwards.
 
 ## Facts
+- **V's motion layers** (logged in the game): 0 the body; 1 **adds** its joints to what is below (`BlendMode` AddBlend, `pl0200_add.motfsm2`); 2 **overwrites** (`pl0200_override.motfsm2`:
+  book, landing, hurt while walking). Part-body motions of ours go on layer 2, and only while it is empty (bank 0, motion 0xFFFFFFFF). On layer 1 the put-away was added to the walk and
+  the blade came out 20-41 cm off his back. `L_WeaponHand` is not blended by the engine when layer 0 changes motion: it jumps in one frame.
 - Vergil holds the blade in the right hand, so mirrored it is V's left. Motions: `pl0800_forceedge.motlist` (ComboA 100-102, ComboB 110-116, High Time 200/201,
   Helm Breaker 300-302, Round Trip 400/410/450/451, Stinger 500-502, Million Stab 550-552, Air Stinger 600-602, Drive 700, Overdrive 701-703, Deep Stinger
   1000-1002, sheathing with the arm only 3010). State machine: `Forceedge` in `pl0800.motfsm2`.

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.10.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.10.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,10 +14,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
 
 ## Next
-1. **v0.10.2 to be run by K** (full restart once: the voice bank). Stinger with Shadow put away: she still showed for a frame in v0.10.1, though she is called as in the game's dodge. Now the script tells her not to be drawn until frame 10, and logs what it finds (`grep "shadow "`). If she still shows: read that log first, no third guess.
-   Also logged: DT per aerial swing (`grep "swing "`), to see whether it doubles with Roulette. **Both logs are temporary: take them out** (marked TEMPORARY in `mirage_edge.lua`). And: Shadow attacks from where she lands.
-   v0.10.1 confirmed: Shadow when she is out, clips for everybody, lift out of Roulette (leave it).
-   Then the next moves: Round Trip, Million Stab, Drive, Over Drive. Design talk open (`docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts). Pencilled in: a line of K's own for Roulette.
+1. **The next moves: Round Trip, Million Stab, Drive, Over Drive, and a new Combo A that begins with the cane.** Two rounds of the design talk are settled, the third is open: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's and Nero's numbers under Facts. Nothing of it is built.
+   v0.10.3 is v0.10.2 without its logs. Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.
 2. Small tests for the native button menu ("Change Weapon"). The shop is done.
 3. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
 4. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.

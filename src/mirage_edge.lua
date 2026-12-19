@@ -480,7 +480,6 @@ do
     end)
     sdk.hook(melting:get_method("end"), function() end, function(r) grown(); if time < leap then HER.up = time end; return r end)
 end
-local function gained(v, p) L("swing %d: DT %+.0f, Roulette owned %s", p.id, v:call("get_devilTriggerGauge") - p.dt, tostring(shared.skill("roulette"))) end      -- TEMPORARY (v0.10.2)
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
     local was = last; local new, blend, frame = next(v, was, b, id, f)
     if not new and playing and blade and b == BANK and arrived(v, id, f) then new, blend = (id == AIRRUSH or id == AIRSPOT) and AIRSTAB or STAB, 0.0 end
@@ -489,10 +488,9 @@ local function start(v, l, b, id, f)                     -- before the motion up
     if new then
         l:call("changeMotion", BANK, new, frame or 0.0, blend, 2, 1)
         b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
-        if not frame and playing and playing.dt then gained(v, playing) end
         if not frame then playing = { id = new, at = -1.0, held = true, rises = new == AIRRUSH or new == AIRSTAB and playing ~= nil and playing.id == AIRRUSH } end
         if new >= NERO.first then
-            climb = nil; playing.lifts = was == NERO.roulette and NERO.lift; playing.dt = v:call("get_devilTriggerGauge"); NERO.count = NERO.count + 1; local up = full(v); playing.sinks = not up and NERO.count > 1; white = white or up; NERO.spun = NERO.spun or new == NERO.roulette
+            climb = nil; playing.lifts = was == NERO.roulette and NERO.lift; NERO.count = NERO.count + 1; local up = full(v); playing.sinks = not up and NERO.count > 1; white = white or up; NERO.spun = NERO.spun or new == NERO.roulette
             v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0))                -- Nero's count as one each, too; the game takes care of their sinking
             if NERO.no then NERO.no = nil; refuse(v:call("get_devilTriggerGauge"), math.floor(v:call("get_maxDevilTriggerGauge") / 1000)) end
         end
@@ -592,7 +590,7 @@ end, function(r) return r end)
 
 local function withShadow(v)                             -- V's side dodge with her; our motion takes the place of its own in the next frame
     local _, status = familiar(v, SHADOW)
-    if callFor(v, SHADOW) then if status == 0 or status == 5 then HER.hidden = 0; HER.hide("called") end; mute(blade.body); v:call(ACTION, DODGE, 0, 0.0, 0.0, 2, 0, true, true) end
+    if callFor(v, SHADOW) then if status == 0 or status == 5 then HER.hidden = true; HER.hide() end; mute(blade.body); v:call(ACTION, DODGE, 0, 0.0, 0.0, 2, 0, true, true) end
 end
 local function goUp(v)
     local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = full(v)
@@ -650,7 +648,7 @@ local function follow(v)                                 -- after it: everything
     local l = layer(v, 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
     if dash and b == 0 and id == SIDE and playing and playing.id == RUSH then return end      -- his dodge has just begun; ours takes its place in the next frame
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
-        local old = playing; playing = nil; if old.dt then gained(v, old) end
+        local old = playing; playing = nil;
         guarded("trail", trail, false)
         local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed; if SWINGS[old.id].pace then l:call("set_Speed", 1.0) end
         if speed and math.abs(l:call("get_Speed") - speed) < 0.01 then l:call("set_Speed", 1.0) end
@@ -784,15 +782,13 @@ re.on_pre_application_entry("UpdateBehavior", function()
     dash.call = nil; local v = try(getV); if v and playing and playing.id == RUSH then guarded("shadow", withShadow, v) end
 end)
 -- Out of the tattoos she was still drawn for a frame, as she stands: her state turns that off itself (GameModelEnableAction, DrawSelf), but a moment late. So the same is said to her until it does.
-HER.hide = function(where)
+HER.hide = function()
     if not HER.hidden then return end
     if not (dash and dash.shadow and playing and playing.id == RUSH and playing.at < READY) then HER.hidden = nil; return end
-    local s = getV():call("get_shadow"); local drawn = s:call("get_drawSelf"); if drawn then s:call("set_drawSelf", false) end
-    if HER.hidden < 8 then HER.hidden = HER.hidden + 1; local l = s:call("get_cachedServantController"):call("get_cachedMotion"):call("getLayer", 0)      -- TEMPORARY (v0.10.2)
-        L("shadow %s: V at %.1f, drawn %s, motion %s/%s at %.1f", where, playing.at, tostring(drawn), tostring(l:call("get_MotionBankID")), tostring(l:call("get_MotionID")), l:call("get_Frame")) end
+    local s = getV():call("get_shadow"); if s:call("get_drawSelf") then s:call("set_drawSelf", false) end
 end
-re.on_application_entry("UpdateMotion", function() guarded("hide", HER.hide, "after motion") end)
-re.on_pre_application_entry("LateUpdateBehavior", function() guarded("hide late", HER.hide, "late") end)
+re.on_application_entry("UpdateMotion", function() guarded("hide", HER.hide) end)
+re.on_pre_application_entry("LateUpdateBehavior", function() guarded("hide", HER.hide) end)
 -- After the stab she melts up, leaps and lands (motion 10/2, down at 30). The game lets her attack from 40 and forgets what was pressed before 35: here from where she lands, remembering from 12 on (K)
 re.on_pre_application_entry("UpdateBehavior", function()
     if not HER.up then return end

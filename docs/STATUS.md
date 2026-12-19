@@ -457,3 +457,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.10.0: both moves good ("you basically oneshot this one"). Wrong: Shadow full size beside V for one frame at Stinger (clip: frame 4); after Roulette the combo's first swing passes under the enemy; none of the lines.
 - **v0.10.1-alpha** (2026-12-19, deployed, waiting for K's run): Shadow no longer seen before her wave; a lift out of Roulette; Roulette doubles the combo's DT; clips in the pause menu for everybody; K's sounds; 14 other lines.
 - K's run of v0.10.1: Shadow's frame gone when she is out, still there out of the tattoos; none of the 14 lines. **v0.10.2-alpha** (2026-12-19, deployed, waiting for K's run): she is told not to be drawn; attacks sooner after Stinger; lines and sliders gone.
+- K's run of v0.10.2: Shadow clean, her attack much better; DT per aerial hit 80, 64, 96. **v0.10.3-alpha** (2026-12-19, script only, deployed): the two logs gone.

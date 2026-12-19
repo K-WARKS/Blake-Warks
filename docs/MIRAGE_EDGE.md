@@ -46,7 +46,10 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   is owned. Swings 2 and 3 sink as in Nero's third round (0.86 and 1.23 m: a low jump, 2.4 m, buys about one combo). Sounds of Mirage Edge, V grunts where Nero shouts, for Roulette a few lines to choose from.
   White hair with full DT until he lands; full DT is asked at each swing; no flash if Roulette isn't bought or is used up in this jump; near a weakened enemy plain B stays the cane's finish; half of Nero's DT per hit.
 - **What is still to come** (K, 2026-12-19): Round Trip, Million Stab, Drive, Over Drive, one pip of DT each. Not: Combo B (too frantic, much Yamato), Deep Stinger. Helm Breaker 2 is what ours is already. Roulette keeps the 0.5 m lift and the strongest grunt; K may make a line of his own for it later.
-  Design talk open: how Million Stab hangs on Combo A (K has an idea), inputs, what B does while the blade is away.
+  Settled (second round): *Million Stab* on holding the thrust that ends Combo A, as on holding Stinger's; a few stabs, more by tapping, with a limit below Vergil's in both. *Round Trip* on hold, the swing suppressed as with the cane (a short press is the attack), ground and air. While the blade is
+  away V has only the cane; B calls it back; he can switch to the cane and its formations meanwhile, and if he hasn't switched back when it returns, it vanishes instead (as Vergil may change weapons). *Drive / Over Drive* with Vergil's inputs, a second pip for Over Drive, red flash without it. The last pip may be spent:
+  the blade fizzles out after the move. Vergil's prices (Million Stab 4500, Drive 9500, Round Trip 15000, Over Drive 30000 after Drive).
+  **Combo A anew** (K): the first two hits with the cane, then he draws the blade for the rest; a pause after those two leads into a combo of Nero's, a hold into another. Details open (third round).
 - Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
 
 ## How it works (`src/mirage_edge.lua`)
@@ -216,4 +219,7 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
 - **Round Trip, Vergil** (400 = 125 frames, 1.5 until 31; in the air 450 = 63, 1.5 until 9): hold attack, let go when it glows. Thrown at 54, in the air at 19 (`shl08_002_roundtrip`, class `app.Shell`: 7 every 15 frames, and a pull without damage, sets 10-12). Next attack 101 (air 49). Catching it: 410 / 451, 65 frames, jump 5, attack 30.
   Prefabs and colliders of the four shells: kit `sh/out55`. Not looked into yet: what in their classes needs Vergil.
 - **Shadow's way out, when she listens:** motion 10/2 (56 frames, lands at 30): presses kept from 35, attacks from 40; all of `Const` (tag 0xfca25e62) refuses them. After our Stinger 12 and 30 (K), by her `ServantTrack`.
-
+- **Million Stab's length, Vergil:** after Stinger as long as he taps, at most 280 frames (17 rounds of 551, 35 stabs; `BarrageContinueComboAction`); after Combo A always 3 rounds (`RepeatMotionAction`).
+- **Nero's combos on the ground** (all left-handed; the files' letters are not those of the menu). Menu's *Combo C* = motions 410-440: attack, attack, **pause**, then four swings; "a flashy combo over a wider area", with a whole turn in the third; first hits at 13, 11, 10, 12, next from 40, 22, 32, then 45; goes 1.3 to 3.8 m ahead.
+  Menu's *Combo D* = motion 210 (after A's third): one heavy blow at 27-34, 270 damage, jump 45, attack 50, walk 67. Menu's *Combo B* = 330, 310 / 320 / 340 / 370 in turn while he taps, 350: 100, 28 each, 100 + 140.
+- **Shadow's one frame, the reason** (log of v0.10.2): called from the tattoos, after that frame's motion update her state runs (motion 0/0, frame 1) and `get_drawSelf` is still true; from the next one on it is false by itself.

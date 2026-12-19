@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.6.4-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.6.5-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,16 +9,13 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.6.3-alpha, 2026-12-19)
-Good: the missing pips flash red (empty ones too) and a partly filled one shows its charge afterwards; the grunts in Combo A. Wrong, and fixed in v0.6.4, **not yet run by K**:
-- Empty pips stayed full and grey after the flash. They are left in STAGE 0 now; the state DEFAULT sets nothing. This is read from the HUD file, so only his run proves it.
-- The particles on drawing the blade were not there: the recolouring had written into a texture path of the effect. The same fault had cost the violet and custom canes the glow of a
-  hit, and the thrust (third swing of Combo A) the waves in its wind-up, since they were made. K may notice those coming back.
-
-K has the Fluffy zip of v0.6.4 (the first since v0.3.0); the same files are placed by hand. The logging and the test button are out; errors still go to the log (`grep UBW`).
+## K's last run (v0.6.4-alpha, 2026-12-19)
+Empty pips are empty again, but between the flashes he wants the real bar, not a hollow one; the particles on drawing were too pink; the smoke of the third swing must stay white; the rest is fine.
+All three are changed in v0.6.5 (what and why: STATUS), **not yet run by K**.
 
 ## Next
-1. **K's answer on v0.6.4** (full restart): empty DT gauge + D-pad right, then drawing the blade, then the third swing.
+1. **K's answer on v0.6.5** (full restart). He picks a particle and brightness in the menu: make them the default, drop the list, slider and the files not needed (`COME` in `build_mirage_edge.py`).
+   Then a new Fluffy zip (he has v0.6.4).
 2. **High Time** (lock-on + back + B on the ground). Settled: "Settled by K" in `docs/MIRAGE_EDGE.md` (the slash always works; the rise by holding B needs Griffon or full DT; he lifts V by
    the cane in his right hand). First look, then use the grill-me skill on what is open, then build after K's yes.
    - Vergil: motions 200/201 in `pl0800_forceedge.motlist` (`vfxids.py`), state machine `Forceedge` in `pl0800.motfsm2` (`bhvt.py`, `curve.py`): hits, rise, how holding is read, sounds, effects.

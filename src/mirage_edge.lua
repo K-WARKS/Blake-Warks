@@ -46,10 +46,20 @@ local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
 local AURA, APPEAR, PLAIN, LEVEL1 = 0, { 11, 12, 13 }, 4, 12     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL1 those of his level 1
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } } }
+local DUST, LEVEL2 = 905, 13                             -- the smoke of the wind-up in the grey files: a group of its own, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
                  dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
--- when it appears (Vergil's double going, in grey: coloured here like the blade) and goes (V's familiar returning). K's picks.
-local COME = { id = 911, path = "VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_pl0800_200_39.efx", at = { 0.0, 0.0, 0.0 } }
+-- when it appears: to choose from in the menu, grey files coloured here like the blade. feet: on the ground, else at his chest.
+local PARTICLES = { { "Vergil: double goes", "pl0800_200_39", "feet" }, { "Vergil: double appears", "pl0800_200_40", "feet" }, { "Vergil: swords appear", "pl800_2000_06" }, { "Vergil: sheathing light", "pl0800_000_02" },
+    { "Crystals rising", "pl0200_1000_00" }, { "Familiar returning", "pl0200_000_01" }, { "Crystal burst", "pl0200_002_04" }, { "Dark smoke", "pl0200_600_06" }, { "Shadow called", "pl0200_000_00", "feet" },
+    { "Shadow called in the air", "pl0200_000_03" }, { "Griffon called", "pl0200_020_00" }, { "Griffon's shot called", "pl0200_020_01" }, { "Nightmare called", "pl0200_010_00", "feet" },
+    { "Nightmare called in the air", "pl0200_010_01" }, { "Familiar in his palm", "pl0200_500_10" }, { "Charging DT", "pl0200_030_00" }, { "Riding Shadow", "pl0200_200_00", "feet" }, { "Cane hit", "pl0200_002_00" },
+    { "Cane glowing (finish)", "pl0200_002_02" }, { "Cane glowing (Goliath)", "pl0200_002_05" }, { "Cane glowing (Vergil)", "pl0200_002_12" }, { "Light on the chest (Vergil)", "pl0200_002_11" },
+    { "Cane hit (Vergil)", "pl0200_002_08" }, { "Cane hit (Geryon)", "pl0200_002_06" }, { "Finish", "pl0200_001_00", "feet" }, { "Finish in the air", "pl0200_001_02" }, { "Finish, slammed down", "pl0200_001_03", "feet" },
+    { "Finish on all: canes around him", "pl0200_400_00", "feet" }, { "Finish on all: the last blow", "pl0200_400_01", "feet" }, { "Finish on all: light", "pl0200_400_02" }, { "Light sabre", "pl0200_500_00" },
+    { "Becoming Vergil: aura", "pl0200_600_00", "feet" }, { "Becoming Vergil: aura in the air", "pl0200_600_05" }, { "Becoming Vergil: cane 1", "pl0200_600_01" }, { "Becoming Vergil: cane 2", "pl0200_600_03" } }
+local SHOWN = 920                                        -- their ids: this + place in the list
+-- when it goes: V's familiar returning (K)
 local GO = { id = 912, path = "VFX/EffectEditer/EFD_Player/EFD_pl0200/efd_03_pl0200_000_01.efx", joint = "Chest", at = { 0.0, 0.0, 0.0 } }
 local CALLED, RETURNING, STRAIN = 3005048639, 1140299471, 1415886990     -- in V's own sounds: familiar called, familiar returning; his strongest grunt (ATK_LL)
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
@@ -63,7 +73,7 @@ if tune.version ~= 4 then                                -- K's picks are fixed 
     for _, k in ipairs({ "come", "go", "comeSound", "goSound", "line", "glow", "red" }) do tune[k] = nil end
     tune.version = 4
 end
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, come = 1, shine = 1.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -139,7 +149,8 @@ end
 local function addEffects()                              -- Vergil's attack motions name these; they live in his own effects
     add(blade.oem, LEVEL1, TRAIL, string.format(SLASH, blade.look[2], "10"), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } })
     for _, e in pairs(THRUST) do add(blade.body, LEVEL1, e.id, string.format(SLASH, blade.look[2], e.file), { joint = "Null_Offset", at = e.at }) end
-    for _, e in ipairs({ GROUND.cut, GROUND.dust, COME, GO }) do add(blade.body, PLAIN, e.id, e.path, e) end
+    if blade.hue then add(blade.body, LEVEL2, DUST, string.format(SLASH, blade.look[2], THRUST.wind.file), { joint = "Null_Offset", at = THRUST.wind.at }) end
+    for _, e in ipairs({ GROUND.cut, GROUND.dust, GO }) do add(blade.body, PLAIN, e.id, e.path, e) end
 end
 local running = {}                                       -- some of them loop: told to end after a while
 local function onV(id, life, rgb) running[#running + 1] = { request(blade.body, blade.vgo, id, rgb), time + life } end
@@ -150,10 +161,12 @@ local function trail(on)
     if on and not blade.trail then blade.trail = effect(TRAIL)
     elseif not on and blade.trail then blade.trail:call("finishAll"); blade.trail = nil end
 end
-local function show(e, id)                               -- it appears, or goes
-    local c = blade.glow.EmissiveColor_High; local m = math.max(c[1], c[2], c[3], 0.01)
-    guarded("particles", onV, e.id, 0.6, { c[1] / m, c[2] / m, c[3] / m }); guarded("sound", sound, id, true)
+local function appear()
+    local p, c, x = PARTICLES[tune.come] or PARTICLES[1], blade.glow.EmissiveColor_High, tune.shine; local id = SHOWN + tune.come
+    add(blade.body, PLAIN, id, string.format("VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_%s.efx", p[2]), { joint = p[3] ~= "feet" and "Chest" or nil, at = { 0.0, 0.0, 0.0 } })
+    onV(id, 0.6, { c[1] * x, c[2] * x, c[3] * x })
 end
+local function vanishing() local c = blade.glow.EmissiveColor_High; local m = math.max(c[1], c[2], c[3], 0.01); onV(GO.id, 0.6, { c[1] / m, c[2] / m, c[3] / m }) end
 local letGo
 local function remove()
     if not blade then return end
@@ -180,20 +193,20 @@ local function dressUp()                                 -- once its components 
     guarded("material", material, blade.glow); guarded("effect data", addEffects)
     guarded("aura", function() blade.aura = effect(AURA) end)
     if tune.flash then for _, id in ipairs(APPEAR) do guarded("appear " .. id, effect, id) end end
-    show(COME, CALLED)
+    guarded("appear", appear); guarded("sound", sound, CALLED, true)
 end
 local FADE, LINGER = 0.35, 1.2                           -- the mesh is gone after one, its effects after the other
 local function vanish()
     if blade.going then return end
     blade.going = time; shared.mirage = false;
     guarded("trail", trail, false); if blade.aura then guarded("aura", blade.aura.call, blade.aura, "finishAll"); blade.aura = nil end
-    show(GO, RETURNING)
+    guarded("vanish", vanishing); guarded("sound", sound, RETURNING, true)
 end
 
 -- 2) no: the missing bars of the DT gauge light up red, twice, with the menu's "no" sound. The inside of a bar is drawn by its state STAGE,
 -- frame 0 to 100 = how full (that is how the game fills the one in progress); an empty bar is filled like that, coloured, and emptied again. It stays
 -- in STAGE: its other state, DEFAULT, sets nothing, so the bar would stay full and grey.
--- A ColorScale over 1 glows. It must be set this late in the frame: earlier, the game sets its own again. Alpha makes the inside fade.
+-- A ColorScale over 1 glows. It must be set this late in the frame: earlier, the game sets its own again.
 local hud, refused, lit = nil, nil, nil
 local PULSE, GLOW = 0.45, 8.0                            -- seconds; how bright
 local function fill(b, frame) b.n:call("set_PlayState", "STAGE"); b.n:call("set_PlayFrame", frame); b.n:call("set_Play", false) end
@@ -212,11 +225,12 @@ local function bars(red, over)
             b.o:call("set_ColorScale", s); b.o:call("set_ColorOffset", off); b.n:call("set_ColorScale", a)
             local dt = getV():call("get_devilTriggerGauge") - b.i * 1000
             if dt < 1000 then fill(b, math.max(dt, 0) / 10) end                      -- one that got full meanwhile stays so
-        else
-            fill(b, 100.0)
-            b.o:call("set_ColorScale", Vector4f.new(s.x + (GLOW - s.x) * red, s.y * (1 - red), s.z * (1 - red), s.w))
+        else                                             -- red over what is really in it: the colour goes over to red and the rest fills up, then back. Never transparent
+            local is = math.max(0, math.min(100, (getV():call("get_devilTriggerGauge") - b.i * 1000) / 10)); local rest = math.min(red / 0.35, 1.0)
+            fill(b, is + (100 - is) * rest)
+            local function toRed(c) return Vector4f.new(c.x + (GLOW - c.x) * red, c.y * (1 - red), c.z * (1 - red), c.w) end
+            b.o:call("set_ColorScale", toRed(s)); b.n:call("set_ColorScale", toRed(a))
             b.o:call("set_ColorOffset", try(function() return off.w end) and Vector4f.new(off.x + red * 0.9, off.y, off.z, off.w) or Vector3f.new(off.x + red * 0.9, off.y, off.z))
-            b.n:call("set_ColorScale", Vector4f.new(GLOW, 0.0, 0.0, a.w * red))
         end
     end
     if over then lit = nil end
@@ -340,7 +354,7 @@ local function follow(v)                                 -- after it: everything
         if f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
         local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then
-            if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, 0.2, blade.hue and blade.glow.EmissiveColor_High) else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
+            if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, 0.2, blade.hue and blade.glow.EmissiveColor_High); if x[2] == "wind" and blade.hue then guarded("dust", onV, DUST, 0.2) end else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
         if s.voice and from < s.voice and f >= s.voice then guarded("voice", sound, STRAIN, true) end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
@@ -407,6 +421,11 @@ return function()                                        -- the menu
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
+    local names = {}; for i, p in ipairs(PARTICLES) do names[i] = p[1] end
+    imgui.text("Have the blade out: choosing plays it."); local again = imgui.button("Play"); imgui.same_line()
+    local picked; picked, x = imgui.combo("Appears: particles", tune.come, names); if picked then tune.come = x; changed = true end
+    c, x = imgui.slider_float("Appears: how bright", tune.shine, 0.1, 1.5, "%.2f"); if c then tune.shine = x; changed = true end
+    if (picked or again) and blade and not blade.going then guarded("appear", appear) end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end

@@ -354,4 +354,13 @@ per page, then a page flip, repeating while unread blocks remain.
 - Recolouring: `colours()` took bytes of a texture path for colours when an attribute (type 20) is shorter than its type can be, and a few numbers without alpha too. Damaged since they were made:
   `efd_wp08_000_001_01` (layer "ライン2"), `efd_03_pl0800_004_102` (the distortions), `200_39` (whole effect gone); a number in `004_10`. Now nothing inside a path is touched, and the build stops if it is.
 - `[UBW mirage]` logging and the test button are out. Fluffy zip sent to K, the first since v0.3.0-alpha.
+- K's run: particles there but too pink; pips still go hollow between the flashes instead of showing what is in them; the smoke of the third swing is coloured, Vergil's is white.
+
+## v0.6.5-alpha (2026-12-19)
+- Pips: no transparency any more. Colour and fill go from what the bar really holds over to a full red one and back, so between the flashes it is the real bar. V's HUD has only these two
+  meshes per bar and none to lay over them.
+- Too pink: one layer (blue flames) gives 100 times light. Violet that bright is cut off at blue, and red catches up. `dim()` limits the layers of these files to 12; the tint is the canes' own colour
+  now, not stretched to full. Menu: list of 35 particles for appearing (all as grey copies in the blade's colour) and their brightness, until K has picked.
+- Smoke: the script's colour goes over a whole effect. In the grey copy of `004_102` the five smoke layers moved to the group of level 2, requested on its own without colour (`apart()`); what was in that
+  group went to level 0. `regroup()` writes the table at the end of an `.efx`: per group two hashes of its name, the count, the layers.
 - Not yet run by K.

@@ -7,12 +7,24 @@ Prefab: Vergil's weapon without its WeaponForceEdge component, which needs Vergi
 made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's blue. The blade's own material is coloured by the script."""
 import json, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_sword_colours import COLOURS, murmur, native, paths, recolour, swap, write
+from build_sword_colours import COLOURS, dim, groups, murmur, native, paths, recolour, regroup, swap, write
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
 SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102')]     # trail, thrust, thrust's wind-up
-COME = 'VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_200_39.efx'                                                    # Vergil's double going: when the blade appears
+# what may be seen when the blade appears, in grey for the script to colour. All of them until K has picked.
+COME = ['EFD_%s/efd_03_%s' % (a, n) for a, n in [('pl0200', 'pl0200_' + x) for x in (
+    '1000_00 000_01 002_04 600_06 000_00 000_03 020_00 020_01 010_00 010_01 500_10 030_00 200_00 002_00 002_02 002_05 002_12 002_11 002_08 002_06 '
+    '001_00 001_02 001_03 400_00 400_01 400_02 500_00 600_00 600_05 600_01 600_03').split()] + [('pl0800', x) for x in ('pl0800_000_02', 'pl0800_200_40', 'pl0800_200_39', 'pl800_2000_06')]]
+LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
+# the thrust's wind-up: its smoke is white for Vergil, so it must not be coloured. It goes into the group of level 2, which the script asks for
+# on its own, uncoloured; what was in there goes to level 0, which nothing asks for (a layer in no group would always play).
+WIND, NONE, OURS, DUST = '004_102', '人_集中0', '人_集中1', '人_集中2'
+SMOKE = ('集中0,1 放射状 煙', '集中0,1 足煙', '集中0,1 黒 煙 後ろへ', '集中１用 足煙', '集中0,1  煙 後ろへ')
+def apart(d):
+    names, which, table = groups(d); t = dict(zip(which, table)); smoke = [names.index(x) for x in SMOKE]; assert all(i in t[OURS][1] for i in smoke)
+    new = {NONE: t[NONE][1] + [i for i in t[DUST][1] if i not in t[NONE][1]], OURS: [i for i in t[OURS][1] if i not in smoke], DUST: smoke}
+    return regroup(d, [(t[g][0], new[g]) for g in which])
 BLADE = [range(400, 480), range(800, 870), range(12000, 12100), range(13000, 13100)]     # Force Edge; the 12000s and 13000s are boxes before him that help near hits
 # Combo A uses the sets of Vergil's level 1: one hit per slash. At level 2 every slash hits twice, which makes the enemy twitch; a slash
 # gets the damage and DT of those two hits together.
@@ -79,10 +91,12 @@ if __name__ == '__main__':
     blade = read(PREFAB, '.16'); b, = struct.unpack_from('<Q', blade, 0x20); objects, inst = fields(R, blade, b); assert inst[objects[-1]][0] == 'app.WeaponForceEdge'
     blade = without_last_component(blade); top, = [p for p in paths(blade, '.pfb') if p.startswith(EPV)]
     write(out, PREFAB.replace('wp08_001', 'ubw_mir0'), '.16', blade)
-    write(out, COME % 'UBW_colou4', '.1769672', recolour(read(COME % 'EFD_pl0800', '.1769672'), None, leave=('上昇dis',))[0])         # its distortion has no colour to change
+    for name in COME:
+        path = 'VFX/EffectEditer/EFD_Player/' + name + '.efx'; d = recolour(read(path, '.1769672'), None, leave=('上昇dis',))[0]         # its distortion has no colour to change
+        write(out, path.replace(name.split('/')[0], 'UBW_colou4', 1), '.1769672', dim(d, LIGHT))
     for key, hue in COLOURS.items():
         def effect(path):
-            d, n = recolour(read(path, '.1769672'), hue); folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
+            grey = hue is None and WIND in path; d, n = recolour(read(path, '.1769672'), hue, leave=SMOKE); d = apart(d) if grey else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
             new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', d); return new
         epv = EPV.replace('EPV_wp08_001', 'EPV_UBW_mir' + key); d = read(top, '.16')

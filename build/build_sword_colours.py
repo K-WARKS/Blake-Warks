@@ -70,6 +70,27 @@ def recolour(d, to, log=None, leave=()):
     assert all(d[o] == source[o] for o in text), 'a path was changed'
     return bytes(d), n
 
+def dim(d, most):
+    """no layer's light over this: violet that is far too bright is cut off at the top and comes out pink"""
+    d = bytearray(d)
+    for nm, a, b in layers(d):
+        for kind, offs in colours(d, a, b):
+            o = offs[1] + 4
+            if kind not in (15, 20, 21, 29, 33, 105) or any(d[p + 3] == 0 for p in offs[:2]): continue
+            light, spread = struct.unpack_from('<2f', d, o)
+            if most < light < 10000: struct.pack_into('<2f', d, o, most, spread * most / light if 0 <= spread < 10000 else spread)
+    return bytes(d)
+
+def groups(d):
+    """an effect's emitter groups: names, and the table at the end of the file as [(hashes, layers)]"""
+    h = struct.unpack_from('<9I', d, 0); names = [x.decode() for x in bytes(d[36:36 + h[3]]).split(b'\0')]; first = h[4] + h[5]
+    t = struct.unpack('<%dI' % (h[8] // 4), d[len(d) - h[8]:]) if h[8] else (); out, p = [], 0
+    for _ in range(h[7]): out.append((t[p:p + 2], list(t[p + 3:p + 3 + t[p + 2]]))); p += 3 + t[p + 2]
+    assert p == len(t); return names[first:first + h[2]], names[first + h[2]:first + h[2] + h[7]], out
+def regroup(d, table):
+    b = b''.join(struct.pack('<%dI' % (3 + len(x)), *k, len(x), *x) for k, x in table); old, = struct.unpack_from('<I', d, 32)
+    d = bytearray(d[:len(d) - old] + b); struct.pack_into('<I', d, 32, len(b)); return bytes(d)
+
 def native(root, path, version):
     return os.path.join(root, 'natives', 'x64', *(path.lower() + version).split('/'))
 def wide(s): return s.encode('utf-16le')

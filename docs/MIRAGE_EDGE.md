@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
+Three design rounds with K, settled 2026-12-18. Built so far: the blade, switching, Combo A, Helm Breaker, High Time, Stinger on the ground and (v0.9.8, not run yet) in the air.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -35,7 +35,8 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the
   With Vergil's moves never more than Vergil: the powered-up cane is the one exception K has allowed.
 - What full DT does: the same reach and height as with the familiars. Its worth is that V does not need them: they go on with their own attacks, and it works when they are dead.
 - Stinger: 4.2 m of dash is V's level 1 (some 5 m with the wind-up, as the log measures). **Level 2, to be bought: 6.9 m, measured the same way** (Vergil's level 2 has 7.2) (K, 2026-12-19). Vergil's legs also over the wave.
-- Stinger in the air, after the one on the ground is tested: Griffon tows him by the cane hand, 4.2 m, once per jump, does not count as the double jump.
+- Stinger in the air (K, 2026-12-19): **comes with Stinger 2**, 4.0 m, as far as Vergil's level 2 there; before that the input does what V does anyway. Griffon, ahead and above in his glide, tows him by the cane, lets go at the stab and flies off upwards. Once per jump, landing and an
+  enemy step give it back; also after High Time's lift; does not count as the double jump. Full DT: alone, white hair, as far, free. Neither: the stab on the spot, flash and sound. Vergil has no limit; "leave the infinite ones to Vergil".
 - D-pad left and right both change weapons, until V has a real weapon switch. The cane is ready at once, the blade goes as soon as the swing has no more hits.
 - Everything of V's that needs DT says so when there is not enough: canes, Nightmare, the familiars on their own, Royal Fork.
 - High Time: nobody steers on the way up; the hair stays white until he is on the ground again.
@@ -73,6 +74,10 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the
   side dodge (`ShadowAvoidRight`, 20) and orders her (`AvoidanceSupport`; `summonsServant(Shadow, 6)` from the tattoos), and 37 goes on in the place of 0/2420 at the same frame. It must be that state: `SupportAction` of hers asks
   for its tag (0x464114f6) besides the track. 37 is built on 2420, so it has the track `Support.Shadow.Avoid`, here for all of it; with the stab she is let go and melts up. Alone and on the spot he stays in the state of his cane attack.
   The stab comes when set 440 touches someone (a check without damage, 1.45 m ahead, as for Vergil; `callbackAttackCheckHit`; the hits of the dash reach 3.5 m and must not end it), after `REACH` metres, or when he hardly moves for two frames (a wall). Vergil's speeds by frame (`pace`).
+- **Stinger in the air:** 50 (wind-up and dash), 51 (stab), 52 (wind-up on the spot), all in the state of V's cane attack in the air (20/6000), whose mover has the same settings as Vergil's. As with Helm Breaker he falls freely from the first frame and the script has `speedY`: Vergil's 0.8 m over the wind-up,
+  level in the dash, up in the stab until 9, then his own fall with the speed he has. The dash is `set_position`, 0.48 m per frame ahead, as the game's own action does it. On the spot he only stays at his height.
+  Griffon: order `GlideSupport` (`summonsServant(Griffon, 12)` from the tattoos; 11 jump, 12 glide, 13 back dodge). `Em5800GlideSupportAction.update` ends it when V's track `Support.Griffon.Glide` is off, and nothing in it moves him: the script sets that field before each look, puts his `R_Toe` (what V's hand
+  has in the glide) to V's `R_Hand`, and lets go at the stab. Effects: ids 931 (`004_101`) and 932 (`004_20` at 1.4 m); the group's name is set in the copied element (`GroupNameParameters`: the list is the copy's own, its entries aren't, so a new entry goes in).
 - **Not enough DT:** the game does nothing and has no event for it, so the script asks at the same button and under the same conditions: Nightmare (`updateDevilTrigger`: trigger flag 0x10000, her status 0 or 5, 3000), on their own
   (`AutoMode.checkCommand`: 0x4000 held with the trigger flag 1 or 2, 1000), Royal Fork (`PlayerV.checkCommand` says no with `CommandType.LeverRoll`, `Skill.Flash.DTCost`).
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
@@ -151,7 +156,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the
   After it: jump, attack, command 40, walk 55 (frames of 502). Effects: `1-6` at 10 of 500, `1-3` at 0, 4, 8 of 501 and `4-204` through it, `4-200` at 4 and `1-4` at 7 of 502. Shake 3 in the dash, 101 and rumble 4 in the stab.
   Sounds `SND_MOT_WP08_001_WHS_SRINGER_START_BST` (5 of 500), `..._STINGER_M_01_BST` (0 of 502), `..._HOLD_TO_BACK_BST` (39). He can be hit all the time. He leaps: in 501 his feet are 0.1 to 0.2 m up, one knee drawn up.
 - **Stinger in the air, Vergil** (bank 220: 600 = 10 frames at 1.8, 601 = 8, loops, 602 = 40 at 1.5 until 14, 0.5 after). 600 moves 1.17 m and turns him 60 degrees a frame; 601 0.48 m per frame, `MaxRange` **1 m at level 1, 4 m at level 2** (Devil Trigger 5 and 7); 602 0.41 m.
-  So 2.6 and 5.6 m in all, where the one on the ground has 4.9 and 7.9. Hits as on the ground: 440, 441 + 12042, then 442 + 12043 from 3 to 9 (level 2: 841 + 12045, 842 + 12046). `FreeFallStart` at 9 of 602; jump 20, command 30, all 40; shake 3 and rumble 3 at 4-8.
+  **The 1.17 and 0.41 m of 600 and 602 count for nothing:** `rootApply` leaves a motion's own way out while `TempStatus.NullTransOff` is set, and `SequenceTrackMove` sets it there (`IsNullTransOff`). Only the dash moves him: 1 and 4 m in all, where the one on the ground has 4.9 and 7.9. Hits as on the ground: 440, 441 + 12042, then 442 + 12043 from 3 to 9 (level 2: 841 + 12045, 842 + 12046). `FreeFallStart` at 9 of 602; jump 20, command 30, all 40; shake 3 and rumble 3 at 4-8.
   Sounds: rush at 3 of 600, stab at 1 and put away at 28 of 602.
   **He rises:** the track's `Position` y is metres (as in High Time: 2.85, 3.85): 0.8 over the 10 frames of 600, level in 601, in 602 on the way to 1.0 at 19 when the free fall takes over at 9.
   **Effects are not those of the ground:** dash `4-208` = its own file `efd_03_pl0800_004_101`, emitter group `人_集中0_空中` (not `人_集中0`, so `apart` needs that name), offset (-0.2, 0, 0), `RelationType` 0, again with each round of 8 frames.

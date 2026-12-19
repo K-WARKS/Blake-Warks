@@ -11,7 +11,7 @@ from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, mu
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
-SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24')]     # trail, thrust, thrust's wind-up, Stinger's dash
+SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24', '101')]     # trail, thrust, thrust's wind-up, Stinger's dash, and that in the air
 # what is seen when the blade appears and goes; in grey for the script to colour
 COME = ['EFD_pl0200/efd_03_pl0200_600_00']
 LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
@@ -19,6 +19,7 @@ LIGHT = 12.0                                             # as bright as a layer 
 # V's colour (K), and Shadow's wave goes without the rest (black smoke, white blurs), which would hide in hers. So group 0 is taken apart: the blue layers stay group 0, its others become group 2, and the script
 # asks for both. What is in neither goes to group 1, which nothing asks for (a layer in no group would always play).
 OURS, NONE, REST = '人_集中0', '人_集中1', '人_集中2'
+AIR = '_空中'                                           # in the file of the dash in the air the three have this behind their names; the script asks for them so
 def plain(d):
     """names of the layers without any blue"""
     out = []
@@ -54,8 +55,8 @@ def trails(out, path, d):
     assert path.endswith('_10.efx')
     for name, k in TRAILS.items(): write(out, path.replace('_10.efx', '_%s.efx' % name), '.1769672', lighter(d, k))
 def apart(d, rest):
-    names, which, table = groups(d); t = dict(zip(which, table)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names); low = t[OURS][1]
-    new = {OURS: [i for i in low if i not in rest], REST: [i for i in low if i in rest], NONE: sorted({*t[NONE][1], *t[REST][1]} - {*low})}
+    names, which, table = groups(d); t = dict(zip(which, table)); OURS_, NONE_, REST_ = (x + (AIR if OURS + AIR in t else '') for x in (OURS, NONE, REST)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names); low = t[OURS_][1]
+    new = {OURS_: [i for i in low if i not in rest], REST_: [i for i in low if i in rest], NONE_: sorted({*t[NONE_][1], *t[REST_][1]} - {*low})}
     return regroup(d, [(t[g][0], new.get(g, t[g][1])) for g in which])
 # Shadow as the wave under Stinger: the effect of V's dodge with her to the right (container 1, "Shadow + V dodge, right"; 200_01 and 200_02 are only the turns of her sprint). He faces +Z in it
 # and slides to -X; everything in it is turned by 90 degrees here so that he goes ahead. The dark trail on the floor is its layer of decals: painted one after the other where he was, 4 in 10 frames.

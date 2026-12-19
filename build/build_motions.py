@@ -54,6 +54,11 @@ REACH, DASH = 8.5, 0.48                              # metres: more than any lev
 RUSH = [dict(id=37, base=2420, name='UBW_Mirage_Stinger_Rush', loops=3), dict(id=40, base=2420, name='UBW_Mirage_Stinger_Spot', loops=1)]
 STAB = [dict(id=39, src=502, start=0, back=(60, 90), name='UBW_Mirage_Stinger_Stab', ready=30, go=40, jump=(30, 40), all=55, shake=((0, 15, 101), (4, 10, 4)))]
 
+# Stinger in the air (600-602), all of it in the state of V's cane attack in the air (6000): its mover is the same as Vergil's there. Like Vergil's it ignores how far a motion goes by itself (NullTransOff),
+# so the roots stay where they are, and the script moves him: up, ahead, and from frame 9 of the stab he falls. 52 is the wind-up on the spot.
+AIR = [dict(id=50, base=6000, name='UBW_Mirage_Air_Rush', loops=2, turn=8, spin=60.0), dict(id=52, base=6000, name='UBW_Mirage_Air_Spot', loops=1, turn=8, spin=60.0)]
+AIRSTAB = [dict(id=51, base=6000, name='UBW_Mirage_Air_Stab', ready=25, go=30, jump=(15, 20), all=39, sheathed=36, shake=((4, 8, 3), (4, 8, 3)))]
+
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
 # own motion for one arm.
@@ -169,8 +174,18 @@ def rise(hit, ids, gids, basic):
     blade = mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), smooth((fr - (n - 1) + LAND) / LAND)); out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade)
     return out
 
+def airstab(hit, ids, gids, basic):
+    """the stab in the air: Vergil's, and from where the blade goes to the back over into V's own fall"""
+    P = swing(dict(src=602, start=0, back=NEVER), ids, gids); n = len(P['Hip'][0]); fr = np.arange(n, dtype=float); fall = local(basic[1010], np.zeros(1)); out = dict(P)
+    for k in P:
+        if k in fall and 'WeaponHand' not in k and not any(f in k for f in FINGER): out[k] = mix(P[k], tuple(x.repeat(n, 0) for x in fall[k]), smooth((fr - 26) / 14))
+    out['root'] = np.zeros((n, 3)), np.tile([0., 0, 0, 1], (n, 1))
+    W = world(ids[5000].bones, {**{b['name']: (b['t'][None].repeat(n, 0), b['q'][None].repeat(n, 0)) for b in ids[5000].bones}, **out})
+    blade = mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), smooth((fr - hit['sheathed'] + LAND) / LAND)); out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade)
+    return out
+
 def rush(hit, ids, gids):
-    a, b = (swing(dict(src=s, start=0, back=NEVER), ids, gids) for s in (500, 501)); n = len(b['Hip'][0]) - 1
+    air = hit in AIR; a, b = (swing(dict(src=s, start=0, back=NEVER), ids, gids) for s in ((600, 601) if air else (500, 501))); n = len(b['Hip'][0]) - 1
     P = {k: tuple(np.concatenate([a[k][i]] + [b[k][i][1:]] * hit['loops']) for i in (0, 1)) for k in a}
     z = a['root'][0][:, 2]; far = z[-1] + np.minimum(DASH * np.arange(1, n * hit['loops'] + 1), REACH)
     root = np.zeros((len(P['Hip'][0]), 3)); root[:, 2] = np.concatenate([z, far]) * (hit['id'] == 37); P['root'] = root, P['root'][1]
@@ -354,8 +369,8 @@ def build(natives, out):
     files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, gids)) for h in HITS], category)
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + HIGH + STAB + RISE + RUSH + AWAY,
-        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + HIGH + STAB + RISE + RUSH + AIR + AIRSTAB + AWAY,
+        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

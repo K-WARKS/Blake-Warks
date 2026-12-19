@@ -20,7 +20,8 @@ local SKILLS = {
     { id = 911, key = "helm", page = EDGE, name = "73f3dbf2-24a3-4fbd-89a6-5323e07816e2", nil, nil, "In mid-air, press <ICON ACT_RB>+<ICON ACT_LS> back\r\n+<ICON ACT_BtnR>" },
     { id = 912, key = "stinger", page = EDGE, name = "a9612678-87c7-48c8-8d5a-1006fd3449cf", nil,
       "Shadow carries V forward as a wave,\r\nand he runs the enemy through.\r\nWith a full DT Gauge he needs no help." },
-    { id = 904, key = "stinger2", page = EDGE, sold = 30, name = "31799167-b850-481d-9968-5943372e564b" },
+    { id = 904, key = "stinger2", page = EDGE, sold = 30, name = "31799167-b850-481d-9968-5943372e564b", nil,
+      "Farther, and now also in mid-air, once\r\nper jump: Griffon pulls V along.\r\nWith a full DT Gauge he needs no help." },
     { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,
       "Launches an enemy skyward. Hold <ICON ACT_BtnR>\r\nto follow: Griffon lifts V up.\r\nWith a full DT Gauge he needs no help." },
 }

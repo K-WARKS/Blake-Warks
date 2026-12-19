@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.7-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.8-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -16,9 +16,8 @@ difference between one and three); not run by K yet, nothing to look for.
 ## Next
 1. **Two looks, built in v0.9.7, K picks** (full restart once, then live in the menu): "Light of the slashes' trail" 1-3 (2 now) and "Red in the drawing effect" (0.45 now). Then make the picks the default, remove sliders and the two other trail files.
    The black smoke is dropped (K).
-2. **Stinger in the air** with Griffon: settled by K before any of Nero's moves (`MIRAGE_EDGE.md`, "Settled by K"): Griffon tows him by the cane hand, 4.2 m, once per jump, does not count as the double jump; lock-on + forward + B in the air.
-   Vergil's motions 600-602; the script moves Griffon as in High Time (`lift`). Settled 2026-12-19: full DT = alone, white hair, same distance, no cost; neither = stab on the spot, flash and sound;
-   Griffon ahead and above in the pose of V's glide, holds the cane, lets go at the stab and flies off upwards; never more air game than Vergil, so his rule for repeats. Open: the distance per level (Vergil 1.0 and 4.0 m). All of Vergil's facts, effects included: `MIRAGE_EDGE.md`, "Stinger in the air, Vergil". Use exactly those effects.
+2. **Stinger in the air, built in v0.9.8, not run yet.** Design and how it works: `MIRAGE_EDGE.md`. To check with K: does Griffon appear in time and hold the cane (the dash is a quarter of a second); height against Vergil's; the dash's effect; the stab's. Unproven: that `speedY` carried into the fall
+   after the stab is as much as Vergil's.
 2b. **Nero's aerial moves on plain B in the air** (K's idea, nothing settled): look at Nero's motions first, then grill-me. Clips in the menus are Nero's then.
 2c. Small tests for the native button menu ("Change Weapon"). The shop is done.
 2d. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
@@ -26,6 +25,7 @@ difference between one and three); not run by K yet, nothing to look for.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **In the air a motion does not move him** (`NullTransOff`): how far a root goes there (kit `rootz.py`) says nothing. Read the state's actions.
 - **A move in the air is not the ground move in the air.** Vergil's air Stinger has its own dash effect, its own offsets, rises, and no dust. Read the motion's effect track (`vfxids.py`) down to element, file, emitter group and offset before building anything.
 - **The game just closes:** no guessing needed. K's Collab Trainer writes `Collab Trainer/Log/crash_report.txt` in the game folder: address (`DevilMayCry5.exe+x` is 0x140000000 + x for the kit's `dn.py`), registers, stack.
   `+26B1691` / `+26B1695` is the effect player going through an effect's emitter groups: a damaged group table at the end of an `.efx`.

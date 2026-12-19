@@ -336,7 +336,7 @@ per page, then a page flip, repeating while unread blocks remain.
   red `ColorScale` over 1 before `LateUpdateBehavior`, and all is put back. States of `c_gauge_in`: DEFAULT, STAGE (filling, frame 0-100), EARN_IN (flare), EARN_FOCUS.
 - Helm Breaker's gash and dust: `IsLanding` as in Vergil's elements, dust follows him as Vergil's does, a frame after the landing, and no longer cut off after 3 s. Vergil has no other effects there at level 1
   (motion 302 names 4-1 and 1-4 only).
-- Helm Breaker's voice: 30 of V's battle events to choose from (`VOICES`; hash of the trigger name, see `research/snd_pl0200_v_wel.txt`). The motion's own short grunt is gone, the script plays the choice.
+- Helm Breaker's voice: 29 of V's battle events to choose from (`VOICES`; hash of the trigger name, see `research/snd_pl0200_v_wel.txt`). The motion's own short grunt is gone, the script plays the choice.
   Vergil's is `SND_AUTO_PL0800_V_SP_ATK_MR_CUTDOWN`, frame 2. `ATK_M`, `ATK_L`, `ATK_LL` exist for V too.
 - Appearing/going: 36 particles, 25 sounds, each played when chosen.
 - Not yet run by K.

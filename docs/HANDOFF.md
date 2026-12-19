@@ -9,21 +9,18 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.9.10-alpha, 2026-12-19)
+## K's last runs (v0.9.10 and v0.9.11-alpha, 2026-12-19)
 - Stinger in the air: done. With Griffon "all good"; the stab on the spot is "fine, it feels wimpy but not in a bad way", leave it. A second one after an enemy step is hard to test and taken as working.
-- Drawing and putting away the blade quickly still flickered; slowly it doesn't. v0.9.11 fixes what the clip proves (Lessons, "Coloured circles").
+- v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
 
 ## Next
-1. **v0.9.11 to be run by K** (Reset Scripts is enough): draw and put away ten times, quickly. If it still flickers: no third guess. Log what starts and ends with the frame number, get a clip of the same run, remove the log afterwards.
-2. **Nero's aerial moves on plain B in the air with Mirage Edge** (K's idea, nothing settled). Taken already: lock-on + forward + B is Stinger, lock-on + back + B is Helm Breaker.
-   - First everything Nero does, then grill-me, then build. None of his files are in the kit. Extract: `animation/player/pl0000/motfsm/pl0000.motfsm2.31`, the motion lists `pl0000_rq` and `pl0000_rq_skill` (by their names Red Queen's;
-     check the bank numbers in `pl0000.motbank.1`), `collision/charactercollider/player/pl0000.rcol.10`, the `epvs_pl0000_wp00_*` effects, and his player prefab (jump data; `usrfind.py` finds it, as for `sh/out52`).
-   - Give `sheet.py` a fourth character for him (`FSM, TEXT, PFB` at its top) and run it on each of his air attacks before anything is built.
-   - Adjust what he does, don't rebuild it: motion, hits, effects, sounds, cancel windows, and how he moves in the air (jump data, inertia, `jumpAttackCount`). Every power needs a reason. Clips in the menus are Nero's then.
-3. Small tests for the native button menu ("Change Weapon"). The shop is done.
-4. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
-5. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.
-6. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
+1. **Nero's Aerial Combo and Roulette Spin for V, on plain B in the air with Mirage Edge** (K picked these two). Researched: `docs/MIRAGE_EDGE.md`, Facts, "Nero in the air". The design talk (grill-me) is open; build once K confirms.
+   K's first idea: only with full DT, since Griffon can't hold him convincingly. Taken already: lock-on + forward + B is Stinger, lock-on + back + B is Helm Breaker.
+   Adjust what Nero does, don't rebuild it. Kit: `sheet.py RedQueenComboAir ne`, his files in `sh/out53`. Clips in the menus are Nero's then.
+2. Small tests for the native button menu ("Change Weapon"). The shop is done.
+3. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
+4. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.
+5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
 - **Coloured circles:** of two colour shift circles (`カラーシフト円`, a layer of "Becoming Vergil: aura") at the same place the game shows one per frame, now this, now that: flicker. End the first effect (`killAll`) before the second starts.

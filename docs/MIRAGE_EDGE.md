@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.7.0-alpha): the blade, switching, Combo A, Helm Breaker, High Time. Next: Stinger.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.7.1-alpha): the blade, switching, Combo A, Helm Breaker, High Time. Next: Stinger.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -28,7 +28,8 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.7.0-alpha): the
 - Helm Breaker is lock-on + back + B in the air (K; plain B stays free, perhaps for some of Nero's aerial moves). Vergil has it and nothing about it is supernatural.
 - Gambit is off while the blade is out: it is a cane move.
 - For the animals' moves, lean on V's own motions: Shadow's sprint and side dodge, Griffon's back dodge and double jump.
-- The cane combo does 75 % too: 30 and 37.5.
+- The cane combo does what V's own cane attack does: 70, powered up 100 (first 30 and 37.5).
+- High Time: nobody steers on the way up; the hair stays white until he is on the ground again.
 - Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
 
 ## How it works (`src/mirage_edge.lua`)
@@ -52,14 +53,18 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.7.0-alpha): the
   if he is in the tattoos: the same as `checkAirHike`, which would want V in the air. V's state plays 1070, then 1060 once Griffon has him; 34 and 35 take their places (built on those two, so their tracks work).
   The catch is possible where the track `Support.Griffon.Jump` is set: 12 to 20. `SequenceTrackMove` takes the height from the motion's root: hop 0.75 m, then 3.3 m with Griffon; alone (36) Vergil's 2.9 at 9 and 3.9 at 24,
   no catch, `FreeFallStart` at 24. Hanging is V's own 1060 mirrored and moved sideways so that the cane's hand is exactly where the other one was; the left arm is Vergil's (201).
+  Blending costs height, since the height is in the motion: Vergil goes from 200 to 201 without any (`trans.py`), so do 34 and 36 now (3 frames cost 0.4 m). 35 needs its 4 frames (0.7 m), so its way up is 22 % longer.
+  The stick: `Player.setFreePadAddPos` pushes him in 1070, and `JumpAction.start` takes the stick's direction once, at the catch, for the whole lift, and turns him there; both are kept from it during High Time.
   Settled by K: called only when he really goes up; height as Vergil's; can be hit; the lift counts as the double jump, the rise alone does not; cane as the hand holds it, to be judged by eye.
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
+- **To test without the familiars:** the buttons "Kill Griffon / Shadow" call the game's own `Enemy.setForceDie` after taking their hit points (not yet run by K). Status: 0 tattoo, 1 active, 2 auto, 3 going back, 4 dead, 5 taunting.
 - **Gambit** (`AirTrick`): `UserVariablesM04.get_tutorialAirTrickDisable`, the switch of mission 4's tutorial, answers yes while the blade is out. The game asks it at every way into the move.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic.
 
 ## Facts
 - **Vertical speed:** `Character.checkFall` moves him by `speedY` (metres per frame, up is positive) and takes gravity off it, 0.007-0.01 per frame, in every state that is not "fly".
+- **In the air or not:** `Player.isGround` is "not `TempStatus.Air`".
 - **Directions:** `PadInput.isFrontInput(45)` / `isBackInput(45)` read `leverAngleDeg`, the stick against the enemy, or without one against what the game uses then. All commands (`LeverCommand`) go by it.
 - Curves in a state machine: kit `curve.py <motfsm2> <number in the bhvt.py listing>`; the second half of a key's second word is its time as a half float.
 - Sound ids of a weapon's events are the murmur3 hash of the name in UTF-16 (`murmur` in `build_sword_colours.py`).
@@ -70,6 +75,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.7.0-alpha): the
   Helm Breaker 300-302, Round Trip 400/410/450/451, Stinger 500-502, Million Stab 550-552, Air Stinger 600-602, Drive 700, Overdrive 701-703, Deep Stinger
   1000-1002, sheathing with the arm only 3010). State machine: `Forceedge` in `pl0800.motfsm2`.
 - V takes Griffon with his **left** hand (`JumpAction.IKHandL`, motion 1060). In Vergil's High Time both hands end up over the head.
+- An empty DT bar is `c_gauge_in` at frame 0 of STAGE: very dark grey. Make it transparent and there is a hole.
 - HUD: `app.ui1016GUI`, gauge panels `c_DT_gauge0` to `c_DT_gauge9`; no red state. `c_gauge_in` inside each: STAGE, frame 0-100 = how full. The HUD prefab has `SND_DF_UI_CMN_CANCEL`.
 - **Button menu:** `app.ui4000GUI` fills its list from `app.config.KeyAssign.LinkList` (per character: `Link{ID, GameAction, Button, Default}`). V's list has no
   entry for GameActions 8-11 (the D-pad styles of Dante). `GameData.KeyAssignArray` is in the save. Adding links looks possible; untested.

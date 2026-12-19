@@ -127,7 +127,8 @@ def along(keys, f):
         on = (f >= a) & (f <= b); t = (f[on] - a) / (b - a); d = b - a
         out[on] = (2 * t ** 3 - 3 * t ** 2 + 1) * x + (t ** 3 - 2 * t ** 2 + t) * d * m + (3 * t ** 2 - 2 * t ** 3) * y + (t ** 3 - t ** 2) * d * k
     return out
-HOPS = ((0, 0.0, 0.10), (16, 0.75, 0.0))             # metres over frames. Griffon catches him between 12 and 20 and carries him 3.3 m
+HOPS = ((0, 0.0, 0.10), (16, 0.75, 0.0))             # metres over frames. Griffon catches him between 12 and 20 and carries him 3.3 m, of which the
+HIGHER = 1.22                                        # first 4 frames (0.7 m) are lost in the blend: so much more, and he gets as high as Vergil
 VERGILS = ((0, 0.0, 0.42), (9, 2.9, 0.16), (24, 3.9, 0.0))
 ARM = ('Shoulder', 'UpperArm', 'Forearm', 'Hand', 'WeaponHand') + FINGER
 
@@ -144,7 +145,8 @@ def rise(hit, ids, gids, basic):
     f = fr.astype(int); up = at(U_, np.minimum(f, top)); out = {}
     if hit['id'] == 35:                                                                          # the hand stays where the other one was: on Griffon
         W = world(basic[1060].bones, jump); hand = W['L_Hand'][0] - jump['root'][0]; held = 1 - smooth((fr - 30) / 10)
-        root = jump['root'][0] * [1, 1, 1] + hand * [2, 0, 0] * held[:, None]
+        y = jump['root'][0][:, 1]; y = y + (HIGHER - 1) * (np.minimum(np.maximum.accumulate(y), y.max()) - y[0]); r = jump['root'][0].copy(); r[:, 1] = y
+        root = r + hand * [2, 0, 0] * held[:, None]
         late = at(U_, np.minimum(12 + f, top))
         for k in U_: w = smooth((fr - 24) / 18) if left(k) else np.ones(n); out[k] = mix(late[k], hang[k], w) if k in hang else late[k]
         for k in U_:                                                                             # the blade's arm goes down to V's fall

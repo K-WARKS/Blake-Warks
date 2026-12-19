@@ -3,8 +3,8 @@
 -- Needs pl0200_ubw_cane.motlist/.motbank (build/build_motions.py): bank 190, motions 1 and 2, with the hits and cancel windows in them.
 --
 -- V's state machine stays as it is. When it starts his cane attack (bank 20, motion 5000), the script puts hit one in its place, or hit two
--- if the attack came out of hit one. Left alone, so that they work as before: the attack with less than three bars of DT (it bounces off),
--- and the attack near a weakened enemy (that is the finish). After hit two V waits as long as after his own attack when it meets nothing; that is in the motion.
+-- if the attack came out of hit one. Left alone, so that they work as before: the attack with less than three bars of DT (it bounces off), unless
+-- the cane is powered up by his taunt from Bloody Palace, and the attack near a weakened enemy (that is the finish). After hit two V waits as long as after his own attack when it meets nothing; that is in the motion.
 local BANK, ONE, TWO = 190, 1, 2
 local SWING_BANK, SWING = 20, 5000
 local PATH = "Animation/Player/pl0200/pl0200_UBW_Cane.motbank"
@@ -13,9 +13,10 @@ local MIN_DT = 3000.0                                    -- three bars
 local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable: weakens, never kills
 local REACH = 4.0                                        -- a weakened enemy this near and in front: V's own attack
 -- V's own hits with the cane's shape (his powered-up taunt) lend their colliders; these are the numbers of Vergil's two scabbard hits,
--- with 75 % of his damage and half of his DT
-local HIT = { [ONE] = { sets = { 80, 85 }, id = 20080, AttackDir = 15, DamageValue = 30.0, StylishPoint = 100.0, DevilTriggerAdd = 16.0, HitDisableTime = 15.0 },
-              [TWO] = { sets = { 81, 85 }, id = 20081, AttackDir = 11, DamageValue = 37.5, StylishPoint = 150.0, DevilTriggerAdd = 19.2, HitDisableTime = 10.0 } }
+-- with half of his DT. The damage is that of V's own cane attack (his sets 50 and, powered up, 54)
+local DAMAGE, POWERED = 70.0, 100.0
+local HIT = { [ONE] = { sets = { 80, 85 }, id = 20080, AttackDir = 15, StylishPoint = 100.0, DevilTriggerAdd = 16.0, HitDisableTime = 15.0 },
+              [TWO] = { sets = { 81, 85 }, id = 20081, AttackDir = 11, StylishPoint = 150.0, DevilTriggerAdd = 19.2, HitDisableTime = 10.0 } }
 local BOTH = { DmgReactionValue = 50.0, DamageType = -1, DamageTypeLean = 1, DamageTypeBlown = -1, HitStopSpeed = 0.2, HitStopTime = 1.0, HitMarkAngle = 0,
                HitEffType = 6, HitSeType = 3, StylishTime = 300.0, HitBackDir = 0, BlownTransType = 0, SuctionParamID = -1, AttrPhysics = 1, AttackFlag = NODIE_DYING }
 local tune = state.combo or {}; state.combo = tune
@@ -53,8 +54,9 @@ local function putBack()
     for i = #changed, 1, -1 do local c = changed[i]; c[1]:set_field(c[2], c[3]) end
     changed = {}
 end
+local function powered(v) local p = v:get_field("PhotonSword"); return p ~= nil and p:call("get_enable") == true end        -- the timer that taunt starts
 local function numbers(v, hit)
-    putBack()
+    putBack(); local damage = powered(v) and POWERED or DAMAGE
     local rsc, h = v:call("get_cachedRequestSetCollider"), HIT[hit]
     local function set(u, k, x)
         local old = u:get_field(k); if type(old) ~= "number" then old = old and old:get_field("value__") end
@@ -64,8 +66,8 @@ local function numbers(v, hit)
         local u = rsc:call("getRequestSetUserData(System.UInt32)", id); if not u then error("no hit " .. id) end
         u = u:add_ref()
         for k, x in pairs(BOTH) do set(u, k, x) end
-        for _, k in ipairs({ "AttackDir", "DamageValue", "StylishPoint", "DevilTriggerAdd", "HitDisableTime" }) do set(u, k, h[k]) end
-        set(u, "GuardDmgValue", h.DamageValue); set(u, "SameAttackID", h.id)
+        for _, k in ipairs({ "AttackDir", "StylishPoint", "DevilTriggerAdd", "HitDisableTime" }) do set(u, k, h[k]) end
+        set(u, "DamageValue", damage); set(u, "GuardDmgValue", damage); set(u, "SameAttackID", h.id)
     end
 end
 
@@ -92,13 +94,13 @@ re.on_pre_application_entry("UpdateMotion", function()
         local l = m:call("getLayer", 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
         if b == SWING_BANK and id == SWING and (last ~= "swing" or f < at) then
             local hit = last == ONE and TWO or ONE
-            if not shared.mirage and v:call("get_devilTriggerGauge") >= MIN_DT and not weakenedNear(v) then
+            if not shared.mirage and (v:call("get_devilTriggerGauge") >= MIN_DT or powered(v)) and not weakenedNear(v) then
                 l:call("changeMotion", BANK, hit, 0.0, hit == ONE and tune.blend or math.min(tune.blend, 4.0), 2, 1)       -- CrossFade, Smooth
                 numbers(v, hit); b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); active = hit
             end
         end
         local now = b == BANK and id or b == SWING_BANK and (id == SWING and "swing" or (id == BOUNCE or id == BOUNCE_AIR) and "bounce") or "other"
-        if now == "bounce" and last ~= "bounce" and shared.refuse and v:call("get_devilTriggerGauge") < MIN_DT then shared.refuse(v:call("get_devilTriggerGauge")) end      -- why it bounces off
+        if now == "bounce" and last ~= "bounce" and shared.refuse and v:call("get_devilTriggerGauge") < MIN_DT and not powered(v) then shared.refuse(v:call("get_devilTriggerGauge")) end      -- why it bounces off
         last, at = now, f
         if active and type(now) ~= "number" then active = nil; putBack() end
     end)
@@ -117,7 +119,7 @@ re.on_script_reset(function() pcall(putBack) end)
 
 return function()                                        -- the menu
     if not imgui.tree_node("Cane combo") then return end
-    local c, x = imgui.checkbox("Cane attack hits like Vergil's scabbard (three bars of DT; bounces off below)", tune.enabled); if c then tune.enabled = x; save() end
+    local c, x = imgui.checkbox("Cane attack hits like Vergil's scabbard (three bars of DT, or powered up by his taunt; else it bounces off)", tune.enabled); if c then tune.enabled = x; save() end
     c, x = imgui.slider_float("Blend into the first hit (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; save() end
     imgui.tree_pop()
 end

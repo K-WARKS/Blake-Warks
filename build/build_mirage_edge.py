@@ -12,10 +12,8 @@ RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
 SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102')]     # trail, thrust, thrust's wind-up
-# what may be seen when the blade appears, in grey for the script to colour. All of them until K has picked.
-COME = ['EFD_%s/efd_03_%s' % (a, n) for a, n in [('pl0200', 'pl0200_' + x) for x in (
-    '1000_00 000_01 002_04 600_06 000_00 000_03 020_00 020_01 010_00 010_01 500_10 030_00 200_00 002_00 002_02 002_05 002_12 002_11 002_08 002_06 '
-    '001_00 001_02 001_03 400_00 400_01 400_02 500_00 600_00 600_05 600_01 600_03').split()] + [('pl0800', x) for x in ('pl0800_000_02', 'pl0800_200_40', 'pl0800_200_39', 'pl800_2000_06')]]
+# what is seen when the blade appears and goes, and (600_05) in High Time alone; in grey for the script to colour
+COME = ['EFD_pl0200/efd_03_pl0200_600_00', 'EFD_pl0200/efd_03_pl0200_600_05']
 LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
 # the thrust's wind-up: its smoke is white for Vergil, so it must not be coloured. It goes into the group of level 2, which the script asks for
 # on its own, uncoloured; what was in there goes to level 0, which nothing asks for (a layer in no group would always play).

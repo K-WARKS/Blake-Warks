@@ -61,25 +61,8 @@ local DUST, LEVEL2 = 905, 13                             -- the smoke of the win
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
                  dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 },
                  gash = { id = 906, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx", joint = "Null_Offset", at = { 0.8, 0.0, 1.1 }, turn = { 0.0, -8.0, 0.0 }, relation = 1, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
--- when it goes: to choose from in the menu, grey files coloured here like the blade. feet: on the ground, else at his chest.
-local PARTICLES = { { "Vergil: double goes", "pl0800_200_39", "feet" }, { "Vergil: double appears", "pl0800_200_40", "feet" }, { "Vergil: swords appear", "pl800_2000_06" }, { "Vergil: sheathing light", "pl0800_000_02" },
-    { "Crystals rising", "pl0200_1000_00" }, { "Familiar returning", "pl0200_000_01" }, { "Crystal burst", "pl0200_002_04" }, { "Dark smoke", "pl0200_600_06" }, { "Shadow called", "pl0200_000_00", "feet" },
-    { "Shadow called in the air", "pl0200_000_03" }, { "Griffon called", "pl0200_020_00" }, { "Griffon's shot called", "pl0200_020_01" }, { "Nightmare called", "pl0200_010_00", "feet" },
-    { "Nightmare called in the air", "pl0200_010_01" }, { "Familiar in his palm", "pl0200_500_10" }, { "Charging DT", "pl0200_030_00" }, { "Riding Shadow", "pl0200_200_00", "feet" }, { "Cane hit", "pl0200_002_00" },
-    { "Cane glowing (finish)", "pl0200_002_02" }, { "Cane glowing (Goliath)", "pl0200_002_05" }, { "Cane glowing (Vergil)", "pl0200_002_12" }, { "Light on the chest (Vergil)", "pl0200_002_11" },
-    { "Cane hit (Vergil)", "pl0200_002_08" }, { "Cane hit (Geryon)", "pl0200_002_06" }, { "Finish", "pl0200_001_00", "feet" }, { "Finish in the air", "pl0200_001_02" }, { "Finish, slammed down", "pl0200_001_03", "feet" },
-    { "Finish on all: canes around him", "pl0200_400_00", "feet" }, { "Finish on all: the last blow", "pl0200_400_01", "feet" }, { "Finish on all: light", "pl0200_400_02" }, { "Light sabre", "pl0200_500_00" },
-    { "Becoming Vergil: aura", "pl0200_600_00", "feet" }, { "Becoming Vergil: aura in the air", "pl0200_600_05" }, { "Becoming Vergil: cane 1", "pl0200_600_01" }, { "Becoming Vergil: cane 2", "pl0200_600_03" }, { "None" } }
-local SHOWN = 920                                        -- their ids: this + place in the list
-local COME, AURA_UP, SHINE = 908, 909, 0.88            -- when it appears: "Becoming Vergil: aura", that bright (K); the same in the air for High Time alone
-local CALLED, RETURNING = 3005048639, 1140299471         -- in V's own sounds
--- sounds for going, to choose from: id, and whether V's own container has it (else the weapon's)
-local SOUNDS = { { "None" }, { "Familiar returning", RETURNING, true }, { "Familiar called", CALLED, true }, { "Trick", 4136297709, true }, { "Swords forming", 1588404319 }, { "Swords fading", 31686193 },
-    { "Sword breaking", 2629862730 }, { "Glass", 3901340004 }, { "Familiar called 2", 160354771, true }, { "Tattoo leaving the hand", 406821414, true }, { "Tattoo leaving the left hand", 47681018, true },
-    { "Nightmare called", 4274565202, true }, { "Trick, in", 1698129498, true }, { "Trick, out", 1954977333, true }, { "Second jump", 1323481705, true }, { "Familiar in his palm", 3479842744, true },
-    { "Familiar in his palm, gone", 2871061497, true }, { "Power of the poem", 1764220718, true }, { "Cane glowing (finish)", 3557869419, true }, { "Cane absorbs", 2006332319, true },
-    { "Cane absorbs, short", 2179240589, true }, { "Finish on all: before", 3528059392, true }, { "Finish on all: last swing", 1784368339, true }, { "Finger snap", 1845469134, true },
-    { "Book opens", 3778410366, true }, { "Book closes", 3245961159, true } }
+local COME, AURA_UP, SHINE = 908, 909, 0.88            -- when it appears and when it goes: "Becoming Vergil: aura", that bright; the same in the air for High Time alone
+local CALLED, GONE = 3005048639, 160354771              -- in V's own sounds: two of those for calling a familiar, for appearing and going
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
 local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colou2", { 0.369, 0.0, 0.514 }, { 0.659, 0.196, 0.988 } },
                 { 3, "UBW_colou3", { 0.514, 0.0, 0.435 }, { 0.988, 0.196, 0.976 } }, { 0, "EFD_pl0800", { 0.0, 0.188, 0.514 }, { 0.196, 0.792, 0.988 } },
@@ -87,11 +70,8 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-if tune.version ~= 5 then                                -- K's picks are fixed now, but for what is seen and heard when it goes
-    for _, k in ipairs({ "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red" }) do tune[k] = nil end
-    tune.version = 5
-end
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, go = 6, goSound = 2, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -182,8 +162,6 @@ local function trail(on)
     elseif not on and blade.trail then blade.trail:call("finishAll"); blade.trail = nil end
 end
 local function coloured(id, life) local c = blade.glow.EmissiveColor_High; onV(id, life, { c[1] * SHINE, c[2] * SHINE, c[3] * SHINE }) end
-local function goes() local p = PARTICLES[tune.go] or PARTICLES[1]; if p[2] then grey(SHOWN + tune.go, p[2], p[3] == "feet"); coloured(SHOWN + tune.go, 0.6) end end
-local function goesSound() local n = SOUNDS[tune.goSound] or SOUNDS[1]; if n[2] then sound(n[2], n[3]) end end
 local letGo
 local function remove()
     if not blade then return end
@@ -217,7 +195,7 @@ local function vanish()
     if blade.going then return end
     blade.going = time; shared.mirage = false;
     guarded("trail", trail, false); if blade.aura then guarded("aura", blade.aura.call, blade.aura, "finishAll"); blade.aura = nil end
-    guarded("vanish", goes); guarded("sound", goesSound)
+    guarded("vanish", coloured, COME, 0.6); guarded("sound", sound, GONE, true)
 end
 
 -- 2) no: the missing bars of the DT gauge light up red, twice, with the menu's "no" sound. The inside of a bar is drawn by its state STAGE,
@@ -242,14 +220,11 @@ local function bars(red, over)
             b.o:call("set_ColorScale", s); b.o:call("set_ColorOffset", off); b.n:call("set_ColorScale", a)
             local dt = getV():call("get_devilTriggerGauge") - b.i * 1000
             if dt < 1000 then fill(b, math.max(dt, 0) / 10) end                      -- one that got full meanwhile stays so
-        else                                             -- red over what is really in it, and nothing of a full bar's purple: an empty one fades red in and out;
-            -- in one that is partly filled, that part turns red first and only then the red fills the rest
+        else                                             -- red over what is really in it, and nothing of a full bar's purple: what is in it turns red
+            -- first, and only then the red fills the rest. Never transparent: frame 0 is the dark grey of an empty bar, and without it there is a hole
             local is = math.max(0, math.min(100, (getV():call("get_devilTriggerGauge") - b.i * 1000) / 10)); local first = math.min(red / 0.3, 1.0)
-            if is < 1 then fill(b, red > 0.01 and 100.0 or 0.0); b.n:call("set_ColorScale", Vector4f.new(GLOW, 0.0, 0.0, a.w * red))
-            else
-                fill(b, is + (100 - is) * math.max(0, math.min(1, (red - 0.3) / 0.6)))
-                b.n:call("set_ColorScale", Vector4f.new(a.x + (GLOW - a.x) * first, a.y * (1 - first), a.z * (1 - first), a.w))
-            end
+            fill(b, is + (100 - is) * math.max(0, math.min(1, (red - 0.3) / 0.6)))
+            b.n:call("set_ColorScale", Vector4f.new(a.x + (GLOW - a.x) * first, a.y * (1 - first), a.z * (1 - first), a.w))
             b.o:call("set_ColorScale", Vector4f.new(s.x + (GLOW - s.x) * red, s.y * (1 - red), s.z * (1 - red), s.w))
             b.o:call("set_ColorOffset", try(function() return off.w end) and Vector4f.new(off.x + red * 0.9, off.y, off.z, off.w) or Vector3f.new(off.x + red * 0.9, off.y, off.z))
         end
@@ -321,10 +296,10 @@ letGo = function(v, frames)
 end
 local last, at = nil, 0.0                                -- V's motion and its frame one frame ago
 local function height(v) return v:call("get_GameObject"):call("get_Transform"):call("get_Position").y end
-local climb = nil                                         -- on the way up: { at, alone }
+local climb, white = nil, false                            -- on the way up: { at, alone }; white hair, until he is on the ground again
 local function next(v, was, b, id, f)                    -- the motion to put in the place of V's, and its blend
     if not blade or blade.going then return end
-    if climb and b == 0 and id == MISS then return climb.alone and ALONE or HOP, 3.0 elseif climb and b == 0 and id == CAUGHT then return LIFT, 4.0 end
+    if climb and b == 0 and id == MISS then return climb.alone and ALONE or HOP, 0.0 elseif climb and b == 0 and id == CAUGHT then return LIFT, 4.0 end
     if was == HELM or was == DROP then                   -- these two go on whatever he has pressed since
         if b == 0 and id == FALL then return DROP, 2.0 elseif b == 0 and id == LANDING then return LAND, 2.0 end
     end
@@ -363,27 +338,33 @@ end
 local ORDER = "setOrder(System.String, System.UInt32, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, app.ServantController.OrderInfo.OrderType)"
 local ACTION = "setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"
 local GRIFFON, DOUBLE_JUMP, SUPPORT, SUMMON = 1, 2, 4, 11
+local LEVER = "<moveInputMagnitude>k__BackingField"       -- how far the stick is pushed
 local function callGriffon(v)                            -- true if he comes
-    local g = v:call("get_griffon"); if not g or not v:get_field("<isEm5800Enable>k__BackingField") then return false, "none" end
-    local c = g:call("get_cachedServantController"); if not c then return false, "no controller" end
-    local status = c:get_field("<status>k__BackingField"); if not c:call("get_isSupport") then return false, "busy, " .. tostring(status) end
+    local g = v:call("get_griffon"); if not g or not v:get_field("<isEm5800Enable>k__BackingField") then return false end
+    local c = g:call("get_cachedServantController"); if not c or not c:call("get_isSupport") then return false end                    -- or busy
+    local status = c:get_field("<status>k__BackingField")
     if status == 1 or status == 2 then c:call(ORDER, text("JumpSupport"), 0, 10.0, 1, 0, SUPPORT)
     elseif status == 0 or status == 5 then v:call("summonsServant", GRIFFON, false, SUMMON, false)
-    else return false, "down, " .. tostring(status) end
-    return true, status
+    else return false end
+    return true
 end
 local function goUp(v)
-    local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = dt >= most - 1.0; local comes, why = alone, "full DT"
-    if not alone then comes, why = callGriffon(v) end
-    L("High Time: up %s (%s), DT %.0f of %.0f", tostring(comes), tostring(why), dt, most)
-    if not comes then refuse(dt, math.floor(most / 1000)); return end
-    climb = { at = time, alone = alone, from = height(v), top = height(v) }
+    local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = dt >= most - 1.0
+    if not alone and not callGriffon(v) then refuse(dt, math.floor(most / 1000)); return end
+    climb = { at = time, alone = alone }; white = white or alone
     v:call(ACTION, DOUBLE_JUMP, 0, 0.0, 3.0, 2, 0, true, true)
     if not alone then v:call("set_jumpCount", 2) end     -- he has carried him: no double jump after it
 end
 -- the state of the jump looks for the ground at once, and he is still on it
 sdk.hook(sdk.find_type_definition("app.fsm2.player.GroundCheckCondition"):get_method("evaluate"), function() end, function(r) return climb and time < climb.at + 0.2 and sdk.to_ptr(0) or r end)
-local hair = nil                                         -- white while he goes up alone: { mesh, material, variable, was, now }
+-- and nobody steers on the way up, as with Vergil: V's double jump lets the stick push him (a little each frame in the jump, and Griffon carries him off in
+-- the direction it has when he catches him, turning him there)
+local free = nil
+sdk.hook(sdk.find_type_definition("app.Player"):get_method("setFreePadAddPos"), function() if climb then return sdk.PreHookResult.SKIP_ORIGINAL end end, function(r) return r end)
+sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.JumpAction"):get_method("start"), function()
+    if climb then guarded("stick", function() local v = getV(); free = { v, v:get_field(LEVER) }; v:set_field(LEVER, 0.0) end) end
+end, function(r) if free then local f = free; free = nil; guarded("stick back", function() f[1]:set_field(LEVER, f[2]) end) end; return r end)
+local hair = nil                                         -- white from going up alone until he lands: { mesh, material, variable, was, now }
 local function whiten(v, on)
     if not on and not hair then return end
     if not hair then
@@ -392,7 +373,6 @@ local function whiten(v, on)
             if tostring(mesh:call("getMaterialVariableName", i, k)) == "TransParam" then hair = { mesh = mesh, i = i, k = k, was = mesh:call("getMaterialFloat", i, k), now = 0.0 } end
         end end
         if not hair then error("no TransParam in the hair") end
-        L("hair: %.2f before", hair.was)
     end
     hair.now = math.max(0.0, math.min(1.0, hair.now + (on and 0.2 or -0.04)))
     hair.mesh:call("setMaterialFloat", hair.i, hair.k, math.max(hair.was, hair.now)); if not on and hair.now <= 0 then hair = nil end
@@ -445,9 +425,19 @@ end
 sdk.hook(sdk.find_type_definition("app.PlayerV.UserVariablesM04"):get_method("get_tutorialAirTrickDisable"), function() end, function(r) return shared.mirage and sdk.to_ptr(1) or r end)
 sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.VFinishAttackCondition"):get_method("evaluate"), function() end, function(r) return playing and playing.id == HELM and sdk.to_ptr(0) or r end)
 
+-- for testing: a familiar dies as the game kills one itself (Enemy.setForceDie), and comes back as always
+local STATUS = { [0] = "in V's tattoos", "with V", "on his own", "going back", "dead", "taunting" }
+local doomed = {}
+local function servant(v, name) local s = v:call("get_" .. name); return s, s and s:call("get_cachedServantController") end
+local function statusOf(name) return try(function() local _, c = servant(getV(), name); return c:get_field("<status>k__BackingField") end) end
+local function kill(v, name)
+    local s, c = servant(v, name); local status = c and c:get_field("<status>k__BackingField"); if status ~= 1 and status ~= 2 then return end
+    local hc = s:call("get_cachedHitController"); hc:call("addHp", -hc:call("get_hitPoint"), false); s:call("setForceDie")
+end
+
 -- 6) per frame
 local pressed = 0
-local function reset() remove(); playing, asked, last, group, climb, hair = nil, nil, nil, nil, nil, nil end
+local function reset() remove(); playing, asked, last, group, climb, hair, white = nil, nil, nil, nil, nil, nil, false end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); if not v then if blade or group then reset() end; return end
     if blade and blade.v ~= v:get_address() then reset() end
@@ -459,6 +449,7 @@ re.on_application_entry("UpdateBehavior", function()
     if not tune.enabled then if blade then remove() end; return end
     guarded("load", load, LOOKS[state.canes.colour] or LOOKS[1]); guarded("colliders", colliders, v); guarded("bank", shared.ready, v)
     local pad = v:call("get_padInput"); local now = pad and pad:get_field("<padButton>k__BackingField") or 0; local new = now & ~pressed; pressed = now
+    for name in pairs(doomed) do doomed[name] = nil; guarded("kill " .. name, kill, v, name) end
     local dt = v:call("get_devilTriggerGauge")
     if new & RIGHT ~= 0 then
         if blade and not blade.going then blade.leave = nil
@@ -478,14 +469,14 @@ re.on_pre_application_entry("UpdateMotion", function()
     guarded("start", function() local l = layer(v, 0); start(v, l, l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")) end)
 end)
 re.on_application_entry("UpdateMotion", function()
-    local v = (blade or playing or climb or hair) and try(getV); if not v then return end
+    local v = (blade or playing or climb or hair or white) and try(getV); if not v then return end
     guarded("follow", follow, v)
-    if climb then
-        climb.top = math.max(climb.top, height(v)); local id = playing and playing.id
-        if id ~= climb.seen and id then climb.seen = id; L("High Time: motion %d after %.0f ms, %.2f m up", id, (time - climb.at) * 1000, height(v) - climb.from) end
-        if time > climb.at + 0.3 and not (id == HOP or id == LIFT or id == ALONE) then L("High Time: over, at most %.2f m", climb.top - climb.from); climb = nil end
-    end
-    guarded("hair", whiten, v, climb ~= nil and climb.alone and playing ~= nil and playing.at < 24)
+    if climb and time > climb.at + 0.3 then
+        local id = playing and playing.id
+        if white and v:call("isGround") then white = false end
+        if not (id == HOP or id == LIFT or id == ALONE) then climb = nil end
+    elseif white and not climb and v:call("isGround") then white = false end
+    guarded("hair", whiten, v, white)
 end)
 re.on_script_reset(function() pcall(remove) end)
 
@@ -496,17 +487,16 @@ return function()                                        -- the menu
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
-    imgui.text("Have the blade out: choosing plays it.")
-    for _, e in ipairs({ { "go", "Goes: particles", PARTICLES, goes }, { "goSound", "Goes: sound", SOUNDS, goesSound } }) do
-        local names = {}; for i, p in ipairs(e[3]) do names[i] = p[1] end
-        local again = imgui.button("Play##" .. e[1]); imgui.same_line()
-        c, x = imgui.combo(e[2], tune[e[1]], names); if c then tune[e[1]] = x; changed = true end
-        if (c or again) and blade and not blade.going then guarded(e[2], e[4]) end
-    end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end
     end
     if changed then save() end
+    imgui.text("For testing:")
+    for _, name in ipairs({ "griffon", "shadow" }) do
+        local label = name:gsub("^.", string.upper)
+        if imgui.button("Kill " .. label) then doomed[name] = true end
+        imgui.same_line(); imgui.text(label .. " is " .. (STATUS[statusOf(name)] or "not there"))
+    end
     imgui.tree_pop()
 end

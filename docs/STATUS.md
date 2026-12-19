@@ -375,3 +375,13 @@ per page, then a page flip, repeating while unread blocks remain.
 - Menu: lists for going (35 particles, 25 sounds); the one for appearing is gone.
 - The stand-in found a local name used twice (`HIGH`); Lua takes the later one without a word.
 - Not yet run by K.
+- K's run: white flash, dust and sounds good; Griffon catches him, height and timing work, but the stick lets Griffon carry him away, and out of range; alone looks great, but the white hair goes too soon.
+  Empty pips flash between hollow and red. No way to test without Griffon. Picked "Becoming Vergil: aura" and "Familiar called 2" for going.
+  His log: 3.19 m with Griffon, 3.49 alone, Vergil 3.9: lost in the blends.
+
+## v0.7.1-alpha (2026-12-19)
+- High Time: the stick no longer moves him on the way up; as high as Vergil both ways; white hair until he lands. Logging out.
+- Empty pips never transparent. Lists and 33 unused effects out, K's picks fixed.
+- Cane combo 70 per hit, 100 powered up, and powered up always the combo.
+- Menu: "Kill Griffon", "Kill Shadow", for testing.
+- Not yet run by K.

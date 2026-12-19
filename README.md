@@ -17,7 +17,7 @@ without killing them, and a thrown cane finishes a weakened enemy.
 | lock-on + forward | Blistering Canes |
 | lock-on + back, then forward | Heavy Rain Canes |
 
-Tapping it on the ground does Vergil's two scabbard hits (Yamato Combo A) with the cane. It needs three bars of DT; with less
+Tapping it on the ground does Vergil's two scabbard hits (Yamato Combo A) with the cane. It needs three bars of DT (none while his Bloody Palace taunt powers the cane up); with less
 the cane bounces off as before, and a weakened
 enemy in front still gets V's own finish.
 

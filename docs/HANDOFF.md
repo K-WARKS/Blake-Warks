@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.7.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.7.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,16 +9,14 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.6.5-alpha, 2026-12-19)
-Good: the white smoke. Picked "Becoming Vergil: aura" for appearing (fixed). Pips went through a full purple bar on the way to red; changed. v0.7.0 has High Time, **not yet run by K**.
+## K's last run (v0.7.0-alpha, 2026-12-19)
+High Time works: Griffon catches him, alone with full DT looks great. Fixed in v0.7.1, **not yet run by K** (full restart needed): no steering on the way up, Vergil's height both ways, white
+hair until he lands, empty pips no longer hollow, cane combo 70 per hit (100 powered up, then without DT), kill buttons for Griffon and Shadow in the menu.
 
 ## Next
-1. **K's run of v0.7.0** (full restart). Read `[UBW mirage] High Time: ...` in the log: whether Griffon comes and why not, when which motion starts, how high he gets (Vergil: 3.85 m).
-   Not proven before his run: that V leaves the ground from that state (`GroundCheckCondition` is answered with no for 0.2 s), that Griffon catches him in our motions, the white hair (`TransParam`).
-2. K picks particles and sound for going: make them the default, drop the lists, `PARTICLES`, `SOUNDS` and the files not needed (`COME` in `build_mirage_edge.py`; keep `pl0200_600_00`, `600_05` and the pick).
-3. Take the High Time logging out, then a new Fluffy zip (he has v0.6.4).
-4. **Stinger** (Shadow as the wave under his feet). Then perhaps Nero's aerial moves on plain B in the air, then small tests for the native button menu and the shop.
-5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
+1. **K's run of v0.7.1.** Not proven before it: the kill buttons (`Enemy.setForceDie`), "neither familiar nor full DT" (the bars say no, he stays).
+2. **Stinger** (Shadow as the wave under his feet). Then perhaps Nero's aerial moves on plain B in the air, then small tests for the native button menu and the shop.
+3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
 - **Vergil's numbers come in three concentration levels, and V has no concentration.** Levels 2 and 3 are built for Vergil's afterimages: the same slash hits two or three
@@ -32,6 +30,7 @@ Good: the white smoke. Picked "Becoming Vergil: aura" for appearing (fixed). Pip
 - HUD colours: set `ColorScale` before `LateUpdateBehavior`, or the game sets its own again; over 1 it glows.
 - A missing layer or a whole missing effect after editing an `.efx`: compare its strings with the original's. One spoiled path and the game drops it without an error. `recolour` checks that now.
 - V's moves with Griffon can be had from his own states: give the order and the action, and put our motions in the place of theirs. Height, fall and the moment he is caught are in the motion's tracks.
+- A blend into a motion eats the way its first frames make (High Time lost 0.4 to 0.7 m of height). See how the game blends there: kit `trans.py <motfsm2> <state>`.
 - Mirroring a move also means mirroring its slash marks, knock directions and effect offsets.
 - **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.

@@ -1,6 +1,6 @@
 # Cane combo
 
-Done (v0.4.4-alpha; 75 % damage since v0.5.0-alpha: 30 and 37.5).
+Done. Damage since v0.7.1-alpha: 70 per hit, as V's own cane attack (K: it did less than the cane that bounces off); 100 while the cane is powered up.
 
 ## Item 4 — Cane combo (groundwork for Mirage Edge), confirmed by K in v0.4.0-alpha, balanced in v0.4.3-alpha
 K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use the scabbard), mirrored; with less than three bars of DT the cane still bounces off
@@ -27,4 +27,7 @@ K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use th
   The bank goes into a dynamic bank slot behind slot 0, which the game uses for shared throws. `python3 tools/test_combo.py src/cane_combo.lua` tests the logic.
 - v0.4.0 run: K likes the look and the blend; flinch, bounce, finish, summoned canes, cancelled stanzas and Angel all work. Log: every hit landed with 40 / 50,
   no errors. Logging removed.
+- **Powered-up cane** (his taunt from Bloody Palace, "BP状態"): `PlayerV.PhotonSword.get_enable`, a timer (`Pl0200PowerUpProvokeParamter.ContinueTime`); `WeaponStick.StickStatus.LightSaber`
+  is the same question. The second track of motion 5000 then uses the sets 54 / 55 / 57 (100 damage) for 50 / 51 / 56 (70). Our motions have one track for both, so the script asks. Powered up,
+  the combo needs no DT.
 - Open: a trail on the swing, the air tap. Hit 1 can be walked out of at frame 43 (V's own attack: 65) and started again.

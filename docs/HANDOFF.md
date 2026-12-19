@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.8.5-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,15 +9,16 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.8.4-alpha, 2026-12-19)
-Gambit stayed on lock-on + B (our command could not be made, see Lessons), so nothing else could be tested. In the list of skills it is in the right place with the right input, but without its clip. Both changed in v0.8.5, **not yet run by K**.
+## K's last run (v0.8.5-alpha, 2026-12-19)
+Gambit works: input, jumps first, the cane's combo with lock-on, its place in the list. Stinger goes its full length (log). Missing in its wave: the trail of black slime that the dodge leaves; "a lot of smoke". Colours not mentioned again.
 
 ## Next
-1. **K's run of v0.8.5** (full restart). Gambit: on the ground, in the air, enemy step and wall kick first, with the blade out, lock-on + B = the cane's own attack, its clip in the list. One log line (`input: 3 conditions`), to be taken out.
-   Stinger (changed in v0.8.3, K never saw it): the wave (from the first frame, under him, trail stays behind), colours; if those are still off, ask for a clip. The log has three lines per Stinger (`its own wave off`, `Stinger: ... m`,
-   `effects begun on V / emitters in the wave`) and one after it: read, then take them all out, with the hook and `emitters`. Expected with Shadow: own wave off true, 3 effects, more than 0 emitters.
-   High Time under a low ceiling is still untested.
-1b. **Shop and list of skills** for the new moves, once Gambit works (K). First round of questions is with K; data and prices: `MIRAGE_EDGE.md`, "Shop".
+1. **K's run of v0.9.0** (full restart).
+   - The wave: three to pick from in the Mirage Edge menu. The pick becomes the only one (`KINDS`, `WAVES`, `tune.wave`). If none has the slime, the layer of meshes is not it: ask for a clip of dodge and Stinger.
+   - Shop (Customize) and list of skills (`src/menu.lua`): canes on Cane, a page Mirage Edge, buying, switching off, names, clips also in the pause menu. Errors are logged as `[UBW menu]`. Stinger 2: 6.9 m, hits of Vergil's level 2.
+   - The canes are locked until bought.
+   - High Time under a low ceiling is still untested.
+1b. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; for aerial moves added later, clips of whoever they come from (Nero).
 2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
    for the native button menu and the shop.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
@@ -49,6 +50,8 @@ Gambit stayed on lock-on + B (our command could not be made, see Lessons), so no
   timing, buffering and cancel windows stay the game's. Commands are asked before jumps (`Player.updateCancel`; kit `vt.py` names virtual calls).
 - **`sdk.create_instance` gives nil for a class without an empty constructor** (commands, holders). Look at the `.ctor`s in `t.py` first; better, change what is there with the game's own methods.
 - A replaced input needs the old one blocked as long as the new one isn't in place.
+- A particle layer with no frames to vanish in (last two numbers of `Life` 0) is gone the moment its effect is ended. Don't end an effect whose remains should stay.
+- Reading one layer too few costs a round: when K names something seen ("black slime"), list every layer that could be it, with how long it lives, before building.
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.
 - In Lua, `tostring(try(...))` fails when the call returns nothing; write `tostring((try(...)))`.
 - `pakx.py` says MISSING for files that a Fluffy mod has replaced (K has Vergil motion mods). Take those from the patch archive by entry.
@@ -61,7 +64,7 @@ Gambit stayed on lock-on + B (our command could not be made, see Lessons), so no
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
    `docs/CANES.md`, Item 1.
-5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, the kit's `mock9.py <built script>`.
+5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.
@@ -71,5 +74,5 @@ Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframew
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
-`src/` five Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
+`src/` six Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
 MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.

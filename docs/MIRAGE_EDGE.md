@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.8.5-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -77,9 +77,9 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.5-alpha): the
   (`AutoMode.checkCommand`: 0x4000 held with the trigger flag 1 or 2, 1000), Royal Fork (`PlayerV.checkCommand` says no with `CommandType.LeverRoll`, `Skill.Flash.DTCost`).
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
 - **To test without the familiars:** the buttons "Kill Griffon / Shadow" call the game's own `Enemy.setForceDie` after taking their hit points (not yet run by K). Status: 0 tattoo, 1 active, 2 auto, 3 going back, 4 dead, 5 taunting.
-- **The wave under Stinger** is the dodge's (`200_02`), changed in `build_mirage_edge.py` (`wave`): body, ring and afterglow under him instead of 0.1 to 0.6 m before him (that became beside him once turned), flowing back, and thicker
-  (body every 2 frames, not 5). In the dodge all its smoke goes along with V, so there was no trail: smoke, afterglow and GPU particles stay where they were made now, as in the sprint, one lot per frame for as long as the dash lasts.
-  The dodge's own wave (`1-1` in motion 2420) started too, in the one frame before 37 takes over: `disableVFXTriggerTrack` while he dashes. The sprint's wave (`200_00`) is no use: its body starts after 30 frames.
+- **The wave under Stinger** is the dodge's (`200_02`), changed in `build_mirage_edge.py` (`wave`): body, ring and afterglow under him instead of 0.1 to 0.6 m before him (that became beside him once turned). The dodge's smoke all goes along with
+  V; here a little of it stays behind, as in the sprint. The slime on the floor is its layer of meshes (30 in 10 frames, there for 160, no frames to vanish in): more per frame here, since he is three times as fast, and the effect is
+  never ended by the script. The sprint's wave (`200_00`) is no use: its body starts after 30 frames. Shadow herself only adds the puddle at the end (`em5801` 2-3). `disableVFXTriggerTrack` while he dashes keeps the dodge's own (`1-1`) off.
 - **Colours:** only what is blue for Vergil. In the grey files of the blade's effects the layers without blue are the group of level 2, asked for separately (id + 20) and not coloured (`plain`, `apart`).
 - **Skill list:** the texts are in `reportskillv.msg` (`ReportSkill_V_tex_0510` what Gambit is, `_com_0510` its input: "Press <ICON ACT_RB>+<ICON ACT_BtnR>"; icons as tags, 20 languages), names in `skillname_v.msg`. The entries are data: `app.SkillInfo`
   (SkillID, NameID, MemoID, CommandID) in an `app.SkillListCategory` (Cane = 27, Abilities = 0), so moving one is moving it from one list to the other. The shop has the same as `SkillPriceCategory`, inside `ui2027.pfb`; Gambit is not for sale.
@@ -90,6 +90,15 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.5-alpha): the
   `checkCommand` says no as long as `checkEnemyStep` or `checkWallJump(2)` says yes, so the jump gets its turn. Riding Nightmare by Gambit (LB + B, type 0x1000000000000) is as before. The throw is motion 9000 / 9100 in bank 0.
 - **Clips in the list and the shop:** `app.SkillMovieManager.MovieResoucePrefabList` has a prefab per page (`_MoviePrefabList`: V_Abilities 22, Cane 23, MirageEdge 30, MirageBlade 29); its `SkillMovieDataHolder.TargetList` has clip, picture
   and the id of the skill's name. Ours for the Abilities is a copy with Gambit's (`build/build_menu.py`), exchanged in `requestReadyPrefab`.
+- **Shop and list of skills** (`src/menu.lua`). Settled by K (2026-12-19): for sale are the four formations and Stinger 2, at Vergil's prices; Combo A, High Time, Helm Breaker and Stinger come with the blade, which is there from the start for now.
+  Names after chess: Canes Rochade (Spiral), Affogato (Storm), Alekhine (Blistering), Damocles (Heavy Rain); Mirage Edge's moves keep Vergil's. Not bought: the input does what V does there without it. Clips are Vergil's until there are some of V's.
+  There is only one save, so one file for all: `reframework/data/unlimited_blake_works_skills.json`, with the game's numbers for owned (2), switched on (3), looked at (1).
+  - Ids 900 on. `UserCapabilityManager.isCheckSkillMemory / checkSkillMemory / resetSkillMemory` (static: access, skill) are the only doors; for our ids the script answers. Orbs, windows, switching off are the game's.
+  - Customize is `app.ui2027GUI`: `SellSkillData[2]` is V's, `[3]` Vergil's; pages are made in `updateSkillCategoryList`. The pause menu's list is `app.ui3110GUI`: `setupSkillData` makes copies (`categoryData`), `registerCategoryData` a page.
+  - Entries are copies of Vergil's numbers, so they bring his name's id and with it his clip; the texts are written over after the game has set them (`Text.get_MessageId` tells which).
+- **Clips:** `app.SkillMovieManager.MovieResoucePrefabList` has a prefab per page (`_MoviePrefabList`: V_Abilities 22, Cane 23, MirageEdge 30, MirageBlade 29); its `SkillMovieDataHolder.TargetList` has clip, picture and `MessageID`, the id of the
+  skill's name (`IDstring` beside it is often wrong and not used). Ours for Abilities and Cane have more in them (`build/build_menu.py`), exchanged in `requestReadyPrefab`. A clip is drawn into `SkillShopThumbnail.rtex`
+  (`MoviePlayer.get_MovieTextureResource`) after `requestMoviePlay(name id)`. The pause menu never asks for one, only for pictures; the script does, and puts the texture into the row's `t_movie`.
 - **The pause menu's list** is `app.ui3110GUI`: `setupSkillData` makes copies of the categories each time (`categoryData`), so an entry can be moved there at run time; `updateMemo` shows name, text and input by message id.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic.

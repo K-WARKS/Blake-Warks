@@ -54,7 +54,7 @@ sdk = {PreHookResult={SKIP_ORIGINAL='skip'}, create_managed_string=function(x) r
 log = {info=function(s) LOG[#LOG+1]=s end}
 local function chain(n,f) local was=CB[n]; CB[n]=was and function() was(); f() end or f end       -- the engine runs them all, in order
 re = {on_pre_application_entry=function(n,f) chain("pre"..n,f) end, on_application_entry=function(n,f) chain(n,f) end, on_script_reset=function(f) CB.reset=f end}
-NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, ready=function() return true end, weakenedNear=function() return NEAR end, clearHeight=function() return ROOM end}; ROOM=5.0
+NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, skill=function(k) return TWO and k=='stinger2' or false end, ready=function() return true end, weakenedNear=function() return NEAR end, clearHeight=function() return ROOM end}; ROOM=5.0
 function tick(n) for i=1,n or 1 do CB.UpdateBehavior(); CB.preUpdateMotion(); L0.frame=L0.frame+1; L2.frame=L2.frame+1; CB.UpdateMotion()
   HOOK["app.ui1016GUI:doUpdate"][1]{nil,gui}; CB.preLateUpdateBehavior() end end
 function play(b,i) L0={bank=b,id=i,frame=0}; tick(1) end
@@ -138,10 +138,11 @@ def run(n, step=0.48):
     for _ in range(n):
         g.Z += step if g.L0.frame > 10 else 0; g.tick(1)
         if g.L0.id == 39: break
-run(40); f = g.Z; expect('4.2 m, then the stab', (now(), 3.8 < f < 4.8), ((191, 39), True)); g.tick(2); expect('the wave ends, his effects are on again', (-913 in take('FX'), mute()), (True, False)); expect('dash hits', take('REQ')[:2], ['1:440:10', '1:441:10']); g.tick(6); expect('stab hits', take('REQ')[-2:], ['1:442:8', '1:12043:8']); expect('speed of the stab', g.L0.speed, 1.55 if g.L0.frame < 8 else 1.0); expect('hair as it is', g.HAIR, 0); g.tick(90); g.play(0, 0); g.tick(40)
+run(40); f = g.Z; expect('4.2 m, then the stab', (now(), 3.8 < f < 4.8), ((191, 39), True)); g.tick(2); expect('the slime stays, his effects are on again', (-913 in take('FX'), mute()), (False, False)); expect('dash hits', take('REQ')[:2], ['1:440:10', '1:441:10']); g.tick(6); expect('stab hits', take('REQ')[-2:], ['1:442:8', '1:12043:8']); expect('speed of the stab', g.L0.speed, 1.55 if g.L0.frame < 8 else 1.0); expect('hair as it is', g.HAIR, 0); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(2); g.dmg(); run(2); expect('hits from afar: goes on', now(), (191, 37)); g.check(); run(2); expect('meets an enemy: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(5, 0.02); expect('a wall: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
-g.play(20, 5000); g.tick(3); g.DAMAGE = True; g.play(50, 1); g.tick(2); expect('hit out of it', (g.PLACE, mute(), -913 in take('FX')), ('Chest', False, True)); g.DAMAGE = False; g.play(0, 2420); expect('his own dodge is his own', now(), (0, 2420)); g.play(0, 0); g.tick(5)
+g.play(20, 5000); g.tick(3); g.DAMAGE = True; g.play(50, 1); g.tick(2); expect('hit out of it', (g.PLACE, mute()), ('Chest', False)); g.DAMAGE = False; g.play(0, 2420); expect('his own dodge is his own', now(), (0, 2420)); g.play(0, 0); g.tick(5)
+g.TWO = True; g.Z = 0; take('REQ'); g.play(20, 5000); g.tick(1); run(40); expect('level 2: farther', (now(), 5.5 < g.Z < 6.3), ((191, 39), True)); expect('and its dash hits', take('REQ')[:3], ['1:440:10', '1:841:10', '1:12045:10']); g.tick(8); expect('and its stab', take('REQ')[-2:], ['1:842:8', '1:12046:8']); g.TWO = None; g.tick(90); g.play(0, 0); g.tick(40)
 g.SHADOW_HELPS = False; take('SOUND'); take('CALLED'); g.play(20, 5000); expect('no Shadow: on the spot', (now(), take('CALLED'), 'SND_DF_UI_CMN_ERROR' in take('SOUND')), ((191, 40), [], True)); g.tick(12); expect('and the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
 g.DT = 6000; g.play(20, 5000); g.tick(6); expect('full DT: alone, white', (now(), take('CALLED'), g.HAIR), ((191, 37), [], 1)); g.L0.frame = 19; g.tick(60); expect('black again', (now(), g.HAIR), ((191, 39), 0)); g.play(0, 0); g.tick(40); g.LOCK = g.FORWARD = False; g.SHADOW_HELPS = True
 no = lambda: 'SND_DF_UI_CMN_ERROR' in take('SOUND')

@@ -1,13 +1,41 @@
-"""The clip of Gambit for the Abilities page of the list of skills. The page has a prefab with the clips and pictures of its skills; the game's own still holds some of the cane's that
-nothing shows. Ours is a copy in which the last of those is Gambit's; the script puts it in the place of the game's (src/gambit.lua).
+"""Clips for the skills that the game shows on other pages than we do: Gambit on Abilities, Vergil's four formations (until there are clips of V's) on Cane. Each page of the list of
+skills has a prefab with the clips and pictures of its skills; ours are copies with more of them, and the script puts them in the place of the game's (src/menu.lua).
 usage: python3 build_menu.py <folder with the extracted natives/> <out natives/ folder>"""
-import os, sys, uuid
+import os, struct, sys, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_sword_colours import native, write
-PAGE, OURS = 'Prefab/Menu/Thumbnail/V/SkillMovieHolder_V_Abilities.pfb', 'Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_Abilities.pfb'
-CHECKMATE, GAMBIT, WRONG = 'f34ecc86-bd9c-4181-806d-7288fef79cc6', '40e597fe-8fd1-47b3-9b37-2ce1df14a0a1', '78c085f2-d603-4927-8475-e6ce84d95693'      # SkillName_V_tagE_0500, _0510; what the unused ones have
+PAGE = 'Prefab/Menu/Thumbnail/%s/SkillMovieHolder_%s.pfb'
+CANE, ABILITIES, BLADES = PAGE % ('V', 'V_Cane'), PAGE % ('V', 'V_Abilities'), PAGE % ('Vergil', 'Vergil_MirageBlade')
+OURS = 'Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_%s.pfb'
+GAMBIT = ['40e597fe-8fd1-47b3-9b37-2ce1df14a0a1']         # SkillName_V_tagE_0510; then Spiral, Storm, Blistering, Heavy Rain: SkillName_G_tagE_1480 to 1510
+FORMATIONS = ['afb86ae9-cb50-48e8-94fa-d91ee15e563e', 'f072e01c-6cb0-43ff-b172-38d2db4e467a', '094b8fb5-fec3-4d84-bcbc-0ce69da87479', 'de4dcc77-73a7-4974-82ae-b4781b8811e2']
+al = lambda p, a: (p + a - 1) // a * a
+def text(d, p): p = al(p, 4); n, = struct.unpack_from('<I', d, p); return d[p + 4:p + 4 + 2 * n].decode('utf-16le').rstrip('\0'), p + 4 + 2 * n
+def put(d, s): d += b'\0' * (al(len(d), 4) - len(d)); d += struct.pack('<I', len(s) + 1) + (s + '\0').encode('utf-16le')
+class Page:
+    """a prefab with one GameObject, its Transform and the SkillMovieDataHolder: instances 1, 2, then one ResourceList per skill, then the holder"""
+    def __init__(s, d):
+        s.d = d; _, s.ro, b = struct.unpack_from('<3Q', d, 16)          # where the paths begin, and the RSZ block
+        assert d[b:b + 4] == b'RSZ\0'; s.ver, s.nobj, s.ninst, s.nud, _ = struct.unpack_from('<5I', d, b + 4); io, do, uo = struct.unpack_from('<3Q', d, b + 24); assert s.nud == 0
+        s.objects = struct.unpack_from('<%di' % s.nobj, d, b + 48); s.infos = [d[b + io + 8 * i:b + io + 8 * i + 8] for i in range(s.ninst)]; s.entries = []
+        n = s.ninst - 4; target = (s.infos[3]); assert all(x == target for x in s.infos[3:3 + n]); first = b + do
+        # the first entry begins with the length of its movie's path, right behind the Transform
+        path = '@UI/GUI/'.encode('utf-16le'); p = d.index(path, first) - 4; s.head = d[first:p]; s.start = first
+        for _ in range(n):
+            movie, p = text(d, p); picture, p = text(d, p); p = al(p, 8); g = d[p:p + 16]; name, p = text(d, p + 16); s.entries.append((movie, picture, g, name))
+        s.v0 = d[p]; q = al(p + 1, 4); assert struct.unpack_from('<I', d, q)[0] == n; s.tail = d[q + 4 + 4 * n:]
+    def build(s, entries):                               # only the data of the RSZ block is aligned, by its place in the file
+        out = bytearray(s.d[:s.ro])
+        for m, t, _, _ in entries:
+            for x in (m, t): out += (x + '\0').encode('utf-16le')
+        struct.pack_into('<I', out, 8, 2 * len(entries)); b = len(out); n = len(entries); struct.pack_into('<Q', out, 32, b)
+        r = bytearray(b'RSZ\0' + struct.pack('<5I', s.ver, s.nobj, n + 4, 0, 0)) + b'\0' * 24 + struct.pack('<%di' % s.nobj, *(x if x < 3 else n + 3 for x in s.objects))
+        io = len(r); r += b''.join(s.infos[:3] + [s.infos[3]] * n + [s.infos[-1]]); r += b'\0' * (al(b + len(r), 16) - b - len(r)); do = len(r); struct.pack_into('<3Q', r, 24, io, do, do); out += r; out += s.head
+        for m, t, g, name in entries: put(out, m); put(out, t); out += b'\0' * (al(len(out), 8) - len(out)); out += g; put(out, name)
+        out.append(s.v0); out += b'\0' * (al(len(out), 4) - len(out)); out += struct.pack('<I%di' % n, n, *range(3, n + 3)); return bytes(out) + s.tail
+skill = lambda e: str(uuid.UUID(bytes_le=e[2]))            # the id of its name; the same as text (e[3]) is often that of another one and not used
 if __name__ == '__main__':
-    src, out = sys.argv[1:3]; d = bytearray(open(native(src, PAGE, '.16'), 'rb').read()); u = lambda s: s.encode('utf-16le')
-    for a, b, n in ((u('Cane/SkillName_V_tagE_0500'), u('Cane/SkillName_V_tagE_0510'), 4), (uuid.UUID(CHECKMATE).bytes_le, uuid.UUID(GAMBIT).bytes_le, 1)):
-        assert d.count(a) == n and len(a) == len(b), (a, d.count(a)); d = d.replace(a, b)
-    i = d.rindex(u(WRONG)); assert i > d.rindex(u('Cane/SkillName_V_tagE_0510')); d[i:i + 72] = u(GAMBIT); write(out, OURS, '.16', bytes(d))
+    src, out = sys.argv[1:3]; page = lambda p: Page(open(native(src, p, '.16'), 'rb').read()); cane, abilities, blades = page(CANE), page(ABILITIES), page(BLADES)
+    for p in (cane, blades): assert p.build(p.entries) == p.d, 'not as the game writes it'
+    gambit = [e for e in cane.entries if skill(e) in GAMBIT]; four = [e for e in blades.entries if skill(e) in FORMATIONS]; assert len(gambit) == 1 and len(four) == 4
+    write(out, OURS % 'Abilities', '.16', abilities.build(abilities.entries + gambit)); write(out, OURS % 'Cane', '.16', cane.build(cane.entries + four))

@@ -463,9 +463,10 @@ local PB, PBD, PBU = "<padButton>k__BackingField", "<padButtonDown>k__BackingFie
 local TAP = 3                                            -- frames the late press lasts
 local queued = nil
 local b = { pad = nil, held = false, t = 0.0, used = false, tap = 0, down = false, back = -10.0 }
+local function bought() return shared.skill("rochade") or shared.skill("affogato") or shared.skill("alekhine") or shared.skill("damocles") end      -- without any, B is V's as it was
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
     local st = thread.get_hook_storage(); st.pad = nil
-    if not playing or not tune.enabled or shared.mirage or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
+    if not playing or not tune.enabled or shared.mirage or not bought() or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
     guarded("button", function()
         local pad, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pad:get_field(PB), pad:get_field(PBD), pad:get_field(PBU)
@@ -500,10 +501,11 @@ local function input(v, dt)
     elseif b.held and not b.used and not b.refused then
         local now = b.t < HOLD; b.t = b.t + dt; now = now and b.t >= HOLD         -- the one moment that decides
         local to = now and (side or b.side) or b.t >= HOLD and side == "back" and "back" or nil
-        if to == "back" and not storm then queued = "storm"
+        if to and not shared.skill(to == "back" and "affogato" or time - b.back < COMMAND + b.t and lockTarget(v) and "damocles" or "alekhine") then return      -- not bought: let go, it is V's own attack
+        elseif to == "back" and not storm then queued = "storm"
         elseif to == "forward" and time - b.back < COMMAND + b.t and lockTarget(v) then if not rain then queued = "rain" end
         elseif to == "forward" then if not blister then queued = "blister" end
-        elseif not b.ring and not ring and b.t >= SPIRAL.create then queued = "spiral"
+        elseif not b.ring and not ring and b.t >= SPIRAL.create and shared.skill("rochade") then queued = "spiral"
         elseif b.ring and ring and ring.state == "turn" and b.t >= SPIRAL.charge then queued = "spiral" end
     end
     if not b.held then b.refused = false end

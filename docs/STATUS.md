@@ -428,3 +428,11 @@ per page, then a page flip, repeating while unread blocks remain.
 - Gambit's own command is changed instead of exchanged. If that ever fails it is off with the blade out, as before v0.8.4.
 - Gambit's clip in Abilities.
 - Stinger back to 4.2 m, slider out (K: level 1; level 2 with 6.9 m is to be bought). Not yet run by K.
+- K's run: Gambit right in everything. Stinger's wave without the slime the dodge leaves, much smoke. The list shows a picture of Gambit, clips only play in Customize.
+
+## v0.9.0-alpha (2026-12-19)
+- Shop: the four cane formations and Stinger 2, on V's pages Cane and Mirage Edge. The canes are locked until bought.
+- List of skills: the new moves, and clips play there as in Customize.
+- Stinger 2: 6.9 m, Vergil's level 2 damage.
+- Stinger's wave: the black slime stays on the floor, less smoke; three to pick from.
+- Logging of Stinger and Gambit out. Not yet run by K.

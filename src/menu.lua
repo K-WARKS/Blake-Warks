@@ -1,0 +1,183 @@
+-- The new moves in the game's own menus: for sale in Customize (with V's red orbs), and in the pause menu's list of skills, where the clips play now as well.
+-- A skill of ours has an id of its own (900 on). Whether it is there or switched on is asked of app.UserCapabilityManager by everybody; for our ids the answer comes from our own file, so a
+-- save never holds anything of them. Prices, order, flags and clips are those of Vergil's same moves; names and texts are ours. Gambit is moved from Cane to Abilities.
+local FILE = "unlimited_blake_works_skills.json"
+local V, VERGIL, ABILITIES, CANE, EDGE, BLADES = 2, 3, 0, 27, 30, 31      -- app.PlayerID; app.menu.SkillCategory
+local POSSESS, EQUIP = 2, 3                              -- app.menu.SkillMemory.Access; 1: looked at (no longer "new")
+local DT = "\r\nConsumes DT Gauge when performed."
+-- name, memo, input: the ids of Vergil's texts for the same move; sold: its id in his shop. Names by K, after chess: castling, smothered mate, Alekhine's gun, mate of Damocles
+local SKILLS = {
+    { id = 900, key = "rochade", page = CANE, sold = 37, name = "afb86ae9-cb50-48e8-94fa-d91ee15e563e", "CANES ROCHADE",
+      "Canes close ranks around V, as a rook\r\nguards a castled king, and cut down\r\nwhoever comes near." .. DT },
+    { id = 901, key = "affogato", page = CANE, sold = 38, name = "f072e01c-6cb0-43ff-b172-38d2db4e467a", "CANES AFFOGATO",
+      "Canes crowd an enemy from every side,\r\nthen strike at once. There is no square\r\nleft to flee to." .. DT },
+    { id = 902, key = "alekhine", page = CANE, sold = 39, name = "094b8fb5-fec3-4d84-bcbc-0ce69da87479", "CANES ALEKHINE",
+      "Canes line up behind one another and\r\nfire down the open file, one by one." .. DT },
+    { id = 903, key = "damocles", page = CANE, sold = 40, name = "de4dcc77-73a7-4974-82ae-b4781b8811e2", "CANES DAMOCLES",
+      "Canes hang over an enemy's head, then\r\nfall and pin it in place." .. DT },
+    { id = 910, key = "comboA", page = EDGE, name = "f303603b-2f5e-45da-84dd-45732c84a964", nil,
+      "Three swings of Mirage Edge. V's body\r\npays for each of them.", "While Mirage Edge is out, press\r\n<ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR>" },
+    { id = 911, key = "helm", page = EDGE, name = "73f3dbf2-24a3-4fbd-89a6-5323e07816e2", nil, nil, "In mid-air, press <ICON ACT_RB>+<ICON ACT_LS> back\r\n+<ICON ACT_BtnR>" },
+    { id = 912, key = "stinger", page = EDGE, name = "a9612678-87c7-48c8-8d5a-1006fd3449cf", nil,
+      "Shadow carries V forward as a wave,\r\nand he runs the enemy through.\r\nWith a full DT Gauge he needs no help." },
+    { id = 904, key = "stinger2", page = EDGE, sold = 30, name = "31799167-b850-481d-9968-5943372e564b" },
+    { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,
+      "Launches an enemy skyward. Hold <ICON ACT_BtnR>\r\nto follow: Griffon lifts V up.\r\nWith a full DT Gauge he needs no help." },
+}
+-- memo and input of those, as Vergil's entries name them
+local TEXTS = {
+    rochade = { "a6985c96-6506-4a10-bfa2-a079fb0e6e61", "a6b660a2-7c0f-4cfe-86fb-521855391dff" },
+    affogato = { "876b93eb-ac4c-4d05-8ce6-6bb7aca8f6f9", "87d7aaba-839b-4bba-bf4e-f89b52c4cd0c" },
+    alekhine = { "904966e8-801a-4422-a7b4-3b022bab7ae0", "dae4f749-c73d-4b8a-9b0f-a664d991c507" },
+    damocles = { "5d54c42a-6afd-4a57-b9d1-8f7113936b43", "e0fd1cb9-c639-4286-b329-abf78be0bcfe" },
+    comboA = { "887e9463-2f4b-4a20-a562-29bad807d6a7", "f617bc2e-e4b1-4d4f-a01e-b9613ba683c9" },
+    helm = { "3d069633-30b1-4ac5-aa43-ed57312fa5f3", "acddde9d-2020-44b4-aee7-96c6e16d00a2" },
+    stinger = { "928cc101-221b-493b-9df4-737331d15d8a", "08805405-d5b5-4a9c-8229-8d6d1e358fd7" },
+    stinger2 = { "8d7ff686-772c-4f22-b46d-5a02d4772d0d", "35d66a11-e25f-4d1d-bc6d-8f499e54e0f2" },
+    hightime = { "048273b3-8a29-46d4-b196-a6d759890313", "a6fd374e-4091-474f-8067-cdaa0d6fa917" },
+}
+local GAMBIT, LIKE = "851c5b1c-1a1a-4117-9b8e-50f100e42358", "45911be5-6efb-4bcb-84b2-3f5ace0832e5"      -- ReportSkill_V_com_0510: its input. _1040: "lock-on, forward, Griffon", with another button
+local byId = {}; for _, s in ipairs(SKILLS) do byId[s.id] = s end
+
+local failed = {}
+local function guarded(what, f, ...)
+    local ok, e = pcall(f, ...)
+    if not ok and not failed[what] then failed[what] = true; log.info("[UBW menu] " .. what .. " error: " .. tostring(e)) end
+    return ok and e
+end
+local function guid(x) return x:call("ToString()") end
+local function each(list, f) if list then for i = 0, list:call("get_Count") - 1 do local r = f(list:call("get_Item", i), i); if r ~= nil then return r end end end end
+local function page(list, category) return each(list, function(c) if c:get_field("Category") == category then return c end end) end
+
+-- 1) what he has
+local has = json.load_file(FILE) or {}
+local pretend = false                                    -- a moment in which everything is his: for the game's own lists, and its trophy for owning all
+local function access(s, a) local x = has[s.key]; return not s.sold or x ~= nil and x[tostring(a)] == true end
+function shared.skill(key) local x = has[key]; return x ~= nil and x[tostring(POSSESS)] == true and x[tostring(EQUIP)] == true end
+local function change(to) return function(args)
+    local s = byId[sdk.to_int64(args[3]) & 0xFFFFFFFF]; if not s then return end
+    if s.sold then local x = has[s.key] or {}; has[s.key] = x; x[tostring(sdk.to_int64(args[2]) & 0xFFFFFFFF)] = to; json.dump_file(FILE, has) end
+    return sdk.PreHookResult.SKIP_ORIGINAL
+end end
+local manager = sdk.find_type_definition("app.UserCapabilityManager"); local function same(r) return r end
+sdk.hook(manager:get_method("checkSkillMemory"), change(true), same)
+sdk.hook(manager:get_method("resetSkillMemory"), change(false), same)
+sdk.hook(manager:get_method("isCheckSkillMemory"), function(args)
+    local st = thread.get_hook_storage(); local s = byId[sdk.to_int64(args[3]) & 0xFFFFFFFF]; st.answer = nil
+    if pretend == "ours" and s or pretend == true then st.answer = 1 elseif s then st.answer = access(s, sdk.to_int64(args[2]) & 0xFFFFFFFF) and 1 or 0 end
+    if st.answer then return sdk.PreHookResult.SKIP_ORIGINAL end
+end, function(r) local a = thread.get_hook_storage().answer; return a and sdk.to_ptr(a) or r end)
+
+-- 2) entries: new ones with the numbers of Vergil's (nothing in them but numbers and ids)
+local function copy(kind, from, size)
+    local o = sdk.create_instance(kind):add_ref(); for at = 0x10, size - 4, 4 do o:write_dword(at, from:read_dword(at)) end
+    return o
+end
+local function offer(ui)                                 -- Customize
+    if ui:get_field("playerID") ~= V then return end
+    local all = ui:get_field("SellSkillData"); if not all or all:call("get_Count") <= VERGIL then return end
+    local mine, his = all:call("get_Item", V):get_field("CategoryList"), all:call("get_Item", VERGIL):get_field("CategoryList")
+    for _, s in ipairs(SKILLS) do if s.sold then
+        local to = page(mine, s.page)
+        if not to then
+            local like = page(his, s.page); to = sdk.create_instance("app.SkillPriceCategory"):add_ref(); to:call(".ctor")
+            for at = 0x30, 0x64, 4 do to:write_dword(at, like:read_dword(at)) end              -- category, the ids of its names
+            mine:call("Add", to)
+        end
+        local goods = to:get_field("PriceList"); if not goods then error("no list of goods") end
+        if not each(goods, function(p) if p:get_field("SkillID") == s.id then return true end end) then
+            local from = each(his, function(c) return each(c:get_field("PriceList"), function(p) if p:get_field("SkillID") == s.sold then return p end end) end); if not from then error("Vergil has no " .. s.sold) end
+            local p = copy("app.SkillPriceParameter", from, 0x60); p:set_field("SkillID", s.id); p:set_field("IsCanTry", false); goods:call("Add", p)
+        end
+    end end
+end
+local function count(c, total, his) c:set_field("TotalNum", c:get_field("TotalNum") + total); c:set_field("PossessNum", c:get_field("PossessNum") + his) end
+local function fill(ui)                                  -- the pause menu's list, made anew each time out of copies
+    if ui:get_field("playerID") ~= V then return end
+    local pages = ui:get_field("categoryData"); local cane, abilities = page(pages, CANE), page(pages, ABILITIES)
+    if cane and abilities then
+        local from = cane:get_field("DataList")
+        each(from, function(s, i) if guid(s:get_field("CommandID")) == GAMBIT then abilities:get_field("DataList"):call("Add", s); from:call("RemoveAt", i); count(cane, -1, -1); count(abilities, 1, 1); return true end end)
+    end
+    local all = ui:get_field("SkillData"); if not all or all:call("get_Count") <= VERGIL then return end
+    local his = all:call("get_Item", VERGIL):get_field("CategoryList")
+    if not page(pages, EDGE) then                        -- the game makes the page itself, as for Vergil; then ours go in
+        pretend = true; local ok, e = pcall(ui.call, ui, "registerCategoryData", page(his, EDGE)); pretend = false; if not ok then error(e) end
+        local c = page(pages, EDGE); if c then c:get_field("DataList"):call("Clear"); c:set_field("TotalNum", 0); c:set_field("PossessNum", 0) end
+    end
+    for _, s in ipairs(SKILLS) do
+        local to = page(pages, s.page)
+        local from = to and each(his, function(c) return each(c:get_field("DataList"), function(x) if guid(x:get_field("NameID")) == s.name then return x end end) end)
+        if from then
+            local got = access(s, POSSESS); count(to, 1, got and 1 or 0)
+            if got then local x = copy("app.SkillInfo", from, 0x50); x:set_field("SkillID", s.id); to:get_field("DataList"):call("Add", x) end
+        end
+    end
+end
+
+-- 3) names and texts: the entries have the ids of Vergil's, and what the game has written for them is replaced
+local words = { [GAMBIT] = function(say) return (say(LIKE):gsub("ACT_BtnL", "ACT_BtnD")) end }
+for _, s in ipairs(SKILLS) do
+    local t = TEXTS[s.key]; words[s.name] = s[1]; words[t[1]] = s[2]
+    words[t[2]] = s[3] or function(say) return (say(t[2]):gsub("ACT_Btn[LU]", "ACT_BtnR")) end                -- his buttons for blades and Force Edge: V's for the cane
+end
+local function say(id)
+    local g = ValueType.new(sdk.find_type_definition("System.Guid")); g:call(".ctor(System.String)", id)
+    return sdk.find_type_definition("via.gui.message"):get_method("get(System.Guid)"):call(nil, g) or error("no text " .. id)
+end
+local function is(c, kind) return c:get_type_definition():is_a(kind) end
+local function walk(c, f)                                -- everything under a panel
+    while c do f(c); local k = is(c, "via.gui.TransformObject") and c:call("get_Child"); if k then walk(k, f) end; c = c:call("get_Next") end
+end
+local function write(c)
+    if not is(c, "via.gui.Text") then return end
+    local x = words[guid(c:call("get_MessageId"))]; if x then c:call("set_Message", sdk.create_managed_string(type(x) == "function" and x(say) or x)) end
+end
+local function under(panel) local k = panel and panel:call("get_Child"); if k then walk(k, write) end end
+local function after(kind, name, f)                      -- f(menu, first argument) when one of its methods is done
+    sdk.hook(sdk.find_type_definition(kind):get_method(name), function(args) local st = thread.get_hook_storage(); st.ui, st.x = args[2], args[3] end, function(r)
+        local st = thread.get_hook_storage(); guarded(name, function() local ui = sdk.to_managed_object(st.ui); if ui:get_field("playerID") == V then f(ui, st.x) end end); return r
+    end)
+end
+local SHOP, LIST = "app.ui2027GUI", "app.ui3110GUI"
+for _, kind in ipairs({ SHOP, LIST }) do
+    after(kind, "setupSkillInfo", function(_, item) under(sdk.to_managed_object(item)) end)
+    after(kind, "updateMemo", function(ui) under(ui:get_field("descPanel")); if kind == SHOP then under(ui:get_field("memoPanel")) end end)
+end
+after(SHOP, "updateSkillCommandMemo", function(ui) under(ui:get_field("descPanel")); under(ui:get_field("memoPanel")) end)
+after(LIST, "setupSkillData", fill)
+sdk.hook(sdk.find_type_definition(SHOP):get_method("updateSkillCategoryList"), function(args) guarded("shop", function() offer(sdk.to_managed_object(args[2])) end) end, same)
+sdk.hook(sdk.find_type_definition(SHOP):get_method("checkSkillAchievement"), function() pretend = "ours" end, function(r) pretend = false; return r end)
+
+-- 4) clips. A page's clips are in a prefab: two of ours have more in them (build/build_menu.py).
+local CLIPS = { [22] = "Abilities", [23] = "Cane" }      -- app.SkillMovieManager._MoviePrefabList: V_Abilities, Cane
+sdk.hook(sdk.find_type_definition("app.SkillMovieManager"):get_method("requestReadyPrefab"), function(args)
+    guarded("clips", function()
+        local l = sdk.to_managed_object(args[2]):get_field("MovieResoucePrefabList"); if not l or l:call("get_Count") < 24 then return end
+        for i, name in pairs(CLIPS) do
+            local path = "Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_" .. name .. ".pfb"
+            if l:call("get_Item", i):call("get_Path") ~= path then local p = sdk.create_instance("via.Prefab"):add_ref(); p:call(".ctor"); p:call("set_Path", path); l:call("set_Item", i, p) end
+        end
+    end)
+end, same)
+-- The pause menu only shows pictures. Its rows have the same field for them as Customize, and the clip is drawn into a texture anyway: after a moment on a row it goes there.
+local WAIT = 0.5
+local film = nil                                         -- { row, since, asked, shown }
+local function play(ui)
+    local movies = sdk.get_managed_singleton("app.SkillMovieManager"); local l, i = ui:get_field("listData"), ui:get_field("listIndex"); if not movies or not l then return end
+    local row = ui:get_field("categoryIndex") .. ":" .. i
+    if not film or film.row ~= row then
+        if film and film.shown then ui:call("setupSkillThumbnail_Texture") end                 -- the pictures again
+        film = { row = row, since = os.clock() }
+    elseif not film.asked then
+        if os.clock() - film.since > WAIT and movies:get_field("MovieHolderList") and i >= 0 and i < l:call("get_Count") then film.asked = true; movies:call("requestMoviePlay", l:call("get_Item", i):get_field("NameID")) end
+    elseif not film.shown and movies:call("isMoviePlay") then
+        film.shown = true; local item = ui:get_field("skillList"):call("get_SelectedItem"); local screen = movies:get_field("MoviePlayer"):call("get_MovieTextureResource")
+        if item and screen then walk(item:call("get_Child"), function(c) if is(c, "via.gui.Texture") and c:call("get_Name") == "t_movie" then c:call("setTexture", screen) end end) end
+    end
+end
+after(LIST, "doUpdate", play)
+for kind in pairs({ [LIST] = true }) do sdk.hook(sdk.find_type_definition(kind):get_method("doOnClose"), function()
+    if film and film.asked then guarded("stop", function() sdk.get_managed_singleton("app.SkillMovieManager"):call("requestMoviePlay", ValueType.new(sdk.find_type_definition("System.Guid"))) end) end
+    film = nil
+end, same) end

@@ -32,12 +32,13 @@ def apart(d, rest):
     if not new[REST]: return d                           # the sword's trail: blue in every layer
     return regroup(d, [(t[g][0], new.get(g, t[g][1])) for g in which])
 # Shadow as the wave under Stinger: her wave of V's dodge to the right. He faces +Z in it and slides to -X; the script turns the effect so that -X is ahead. What lies beside
-# him then (in the dodge it is before him) goes under him. All of the dodge's smoke goes along with V; in her sprint the smoke stays where it was made and only her body goes along.
-# So the same here (STAYS), in every frame of the dash: that is the trail. The script ends the wave with the dash. By layer: (offset from its start, old, new).
-DODGE, WAVE = 'EFD_pl0200/efd_03_pl0200_200_02', 'UBW_colou4/efd_03_pl0200_200_02'
-def wave(d):
+# him then (in the dodge it is before him) goes under him. The black slime on the floor is the layer of meshes (stones, black and glossy): they stay where they fell for 160 frames and have no
+# frames to vanish in, so the effect must not be ended with the dash, or they are gone at once. V is three times as fast as in the dodge, so there are more of them per frame. Of the smoke a
+# little stays behind as in her sprint (STAYS). Three to pick from: (slime, smoke, dark smoke) per frame. By layer: (offset from its start, old, new).
+DODGE, WAVE, KINDS = 'EFD_pl0200/efd_03_pl0200_200_02', 'UBW_colou4/efd_03_pl0200_200_02_%d', ((9, 1, 1), (18, 1, 1), (18, 0, 0))
+def wave(d, slime, smoke, dark):
     d = bytearray(d); at = {nm: a for nm, a, _ in layers(d)}
-    SPAWN, PLACE, LONG = 20, 64, 30                      # most particles, number x2, interval x2, times x2, delay x2; x, y, z; frames of the longest dash, and some
+    SPAWN, PLACE, LONG = 20, 64, 17                      # most particles, number x2, interval x2, times x2, delay x2; x, y, z; frames of wind-up and dash, and some
     def put(nm, o, old, new):
         f = '<%d%s' % (len(old), 'f' if isinstance(old[0], float) else 'i'); now = struct.unpack_from(f, d, at[nm] + o)
         assert all(abs(x - y) < 1e-3 for x, y in zip(now, old)), (nm, o, now); struct.pack_into(f, d, at[nm] + o, *new)
@@ -45,14 +46,14 @@ def wave(d):
         x = struct.pack(f, *old); i = d.find(x, at[nm]); assert 0 <= i - at[nm] < 1000, nm; return i - at[nm]
     def change(nm, f, old, new): put(nm, find(nm, f, old), old, new)
     def stays(nm): change(nm, '<10i', (1,) * 10, (1,) * 9 + (0,))          # ParentOptions: place, turn, size (x, y, z each), and 1 = goes along with him
-    put('シャドウボディ', SPAWN, (7, 1, 1, 5, 5, 7, 7), (16, 1, 1, 2, 2, LONG // 2, LONG // 2)); put('シャドウボディ', PLACE, (0.3, 0.05, 0.6), (0.3, 0.05, 0.0))
+    put('シャドウボディ', SPAWN, (7, 1, 1, 5, 5, 7, 7), (9, 1, 1, 2, 2, LONG // 2, LONG // 2)); put('シャドウボディ', PLACE, (0.3, 0.05, 0.6), (0.3, 0.05, 0.0))
     change('シャドウボディ', '<6i', (5, 5, 20, 20, 30, 30), (2, 2, 12, 12, 24, 24))
-    put('煙', SPAWN, (10, 1, 1, 0, 0, 7, 7), (80, 2, 3, 1, 1, LONG, LONG)); put('煙', PLACE, (0.5, 0.0, 0.0), (0.2, 0.0, 0.0)); change('煙', '<6i', (8, 10, 0, 0, 32, 35), (2, 3, 4, 6, 32, 35))
+    put('煙', SPAWN, (10, 1, 1, 0, 0, 7, 7), (LONG, 1, 1, 1, 1, LONG, LONG) if smoke else (2, 1, 1, 1, 1, 2, 2)); put('煙', PLACE, (0.5, 0.0, 0.0), (0.2, 0.0, 0.0)); change('煙', '<6i', (8, 10, 0, 0, 32, 35), (2, 3, 4, 6, 32, 35))
     for nm, speed in (('シャドウボディ', 2.0), ('煙', 1.5)):                  # the way they flow: x, y, z, each with its spread, then the speed
         change(nm, '<7f', (0.0, 0.0, 0.0, 0.0, -1.0, 0.0, speed), (1.0, 0.0, 0.0, 0.0, 0.0, 0.0, speed))
-    put('煙余韻', SPAWN, (8, 2, 2, 5, 5, 4, 4), (64, 2, 2, 1, 1, LONG, LONG)); put('煙余韻', PLACE, (0.0, 0.0, 0.1), (0.0, 0.0, 0.0))
-    put('インパクト', SPAWN, (4, 1, 1, 5, 5, 4, 4), (10, 1, 1, 3, 3, LONG // 3, LONG // 3)); put('インパクト', PLACE, (0.0, 0.0, 0.2), (0.0, 0.0, 0.0))
-    put('モデル', SPAWN, (30, 3, 3, 1, 1, 10, 10), (3 * LONG, 3, 3, 1, 1, LONG, LONG))         # it stays already
+    put('煙余韻', SPAWN, (8, 2, 2, 5, 5, 4, 4), (LONG, 1, 1, 1, 1, LONG, LONG) if dark else (2, 1, 1, 1, 1, 2, 2)); put('煙余韻', PLACE, (0.0, 0.0, 0.1), (0.0, 0.0, 0.0))
+    put('インパクト', SPAWN, (4, 1, 1, 5, 5, 4, 4), (6, 1, 1, 3, 3, LONG // 3, LONG // 3)); put('インパクト', PLACE, (0.0, 0.0, 0.2), (0.0, 0.0, 0.0))
+    put('モデル', SPAWN, (30, 3, 3, 1, 1, 10, 10), (slime * LONG, slime, slime, 1, 1, LONG, LONG))
     put('GPU', SPAWN, (1, 25, 25, 0, 0, 15, 15), (1, 25, 25, 0, 0, LONG, LONG))
     for nm in ('煙', '煙余韻', 'GPU'): stays(nm)
     return bytes(d)
@@ -125,7 +126,8 @@ if __name__ == '__main__':
     for name in COME:
         path = 'VFX/EffectEditer/EFD_Player/' + name + '.efx'; d = recolour(read(path, '.1769672'), None, leave=('上昇dis',))[0]         # its distortion has no colour to change
         write(out, path.replace(name.split('/')[0], 'UBW_colou4', 1), '.1769672', dim(d, LIGHT))
-    folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; write(out, folder % WAVE, '.1769672', wave(read(folder % DODGE, '.1769672')))
+    folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; 
+    for i, kind in enumerate(KINDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), *kind))
     for key, hue in COLOURS.items():
         def effect(path):
             d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); d, n = recolour(d, hue, leave=rest); d = apart(d, rest) if hue is None and rest else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]

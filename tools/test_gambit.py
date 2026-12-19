@@ -1,4 +1,4 @@
-"""Stand-in for src/gambit.lua: the command is exchanged once, jumps that come first, the list of skills.   usage: python3 tools/test_gambit.py src/gambit.lua"""
+"""Stand-in for src/gambit.lua : the command is changed once, jumps that come first.   usage: python3 tools/test_gambit.py src/gambit.lua"""
 import sys
 from lupa import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
@@ -39,17 +39,4 @@ expect('with the blade too', off(), 'own'); L.execute('HOOK["app.PlayerV:initCom
 check = lambda: ev('(function() S={}; local a=HOOK["app.PlayerV:checkCommand"][1]({0,V}); return a=="skip" and HOOK["app.PlayerV:checkCommand"][2](1)==0 end)()')
 expect('in the air: goes on', check(), False); L.execute('STEP=true'); expect('an enemy to step on first', check(), True); L.execute('GROUND=true'); expect('not on the ground', check(), False)
 L.execute('GROUND=false; STEP=false; WALL=true'); expect('a wall first', check(), True); L.execute('V.f["<commandType>k__BackingField"]=0x200'); expect('other commands', check(), False)
-L.execute('''local G, O = "851c5b1c-1a1a-4117-9b8e-50f100e42358", "other"
-local function skill(g) return obj("app.SkillInfo", {}, { CommandID=guid(g) }) end
-cane, abil = list({ skill(O), skill(G) }), list({ skill(O) })
-A = obj("cat", {}, { Category=0, DataList=abil, PossessNum=1, TotalNum=1 }); C = obj("cat", {}, { Category=27, DataList=cane, PossessNum=2, TotalNum=2 })
-local t2 = obj("via.gui.Text", { get_MessageId=guid(G), get_Next=function() end, set_Message=function(x) TEXT=x end }); local t1 = obj("via.gui.Text", { get_MessageId=guid(O), get_Next=t2, set_Message=function() error("wrong text") end })
-local inner = obj("via.gui.Panel", { get_Child=t1, get_Next=function() end })
-UI = obj("app.ui3110GUI", {}, { categoryData=list({ C, A }), listData=abil, listIndex=1, descPanel=obj("via.gui.Panel", { get_Child=inner }) })
-for _, n in ipairs({ "setupSkillData", "updateMemo" }) do local h=HOOK["app.ui3110GUI:"..n]; S={}; h[1]({0,UI}); h[2](0) end''')
-expect('in the list', (ev('cane:call("get_Count")'), ev('abil:call("get_Count")'), ev('C.f.TotalNum'), ev('A.f.PossessNum')), (1, 2, 1, 2)); expect('its input', ev('TEXT'), '<ICON ACT_RB>+<ICON ACT_LS> forward +<ICON ACT_BtnD>')
-L.execute('''local pages = {}; for i = 1, 32 do pages[i] = obj("via.Prefab", { get_Path="page"..i }) end; PAGES = pages
-local l = list(pages); M = obj("app.SkillMovieManager", {}, { MovieResoucePrefabList=obj("List", { get_Count=32, get_Item=function(i) return pages[i+1] end, set_Item=function(i,x) pages[i+1]=x end }) })
-for _ = 1, 2 do HOOK["app.SkillMovieManager:requestReadyPrefab"][1]({0,M}) end''')
-expect('its clip', (ev('PAGES[23]:call("get_Path")'), ev('PAGES[22]:call("get_Path")')), ('Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_Abilities.pfb', 'page22'))
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

@@ -69,10 +69,20 @@ AERIAL = [dict(id=60, src=1010, name='UBW_Mirage_Aerial_1', ready=11, go=26, jum
           dict(id=63, src=1100, name='UBW_Mirage_Roulette', ready=25, go=35, jump=(20, 30), all=41, spin=12.0, spin2=13.0, turn=10, sheathed=51, shake=((11, 14, 2),))]
 for hit in AERIAL: hit['base'] = 6000
 
+# Combo A and B with the blade out (K): the two cane hits again, with Vergil's times for what follows them (25 after the second, not V's own long one: the combo goes on), the blade on the back.
+# Then, for Combo A, the second, third and fourth swing of Nero's Combo A (120, 130, 140; the third cane hit, so to speak, is his first one left out); for Combo B the three of SWINGS.
+CANE = [dict(HITS[0], id=13, name='UBW_Mirage_Cane_1'), dict(HITS[1], id=14, name='UBW_Mirage_Cane_2', ready=12, go=25)]
+# The cane's arm is not Nero's, who swings his free arm about, but that of our own first swing (10), where it holds the cane by the body (K). cane: frame here, frame there.
+# then: where he has finished, the rest comes from one of ours, whose pose is the nearest (8 to 20 cm on average): from frame a on, that one's frame b; so he puts the blade away as ever.
+GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=(12, 22), all=65, turn=16, spin=10.0, spin2=15.0, then=(66, 11, 68), cane=((0, 8), (12, 14), (16, 19), (27, 23), (200, 23)), draw=6),
+          dict(id=16, src=130, name='UBW_Mirage_Red_A_2', ready=19, go=34, jump=(19, 29), all=60, turn=14, spin=10.0, spin2=10.0, then=(62, 10, 104), cane=((0, 23), (16, 30), (20, 34), (34, 45), (62, 104), (100, 142)), voice=6),
+          dict(id=17, src=140, name='UBW_Mirage_Red_A_3', ready=27, go=37, jump=(22, 32), all=66, turn=24, spin=12.0, spin2=12.0, then=(75, 11, 88), cane=((0, 45), (12, 55), (200, 55)), down=((12, 8), (22, 14), (28, 20), (200, 20)), voice=13,
+               shake=((23, 25, 1), (24, 26, 6)))]
+
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
 # own motion for one arm.
-AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger'), base=21) for hit in SWINGS + HELM[2:] + HIGH + STAB]
+AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger'), base=21) for hit in SWINGS + GROUND + HELM[2:] + HIGH + STAB]
 # where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
 BACK = np.array([[0.145, 0.229, -0.125]]), np.array([[-0.096, -0.731, 0.67, 0.088]]); LAND = 14
 
@@ -139,8 +149,38 @@ def swing(hit, ids, gids):
     out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade); out['R_WeaponHand'] = mul(inv(W['R_Hand']), cane)
     return out
 
-def away(hit, ids, gids):
-    P = swing(hit['of'], ids, gids); return {other(b['name']): P[other(b['name'])] for b in ids[hit['base']].bones if other(b['name']) in P}
+def sheathed(P, ids, frames=1.0):
+    """the blade on the back (frames: where it is), whatever the hand does"""
+    n = len(P['Hip'][0]); W = world(ids[5000].bones, P); w = np.ones(n) * frames
+    P['L_WeaponHand'] = mul(inv(W['L_Hand']), mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), w)); return P
+
+def red(hit, ids, gids, nids):
+    """a swing of Nero's on the ground, with V's cane arm, then the end of one of ours"""
+    src = nids[hit['src']]; cut = local(ids[5000], np.array([float(GRIP)])); idle = local(ids[0], np.zeros(1)); at, whose, there = hit['then']
+    ours = {i: swing(next(h for h in SWINGS if h['id'] == i), ids, gids) for i in (10, 11)}; tail = ours[whose]; n = at + len(tail['Hip'][0]) - there; fr = np.arange(n, dtype=float)
+    G = local(src, np.minimum(fr, src.frames)); g = np.maximum(fr - at + there, there).astype(int); w = smooth((fr - at + 5) / 14); rep = lambda x: tuple(v.repeat(n, 0) for v in x)
+    legs = lambda m: sum(np.linalg.norm(b['t']) for b in m.bones if b['name'] in ('L_Shin', 'L_Foot')); scale = legs(ids[5000]) / legs(src)
+    def timed(P, keys):                                  # a joint of ours, at the frames the keys say
+        f = np.interp(fr, *zip(*keys)); a = np.minimum(np.floor(f).astype(int), len(P[0]) - 2); k = f - a
+        return P[0][a] * (1 - k)[:, None] + P[0][a + 1] * k[:, None], slerp(P[1][a], P[1][a + 1], k)
+    out = {}; arm = [b['name'] for b in ids[5000].bones if b['name'][:2] == 'R_' and any(a in b['name'] for a in ARM)]
+    for joint in ids[5000].bones:
+        name = joint['name']; it, iq = rep(idle.get(name, cut[name]))
+        if name == 'root': continue
+        if name in arm:
+            v = timed(ours[10][name], hit['cane'])
+            if 'down' in hit: v = mix(v, timed(ours[10][name], hit['down']), smooth((fr - 12) / 10))
+        elif name == 'L_WeaponHand': v = G[name]
+        elif name in G: v = (G[name][0] * scale if name == 'Hip' else it), G[name][1]
+        else: v = it, iq
+        out[name] = mix(v, (tail[name][0][g], tail[name][1][g]), w)
+    step = lambda z: np.diff(z, axis=0, prepend=z[:1]); own, his = step((G['root'][0] - G['root'][0][0]) * [scale, 0, scale]), step(tail['root'][0][g])      # so many metres per frame
+    out['root'] = np.cumsum(own * (1 - w)[:, None] + his * w[:, None], axis=0), np.tile([0., 0, 0, 1], (n, 1))
+    return sheathed(out, ids, 1 - smooth(fr / hit['draw'])) if 'draw' in hit else out
+
+def made(hit, ids, gids, nids): return red(hit, ids, gids, nids) if hit in GROUND else swing(hit, ids, gids)
+def away(hit, ids, gids, nids):
+    P = made(hit['of'], ids, gids, nids); return {other(b['name']): P[other(b['name'])] for b in ids[hit['base']].bones if other(b['name']) in P}
 
 def along(keys, f):
     """a curve through (frame, value, slope), as the game's own"""
@@ -250,7 +290,7 @@ def edit_clips(buf, m, hit, frames):
         struct.pack_into('<ff', buf, q + 4, keys[0][0], keys[-1][0]); struct.pack_into('<H', buf, q + 80, len(keys))
     def lend(H, i, donor, keys):                                                             # a property without keys gets the place of another one's, of the same type
         at, = struct.unpack_from('<Q', buf, H[1] + 112 * donor + 72); struct.pack_into('<QH', buf, H[1] + 112 * i + 72, at, len(keys)); prop(H, i, keys)
-    if hit in SWINGS:                                        # his middle grunt, not the cane attack's short one (K): the name is as long
+    if hit in SWINGS + GROUND:                               # his middle grunt, not the cane attack's short one (K): the name is as long
         a, b = (('SND_AUTO_PL0200_V_ATK_%s\0' % x).encode('utf-16le') for x in 'SM'); assert buf.count(a) == 1; at = buf.find(a); buf[at:at + len(a)] = b
     C = clips(m); end = float(frames)
     for no in range(2):
@@ -391,13 +431,13 @@ def motion_bank(entries):
 
 def build(natives, out):
     _, _, ids = motlist(os.path.join(natives, MOT, 'pl0200_battle.motlist.85')); category = ids[5000].col[3]; files = {}
-    _, _, gids = motlist(os.path.join(natives, VERGIL % 'yamato'))
-    files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, gids)) for h in HITS], category)
+    _, _, yids = motlist(os.path.join(natives, VERGIL % 'yamato'))
+    files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, yids)) for h in HITS], category)
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
     _, _, nids = motlist(os.path.join(natives, NERO))
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + HIGH + STAB + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
-        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
+        [motion(h, ids, sheathed(pose(h, ids, yids), ids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids)) for h in GROUND + SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

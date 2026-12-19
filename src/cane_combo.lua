@@ -7,6 +7,7 @@
 -- the cane is powered up by his taunt from Bloody Palace, and the attack near a weakened enemy (that is the finish). After hit two V waits as long as after his own attack when it meets nothing; that is in the motion.
 local BANK, ONE, TWO = 190, 1, 2
 local SWING_BANK, SWING = 20, 5000
+local EDGE, AGAIN = 191, { [13] = ONE, [14] = TWO }       -- the same two hits as the beginning of the combos with Mirage Edge out: started there, numbers from here
 local PATH = "Animation/Player/pl0200/pl0200_UBW_Cane.motbank"
 local BOUNCE, BOUNCE_AIR = 5020, 6020                     -- in bank 20: the cane bounces off
 local MIN_DT = 3000.0                                    -- three bars
@@ -86,20 +87,21 @@ local function weakenedNear(v)                           -- an enemy that V's ow
 end
 
 shared.ready, shared.weakenedNear = ready, weakenedNear  -- for Mirage Edge
+function shared.cane(v, hit) numbers(v, hit); active = hit end
 
 re.on_pre_application_entry("UpdateMotion", function()
     local v = getV(); if not v then last, active = nil, nil; if #changed > 0 then pcall(putBack) end; return end
     guarded("update", function()
-        local m = tune.enabled and ready(v); if not m then return end
+        local m = (tune.enabled or active) and ready(v); if not m then return end
         local l = m:call("getLayer", 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
         if b == SWING_BANK and id == SWING and (last ~= "swing" or f < at) then
             local hit = last == ONE and TWO or ONE
-            if not shared.mirage and (v:call("get_devilTriggerGauge") >= MIN_DT or powered(v)) and not weakenedNear(v) then
+            if tune.enabled and not shared.mirage and (v:call("get_devilTriggerGauge") >= MIN_DT or powered(v)) and not weakenedNear(v) then
                 l:call("changeMotion", BANK, hit, 0.0, hit == ONE and tune.blend or math.min(tune.blend, 4.0), 2, 1)       -- CrossFade, Smooth
                 numbers(v, hit); b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); active = hit
             end
         end
-        local now = b == BANK and id or b == SWING_BANK and (id == SWING and "swing" or (id == BOUNCE or id == BOUNCE_AIR) and "bounce") or "other"
+        local now = b == BANK and id or b == EDGE and AGAIN[id] or b == SWING_BANK and (id == SWING and "swing" or (id == BOUNCE or id == BOUNCE_AIR) and "bounce") or "other"
         if now == "bounce" and last ~= "bounce" and shared.refuse and v:call("get_devilTriggerGauge") < MIN_DT and not powered(v) then shared.refuse(v:call("get_devilTriggerGauge")) end      -- why it bounces off
         last, at = now, f
         if active and type(now) ~= "number" then active = nil; putBack() end

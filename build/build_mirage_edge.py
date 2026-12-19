@@ -8,9 +8,9 @@ made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's b
 import colorsys, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, murmur, native, paths, recolour, regroup, swap, write
-# Nero's Aerial Combo and Roulette Spin (K): his own collider file beside Vergil's, his hits at 69 % of the damage, also without killing. He has the sword in the left hand already, so nothing is mirrored. His two
+# Nero's Aerial Combo and Roulette Spin, and the last three swings of his Combo A (32 to 37) (K): his own collider file beside Vergil's, his hits at 69 % of the damage, also without killing. He has the sword in the left hand already, so nothing is mirrored. His two
 # effects there, the arc of a slash and the whirl, only in V's colours.
-NERO, NERO_SETS, NERO_DAMAGE = 'Collision/CharacterCollider/Player/pl0000.rcol', {64: 100, 65: 100, 66: 80, 68: 80, 67: 120, 72: 96, 69: 90, 70: 90, 71: 90}, 0.69
+NERO, NERO_SETS, NERO_DAMAGE = 'Collision/CharacterCollider/Player/pl0000.rcol', {32: 60, 33: 60, 34: 40, 35: 40, 36: 100, 37: 100, 64: 100, 65: 100, 66: 80, 68: 80, 67: 120, 72: 96, 69: 90, 70: 90, 71: 90}, 0.69
 NERO_FULL, SPHERE = {65: 112, 66: 113, 67: 114}, 0x50      # normal: Exceed; where a shape's place and radius are
 NERO_FX = ['VFX/EffectEditer/EFD_Player/EFD_pl0000/efd_03_pl0000_000_00.efx', 'VFX/EffectEditer/EFD_Player/EFD_Weapon/EFD_wp00_001/efd_wp00_001_004_00.efx']
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'

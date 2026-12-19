@@ -45,4 +45,6 @@ L.execute('NO=0; shared.refuse=function(dt) NO=NO+1 end'); g.DT = 2500; g.play(2
 g.DT = 4000; g.play(20, 6020); g.tick(3); expect('not with three bars', g.NO, 1); g.play(0, 0)
 L.execute('SABRE=true; V.f.PhotonSword=obj{get_enable=function() return SABRE end}'); g.DT = 0; g.DYING = False; g.play(20, 5000); expect('powered up, no DT: the combo', now(), (190, 1)); expect('its damage', (round(g.UD[80].f.DamageValue, 2), g.UD[80].f.GuardDmgValue == g.UD[80].f.DamageValue), (46.0, True))
 g.tick(20); g.play(20, 5000); expect('and its second hit', (now(), round(g.UD[81].f.DamageValue, 2)), ((190, 2), 57.5)); g.SABRE = False; g.play(0, 0); g.play(20, 5000); expect('worn off: V\'s own', now(), (20, 5000)); g.play(0, 0)
+g.DT = 1500; L.execute('shared.mirage=true'); g.play(20, 5000); expect('Mirage Edge out: not from here', now(), (20, 5000)); L.execute('L0_={191,13}; shared.cane(V, 1)'); g.play(191, 13); g.tick(5); expect('but with the same numbers', g.UD[80].f.DamageValue, 36.0)
+g.play(20, 5000); L.execute('shared.cane(V, 2)'); g.play(191, 14); g.tick(5); expect('the second', (g.UD[80].f.DamageValue, g.UD[81].f.DamageValue), (-7, 45.0)); g.play(191, 15); g.tick(1); expect('put back', g.UD[81].f.DamageValue, -7); L.execute('shared.mirage=false'); g.play(0, 0)
 errors = [x for x in g.LOG.values() if 'error' in x or 'no field' in x]; expect('errors', errors, [])

@@ -57,13 +57,13 @@ local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodg
 SWINGS[50] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 841, 12045 } }, sounds = { { 3, SND.rush } }, fx = { { 10, "air" }, { 18, "air" } }, voice = SWINGS[37].voice }
 SWINGS[52] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 3, SND.rush } }, voice = SWINGS[37].voice }
 SWINGS[51] = { air = true, pace = { { 0, 1.5 }, { 15, 0.5 } }, hand = 0, back = 36, trail = { { 0, 8 } }, hits = { { 3, 8, 842, 12046 } }, sounds = { { 1, SND.stab }, { 28, SND.back } }, fx = { { 4, "pierce" } } }
-local AIRRUSH, AIRSTAB, AIRSPOT, AIRREACH = 50, 51, 52, 4.0
+local AIRRUSH, AIRSTAB, AIRSPOT = 50, 51, 52
 -- How Vergil goes on in them, from his jump data (pl0800: 302 "air stinger, loop", 610 "air stinger, end"), metres per frame. The wind-up and the dash have no inertia; the stab keeps a quarter of the dash's
 -- speed, and the game allows 0.1 at most. The stick, over half way, pushes as well, a little less each frame: so much within 90 degrees of ahead; from there (0) to behind (1) only a part, from one value at one
 -- place to another. On the spot: K, "a tiny bit".
-local KEPT, NUDGE, LESS = 0.1, 0.04, 0.0003
+local GOES = { kept = 0.1, nudge = 0.04, hop = 0.35, reach = 4.0, less = 0.0003 }      -- hop: on the spot the stab rises by this part of Vergil's (K: without it, it feels like falling)
 local STICK = { [50] = { 0.0255, 0.545, 1.0, 1.0, 0.794 }, [51] = { 0.065, 0.0, 0.2, 0.2, 0.0 } }
-local CLIMBS, FALLING = { [50] = { 0.8, 10 }, [51] = { 1.0, 19 } }, 9      -- Vergil's height in them: so many metres over so many frames; in the stab the fall takes over at this frame
+local CLIMBS, FALLING = { [50] = { 0.8, 10 }, [51] = { 1.0, 19 }, [52] = { 0.0, 10 } }, 9      -- Vergil's height in them: so many metres over so many frames; in the stab the fall takes over at this frame
 local READY, STEP, REACH, FARTHER = 10, 0.48, 4.2, 5.64                 -- RUSH: the dash begins at this frame; metres per frame in it (DASH in build_motions.py); metres of it at level 1 and 2: with the wind-up some 5 and 6.9 (K). better: the hits of Vergil's level 2
 local UPWARD, HOP, LIFT, ALONE = 33, 34, 35, 36
 local THROW = 9000                                       -- Gambit's throw in bank 0, 100 more in the air: the blade is on his back at once
@@ -91,6 +91,7 @@ local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl080
 -- Shadow as a wave: hers of V's dodge to the right, turned ahead and made as long as the dash of level 1 and 2 (build_mirage_edge.py)
 local WAVES, SHADOW_SOUND = {}, 1071587432                -- SND_MOT_PL0200_SHADOW_SUPPORT_DODGE
 for i = 1, 2 do WAVES[i] = { id = 912 + i, path = "VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_pl0200_100_01_" .. i .. ".efx", at = { 0.0, 0.0, 0.0 } } end
+local COMES = { again = 905, blurred = 1.3, last = -10.0 }                        -- the same without its blur, and how long that is there: two at once flicker (build_mirage_edge.py)
 local COME, SHINE, RED = 908, 0.88, 0.48                          -- when it appears and when it goes: "Becoming Vergil: aura", that bright
 local CALLED, GONE = 3005048639, 160354771              -- in V's own sounds: two of those for calling a familiar, for appearing and going
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
@@ -195,7 +196,7 @@ local function addEffects()                              -- Vergil's attack moti
     end
     for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash, GROUND.path, GROUND.leap }) do add(blade.body, PLAIN, e.id, e.path, e) end
     for _, e in ipairs(WAVES) do add(blade.body, PLAIN, e.id, e.path, e) end
-    grey(COME, "pl0200_600_00", true)
+    grey(COME, "pl0200_600_00", true); grey(COMES.again, "pl0200_600_00_b", true)
 end
 local running = {}                                       -- some of them loop: told to end after a while
 local function onV(id, life, rgb) running[#running + 1] = { request(blade.body, blade.vgo, id, rgb), time + life } end
@@ -207,8 +208,9 @@ local function trail(on)
     if on and not blade.trail then blade.trail = effect(TRAIL)
     elseif not on and blade.trail then blade.trail:call("finishAll"); blade.trail = nil end
 end
-local function coloured(id, life)                        -- bright violet drifts to pink where the game cuts it off at blue (all its pictures are grey): less red here
+local function coloured(life)                        -- bright violet drifts to pink where the game cuts it off at blue (all its pictures are grey): less red here
     local c = blade.glow.EmissiveColor_High; local red = blade.hue and c[3] > c[1] and RED or 1.0
+    local id = time - COMES.last < COMES.blurred and COMES.again or COME; if id == COME then COMES.last = time end
     onV(id, life, { c[1] * SHINE * red, c[2] * SHINE, c[3] * SHINE })
 end
 local letGo
@@ -238,7 +240,7 @@ local function dressUp()                                 -- once its components 
     guarded("material", material, blade.glow); guarded("effect data", addEffects)
     guarded("aura", function() blade.aura = effect(AURA) end)
     guarded("appear flash", effect, APPEAR)
-    guarded("appear", coloured, COME, 0.6); guarded("sound", sound, CALLED, true)
+    guarded("appear", coloured, 0.6); guarded("sound", sound, CALLED, true)
 end
 local FADE, LINGER = 0.15, 1.2                           -- the mesh is gone after one, its effects after the other
 local function vanish()
@@ -246,7 +248,7 @@ local function vanish()
     blade.going = time; shared.mirage = false; blade.solid = guarded("solid", solid) or {}
     if blade.away then guarded("arm", letGo, getV(), 8.0) end
     guarded("trail", trail, false); if blade.aura then guarded("aura", blade.aura.call, blade.aura, "finishAll"); blade.aura = nil end
-    guarded("vanish", coloured, COME, 0.6); guarded("sound", sound, GONE, true)
+    guarded("vanish", coloured, 0.6); guarded("sound", sound, GONE, true)
 end
 
 -- 2) no: the missing bars of the DT gauge light up red, twice, with the menu's "no" sound. The inside of a bar is drawn by its state STAGE,
@@ -394,7 +396,7 @@ local function next(v, was, b, id, f)                    -- the motion to put in
     if shared.weakenedNear(v) then return end
     local new = SWINGS[was] and SWINGS[was].next or FIRST; return new, new == FIRST and tune.blend or math.min(tune.blend, 4.0)
 end
-local function dashEnd() return READY + (dash.air and AIRREACH or dash.two and FARTHER or REACH) / STEP end
+local function dashEnd() return READY + (dash.air and GOES.reach or dash.two and FARTHER or REACH) / STEP end
 -- Vergil's light and black smoke of the dash: in his motion they begin anew every 8 frames, and end with it. With Shadow only the light: her wave is dark enough (K)
 local lights = {}
 local function rush(on, what)                             -- what: "rush" or "air"
@@ -463,8 +465,8 @@ local function rise(f)                                   -- his height at a fram
 end
 local function climbed(id, f) local c = CLIMBS[id]; local x = math.max(0.0, math.min(1.0, f / c[2])); return c[1] * x * x * (3 - 2 * x) end
 local function fly(v, id, f, speed)                      -- his speed in metres per frame, up is positive
-    if id == AIRRUSH or id == AIRSPOT or id == AIRSTAB and f < FALLING then                                 -- on the spot he only stays up, as in V's own attack there
-        v:call("set_speedY", (playing.rises and climbed(id, f + speed) - climbed(id, f) or 0.0) + GRAVITY); return
+    if id == AIRRUSH or id == AIRSPOT or id == AIRSTAB and f < FALLING then                                 -- on the spot he stays up in the wind-up, as in V's own attack there
+        v:call("set_speedY", ((playing.rises and 1.0 or id == AIRSTAB and GOES.hop or 0.0) * (climbed(id, f + speed) - climbed(id, f))) + GRAVITY); return
     end
     local up = id == HELM and rise(f + SWINGS[HELM].speed) - rise(f) or id == DROP and -math.min(FALLS[1] + FALLS[2] * f, FALLS[3]) or nil
     if not up then return end
@@ -485,26 +487,26 @@ end
 -- Stinger in the air: the game ignores how far a motion goes by itself there (NullTransOff), for Vergil, too, whose dash is moved by an action. So this moves V, as the game does it (set_position), and
 -- Griffon with him: his foot, the one V holds on to in his glide, is at the hand with the cane. He comes from behind and above during the wind-up. In his state GlideSupport nothing moves him, and he stays in it
 -- as long as V's motion says Support.Griffon.Glide; ours has no such track, so it is said to him before he looks. Once it isn't, he flies off by himself.
-local FOOT, HOLDING, PEEL = "R_Toe", "R_Hand", 0.4
+TOW.foot, TOW.hand, TOW.peel = "R_Toe", "R_Hand", 0.4
 local function moved(g, x, y, z) local p = g:call("get_GameObject"):call("get_Transform"):call("get_Position"); g:call("set_position", Vector3f.new(p.x + x, p.y + y, p.z + z)) end
 local function ahead(v, id, from, f, speed)              -- both, for the frames since the last time
     local tr = v:call("get_GameObject"):call("get_Transform"); local z = tr:call("get_AxisZ"); from = math.max(from, 0.0); local frames = math.max(0.0, f - from) / speed      -- frames of the game: slower in a hit stop, too
     v:call("set_inertiaVectorReserved", Vector3f.new(0, 0, 0))                                              -- V's own attack goes on with 75 % of what he had before it, wherever that went: he drifted sideways
     local way = 0.0
     if id == AIRRUSH and dash then way = STEP * math.max(0.0, math.min(f, dashEnd()) - math.max(from, READY))
-    elseif id == AIRSTAB then playing.ahead = playing.ahead or z; z = playing.ahead; way = (playing.rises and KEPT or NUDGE) * frames end
+    elseif id == AIRSTAB then playing.ahead = playing.ahead or z; z = playing.ahead; way = (playing.rises and GOES.kept or GOES.nudge) * frames end
     local x, y = z.x * way, z.z * way; local s = STICK[id]
     if s and playing.rises and v:call("get_padInput"):get_field("<axisMagnitudeL>k__BackingField") >= 0.5 then
         local off, a = math.abs(v:call("get_inputAngleDiff")) / math.pi, v:get_field("<inputAngle>k__BackingField")
         playing.time = (playing.time or 0.0) + frames
         local part = math.max(0.0, math.min(1.0, ((off - 0.5) * 2 - s[2]) / (s[4] - s[2])))
-        local push = math.max(0.0, s[1] - LESS * playing.time) * (off <= 0.5 and 1.0 or s[3] + (s[5] - s[3]) * part) * frames
+        local push = math.max(0.0, s[1] - GOES.less * playing.time) * (off <= 0.5 and 1.0 or s[3] + (s[5] - s[3]) * part) * frames
         x, y = x + math.sin(a) * push, y + math.cos(a) * push
     end
-    local hand = tr:call("getJointByName", HOLDING):call("get_Position")                                    -- before he is moved: whether joints go along at once isn't known
+    local hand = tr:call("getJointByName", TOW.hand):call("get_Position")                                    -- before he is moved: whether joints go along at once isn't known
     if x ~= 0 or y ~= 0 then moved(v, x, 0.0, y) end
     if id ~= AIRRUSH or not tow or not tow.on then return end
-    local g = v:call("get_griffon"); tow.joint = tow.joint or g:call("get_GameObject"):call("get_Transform"):call("getJointByName", FOOT)
+    local g = v:call("get_griffon"); tow.joint = tow.joint or g:call("get_GameObject"):call("get_Transform"):call("getJointByName", TOW.foot)
     g:call("set_rotation", tr:call("get_Rotation"))
     local foot, off = tow.joint:call("get_Position"), (1.0 - math.min(1.0, f / READY)) ^ 2
     moved(g, hand.x + x - z.x * off - foot.x, hand.y + 0.05 + off - foot.y, hand.z + y - z.z * off - foot.z)
@@ -515,7 +517,7 @@ local function ahead(v, id, from, f, speed)              -- both, for the frames
 end
 local function letFly(v)                                 -- he lets go: on ahead and up, until he flies on his own
     if tow.on then tow.on = false; tow.at = time end
-    local s = (time - tow.at) / PEEL; if s >= 1.0 then tow = nil; return end
+    local s = (time - tow.at) / TOW.peel; if s >= 1.0 then tow = nil; return end
     local z = v:call("get_GameObject"):call("get_Transform"):call("get_AxisZ"); moved(v:call("get_griffon"), z.x * 0.15 * (1 - s), 0.12 * math.sin(math.pi * math.min(1.0, s + 0.25)), z.z * 0.15 * (1 - s))
 end
 sdk.hook(sdk.find_type_definition("app.fsm2.enemy.em5800.Em5800GlideSupportAction"):get_method("update"), function()

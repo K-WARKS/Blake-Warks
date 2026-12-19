@@ -14,6 +14,10 @@ EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
 SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24', '101')]     # trail, thrust, thrust's wind-up, Stinger's dash, and that in the air
 # what is seen when the blade appears and goes; in grey for the script to colour
 COME = ['EFD_pl0200/efd_03_pl0200_600_00']
+BLUR = 'ラジアルブラー'                                   # its blur is one for the whole screen: two of them at once switch it on and off from frame to frame. So there is a copy without, for when the last one isn't over
+def without(d, name):
+    d = bytearray(d); a, = [a for nm, a, _ in layers(d) if nm == name]; assert struct.unpack_from('<3i', d, a + 20) == (1, 1, 1)
+    struct.pack_into('<2i', d, a + 24, 0, 0); return bytes(d)                        # off is a number of 0 in Spawn, never the limit before it
 LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
 # Vergil's effects have an emitter group for each level of his concentration: 0, 1, 2. V has none, so it is always group 0 (K): 1 adds trails, sparks and smoke, 2 far more. Only what is blue for Vergil gets
 # V's colour (K), and Shadow's wave goes without the rest (black smoke, white blurs), which would hide in hers. So group 0 is taken apart: the blue layers stay group 0, its others become group 2, and the script
@@ -145,7 +149,7 @@ if __name__ == '__main__':
     write(out, PREFAB.replace('wp08_001', 'ubw_mir0'), '.16', blade)
     for name in COME:
         path = 'VFX/EffectEditer/EFD_Player/' + name + '.efx'; d = recolour(read(path, '.1769672'), None, leave=('上昇dis',))[0]         # its distortion has no colour to change
-        write(out, path.replace(name.split('/')[0], 'UBW_colou4', 1), '.1769672', dim(d, LIGHT))
+        d = dim(d, LIGHT); new = path.replace(name.split('/')[0], 'UBW_colou4', 1); write(out, new, '.1769672', d); write(out, new.replace('.efx', '_b.efx'), '.1769672', without(d, BLUR))
     folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; 
     for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
     for path in SLASH:                                       # Vergil's own blue

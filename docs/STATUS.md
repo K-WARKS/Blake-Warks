@@ -447,3 +447,5 @@ per page, then a page flip, repeating while unread blocks remain.
 - **v0.9.8-alpha** (2026-12-19, motions and effects, deployed, waiting for K's run): Stinger in the air, with Stinger 2. v0.9.7 was not run on its own.
 - K's run of v0.9.8: Griffon comes in time but without his poof; smoke beside V, who drifts; no inertia after the stab as Vergil has; trail 3 and red 0.48; the blade flickers sometimes when it comes and goes.
 - **v0.9.9-alpha** (2026-12-19, deployed, waiting for K's run): Stinger in the air goes on as Vergil's does, without V's drift; Griffon's poof; the blade appears in its own colour. The two looks are fixed at K's picks.
+- K's run of v0.9.9: Stinger in the air good, also after High Time; on the spot it lacks a little lift; still a flicker when drawing and putting away quickly.
+- **v0.9.10-alpha** (2026-12-19, deployed, waiting for K's run): no flicker (one blur at a time); a small lift in the stab on the spot.

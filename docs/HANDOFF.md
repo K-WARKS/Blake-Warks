@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.9-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.10-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,9 +14,7 @@ Stinger with Shadow and with full DT, and High Time with full DT: clean, all yes
 difference between one and three); not run by K yet, nothing to look for.
 
 ## Next
-1. **v0.9.9 to be run by K** (full restart). Stinger in the air: Vergil's inertia after the stab, no drift to the side, Griffon's poof; the blade without a frame of Vergil's blue when it appears. If it still flickers when it goes: not seen in a video yet, ask for one.
-   K's picks are in and the sliders gone: trail 2.5 times as bright, red 0.48 in the drawing effect.
-2. K's run of v0.9.8: Griffon in time, effects right, stab on the spot fine.
+1. **v0.9.10 to be run by K** (full restart): the flicker when the blade is drawn and put away quickly; the small lift of the stab on the spot. Stinger in the air is otherwise confirmed (poof, inertia, smoke, after High Time); a second one after an enemy step is hard to test and taken as working.
 2b. **Nero's aerial moves on plain B in the air** (K's idea, nothing settled): look at Nero's motions first, then grill-me. Clips in the menus are Nero's then.
 2c. Small tests for the native button menu ("Change Weapon"). The shop is done.
 2d. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
@@ -24,6 +22,8 @@ difference between one and three); not run by K yet, nothing to look for.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **Screen effects exist once:** a layer with `EffectRadialBlur` (`PtBehavior`) is one for the whole screen. Two effects with one at the same time switch it on and off from frame to frame. Flicker in a clip: measure the brightness of a patch frame by frame, then see what runs twice.
+- `mirage_edge.lua` is near Lua's limit of 200 locals in a function: new constants go into a table (`GOES`, `COMES`, `TOW`).
 - **Before porting a move: kit `sheet.py <state>`** (e.g. `FE_StingerAerial vg`). It prints all that the move has: states with their actions, jump data (inertia, steering, what it counts), tracks, effects down to file, group and offset. Go through it line by line; what isn't taken over is
   written down with the reason. K had to find the missing inertia by eye, because only motion, hits and effects had been looked at.
 - **What V's own state does goes on under our motion.** His air attack carries 75 % of the inertia he had before (jump data 1000): that was the drift to the side. Look at the borrowed state's data too, not only at Vergil's.

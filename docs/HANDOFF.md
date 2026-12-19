@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.8.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.8.4-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -17,7 +17,8 @@ Stinger still felt far too short, the wave looked as before and had no trail, co
 1. **Stinger, K's run of v0.8.3.** Check: length (slider in the menu; K's pick becomes the default and the slider goes), the wave (from the first frame, under him, trail stays behind), colours.
    The log has three lines per Stinger (`its own wave off`, `Stinger: ... m`, `effects begun on V / emitters in the wave`) and one after it: read, then take them all out, with the hook and `emitters`.
    Expected: own wave off true; 3 effects on V with Shadow (wave, two halves of the rush); more than 0 emitters. High Time under a low ceiling is still untested.
-1b. **Gambit to Abilities, on lock-on + forward + A, also with Mirage Edge** (K's idea). All questions answered by K (2026-12-19, `MIRAGE_EDGE.md`, "Settled by K"); how it works: `MIRAGE_EDGE.md`, "Gambit" and "Skill list".
+1b. **Gambit on lock-on + forward + jump, in Abilities** (`src/gambit.lua`, v0.8.4, not yet run by K). Check: on the ground, in the air, enemy step and wall kick first, with the blade out, lock-on + B = the cane's own attack,
+   the pause menu's list and its input text. One log line (`new input in place`), to be taken out after the run.
 2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
    for the native button menu and the shop.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
@@ -45,6 +46,8 @@ Stinger still felt far too short, the wave looked as before and had no trail, co
   field `disableVFXTriggerTrack` for that time (the setter also kills what is playing).
 - In an `.efx`, the tenth number of a layer's `ParentOptions` says whether its particles go along with the one who has the effect (1: lights, glows, bodies) or stay where they were made (0: dust, sparks, trails). No trail with a 1.
 - "Too short" needs the other side measured too: which level of the skill K compares with.
+- **A player's inputs are data:** `CommandManger` with a `CommandHolder` per command (type = a bit, conditions in a row: `ButtonCommand`, `LeverCommand`), built in `PlayerV.initCommand`. Change those instead of catching buttons;
+  timing, buffering and cancel windows stay the game's. Commands are asked before jumps (`Player.updateCancel`; kit `vt.py` names virtual calls).
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.
 - In Lua, `tostring(try(...))` fails when the call returns nothing; write `tostring((try(...)))`.
 - `pakx.py` says MISSING for files that a Fluffy mod has replaced (K has Vergil motion mods). Take those from the patch archive by entry.
@@ -57,7 +60,7 @@ Stinger still felt far too short, the wave looked as before and had no trail, co
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
    `docs/CANES.md`, Item 1.
-5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, the kit's `mock9.py <built script>`.
+5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.
@@ -67,5 +70,5 @@ Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframew
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
-`src/` four Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
+`src/` five Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
 MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.

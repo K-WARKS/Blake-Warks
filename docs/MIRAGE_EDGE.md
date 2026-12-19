@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.8.3-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.8.4-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -26,7 +26,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.3-alpha): the
   four cane formations and what Vergil has to buy for Mirage Edge. The cane combo is free: it is how the cane works now. Purchases go into our own file, not the save.
 - V starts every mission with the cane. Stinger Lv1 comes with the blade.
 - Helm Breaker is lock-on + back + B in the air (K; plain B stays free, perhaps for some of Nero's aerial moves). Vergil has it and nothing about it is supernatural.
-- Gambit is off while the blade is out: it is a cane move. (Until the next one is built.)
+- Gambit is off while the blade is out: it is a cane move. (Until v0.8.3.)
 - Gambit moves to Abilities and to lock-on + forward + A (K, 2026-12-19), on the ground and in the air, instead of the forward jump and of Griffon's double jump. Enemy step and wall kick come first; where Gambit
   can't be done, the jump stays. With the blade out it works too: the blade is on his back for the throw and ready when he arrives. Lock-on + B with the cane becomes his ordinary attack and combo;
   that also frees lock-on + direction + B, pressed and not held, for moves of the cane (K's idea, if there are motions for them).
@@ -85,7 +85,10 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.3-alpha): the
   (SkillID, NameID, MemoID, CommandID) in an `app.SkillListCategory` (Cane = 27, Abilities = 0), so moving one is moving it from one list to the other. The shop has the same as `SkillPriceCategory`, inside `ui2027.pfb`; Gambit is not for sale.
 - **Gambit's start:** `PlayerV.checkCommand`, with the command his pad gave: tutorial switch, no cane in the air (`cachedAirtrickShell`), `airTrickCount` under its limit, then action `AirTrickThrow` (10). Jumps go through `checkJumpCancel` (wall, enemy step)
   before `normalJump` (lock-on: back = Griffon, left / right = Shadow, forward = an ordinary jump) and `checkAirHike` (Griffon's double jump).
-- **Gambit** (`AirTrick`): `UserVariablesM04.get_tutorialAirTrickDisable`, the switch of mission 4's tutorial, answers yes while the blade is out. The game asks it at every way into the move.
+- **Gambit's input** (`src/gambit.lua`): its command was lock-on (0x10) held + B (0x1000) pressed, type 0x800000000000. A new holder with lock-on, the stick of type 0x200 (V's own "lock-on, forward, B") and jump (bit 4, as
+  `get_isJumpButtonTrigger` reads it) takes its type, the old one has none. In the air `checkCommand` says no as long as `checkEnemyStep` or `checkWallJump(2)` says yes, so the jump gets its turn. Riding Nightmare by Gambit (LB + B, type 0x1000000000000) is as before.
+  Blade out: nothing to switch off any more; the throw is motion 9000 / 9100 in bank 0. (`UserVariablesM04.get_tutorialAirTrickDisable` is the switch that kept it off until v0.8.3.)
+- **The pause menu's list** is `app.ui3110GUI`: `setupSkillData` makes copies of the categories each time (`categoryData`), so an entry can be moved there at run time; `updateMemo` shows name, text and input by message id.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic.
 

@@ -8,7 +8,7 @@
 -- Like the cane combo, this leaves V's state machine alone: when it starts his cane attack (bank 20, motion 5000), the next swing goes in its
 -- place. Near a weakened enemy V's own attack stays: that is the finish. The hits are Vergil's own request sets in a second collider file.
 -- Helm Breaker (lock-on + back + B in the air) the same way, in three parts: for his cane attack in the air, for the fall after it, and for
--- the landing. In the first two he falls freely, and the script gives him the speed of Vergil's rise and drop. Gambit is off meanwhile.
+-- the landing. In the first two he falls freely, and the script gives him the speed of Vergil's rise and drop.
 -- High Time (lock-on + back + B on the ground): the slash always. With B still held when it strikes he goes up: Griffon is ordered as for V's double
 -- jump and carries him, in the two motions of that jump; with full DT he goes up alone instead, with white hair. Neither: he stays, and the bars say no.
 -- Stinger (lock-on + forward + B on the ground): wind-up, dash, stab. The dash needs Shadow, who is the wave under his feet as in V's side dodge (he is in that state then, with our
@@ -53,6 +53,7 @@ SWINGS[39] = { pace = { { 0, 1.55 }, { 8, 1.0 }, { 17, 1.55 }, { 27, 1.0 } }, ha
 local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodge with Shadow, in bank 0
 local READY, STEP = 10, 0.48                             -- RUSH: the dash begins at this frame; metres per frame in it (DASH in build_motions.py, whose REACH is the most the slider may have)
 local UPWARD, HOP, LIFT, ALONE = 33, 34, 35, 36
+local THROW = 9000                                       -- Gambit's throw in bank 0, 100 more in the air: the blade is on his back at once
 local MISS, CAUGHT = 1070, 1060                          -- V's double jump in bank 0: Griffon is not there yet; hanging from him
 local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
 local HELM, DROP, LAND = 30, 31, 32
@@ -474,7 +475,7 @@ local function follow(v)                                 -- after it: everything
         local old = playing; playing = nil; guarded("trail", trail, false)
         local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed; if SWINGS[old.id].pace then l:call("set_Speed", 1.0) end
         if speed and math.abs(l:call("get_Speed") - speed) < 0.01 then l:call("set_Speed", 1.0) end
-        if blade and (air or v:call("get_isDamage") or last == "swing") then
+        if blade and (air or v:call("get_isDamage") or last == "swing" or b == 0 and (id == THROW or id == THROW + 100)) then
             if blade.away then guarded("arm", letGo, v, 4.0) end
             place("back")
         elseif blade and blade.place == "hand" and not blade.away then
@@ -519,9 +520,7 @@ local function follow(v)                                 -- after it: everything
     end
 end
 
--- 5) V's own that has to wait: Gambit while the blade is out (he throws the cane), by the switch his tutorial mission has for it; and in the
--- wind-up of Helm Breaker the finish that his cane attack in the air goes over to near a weakened enemy.
-sdk.hook(sdk.find_type_definition("app.PlayerV.UserVariablesM04"):get_method("get_tutorialAirTrickDisable"), function() end, function(r) return shared.mirage and sdk.to_ptr(1) or r end)
+-- 5) V's own that has to wait: in the wind-up of Helm Breaker the finish that his cane attack in the air goes over to near a weakened enemy.
 sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.VFinishAttackCondition"):get_method("evaluate"), function() end, function(r) return playing and playing.id == HELM and sdk.to_ptr(0) or r end)
 
 -- for testing: a familiar dies as the game kills one itself (Enemy.setForceDie), and comes back as always

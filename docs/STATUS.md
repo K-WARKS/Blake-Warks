@@ -417,3 +417,8 @@ per page, then a page flip, repeating while unread blocks remain.
 - Stinger's dash: slider, 3 to 8 m, set to Vergil's level 2 (6 m). It was not stopping early: the log has 4.98 m each time, Vergil goes 7.2 before the stab.
 - The dodge's own wave no longer plays beside him; ours leaves its smoke behind.
 - Logging for both. Not yet run by K.
+
+## v0.8.4-alpha (2026-12-19)
+- Gambit: lock-on + forward + jump, on the ground and in the air, also with Mirage Edge. In the list of skills under Abilities, with its new input.
+- Lock-on + B with the cane is his ordinary attack and combo.
+- v0.8.3 was not run on its own. Not yet run by K.

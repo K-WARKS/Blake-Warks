@@ -1,7 +1,7 @@
 """Build V's new motions: his cane combo (the first two hits of Vergil's Yamato Combo A) and his Mirage Edge moves, mirrored from Vergil,
 as V's own motion lists and one motion bank.
 usage: python3 build_motions.py <folder with the extracted natives/> <out natives/ folder>
-Needs pl0200_battle.motlist.85 (V's idle, his cane attack), pl0800_yamato.motlist.85 and pl0800_forceedge.motlist.85 (Vergil).
+Needs pl0200_battle.motlist.85 (V's idle, his cane attack), pl0200_basic.motlist.85 (his double jump), pl0800_yamato.motlist.85 and pl0800_forceedge.motlist.85 (Vergil).
 
 Both skeletons have the same joint names and the same axes, and their left and right sides are mirror images. So mirroring is: swap L_/R_,
 negate x of translations, negate y and z of rotations. Cane combo: Vergil's scabbard hand becomes V's cane hand; the cane keeps V's own grip
@@ -30,22 +30,27 @@ HITS = [dict(id=1, src=100, start=5, back=(44, 82), name='UBW_Cane_A_1', hit=(10
 
 # Mirage Edge. ready/go: the next swing; all, jump as above. swap: the frames in which Vergil has the blade in his other hand.
 # back: from the frame in which the blade is on the back; only then V's idle may come in, or the arm leaves the blade's way to the back.
-SWINGS = [dict(id=10, src=100, start=4, back=(119, 135), name='UBW_Mirage_A_1', ready=29, go=46, jump=(29, 46), all=66, turn=9, voice=1),
-          dict(id=11, src=101, start=0, back=(112, 132), name='UBW_Mirage_A_2', ready=43, go=58, jump=(38, 53), all=85, turn=11, voice=2, swap=(14, 63)),
-          dict(id=12, src=102, start=0, back=(86, 107), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, voice=2)]
+SWINGS = [dict(id=10, src=100, start=4, back=(119, 149), name='UBW_Mirage_A_1', ready=29, go=46, jump=(29, 46), all=66, turn=9, voice=1),
+          dict(id=11, src=101, start=0, back=(112, 142), name='UBW_Mirage_A_2', ready=43, go=58, jump=(38, 53), all=85, turn=11, voice=2, swap=(14, 63)),
+          dict(id=12, src=102, start=0, back=(86, 116), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, voice=2)]
 
 # Helm Breaker: wind-up, drop, landing. The wind-up takes the place of V's cane attack in the air (6000), whose action moves him as Vergil's does, and the drop that of
 # his fall: from frame 0 on he falls freely (free), so the script has his speed. The drop is one frame of Vergil's; hold = so many frames of it. Nothing cancels these two.
-# shake: the numbers of Vergil's camera shake and rumble, for three frames.
+# shake: Vergil's camera shake and rumble: from, to, which. back: over so many frames into V's idle; where that is later than Vergil's motion ends, his last frame stays.
 NEVER = (9999, 10000)
 HELM = [dict(id=30, src=300, start=0, back=NEVER, name='UBW_Mirage_Helm_1', base=6000, turn=9, spin=45.0),
         dict(id=31, src=301, start=0, back=NEVER, name='UBW_Mirage_Helm_2', base=6000, hold=60),
-        dict(id=32, src=302, start=0, back=(50, 62), name='UBW_Mirage_Helm_3', ready=9, go=20, jump=(4, 15), all=30, shake=3)]
+        dict(id=32, src=302, start=0, back=(50, 80), name='UBW_Mirage_Helm_3', ready=9, go=20, jump=(4, 15), all=30, shake=((0, 3, 3), (0, 3, 3)))]
+
+# High Time: the slash, from the ground. If B is still held, V goes up in his own double jump state, whose two motions ours replace: HOP for the one in which he
+# jumps and Griffon comes (1070), LIFT for the one in which he hangs from him (1060). With full DT he goes up alone, in the first state only, as Vergil does.
+HIGH = [dict(id=33, src=200, start=4, back=(49, 79), name='UBW_Mirage_High_1', ready=33, go=43, jump=(24, 34), all=55, turn=9, shake=((20, 22, 3), (20, 22, 5)))]
+RISE = [dict(id=34, base=1070, name='UBW_Mirage_High_Hop'), dict(id=35, base=1060, name='UBW_Mirage_High_Lift'), dict(id=36, base=1070, name='UBW_Mirage_High_Alone')]
 
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
 # own motion for one arm.
-AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm'), base=21) for hit in SWINGS + HELM[2:]]
+AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High'), base=21) for hit in SWINGS + HELM[2:] + HIGH]
 # where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
 BACK = np.array([[0.145, 0.229, -0.125]]), np.array([[-0.096, -0.731, 0.67, 0.088]]); LAND = 14
 
@@ -86,8 +91,9 @@ def calm(q, width=2.0):
 
 def swing(hit, ids, gids):
     """a Mirage Edge move: Vergil's whole body mirrored, blade in V's left hand, cane in his right, changing places where Vergil changes hands"""
-    src = gids[hit['src']]; n = hit.get('hold', int(src.frames)) + 1; fr = np.arange(n, dtype=float)
-    G = local(src, fr * ('hold' not in hit)); idle = local(ids[0], np.zeros(1)); cut = local(ids[5000], np.array([float(GRIP)]))
+    src = gids[hit['src']]; n = hit.get('hold', int(src.frames)) + 1
+    if 'hold' not in hit and hit['back'] != NEVER: n = max(n, hit['back'][1] + 1)
+    fr = np.arange(n, dtype=float); G = local(src, np.minimum(fr, src.frames) * ('hold' not in hit)); idle = local(ids[0], np.zeros(1)); cut = local(ids[5000], np.array([float(GRIP)]))
     into = smooth(fr / hit['start']) if hit['start'] else np.ones(n); w = into * (1 - smooth((fr - hit['back'][0]) / (hit['back'][1] - hit['back'][0])))
     a, b = hit.get('swap', (9999, 9999)); other_hand = smooth((fr - a + 1) / 3) * (1 - smooth((fr - b + 1) / 3))      # 1 = blade right, cane left
     rep = lambda x: tuple(v.repeat(n, 0) for v in x); finger = lambda name: name[:2] in ('L_', 'R_') and any(f in name for f in FINGER)
@@ -113,6 +119,47 @@ def swing(hit, ids, gids):
 
 def away(hit, ids, gids):
     P = swing(hit['of'], ids, gids); return {other(b['name']): P[other(b['name'])] for b in ids[hit['base']].bones if other(b['name']) in P}
+
+def along(keys, f):
+    """a curve through (frame, value, slope), as the game's own"""
+    f = np.asarray(f, float); out = np.full(len(f), float(keys[-1][1])); out[f < keys[0][0]] = keys[0][1]
+    for (a, x, m), (b, y, k) in zip(keys, keys[1:]):
+        on = (f >= a) & (f <= b); t = (f[on] - a) / (b - a); d = b - a
+        out[on] = (2 * t ** 3 - 3 * t ** 2 + 1) * x + (t ** 3 - 2 * t ** 2 + t) * d * m + (3 * t ** 2 - 2 * t ** 3) * y + (t ** 3 - t ** 2) * d * k
+    return out
+HOPS = ((0, 0.0, 0.10), (16, 0.75, 0.0))             # metres over frames. Griffon catches him between 12 and 20 and carries him 3.3 m
+VERGILS = ((0, 0.0, 0.42), (9, 2.9, 0.16), (24, 3.9, 0.0))
+ARM = ('Shoulder', 'UpperArm', 'Forearm', 'Hand', 'WeaponHand') + FINGER
+
+def rise(hit, ids, gids, basic):
+    """High Time's way up. Vergil's rising slash (201) mirrored; hanging from Griffon, V's own double jump mirrored, so that the cane's hand has him and the left one the blade"""
+    n = int(basic[hit['base']].frames) + 1; fr = np.arange(n, dtype=float); one = np.zeros(1)
+    U_ = swing(dict(src=201, start=0, back=NEVER), ids, gids); top = len(U_['Hip'][0]) - 1
+    at = lambda P, f: {k: (v[0][f], v[1][f]) for k, v in P.items()}
+    jump = local(basic[1060], np.arange(45.)); fall = {k: (v[0].repeat(n, 0), v[1].repeat(n, 0)) for k, v in local(basic[1010], one).items()}
+    hang = {k: ((jump[other(k)][0] * [-1, 1, 1] if k in ('root', 'Hip') else jump[k][0]), jump[other(k)][1] * [1, -1, -1, 1]) for k in jump if other(k) in jump}
+    for k in U_:                                                                                 # both hands hold what they hold in the slash
+        if 'WeaponHand' in k or any(f in k for f in FINGER): hang[k] = at(U_, np.full(45, top))[k]; fall[k] = at(U_, np.full(n, top))[k]
+    left = lambda k: k[:2] == 'L_' and any(a in k for a in ARM)
+    f = fr.astype(int); up = at(U_, np.minimum(f, top)); out = {}
+    if hit['id'] == 35:                                                                          # the hand stays where the other one was: on Griffon
+        W = world(basic[1060].bones, jump); hand = W['L_Hand'][0] - jump['root'][0]; held = 1 - smooth((fr - 30) / 10)
+        root = jump['root'][0] * [1, 1, 1] + hand * [2, 0, 0] * held[:, None]
+        late = at(U_, np.minimum(12 + f, top))
+        for k in U_: w = smooth((fr - 24) / 18) if left(k) else np.ones(n); out[k] = mix(late[k], hang[k], w) if k in hang else late[k]
+        for k in U_:                                                                             # the blade's arm goes down to V's fall
+            if left(k) and 'WeaponHand' not in k and k in fall: out[k] = mix(late[k], fall[k], smooth((fr - 24) / 18))
+    else:
+        start = at(hang, np.zeros(n, int))
+        for k in U_:
+            reach = smooth(fr / 10) if hit['id'] == 34 and not left(k) else np.zeros(n)
+            out[k] = mix(up[k], start[k], reach) if k in start else up[k]
+            if k in fall: out[k] = mix(out[k], fall[k], smooth((fr - (top if hit['id'] == 36 else 21)) / 17))
+        root = np.zeros((n, 3)); root[:, 1] = along(VERGILS if hit['id'] == 36 else HOPS, fr)
+    out['root'] = root, np.tile([0., 0, 0, 1], (n, 1))
+    W = world(ids[5000].bones, {**{b['name']: (b['t'][None].repeat(n, 0), b['q'][None].repeat(n, 0)) for b in ids[5000].bones}, **out})
+    blade = mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), smooth((fr - (n - 1) + LAND) / LAND)); out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade)
+    return out
 
 # --- writing ---
 def positive(q):                                     # the format leaves w out and takes it as positive
@@ -172,7 +219,7 @@ def edit_clips(buf, m, hit, frames):
                 if 'all' in hit: p('AllStart', [(hit['all'], 1), (end, 1)])
                 else: [p(x, []) for x in ('CommandReserve', 'CommandStart', 'JumpReserve', 'JumpStart', 'ProvokeReserve', 'ProvokeStart', 'AllStart', 'JumpTrigger')]
                 p('ConstShortWeapon', [(0, None), (end, None)])
-                if 'shake' in hit: [lend(H, at[x], d, [(0, hit['shake']), (3, -1)]) for x, d in zip(('CameraShake', 'PadShake'), spare)]
+                if 'shake' in hit: [lend(H, at[x], d, [(a, v), (b, -1)]) for x, d, (a, b, v) in zip(('CameraShake', 'PadShake'), spare, hit['shake'])]
             elif t['name'] == 'app.SequenceTrackObject.AnimationMoveTrack': p('FreeFallStart', [(0, 1)]); p('JumpTrigger', [])
             elif t['name'] == 'app.player.RotationSpeedTrack':
                 if 'turn' in hit: p('RotationSpeed', [(0, hit.get('spin', 20.0)), (hit['turn'], 20.0)], 'd'); full = hit['turn']
@@ -192,11 +239,39 @@ def edit_clips(buf, m, hit, frames):
             if ti == 0 and no == 1: struct.pack_into('<f', buf, q + 8, 0.0)
             struct.pack_into('<f', buf, q + 12, full)
 
+def edit_rise(buf, m, hit):
+    """the tracks of V's double jump: when he may do what, where Griffon can catch him, when he falls"""
+    C = clips(m)[:2]; G, free = (10, 15, 23), {34: 20, 36: 24}
+    for no, c in enumerate(C):
+        co, = U(buf, U(buf, m.clip + 8 * no, 'Q')[0] + 8, 'Q'); H = U(buf, co + 40, '3Q')
+        for i, p in enumerate(c['P']):
+            q = H[1] + 112 * i
+            def keys(ks):
+                for k, (f, v) in enumerate(ks):
+                    o = H[2] + 40 * (p['cs'] + k); struct.pack_into('<f', buf, o, f)
+                    if v is not None: struct.pack_into('<q', buf, o + 16, v)
+                struct.pack_into('<ff', buf, q + 4, *((ks[0][0], ks[-1][0]) if ks else (-1, -1))); struct.pack_into('<H', buf, q + 80, len(ks)); done.append(p['name'])
+            done = []
+            if not p['cm']: continue
+            if p['name'] == 'FreeFallStart': keys([(free[hit['id']], 1)])
+            elif hit['id'] == 35 and p['name'] == 'reqId2': keys([(0, None), (44, None)])        # he can be hit all the way (K); the jump has boxes for dodging instead
+            elif hit['id'] == 35 and p['name'] in ('reqId5', 'reqId6'): keys([])
+            elif hit['id'] == 36 and p['name'] == 'Jump': keys([])                               # Griffon stays out of it
+            elif hit['id'] == 36 and p['name'].endswith('Reserve') or hit['id'] == 36 and p['name'] == 'AttackReserve00': keys([(G[0], 1), (G[1], 0)])
+            elif hit['id'] == 36 and p['name'] == 'AllStart': keys([(G[2], 1), (43, 1)])
+            elif hit['id'] == 36 and p['name'].endswith(('Start', 'Start00')): keys([(G[1], 1), (43, 1)])
+        for ti, t in enumerate(c['T']):
+            if hit['id'] != 35 and t['name'] in ('app.WwiseFacialTriggerTracks', 'via.wwise.WwiseManualTriggerTracks'):      # what he says when the jump fails
+                for i in range(t['pi'], t['pi'] + t['pc']): q = H[1] + 112 * i; struct.pack_into('<ff', buf, q + 4, -1, -1); struct.pack_into('<H', buf, q + 80, 0)
+                struct.pack_into('<ff', buf, H[0] + 96 * ti + 8, -1, -1)
+            if t['name'] == 'app.SequenceTrackObject.AnimationMoveTrack': struct.pack_into('<f', buf, H[0] + 96 * ti + 12, free[hit['id']])
+
 def motion(hit, ids, P):
     m = ids[hit.get('base', 5000)]; arm = 'of' in hit; size = min(x.o for x in ids.values() if x and x.o > m.o) - m.o
     frames = len(P['root'][0]) - 1
     buf = bytearray(m.d[m.o:m.o + size]); bh, bc = U(buf, 16, '2Q'); nc = U(buf, 0x6A, 'H')[0]
-    if not arm: edit_clips(buf, m, hit, frames)
+    if hit in RISE: edit_rise(buf, m, hit)
+    elif not arm: edit_clips(buf, m, hit, frames)
     last = min([x for x in U(buf, 0x30, '4Q') if x > bc] + [size])
     table = bytearray(buf[bc:bc + 24 * nc])
     if arm:                                                  # the other arm's joints
@@ -241,8 +316,9 @@ def build(natives, out):
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'yamato'))
     files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, gids)) for h in HITS], category)
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + AWAY,
-        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
+    _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + HIGH + RISE + AWAY,
+        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM + HIGH] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

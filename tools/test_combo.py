@@ -41,4 +41,6 @@ g.DYING = True; g.play(20, 5000); expect('weakened in front: V\'s own', now(), (
 g.EZ = -3; g.play(20, 5000); expect('weakened behind', now(), (190, 1)); g.EZ = 2
 di = L.eval('obj{get_AttackHitController=vhc}'); L.execute('function dmg(d) d.f.Damage=40; d.f.DamageReaction=50; d.f.DamageReactionSubBelowThreshold=1; HOOK.pre{nil, ehc, d} return d.f.Damage end')
 expect('weakened enemy hit', g.dmg(di), 0.0)
+L.execute('NO=0; shared.refuse=function(dt) NO=NO+1 end'); g.DT = 2500; g.play(20, 5000); g.tick(12); g.play(20, 5020); g.tick(20); expect('bounces off: the bars say no, once', g.NO, 1); g.play(0, 0)
+g.DT = 4000; g.play(20, 6020); g.tick(3); expect('not with three bars', g.NO, 1); g.play(0, 0)
 errors = [x for x in g.LOG.values() if 'error' in x or 'no field' in x]; expect('errors', errors, [])

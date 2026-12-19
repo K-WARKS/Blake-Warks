@@ -8,6 +8,7 @@
 local BANK, ONE, TWO = 190, 1, 2
 local SWING_BANK, SWING = 20, 5000
 local PATH = "Animation/Player/pl0200/pl0200_UBW_Cane.motbank"
+local BOUNCE, BOUNCE_AIR = 5020, 6020                     -- in bank 20: the cane bounces off
 local MIN_DT = 3000.0                                    -- three bars
 local NODIE_DYING = 0x4000001                            -- AttackFlag NoDie | DyingEnable: weakens, never kills
 local REACH = 4.0                                        -- a weakened enemy this near and in front: V's own attack
@@ -96,7 +97,8 @@ re.on_pre_application_entry("UpdateMotion", function()
                 numbers(v, hit); b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); active = hit
             end
         end
-        local now = b == BANK and id or b == SWING_BANK and id == SWING and "swing" or "other"
+        local now = b == BANK and id or b == SWING_BANK and (id == SWING and "swing" or (id == BOUNCE or id == BOUNCE_AIR) and "bounce") or "other"
+        if now == "bounce" and last ~= "bounce" and shared.refuse and v:call("get_devilTriggerGauge") < MIN_DT then shared.refuse(v:call("get_devilTriggerGauge")) end      -- why it bounces off
         last, at = now, f
         if active and type(now) ~= "number" then active = nil; putBack() end
     end)

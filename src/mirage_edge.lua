@@ -1,4 +1,4 @@
--- Mirage Edge: a second weapon for V, made from Vergil's Force Edge form. So far: the blade, switching, Combo A, Helm Breaker.
+-- Mirage Edge: a second weapon for V, made from Vergil's Force Edge form. So far: the blade, switching, Combo A, Helm Breaker, High Time.
 -- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state, save and shared from there and returns its menu.
 -- Needs the output of build/build_motions.py (bank 191) and build/build_mirage_edge.py (colliders, one prefab per colour).
 --
@@ -9,6 +9,8 @@
 -- place. Near a weakened enemy V's own attack stays: that is the finish. The hits are Vergil's own request sets in a second collider file.
 -- Helm Breaker (lock-on + back + B in the air) the same way, in three parts: for his cane attack in the air, for the fall after it, and for
 -- the landing. In the first two he falls freely, and the script gives him the speed of Vergil's rise and drop. Gambit is off meanwhile.
+-- High Time (lock-on + back + B on the ground): the slash always. With B still held when it strikes he goes up: Griffon is ordered as for V's double
+-- jump and carries him, in the two motions of that jump; with full DT he goes up alone instead, with white hair. Neither: he stays, and the bars say no.
 local BANK, AWAY = 191, 10                               -- motion + AWAY: the rest of that swing with the left arm alone
 local ARM, EMPTY, EARLY = 2, 0xFFFFFFFF, 2               -- V's motion layer for one arm (it overwrites; layer 1 adds to what is below); no motion; frames it starts before he can walk
 local SWING_BANK, SWING, AIR = 20, 5000, 6000            -- his cane attack, on the ground and in the air
@@ -16,7 +18,7 @@ local FALL, LANDING = 1010, 1020                         -- in bank 0
 local DRAW, KEEP = 3000.0, 1000.0                        -- DT: to draw it, to keep it
 local LEFT, RIGHT = 4, 8                                 -- via.hid.GamePadButton LLeft, LRight
 local SND = { low = 3438663417, low2 = 3664727337, short = 3913863968, short2 = 4167079872, long = 4294718180, thrust = 3217489169, back = 3569142403,
-              helm = 3596298276, ground = 270035326 }  -- his SND_WHS_*, HOLD_TO_BACK
+              helm = 3596298276, ground = 270035326, high = 3076249663 }  -- his SND_WHS_*, HOLD_TO_BACK
 local SND_NO = "SND_DF_UI_CMN_ERROR"                     -- the menus' "not enough"
 -- Frames of Vergil's motions at his level 1, where every slash hits once: the blade's way to the hand and back, the request sets with their
 -- windows (the 12000s are boxes before him that help near hits), the trail, the sounds. all: from here on he can walk out.
@@ -29,11 +31,20 @@ local SWINGS = {
     [12] = { next = 10, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
              sounds = { { 9, SND.thrust }, { 59, SND.back } }, fx = { { 18, "wind" }, { 25, "thrust" } } },
     -- Helm Breaker: speed = of the motion; air = nothing to put away. high: the stronger landing after HIGH metres.
-    [30] = { air = true, speed = 1.3, voice = 2, hand = 1, back = 999, trail = { { 7, 99 } }, hits = { { 12, 99, 454 }, { 13, 99, 12061 } }, sounds = { { 1, SND.helm } } },
+    [30] = { air = true, speed = 1.3, voice = { 2, 1415886990 }, hand = 1, back = 999, trail = { { 7, 99 } }, hits = { { 12, 99, 454 }, { 13, 99, 12061 } }, sounds = { { 1, SND.helm } } },
     [31] = { air = true, hand = 0, back = 999, trail = { { 0, 999 } }, hits = { { 0, 999, 455, 12062 } }, sounds = {} },
     [32] = { hand = 0, back = 50, all = 30, stop = 60, trail = {}, hits = { { 3, 5, 456 } }, high = { { 3, 5, 853 } }, sounds = { { 1, SND.ground }, { 36, SND.back } },
              fx = { { 1, "cut" }, { 1, "dust" } } },
+    -- High Time: speed only for the first frames (quick). rise: from here on he goes up if B is still held. Then the hop, the lift, and alone.
+    [33] = { speed = 1.3, quick = 4, rise = 21, hand = 4, back = 49, all = 55, stop = 79, trail = { { 7, 30 } }, hits = { { 21, 24, 450, 12051 } }, sounds = { { 10, SND.high }, { 49, SND.back } },
+             fx = { { 21, "gash" } }, voice = { 7, 1715987554 } },
+    [34] = { air = true, hand = 0, back = 42, trail = { { 0, 7 } }, hits = { { 0, 9, 450, 12051 } }, sounds = {}, fx = { { 0, "dust" } } },
+    [35] = { air = true, hand = 0, back = 43, trail = { { 0, 2 } }, hits = {}, sounds = {} },
+    [36] = { air = true, hand = 0, back = 42, trail = { { 0, 12 } }, hits = { { 0, 9, 450, 12051 } }, sounds = {}, fx = { { 0, "dust" }, { 0, "aura" } } },
 }
+local UPWARD, HOP, LIFT, ALONE = 33, 34, 35, 36
+local MISS, CAUGHT = 1070, 1060                          -- V's double jump in bank 0: Griffon is not there yet; hanging from him
+local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
 local HELM, DROP, LAND = 30, 31, 32
 -- his height over the wind-up (frame, metres), then metres per frame: at first, more each frame, at most (Vergil's has no limit)
 local RISE, FALLS, HIGH = { { 0, 0.0 }, { 11, 0.487 }, { 18, 0.045 } }, { 0.5, 0.15, 1.5 }, 6.0
@@ -48,8 +59,9 @@ local TRAIL = 100                                        -- ours, added to the w
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } } }
 local DUST, LEVEL2 = 905, 13                             -- the smoke of the wind-up in the grey files: a group of its own, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
-                 dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
--- when it appears: to choose from in the menu, grey files coloured here like the blade. feet: on the ground, else at his chest.
+                 dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 },
+                 gash = { id = 906, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx", joint = "Null_Offset", at = { 0.8, 0.0, 1.1 }, turn = { 0.0, -8.0, 0.0 }, relation = 1, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
+-- when it goes: to choose from in the menu, grey files coloured here like the blade. feet: on the ground, else at his chest.
 local PARTICLES = { { "Vergil: double goes", "pl0800_200_39", "feet" }, { "Vergil: double appears", "pl0800_200_40", "feet" }, { "Vergil: swords appear", "pl800_2000_06" }, { "Vergil: sheathing light", "pl0800_000_02" },
     { "Crystals rising", "pl0200_1000_00" }, { "Familiar returning", "pl0200_000_01" }, { "Crystal burst", "pl0200_002_04" }, { "Dark smoke", "pl0200_600_06" }, { "Shadow called", "pl0200_000_00", "feet" },
     { "Shadow called in the air", "pl0200_000_03" }, { "Griffon called", "pl0200_020_00" }, { "Griffon's shot called", "pl0200_020_01" }, { "Nightmare called", "pl0200_010_00", "feet" },
@@ -57,11 +69,17 @@ local PARTICLES = { { "Vergil: double goes", "pl0800_200_39", "feet" }, { "Vergi
     { "Cane glowing (finish)", "pl0200_002_02" }, { "Cane glowing (Goliath)", "pl0200_002_05" }, { "Cane glowing (Vergil)", "pl0200_002_12" }, { "Light on the chest (Vergil)", "pl0200_002_11" },
     { "Cane hit (Vergil)", "pl0200_002_08" }, { "Cane hit (Geryon)", "pl0200_002_06" }, { "Finish", "pl0200_001_00", "feet" }, { "Finish in the air", "pl0200_001_02" }, { "Finish, slammed down", "pl0200_001_03", "feet" },
     { "Finish on all: canes around him", "pl0200_400_00", "feet" }, { "Finish on all: the last blow", "pl0200_400_01", "feet" }, { "Finish on all: light", "pl0200_400_02" }, { "Light sabre", "pl0200_500_00" },
-    { "Becoming Vergil: aura", "pl0200_600_00", "feet" }, { "Becoming Vergil: aura in the air", "pl0200_600_05" }, { "Becoming Vergil: cane 1", "pl0200_600_01" }, { "Becoming Vergil: cane 2", "pl0200_600_03" } }
+    { "Becoming Vergil: aura", "pl0200_600_00", "feet" }, { "Becoming Vergil: aura in the air", "pl0200_600_05" }, { "Becoming Vergil: cane 1", "pl0200_600_01" }, { "Becoming Vergil: cane 2", "pl0200_600_03" }, { "None" } }
 local SHOWN = 920                                        -- their ids: this + place in the list
--- when it goes: V's familiar returning (K)
-local GO = { id = 912, path = "VFX/EffectEditer/EFD_Player/EFD_pl0200/efd_03_pl0200_000_01.efx", joint = "Chest", at = { 0.0, 0.0, 0.0 } }
-local CALLED, RETURNING, STRAIN = 3005048639, 1140299471, 1415886990     -- in V's own sounds: familiar called, familiar returning; his strongest grunt (ATK_LL)
+local COME, AURA_UP, SHINE = 908, 909, 0.88            -- when it appears: "Becoming Vergil: aura", that bright (K); the same in the air for High Time alone
+local CALLED, RETURNING = 3005048639, 1140299471         -- in V's own sounds
+-- sounds for going, to choose from: id, and whether V's own container has it (else the weapon's)
+local SOUNDS = { { "None" }, { "Familiar returning", RETURNING, true }, { "Familiar called", CALLED, true }, { "Trick", 4136297709, true }, { "Swords forming", 1588404319 }, { "Swords fading", 31686193 },
+    { "Sword breaking", 2629862730 }, { "Glass", 3901340004 }, { "Familiar called 2", 160354771, true }, { "Tattoo leaving the hand", 406821414, true }, { "Tattoo leaving the left hand", 47681018, true },
+    { "Nightmare called", 4274565202, true }, { "Trick, in", 1698129498, true }, { "Trick, out", 1954977333, true }, { "Second jump", 1323481705, true }, { "Familiar in his palm", 3479842744, true },
+    { "Familiar in his palm, gone", 2871061497, true }, { "Power of the poem", 1764220718, true }, { "Cane glowing (finish)", 3557869419, true }, { "Cane absorbs", 2006332319, true },
+    { "Cane absorbs, short", 2179240589, true }, { "Finish on all: before", 3528059392, true }, { "Finish on all: last swing", 1784368339, true }, { "Finger snap", 1845469134, true },
+    { "Book opens", 3778410366, true }, { "Book closes", 3245961159, true } }
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
 local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colou2", { 0.369, 0.0, 0.514 }, { 0.659, 0.196, 0.988 } },
                 { 3, "UBW_colou3", { 0.514, 0.0, 0.435 }, { 0.988, 0.196, 0.976 } }, { 0, "EFD_pl0800", { 0.0, 0.188, 0.514 }, { 0.196, 0.792, 0.988 } },
@@ -69,11 +87,11 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-if tune.version ~= 4 then                                -- K's picks are fixed now
-    for _, k in ipairs({ "come", "go", "comeSound", "goSound", "line", "glow", "red" }) do tune[k] = nil end
-    tune.version = 4
+if tune.version ~= 5 then                                -- K's picks are fixed now, but for what is seen and heard when it goes
+    for _, k in ipairs({ "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red" }) do tune[k] = nil end
+    tune.version = 5
 end
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, come = 1, shine = 1.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, go = 6, goSound = 2, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -146,11 +164,13 @@ local function add(to, like, id, path, e)                -- one more entry in an
     if e.turn then el:set_field("Rotation", Vector3f.new(table.unpack(e.turn))); el:set_field("RotationOrder", 2) end
     if not old then data:get_field("Elements"):call("Add", el) end
 end
+local function grey(id, name, feet) add(blade.body, PLAIN, id, string.format("VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_%s.efx", name), { joint = not feet and "Chest" or nil, at = { 0.0, 0.0, 0.0 } }) end
 local function addEffects()                              -- Vergil's attack motions name these; they live in his own effects
     add(blade.oem, LEVEL1, TRAIL, string.format(SLASH, blade.look[2], "10"), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } })
     for _, e in pairs(THRUST) do add(blade.body, LEVEL1, e.id, string.format(SLASH, blade.look[2], e.file), { joint = "Null_Offset", at = e.at }) end
     if blade.hue then add(blade.body, LEVEL2, DUST, string.format(SLASH, blade.look[2], THRUST.wind.file), { joint = "Null_Offset", at = THRUST.wind.at }) end
-    for _, e in ipairs({ GROUND.cut, GROUND.dust, GO }) do add(blade.body, PLAIN, e.id, e.path, e) end
+    for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash }) do add(blade.body, PLAIN, e.id, e.path, e) end
+    grey(COME, "pl0200_600_00", true); grey(AURA_UP, "pl0200_600_05")
 end
 local running = {}                                       -- some of them loop: told to end after a while
 local function onV(id, life, rgb) running[#running + 1] = { request(blade.body, blade.vgo, id, rgb), time + life } end
@@ -161,12 +181,9 @@ local function trail(on)
     if on and not blade.trail then blade.trail = effect(TRAIL)
     elseif not on and blade.trail then blade.trail:call("finishAll"); blade.trail = nil end
 end
-local function appear()
-    local p, c, x = PARTICLES[tune.come] or PARTICLES[1], blade.glow.EmissiveColor_High, tune.shine; local id = SHOWN + tune.come
-    add(blade.body, PLAIN, id, string.format("VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_%s.efx", p[2]), { joint = p[3] ~= "feet" and "Chest" or nil, at = { 0.0, 0.0, 0.0 } })
-    onV(id, 0.6, { c[1] * x, c[2] * x, c[3] * x })
-end
-local function vanishing() local c = blade.glow.EmissiveColor_High; local m = math.max(c[1], c[2], c[3], 0.01); onV(GO.id, 0.6, { c[1] / m, c[2] / m, c[3] / m }) end
+local function coloured(id, life) local c = blade.glow.EmissiveColor_High; onV(id, life, { c[1] * SHINE, c[2] * SHINE, c[3] * SHINE }) end
+local function goes() local p = PARTICLES[tune.go] or PARTICLES[1]; if p[2] then grey(SHOWN + tune.go, p[2], p[3] == "feet"); coloured(SHOWN + tune.go, 0.6) end end
+local function goesSound() local n = SOUNDS[tune.goSound] or SOUNDS[1]; if n[2] then sound(n[2], n[3]) end end
 local letGo
 local function remove()
     if not blade then return end
@@ -193,14 +210,14 @@ local function dressUp()                                 -- once its components 
     guarded("material", material, blade.glow); guarded("effect data", addEffects)
     guarded("aura", function() blade.aura = effect(AURA) end)
     if tune.flash then for _, id in ipairs(APPEAR) do guarded("appear " .. id, effect, id) end end
-    guarded("appear", appear); guarded("sound", sound, CALLED, true)
+    guarded("appear", coloured, COME, 0.6); guarded("sound", sound, CALLED, true)
 end
 local FADE, LINGER = 0.35, 1.2                           -- the mesh is gone after one, its effects after the other
 local function vanish()
     if blade.going then return end
     blade.going = time; shared.mirage = false;
     guarded("trail", trail, false); if blade.aura then guarded("aura", blade.aura.call, blade.aura, "finishAll"); blade.aura = nil end
-    guarded("vanish", vanishing); guarded("sound", sound, RETURNING, true)
+    guarded("vanish", goes); guarded("sound", goesSound)
 end
 
 -- 2) no: the missing bars of the DT gauge light up red, twice, with the menu's "no" sound. The inside of a bar is drawn by its state STAGE,
@@ -214,7 +231,7 @@ local function copy(c) local w = try(function() return c.w end); return w and Ve
 local function bars(red, over)
     if not lit then
         lit = {}
-        for i = refused.from, DRAW / 1000 - 1 do
+        for i = refused.from, refused.to do
             local o, n = hud.g:get_field("c_DT_gauge"):call("get_Item", i), hud.g:get_field("c_gauge_in"):call("get_Item", i)
             lit[#lit + 1] = { i = i, o = o, n = n, scale = copy(o:call("get_ColorScale")), offset = copy(o:call("get_ColorOffset")), inner = copy(n:call("get_ColorScale")) }
         end
@@ -225,11 +242,15 @@ local function bars(red, over)
             b.o:call("set_ColorScale", s); b.o:call("set_ColorOffset", off); b.n:call("set_ColorScale", a)
             local dt = getV():call("get_devilTriggerGauge") - b.i * 1000
             if dt < 1000 then fill(b, math.max(dt, 0) / 10) end                      -- one that got full meanwhile stays so
-        else                                             -- red over what is really in it: the colour goes over to red and the rest fills up, then back. Never transparent
-            local is = math.max(0, math.min(100, (getV():call("get_devilTriggerGauge") - b.i * 1000) / 10)); local rest = math.min(red / 0.35, 1.0)
-            fill(b, is + (100 - is) * rest)
-            local function toRed(c) return Vector4f.new(c.x + (GLOW - c.x) * red, c.y * (1 - red), c.z * (1 - red), c.w) end
-            b.o:call("set_ColorScale", toRed(s)); b.n:call("set_ColorScale", toRed(a))
+        else                                             -- red over what is really in it, and nothing of a full bar's purple: an empty one fades red in and out;
+            -- in one that is partly filled, that part turns red first and only then the red fills the rest
+            local is = math.max(0, math.min(100, (getV():call("get_devilTriggerGauge") - b.i * 1000) / 10)); local first = math.min(red / 0.3, 1.0)
+            if is < 1 then fill(b, red > 0.01 and 100.0 or 0.0); b.n:call("set_ColorScale", Vector4f.new(GLOW, 0.0, 0.0, a.w * red))
+            else
+                fill(b, is + (100 - is) * math.max(0, math.min(1, (red - 0.3) / 0.6)))
+                b.n:call("set_ColorScale", Vector4f.new(a.x + (GLOW - a.x) * first, a.y * (1 - first), a.z * (1 - first), a.w))
+            end
+            b.o:call("set_ColorScale", Vector4f.new(s.x + (GLOW - s.x) * red, s.y * (1 - red), s.z * (1 - red), s.w))
             b.o:call("set_ColorOffset", try(function() return off.w end) and Vector4f.new(off.x + red * 0.9, off.y, off.z, off.w) or Vector3f.new(off.x + red * 0.9, off.y, off.z))
         end
     end
@@ -244,11 +265,12 @@ re.on_pre_application_entry("LateUpdateBehavior", function()
     local age = time - refused.at; local over = age > 2 * PULSE
     if not guarded("bars", function() bars(math.sin(math.pi * age / PULSE) ^ 2, over); return true end) or over then refused, lit = nil, nil end
 end)
-local function refuse(dt)
+local function refuse(dt, need)                          -- need: how many bars it takes
     if lit then guarded("bars", bars, 0, true) end       -- pressed again meanwhile: from the start
-    refused = { at = time, from = math.floor(dt / 1000) }
+    refused = { at = time, from = math.floor(dt / 1000), to = (need or DRAW / 1000) - 1 }
     sdk.find_type_definition("app.MenuSound"):get_method("triggerSystem(System.String)"):call(nil, SND_NO)
 end
+shared.refuse = refuse                                   -- for the cane when it bounces off
 
 -- 3) the hits: Vergil's collider file as one more group of V's
 local group = nil
@@ -299,14 +321,17 @@ letGo = function(v, frames)
 end
 local last, at = nil, 0.0                                -- V's motion and its frame one frame ago
 local function height(v) return v:call("get_GameObject"):call("get_Transform"):call("get_Position").y end
+local climb = nil                                         -- on the way up: { at, alone }
 local function next(v, was, b, id, f)                    -- the motion to put in the place of V's, and its blend
     if not blade or blade.going then return end
+    if climb and b == 0 and id == MISS then return climb.alone and ALONE or HOP, 3.0 elseif climb and b == 0 and id == CAUGHT then return LIFT, 4.0 end
     if was == HELM or was == DROP then                   -- these two go on whatever he has pressed since
         if b == 0 and id == FALL then return DROP, 2.0 elseif b == 0 and id == LANDING then return LAND, 2.0 end
     end
     if b ~= SWING_BANK or not (id == SWING and (was ~= "swing" or f < at) or id == AIR and (was ~= "air" or f < at)) then return end
     if blade.leave or v:call("get_devilTriggerGauge") < KEEP or not shared.ready(v) then return end
     if id == AIR then return v:call("get_isLockOn") and v:call("get_padInput"):call("isBackInput", 45.0) and HELM or nil, 3.0 end
+    if v:call("get_isLockOn") and v:call("get_padInput"):call("isBackInput", 45.0) then return UPWARD, 4.0 end
     if shared.weakenedNear(v) then return end
     local new = SWINGS[was] and SWINGS[was].next or FIRST; return new, new == FIRST and tune.blend or math.min(tune.blend, 4.0)
 end
@@ -314,7 +339,7 @@ local function start(v, l, b, id, f)                     -- before the motion up
     local was = last; local new, blend = next(v, was, b, id, f)
     if new then
         l:call("changeMotion", BANK, new, 0.0, blend, 2, 1)
-        b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); playing = { id = new, at = -1.0 }
+        b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); playing = { id = new, at = -1.0, held = true }
         if new == HELM then blade.from = height(v) elseif new == LAND then playing.high = blade.from - height(v) >= HIGH end
         if blade.away then guarded("arm", letGo, v, blend) end
         if SWINGS[was] then place("hand") end
@@ -334,6 +359,44 @@ local function fly(v, id, f)                             -- his speed in metres 
     if not up then return end
     v:call("set_speedY", up + GRAVITY); v:call("set_inertiaVector", Vector3f.new(0, 0, 0))                  -- straight down, not on with the jump
 end
+-- High Time's way up. Griffon: what PlayerV.checkAirHike does when V jumps a second time; it would want him in the air first.
+local ORDER = "setOrder(System.String, System.UInt32, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, app.ServantController.OrderInfo.OrderType)"
+local ACTION = "setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"
+local GRIFFON, DOUBLE_JUMP, SUPPORT, SUMMON = 1, 2, 4, 11
+local function callGriffon(v)                            -- true if he comes
+    local g = v:call("get_griffon"); if not g or not v:get_field("<isEm5800Enable>k__BackingField") then return false, "none" end
+    local c = g:call("get_cachedServantController"); if not c then return false, "no controller" end
+    local status = c:get_field("<status>k__BackingField"); if not c:call("get_isSupport") then return false, "busy, " .. tostring(status) end
+    if status == 1 or status == 2 then c:call(ORDER, text("JumpSupport"), 0, 10.0, 1, 0, SUPPORT)
+    elseif status == 0 or status == 5 then v:call("summonsServant", GRIFFON, false, SUMMON, false)
+    else return false, "down, " .. tostring(status) end
+    return true, status
+end
+local function goUp(v)
+    local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = dt >= most - 1.0; local comes, why = alone, "full DT"
+    if not alone then comes, why = callGriffon(v) end
+    L("High Time: up %s (%s), DT %.0f of %.0f", tostring(comes), tostring(why), dt, most)
+    if not comes then refuse(dt, math.floor(most / 1000)); return end
+    climb = { at = time, alone = alone, from = height(v), top = height(v) }
+    v:call(ACTION, DOUBLE_JUMP, 0, 0.0, 3.0, 2, 0, true, true)
+    if not alone then v:call("set_jumpCount", 2) end     -- he has carried him: no double jump after it
+end
+-- the state of the jump looks for the ground at once, and he is still on it
+sdk.hook(sdk.find_type_definition("app.fsm2.player.GroundCheckCondition"):get_method("evaluate"), function() end, function(r) return climb and time < climb.at + 0.2 and sdk.to_ptr(0) or r end)
+local hair = nil                                         -- white while he goes up alone: { mesh, material, variable, was, now }
+local function whiten(v, on)
+    if not on and not hair then return end
+    if not hair then
+        local mesh = component(v:call("get_cachedHairObj"), "via.render.Mesh"); if not mesh then error("no hair") end
+        for i = 0, mesh:call("get_MaterialNum") - 1 do for k = 0, mesh:call("getMaterialVariableNum", i) - 1 do
+            if tostring(mesh:call("getMaterialVariableName", i, k)) == "TransParam" then hair = { mesh = mesh, i = i, k = k, was = mesh:call("getMaterialFloat", i, k), now = 0.0 } end
+        end end
+        if not hair then error("no TransParam in the hair") end
+        L("hair: %.2f before", hair.was)
+    end
+    hair.now = math.max(0.0, math.min(1.0, hair.now + (on and 0.2 or -0.04)))
+    hair.mesh:call("setMaterialFloat", hair.i, hair.k, math.max(hair.was, hair.now)); if not on and hair.now <= 0 then hair = nil end
+end
 local function follow(v)                                 -- after it: everything that goes by the frame
     local l = layer(v, 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
@@ -349,14 +412,20 @@ local function follow(v)                                 -- after it: everything
     end
     if playing and blade then
         local s, from = SWINGS[id], playing.at; playing.at = f
-        if s.speed then l:call("set_Speed", s.speed) end
+        if s.speed then l:call("set_Speed", s.quick and f >= s.quick and 1.0 or s.speed) end
+        if s.rise then
+            if not v:call("get_padInput"):call("isButtonOn", CANE_BUTTON) then playing.held = false end
+            if playing.held and f >= s.rise then playing.held = false; guarded("up", goUp, v) end
+        end
         if s.air then guarded("fly", fly, v, id, f) end
         if f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
         local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then
-            if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, 0.2, blade.hue and blade.glow.EmissiveColor_High); if x[2] == "wind" and blade.hue then guarded("dust", onV, DUST, 0.2) end else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
+            if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, 0.2, blade.hue and blade.glow.EmissiveColor_High); if x[2] == "wind" and blade.hue then guarded("dust", onV, DUST, 0.2) end
+            elseif x[2] == "aura" then guarded("aura up", coloured, AURA_UP, 0.4)
+            else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
-        if s.voice and from < s.voice and f >= s.voice then guarded("voice", sound, STRAIN, true) end
+        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.voice[2], true) end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
         for _, h in ipairs(playing.high and s.high or s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h) end end
         if s.all and f >= s.all - EARLY and f < s.back and not blade.away then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
@@ -378,7 +447,7 @@ sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.VFinishAttackCondition
 
 -- 6) per frame
 local pressed = 0
-local function reset() remove(); playing, asked, last, group = nil, nil, nil, nil end
+local function reset() remove(); playing, asked, last, group, climb, hair = nil, nil, nil, nil, nil, nil end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); if not v then if blade or group then reset() end; return end
     if blade and blade.v ~= v:get_address() then reset() end
@@ -409,8 +478,14 @@ re.on_pre_application_entry("UpdateMotion", function()
     guarded("start", function() local l = layer(v, 0); start(v, l, l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")) end)
 end)
 re.on_application_entry("UpdateMotion", function()
-    if not blade and not playing then return end
-    local v = try(getV); if v then guarded("follow", follow, v) end
+    local v = (blade or playing or climb or hair) and try(getV); if not v then return end
+    guarded("follow", follow, v)
+    if climb then
+        climb.top = math.max(climb.top, height(v)); local id = playing and playing.id
+        if id ~= climb.seen and id then climb.seen = id; L("High Time: motion %d after %.0f ms, %.2f m up", id, (time - climb.at) * 1000, height(v) - climb.from) end
+        if time > climb.at + 0.3 and not (id == HOP or id == LIFT or id == ALONE) then L("High Time: over, at most %.2f m", climb.top - climb.from); climb = nil end
+    end
+    guarded("hair", whiten, v, climb ~= nil and climb.alone and playing ~= nil and playing.at < 24)
 end)
 re.on_script_reset(function() pcall(remove) end)
 
@@ -421,11 +496,13 @@ return function()                                        -- the menu
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
-    local names = {}; for i, p in ipairs(PARTICLES) do names[i] = p[1] end
-    imgui.text("Have the blade out: choosing plays it."); local again = imgui.button("Play"); imgui.same_line()
-    local picked; picked, x = imgui.combo("Appears: particles", tune.come, names); if picked then tune.come = x; changed = true end
-    c, x = imgui.slider_float("Appears: how bright", tune.shine, 0.1, 1.5, "%.2f"); if c then tune.shine = x; changed = true end
-    if (picked or again) and blade and not blade.going then guarded("appear", appear) end
+    imgui.text("Have the blade out: choosing plays it.")
+    for _, e in ipairs({ { "go", "Goes: particles", PARTICLES, goes }, { "goSound", "Goes: sound", SOUNDS, goesSound } }) do
+        local names = {}; for i, p in ipairs(e[3]) do names[i] = p[1] end
+        local again = imgui.button("Play##" .. e[1]); imgui.same_line()
+        c, x = imgui.combo(e[2], tune[e[1]], names); if c then tune[e[1]] = x; changed = true end
+        if (c or again) and blade and not blade.going then guarded(e[2], e[4]) end
+    end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end

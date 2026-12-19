@@ -363,4 +363,15 @@ per page, then a page flip, repeating while unread blocks remain.
   now, not stretched to full. Menu: list of 35 particles for appearing (all as grey copies in the blade's colour) and their brightness, until K has picked.
 - Smoke: the script's colour goes over a whole effect. In the grey copy of `004_102` the five smoke layers moved to the group of level 2, requested on its own without colour (`apart()`); what was in that
   group went to level 0. `regroup()` writes the table at the end of an `.efx`: per group two hashes of its name, the count, the layers.
+- K's run: smoke good. Pips: the fade goes through a full purple bar first. Particles: some still pink; picked "Becoming Vergil: aura" at 0.88 for appearing, wants the list once more for going.
+
+## v0.7.0-alpha (2026-12-19)
+- **High Time** (lock-on + back + B on the ground). Slash 33; B still held at 21 -> up. With Griffon in V's own double jump (motions 34 for 1070, 35 for 1060), with full DT alone (36 for 1070).
+  Neither: stays, the bars up to full DT flash. Damage 90, no boxes for dodging on the way up, uses the double jump with Griffon only, "Grunt, strong" at 7. How: `docs/MIRAGE_EDGE.md`.
+- Vergil's second sound (blade along the ground, frame 14) is in Dante's bank, which V does not load: left out.
+- Standing after a swing: the way into V's idle takes 30 frames instead of 12 to 21.
+- Pips: an empty bar fades red in and out, a partly filled one turns red first and is filled up then. Nothing purple is ever full.
+- The cane bouncing off under three bars (20/5020, 6020) makes the missing bars flash, with the sound.
+- Menu: lists for going (35 particles, 25 sounds); the one for appearing is gone.
+- The stand-in found a local name used twice (`HIGH`); Lua takes the later one without a word.
 - Not yet run by K.

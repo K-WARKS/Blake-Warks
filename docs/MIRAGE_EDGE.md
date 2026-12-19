@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.6.4-alpha): the blade, switching, Combo A, Helm Breaker. Next: High Time, Stinger.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.7.0-alpha): the blade, switching, Combo A, Helm Breaker, High Time. Next: Stinger.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -48,6 +48,11 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.6.4-alpha): the
   Vergil's numbers: wind-up and drop at 1.3 times the speed (`PlayerVergilSpeedTrack`), up 0.487 m by frame 11 and back, then 0.5 m per frame and 0.15 more each frame (his `MoveCurve`; ours stops at
   1.5, so that he can't pass through a floor). Hits 454/455/456 with the damage of level 2 x 75 %: 18.75, 18.75, 37.5; after more than 6 m 853 for the landing, 56.25 (his altitude check, landing only).
   Landing: attack 20, jump 15, walk 30; camera shake and rumble 3 are keys in the motion. `VFinishAttackCondition` answers no in the wind-up, or a weakened enemy near would turn it into V's finish.
+- **High Time:** 33 in the place of 20/5000. At frame 21, with B held since the press, `setAction(DoubleJumpUpMiss)`, and for Griffon the order `JumpSupport` (`OrderType.Support`), or `summonsServant(Griffon, 11)`
+  if he is in the tattoos: the same as `checkAirHike`, which would want V in the air. V's state plays 1070, then 1060 once Griffon has him; 34 and 35 take their places (built on those two, so their tracks work).
+  The catch is possible where the track `Support.Griffon.Jump` is set: 12 to 20. `SequenceTrackMove` takes the height from the motion's root: hop 0.75 m, then 3.3 m with Griffon; alone (36) Vergil's 2.9 at 9 and 3.9 at 24,
+  no catch, `FreeFallStart` at 24. Hanging is V's own 1060 mirrored and moved sideways so that the cane's hand is exactly where the other one was; the left arm is Vergil's (201).
+  Settled by K: called only when he really goes up; height as Vergil's; can be hit; the lift counts as the double jump, the rise alone does not; cane as the hand holds it, to be judged by eye.
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
 - **Gambit** (`AirTrick`): `UserVariablesM04.get_tutorialAirTrickDisable`, the switch of mission 4's tutorial, answers yes while the blade is out. The game asks it at every way into the move.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
@@ -76,5 +81,5 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.6.4-alpha): the
   14 (blade along the ground), voice 7 (`V_SP_ATK_MR_CUTUP`), shake 3 / rumble 5 at 20-22; jump 34, command 38, attack 43, walk 55. The rise: `UpperSlashJampCondition` = B not let go since the press
   (`IsUpperButtonRelease`) and `AttackStart02`, which is there from frame 21. 201 strikes 450 for 10 more frames, dust `1-4` at 0, everything can follow from 15. Both put him into `IsFly`.
 - **Griffon's double jump:** `PlayerV.checkAirHike` asks `isEm5800Enable`, `ServantController.get_isSupport` and the summon state, orders him (`setOrder`) or summons him, and sets V's action. V first plays
-  1070 (43 frames, misses), and goes over to 1060 (44 frames) when `ServantSupportCondition` says he is near. `JumpAction` then holds them together (`ConstraintParent`), moves V with a curve (up to
-  0.2 m per frame, at its highest around frame 15) and puts the left hand on him by IK (`setupIK`). His cancel windows open at frame 10. Invulnerable 0-15 (`6000`, `6001`).
+  1070 (43 frames, misses), and goes over to 1060 (44 frames) when `ServantSupportCondition` says he is near. `JumpAction` then holds them together (`ConstraintParent`). The height is in the
+  motion (root from -1.41 to 1.87 m by frame 24), its curve only moves both sideways with the stick; the hand is the motion's, without IK (that is for the dodge). His cancel windows open at frame 10. Invulnerable 0-15 (`6000`, `6001`).

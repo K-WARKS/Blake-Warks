@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.11-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.10.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,15 +14,18 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
 
 ## Next
-1. **Nero's Aerial Combo and Roulette Spin for V, on plain B in the air with Mirage Edge** (K picked these two). Researched: `docs/MIRAGE_EDGE.md`, Facts, "Nero in the air". The design talk (grill-me) is open; build once K confirms.
-   K's first idea: only with full DT, since Griffon can't hold him convincingly. Taken already: lock-on + forward + B is Stinger, lock-on + back + B is Helm Breaker.
-   Adjust what Nero does, don't rebuild it. Kit: `sheet.py RedQueenComboAir ne`, his files in `sh/out53`. Clips in the menus are Nero's then.
+1. **v0.10.0 to be run by K: Aerial Combo and Roulette Spin** (full restart: new motions, colliders, effects, menu page). Both must be bought first (5000, then 7000). Never run yet: blade's grip and twist in Nero's motions, sinking by feel, look of the effects in violet, the third collider
+   group, the two entries copied from Nero's in shop and list with their clips. K picks a set of sounds and a line for Roulette in the script's menu (Mirage Edge): then make them the default and take the lists out (`NERO.sets`, `NERO.lines`). How it works: `docs/MIRAGE_EDGE.md`.
+   After it K wants to go through what is left: the other Mirage Edge moves (Combo B, Round Trip, Million Stab, Drive, Over Drive, Deep Stinger), then the rest of this list.
 2. Small tests for the native button menu ("Change Weapon"). The shop is done.
 3. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
 4. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.
 5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **How an air attack sinks:** `JumpSpeedController.init` takes the count *before* it adds the attack: the first two of a jump are free. It moves him directly, so it also works while the script has `speedY`.
+- A camera shake's number is an entry of the character's own list: compare the lists' names before taking a number over from another character.
+- Motion lists that a Fluffy mod has blanked: kit `zero.py`, which finds them in the archives by name.
 - **Coloured circles:** of two colour shift circles (`カラーシフト円`, a layer of "Becoming Vergil: aura") at the same place the game shows one per frame, now this, now that: flicker. End the first effect (`killAll`) before the second starts.
   v0.9.10 blamed the blur in the same file and was wrong, though its life (38 frames) was already over in the clip. Measure the brightness of a patch frame by frame, then compare the frames with the `Life` of each layer before blaming one.
 - `mirage_edge.lua` is near Lua's limit of 200 locals in a function: new constants go into a table (`GOES`, `TOW`).

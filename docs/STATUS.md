@@ -452,3 +452,5 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.9.10: the flicker is still there when done quickly; the stab on the spot is fine, Stinger in the air is done.
 - **v0.9.11-alpha** (2026-12-19, deployed, waiting for K's run): the effect of drawing and putting away ends before the next one starts. Proven in K's clip: the old colour shift circle lives from frame 133 to 185, the flicker ends at 184. The copy without blur is gone again
   (a leftover `ubw_colou4/efd_03_pl0200_600_00_b.efx` in K's game folder does nothing).
+- K's run of v0.9.11: the flicker is gone.
+- **v0.10.0-alpha** (2026-12-19, deployed, waiting for K's run): Nero's Aerial Combo and Roulette Spin for Mirage Edge, for sale; sinking without full DT; three sets of sounds and seven lines to choose from.

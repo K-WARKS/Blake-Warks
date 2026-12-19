@@ -25,6 +25,13 @@ local SKILLS = {
     { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,
       "Launches an enemy skyward. Hold <ICON ACT_BtnR>\r\nto follow: Griffon lifts V up.\r\nWith a full DT Gauge he needs no help." },
 }
+-- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
+for _, s in ipairs({
+    { id = 905, key = "aerial", page = EDGE, sold = 120, nero = true, price = 5000, name = "b689f80d-7414-4562-ac08-234123d41e81", nil,
+      "Mirage Edge swung in mid-air. V sinks\r\nwith each swing. With a full DT Gauge\r\nhe stays aloft." },
+    { id = 906, key = "roulette", page = EDGE, sold = 120, nero = true, price = 7000, needs = 905, name = "bed6513b-54cc-4072-a72b-b6732b7d9d98", nil,
+      "V whirls upward with the blade and\r\ncarries enemies along, once per jump.\r\nNeeds a full DT Gauge." },
+}) do SKILLS[#SKILLS + 1] = s end
 -- memo and input of those, as Vergil's entries name them
 local TEXTS = {
     rochade = { "a6985c96-6506-4a10-bfa2-a079fb0e6e61", "a6b660a2-7c0f-4cfe-86fb-521855391dff" },
@@ -35,6 +42,8 @@ local TEXTS = {
     helm = { "3d069633-30b1-4ac5-aa43-ed57312fa5f3", "acddde9d-2020-44b4-aee7-96c6e16d00a2" },
     stinger = { "928cc101-221b-493b-9df4-737331d15d8a", "08805405-d5b5-4a9c-8229-8d6d1e358fd7" },
     stinger2 = { "8d7ff686-772c-4f22-b46d-5a02d4772d0d", "35d66a11-e25f-4d1d-bc6d-8f499e54e0f2" },
+    aerial = { "6ed5b450-3f53-47ba-bc4a-243688966fed", "a0c216b9-8212-4f8f-ad85-55e26aeded85" },
+    roulette = { "8a048c5e-caf1-41c4-94c9-e9c9ddb2b801", "2378b82c-5ebe-4d82-be0f-484984371a9e" },
     hightime = { "048273b3-8a29-46d4-b196-a6d759890313", "a6fd374e-4091-474f-8067-cdaa0d6fa917" },
 }
 local GAMBIT, LIKE = "851c5b1c-1a1a-4117-9b8e-50f100e42358", "45911be5-6efb-4bcb-84b2-3f5ace0832e5"      -- ReportSkill_V_com_0510: its input. _1040: "lock-on, forward, Griffon", with another button
@@ -75,10 +84,15 @@ local function copy(kind, from, size)
     local o = sdk.create_instance(kind):add_ref(); for at = 0x10, size - 4, 4 do o:write_dword(at, from:read_dword(at)) end
     return o
 end
+local function put(o, at, id)                            -- the id of a text, written as it lies in memory
+    local h = id:gsub("-", ""); local b = {}; for i = 1, 32, 2 do b[#b + 1] = tonumber(h:sub(i, i + 1), 16) end
+    local function word(p, q, r, s) return b[p] | b[q] << 8 | b[r] << 16 | b[s] << 24 end
+    o:write_dword(at, word(4, 3, 2, 1)); o:write_dword(at + 4, word(6, 5, 8, 7)); o:write_dword(at + 8, word(9, 10, 11, 12)); o:write_dword(at + 12, word(13, 14, 15, 16))
+end
 local function offer(ui)                                 -- Customize
     if ui:get_field("playerID") ~= V then return end
     local all = ui:get_field("SellSkillData"); if not all or all:call("get_Count") <= VERGIL then return end
-    local mine, his = all:call("get_Item", V):get_field("CategoryList"), all:call("get_Item", VERGIL):get_field("CategoryList")
+    local mine, his = all:call("get_Item", V):get_field("CategoryList"), all:call("get_Item", VERGIL):get_field("CategoryList"); local neros = all:call("get_Item", 0):get_field("CategoryList")
     for _, s in ipairs(SKILLS) do if s.sold then
         local to = page(mine, s.page)
         if not to then
@@ -88,8 +102,10 @@ local function offer(ui)                                 -- Customize
         end
         local goods = to:get_field("PriceList"); if not goods then error("no list of goods") end
         if not each(goods, function(p) if p:get_field("SkillID") == s.id then return true end end) then
-            local from = each(his, function(c) return each(c:get_field("PriceList"), function(p) if p:get_field("SkillID") == s.sold then return p end end) end); if not from then error("Vergil has no " .. s.sold) end
-            local p = copy("app.SkillPriceParameter", from, 0x60); p:set_field("SkillID", s.id); p:set_field("IsCanTry", false); goods:call("Add", p)
+            local from = each(s.nero and neros or his, function(c) return each(c:get_field("PriceList"), function(p) if p:get_field("SkillID") == s.sold then return p end end) end); if not from then error("nobody sells " .. s.sold) end
+            local p = copy("app.SkillPriceParameter", from, 0x60); p:set_field("SkillID", s.id); p:set_field("IsCanTry", false)
+            if s.nero then p:set_field("Price", s.price); p:set_field("UnlockID", s.needs or -1); for k, t in ipairs({ s.name, TEXTS[s.key][1], TEXTS[s.key][2] }) do put(p, 0x20 + 0x10 * k, t) end end
+            goods:call("Add", p)
         end
     end end
 end
@@ -104,14 +120,14 @@ local function fill(ui)                                  -- the pause menu's lis
             from:call("RemoveAt", i); count(cane, -1, -1); count(abilities, 1, 1); return true end end)
     end
     local all = ui:get_field("SkillData"); if not all or all:call("get_Count") <= VERGIL then return end
-    local his = all:call("get_Item", VERGIL):get_field("CategoryList")
+    local his, neros = all:call("get_Item", VERGIL):get_field("CategoryList"), all:call("get_Item", 0):get_field("CategoryList")
     if not page(pages, EDGE) then                        -- the game makes the page itself, as for Vergil; then ours go in
         pretend = true; local ok, e = pcall(ui.call, ui, "registerCategoryData", page(his, EDGE)); pretend = false; if not ok then error(e) end
         local c = page(pages, EDGE); if c then c:get_field("DataList"):call("Clear"); c:set_field("TotalNum", 0); c:set_field("PossessNum", 0) end
     end
     for _, s in ipairs(SKILLS) do
         local to = page(pages, s.page)
-        local from = to and each(his, function(c) return each(c:get_field("DataList"), function(x) if guid(x:get_field("NameID")) == s.name then return x end end) end)
+        local from = to and each(s.nero and neros or his, function(c) return each(c:get_field("DataList"), function(x) if guid(x:get_field("NameID")) == s.name then return x end end) end)
         if from then
             local got = access(s, POSSESS); count(to, 1, got and 1 or 0)
             if got then local x = copy("app.SkillInfo", from, 0x50); x:set_field("SkillID", s.id); to:get_field("DataList"):call("Add", x) end
@@ -153,11 +169,11 @@ after(LIST, "setupSkillData", fill)
 sdk.hook(sdk.find_type_definition(SHOP):get_method("updateSkillCategoryList"), function(args) guarded("shop", function() offer(sdk.to_managed_object(args[2])) end) end, same)
 sdk.hook(sdk.find_type_definition(SHOP):get_method("checkSkillAchievement"), function() pretend = "ours" end, function(r) pretend = false; return r end)
 
--- 4) clips. A page's clips are in a prefab: two of ours have more in them (build/build_menu.py).
-local CLIPS = { [22] = "Abilities", [23] = "Cane" }      -- app.SkillMovieManager._MoviePrefabList: V_Abilities, Cane
+-- 4) clips. A page's clips are in a prefab: three of ours have more in them (build/build_menu.py).
+local CLIPS = { [22] = "Abilities", [23] = "Cane", [30] = "Edge" }      -- app.SkillMovieManager._MoviePrefabList: V_Abilities, Cane, Vergil's MirageEdge
 sdk.hook(sdk.find_type_definition("app.SkillMovieManager"):get_method("requestReadyPrefab"), function(args)
     guarded("clips", function()
-        local l = sdk.to_managed_object(args[2]):get_field("MovieResoucePrefabList"); if not l or l:call("get_Count") < 24 then return end
+        local l = sdk.to_managed_object(args[2]):get_field("MovieResoucePrefabList"); if not l or l:call("get_Count") < 31 then return end
         for i, name in pairs(CLIPS) do
             local path = "Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_" .. name .. ".pfb"
             if l:call("get_Item", i):call("get_Path") ~= path then local p = sdk.create_instance("via.Prefab"):add_ref(); p:call(".ctor"); p:call("set_Path", path); l:call("set_Item", i, p) end

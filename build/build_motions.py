@@ -1,7 +1,8 @@
 """Build V's new motions: his cane combo (the first two hits of Vergil's Yamato Combo A) and his Mirage Edge moves, mirrored from Vergil,
 as V's own motion lists and one motion bank.
 usage: python3 build_motions.py <folder with the extracted natives/> <out natives/ folder>
-Needs pl0200_battle.motlist.85 (V's idle, his cane attack), pl0200_basic.motlist.85 (his double jump), pl0800_yamato.motlist.85 and pl0800_forceedge.motlist.85 (Vergil).
+Needs pl0200_battle.motlist.85 (V's idle, his cane attack), pl0200_basic.motlist.85 (his double jump), pl0800_yamato.motlist.85 and pl0800_forceedge.motlist.85 (Vergil),
+pl0000_rq.motlist.85 (Nero; he holds Red Queen in his left hand, as V the blade: nothing is mirrored).
 
 Both skeletons have the same joint names and the same axes, and their left and right sides are mirror images. So mirroring is: swap L_/R_,
 negate x of translations, negate y and z of rotations. Cane combo: Vergil's scabbard hand becomes V's cane hand; the cane keeps V's own grip
@@ -16,6 +17,7 @@ from mot import motlist, local, world, clips, slerp, qrot, qmul, qinv, U
 
 BANK, MIRAGE = 190, 191
 MOT = 'natives/x64/animation/player/pl0200/motlist/'
+NERO = 'natives/x64/animation/player/pl0000/motlist/pl0000_rq.motlist.85'
 VERGIL = 'natives/x64/animation/player/pl0800/motlist/pl0800_%s.motlist.85'
 SCALE = 0.971                                        # V's leg length / Vergil's
 GRIP = 17                                            # the frame of V's cane attack whose grip is used
@@ -58,6 +60,14 @@ STAB = [dict(id=39, src=502, start=0, back=(60, 90), name='UBW_Mirage_Stinger_St
 # so the roots stay where they are, and the script moves him: up, ahead, and from frame 9 of the stab he falls. 52 is the wind-up on the spot.
 AIR = [dict(id=50, base=6000, name='UBW_Mirage_Air_Rush', loops=2, turn=8, spin=60.0), dict(id=52, base=6000, name='UBW_Mirage_Air_Spot', loops=1, turn=8, spin=60.0)]
 AIRSTAB = [dict(id=51, base=6000, name='UBW_Mirage_Air_Stab', ready=25, go=30, jump=(15, 20), all=39, sheathed=36, shake=((4, 8, 3), (4, 8, 3)))]
+
+# Nero's Aerial Combo (1010, 1020, 1030) and Roulette Spin (1100), in the state of V's cane attack in the air, like the Stinger there. His frames for everything; sheathed: where he has put Red Queen on his back.
+# shake: his camera shakes 101 and 102 are "small" and "medium" of his own list, 1 and 2 in V's; the rumble has the same number for both.
+AERIAL = [dict(id=60, src=1010, name='UBW_Mirage_Aerial_1', ready=11, go=26, jump=(16, 26), all=45, spin=12.0, spin2=13.0, turn=10, sheathed=47),
+          dict(id=61, src=1020, name='UBW_Mirage_Aerial_2', ready=7, go=22, jump=(12, 22), all=51, spin=12.0, spin2=13.0, turn=10, sheathed=51),
+          dict(id=62, src=1030, name='UBW_Mirage_Aerial_3', ready=17, go=27, jump=(17, 27), all=41, spin=12.0, spin2=16.0, turn=10, sheathed=54, shake=((14, 17, 1), (14, 16, 6))),
+          dict(id=63, src=1100, name='UBW_Mirage_Roulette', ready=25, go=35, jump=(20, 30), all=41, spin=12.0, spin2=13.0, turn=10, sheathed=51, shake=((11, 14, 2),))]
+for hit in AERIAL: hit['base'] = 6000
 
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
@@ -184,6 +194,22 @@ def airstab(hit, ids, gids, basic):
     blade = mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), smooth((fr - hit['sheathed'] + LAND) / LAND)); out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade)
     return out
 
+def aerial(hit, ids, nids, basic):
+    """Nero's swing as it is; the cane in V's grip in the other hand. From where he sheathes the sword over into V's own fall"""
+    src = nids[hit['src']]; n = int(src.frames) + 1; fr = np.arange(n, dtype=float); G = local(src, fr); idle = local(ids[0], np.zeros(1)); cut = local(ids[5000], np.array([float(GRIP)])); fall = local(basic[1010], np.zeros(1))
+    rep = lambda x: tuple(v.repeat(n, 0) for v in x); finger = lambda name: any(f in name for f in FINGER); out = {}
+    legs = lambda m: sum(np.linalg.norm(b['t']) for b in m.bones if b['name'] in ('L_Shin', 'L_Foot')); scale = legs(ids[5000]) / legs(src)
+    over = smooth((fr - hit['sheathed'] + 3) / (n - 1 - hit['sheathed'] + 3))
+    for joint in ids[5000].bones:
+        name = joint['name']; it, iq = rep(idle.get(name, cut[name]))
+        if name == 'root': out[name] = np.zeros((n, 3)), np.tile([0., 0, 0, 1], (n, 1)); continue       # the script moves him
+        if name[:2] == 'R_' and ('WeaponHand' in name or finger(name)): out[name] = rep(cut[name]); continue
+        if name == 'L_WeaponHand': out[name] = G[name]; continue
+        out[name] = (G[name][0] * scale if name == 'Hip' else it, G[name][1]) if name in G else (it, iq)
+        if name in fall and not finger(name): out[name] = mix(out[name], rep(fall[name]), over)
+    W = world(ids[5000].bones, out); blade = mix(W['L_WeaponHand'], mul(W['Chest'], rep(BACK)), smooth((fr - hit['sheathed'] + LAND) / LAND)); out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade)
+    return out
+
 def rush(hit, ids, gids):
     air = hit in AIR; a, b = (swing(dict(src=s, start=0, back=NEVER), ids, gids) for s in ((600, 601) if air else (500, 501))); n = len(b['Hip'][0]) - 1
     P = {k: tuple(np.concatenate([a[k][i]] + [b[k][i][1:]] * hit['loops']) for i in (0, 1)) for k in a}
@@ -252,7 +278,7 @@ def edit_clips(buf, m, hit, frames):
                 if 'shake' in hit: [lend(H, at[x], d, [(a, v), (b, -1)]) for x, d, (a, b, v) in zip(('CameraShake', 'PadShake'), spare, hit['shake'])]
             elif t['name'] == 'app.SequenceTrackObject.AnimationMoveTrack': p('FreeFallStart', [(0, 1)]); p('JumpTrigger', [])
             elif t['name'] == 'app.player.RotationSpeedTrack':
-                if 'turn' in hit: p('RotationSpeed', [(0, hit.get('spin', 20.0)), (hit['turn'], 20.0)], 'd'); full = hit['turn']
+                if 'turn' in hit: p('RotationSpeed', [(0, hit.get('spin', 20.0)), (hit['turn'], hit.get('spin2', 20.0))], 'd'); full = hit['turn']
                 else: p('RotationSpeed', []); p('RotationType', []); full = -1
             elif t['name'] in ('app.GameModelEnableTrack', 'app.AfterImageTrack'):               # V vanishes into his stab
                 for i in range(first, first + t['pc']): prop(H, i, [])
@@ -368,9 +394,10 @@ def build(natives, out):
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'yamato'))
     files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, gids)) for h in HITS], category)
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
+    _, _, nids = motlist(os.path.join(natives, NERO))
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + HIGH + STAB + RISE + RUSH + AIR + AIRSTAB + AWAY,
-        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + HIGH + STAB + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
+        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

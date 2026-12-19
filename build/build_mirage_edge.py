@@ -8,6 +8,10 @@ made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's b
 import colorsys, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, murmur, native, paths, recolour, regroup, swap, write
+# Nero's Aerial Combo and Roulette Spin (K): his own collider file beside Vergil's, his hits at 69 % of the damage, also without killing. He has the sword in the left hand already, so nothing is mirrored. His two
+# effects there, the arc of a slash and the whirl, only in V's colours.
+NERO, NERO_SETS, NERO_DAMAGE = 'Collision/CharacterCollider/Player/pl0000.rcol', {64: 100, 65: 100, 66: 80, 68: 80, 67: 120, 72: 96, 69: 90, 70: 90, 71: 90}, 0.69
+NERO_FX = ['VFX/EffectEditer/EFD_Player/EFD_pl0000/efd_03_pl0000_000_00.efx', 'VFX/EffectEditer/EFD_Player/EFD_Weapon/EFD_wp00_001/efd_wp00_001_004_00.efx']
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
@@ -132,6 +136,16 @@ def colliders(d, R):
         o = f['AttackFlag'][0]; struct.pack_into('<Q', d, o, struct.unpack_from('<Q', d, o)[0] | NODIE_DYING); hits += 1
     print('  %d hits, %d shapes moved to the left hand' % (hits, moved)); return bytes(d)
 
+def nero(d, R):
+    d = bytearray(d); sets, = struct.unpack_from('<i', d, 16); do, ro = struct.unpack_from('<2Q', d, 40); objects, inst = fields(R, d, do); done = set()
+    for i in range(sets):
+        sid, = struct.unpack_from('<i', d, ro + 0x30 * i)
+        if sid not in NERO_SETS: continue
+        kind, f = inst[objects[i]]; assert kind == 'app.AttackUserData'; now, = struct.unpack_from('<f', d, f['DamageValue'][0]); assert now == NERO_SETS[sid], (sid, now)
+        struct.pack_into('<f', d, f['DamageValue'][0], now * NERO_DAMAGE); o = f['DevilTriggerAdd'][0]; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] * DT)
+        o = f['AttackFlag'][0]; struct.pack_into('<Q', d, o, struct.unpack_from('<Q', d, o)[0] | NODIE_DYING); done.add(sid)
+    assert done == set(NERO_SETS), done; return bytes(d)
+
 def without_last_component(d):
     """a prefab with one GameObject: its last component dropped from the tables"""
     d = bytearray(d); b, = struct.unpack_from('<Q', d, 0x20); n, = struct.unpack_from('<I', d, b + 8); c, = struct.unpack_from('<I', d, 0x30)
@@ -140,6 +154,7 @@ def without_last_component(d):
 if __name__ == '__main__':
     src, out = sys.argv[1:3]; R = json.load(open(sys.argv[3])); read = lambda p, v: open(native(src, p, v), 'rb').read()
     write(out, RCOL.replace('pl0800', 'pl0200_UBW_Mirage'), '.10', colliders(read(RCOL, '.10'), R))
+    write(out, NERO.replace('pl0000', 'pl0200_UBW_Nero'), '.10', nero(read(NERO, '.10'), R))
     blade = read(PREFAB, '.16'); b, = struct.unpack_from('<Q', blade, 0x20); objects, inst = fields(R, blade, b); assert inst[objects[-1]][0] == 'app.WeaponForceEdge'
     blade = without_last_component(blade); top, = [p for p in paths(blade, '.pfb') if p.startswith(EPV)]
     write(out, PREFAB.replace('wp08_001', 'ubw_mir0'), '.16', blade)
@@ -150,7 +165,10 @@ if __name__ == '__main__':
     for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
     for path in SLASH:                                       # Vergil's own blue
         d = read(path, '.1769672'); d = apart(d, plain(d)); write(out, path.replace('EFD_pl0800', 'UBW_colou0'), '.1769672', lighter(d) if path == SLASH[0] else d)
+    ours = lambda path, key: 'VFX/EffectEditer/EFD_Player/UBW_colou%s/%s' % (key, path.rsplit('/', 1)[1])
+    for path in NERO_FX: write(out, ours(path, '0'), '.1769672', read(path, '.1769672'))
     for key, hue in COLOURS.items():
+        for path in NERO_FX: write(out, ours(path, key), '.1769672', recolour(read(path, '.1769672'), hue)[0])
         def effect(path):
             d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); was = d; d, n = recolour(d, hue, leave=rest)
             if path in SLASH[1:]: d, flames = unfire(was, d); d = dim(d, LIGHT, flames, FLAME)

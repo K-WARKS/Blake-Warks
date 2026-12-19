@@ -5,6 +5,8 @@ import os, struct, sys, uuid
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_sword_colours import native, write
 PAGE = 'Prefab/Menu/Thumbnail/%s/SkillMovieHolder_%s.pfb'
+EDGE, NERO = PAGE % ('Vergil', 'Vergil_MirageEdge'), PAGE % ('Nero', 'N_RedQueen')
+AERIAL = ['b689f80d-7414-4562-ac08-234123d41e81', 'bed6513b-54cc-4072-a72b-b6732b7d9d98']      # Aerial Combo, Roulette Spin: until there are clips of V's
 CANE, ABILITIES, BLADES = PAGE % ('V', 'V_Cane'), PAGE % ('V', 'V_Abilities'), PAGE % ('Vergil', 'Vergil_MirageBlade')
 OURS = 'Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_%s.pfb'
 GAMBIT = ['40e597fe-8fd1-47b3-9b37-2ce1df14a0a1']         # SkillName_V_tagE_0510; then Spiral, Storm, Blistering, Heavy Rain: SkillName_G_tagE_1480 to 1510
@@ -35,7 +37,8 @@ class Page:
         out.append(s.v0); out += b'\0' * (al(len(out), 4) - len(out)); out += struct.pack('<I%di' % n, n, *range(3, n + 3)); return bytes(out) + s.tail
 skill = lambda e: str(uuid.UUID(bytes_le=e[2]))            # the id of its name; the same as text (e[3]) is often that of another one and not used
 if __name__ == '__main__':
-    src, out = sys.argv[1:3]; page = lambda p: Page(open(native(src, p, '.16'), 'rb').read()); cane, abilities, blades = page(CANE), page(ABILITIES), page(BLADES)
-    for p in (cane, blades): assert p.build(p.entries) == p.d, 'not as the game writes it'
+    src, out = sys.argv[1:3]; page = lambda p: Page(open(native(src, p, '.16'), 'rb').read()); cane, abilities, blades, edge, red = (page(p) for p in (CANE, ABILITIES, BLADES, EDGE, NERO))
+    for p in (cane, blades, edge, red): assert p.build(p.entries) == p.d, 'not as the game writes it'
     gambit = [e for e in cane.entries if skill(e) in GAMBIT]; four = [e for e in blades.entries if skill(e) in FORMATIONS]; assert len(gambit) == 1 and len(four) == 4
     write(out, OURS % 'Abilities', '.16', abilities.build(abilities.entries + gambit)); write(out, OURS % 'Cane', '.16', cane.build(cane.entries + four))
+    two = [e for e in red.entries if skill(e) in AERIAL]; assert len(two) == 2; write(out, OURS % 'Edge', '.16', edge.build(edge.entries + two))

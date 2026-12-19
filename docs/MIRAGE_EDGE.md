@@ -40,9 +40,11 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
 - D-pad left and right both change weapons, until V has a real weapon switch. The cane is ready at once, the blade goes as soon as the swing has no more hits.
 - Everything of V's that needs DT says so when there is not enough: canes, Nightmare, the familiars on their own, Royal Fork.
 - High Time: nobody steers on the way up; the hair stays white until he is on the ground again.
-- **Nero's aerial moves** (K, 2026-12-19, design still open in details). Plain B in the air: Aerial Combo, also without full DT: "the airtime is what the DT buys him". The first swing holds his height, each later one
+- **Nero's aerial moves** (K, 2026-12-19). Plain B in the air: Aerial Combo, also without full DT: "the airtime is what the DT buys him". The first swing holds his height, each later one
   sinks, by what Nero sinks in a later round; with full DT he stays up as Nero does. Roulette Spin (pause after the second swing) only with full DT, because it rises, and once per jump (landing, enemy step); without full DT the combo
-  goes on to the third swing and the bars flash red. 69 % of Nero's damage. For sale: Aerial Combo 5000 (Vergil and Dante have theirs, Aerial Rave, for nothing, so no price to copy), Roulette 7000 as Nero's (Vergil's Aerial Rave B: 7500).
+  goes on to the third swing and the bars flash red. 69 % of Nero's damage. For sale: Aerial Combo 5000 (Vergil and Dante have theirs, Aerial Rave, for nothing, so no price to copy), Roulette 7000 as Nero's (Vergil's Aerial Rave B: 7500), for sale only once Aerial Combo
+  is owned. Swings 2 and 3 sink as in Nero's third round (0.86 and 1.23 m: a low jump, 2.4 m, buys about one combo). Sounds of Mirage Edge, three sets to choose from; V grunts where Nero shouts, for Roulette a few lines to choose from.
+  White hair with full DT until he lands; full DT is asked at each swing; no flash if Roulette isn't bought or is used up in this jump; near a weakened enemy plain B stays the cane's finish; half of Nero's DT per hit.
 - Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
 
 ## How it works (`src/mirage_edge.lua`)
@@ -62,6 +64,12 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   Vergil's numbers: wind-up and drop at 1.3 times the speed (`PlayerVergilSpeedTrack`), up 0.487 m by frame 11 and back, then 0.5 m per frame and 0.15 more each frame (his `MoveCurve`; ours stops at
   1.5, so that he can't pass through a floor). Hits 454/455/456 with the damage of level 2 x 75 %: 18.75, 18.75, 37.5; after more than 6 m 853 for the landing, 56.25 (his altitude check, landing only).
   Landing: attack 20, jump 15, walk 30; camera shake and rumble 3 are keys in the motion. `VFinishAttackCondition` answers no in the wind-up, or a weakened enemy near would turn it into V's finish.
+- **Aerial Combo and Roulette Spin** (v0.10.0): 60, 61, 62 and 63 in the state of V's cane attack in the air (20/6000); table `NERO` in the script. Motions: Nero's as they are, not mirrored, hips by the ratio of the legs (1.027), V's grip on the cane, over into V's fall from 3 frames
+  before he has sheathed it. The state begins anew with each B, so the script goes by the last motion and its frame: 61 after 60 before 40; after 61 the third before 30, Roulette from 30 to 50, else a new first one.
+  *Hits:* his own collider file (`pl0200_UBW_Nero.rcol`) as group 2 beside Vergil's, which is 1. *Height:* free fall from 0, `speedY` from a smooth curve through his keys (which curve the game draws through them, type 5, isn't known). *Sinking:* Nero's by the game itself
+  (V's attack counts as four, three taken off again); without full DT 0.039 m per frame more (6 x 0.0065) from the second swing of a jump on. *Inertia:* the game gives V 75 % once at the start; scaled to Nero's 25 or 15.5 %, 0.0003 less each frame.
+  *Effects:* ids 941-944, all layers in the blade's colour. *Shake:* his 101 and 102 are "small" and "medium" of his own list, 1 and 2 in V's. *Left out:* the Exceed sets and tracks (V has none), `DevilArmSupportAttackTrack` (his breakers), `JointConstraintSettingTrack` of
+  the third swing (off while it strikes, and V's left hand holds the blade all the time), the facial trigger tracks (the script plays the voice).
 - **High Time:** 33 in the place of 20/5000. At frame 21, with B held since the press, `setAction(DoubleJumpUpMiss)`, and for Griffon the order `JumpSupport` (`OrderType.Support`), or `summonsServant(Griffon, 11)`
   if he is in the tattoos: the same as `checkAirHike`, which would want V in the air. V's state plays 1070, then 1060 once Griffon has him; 34 and 35 take their places (built on those two, so their tracks work).
   The catch is possible where the track `Support.Griffon.Jump` is set. `SequenceTrackMove` takes the height of the hop (34) and alone (36) Vergil's 2.9 at 9 and 3.9 at 24,

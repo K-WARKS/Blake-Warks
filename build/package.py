@@ -29,7 +29,7 @@ if __name__ == '__main__':
     run('add_lines.py', *(os.path.join(built, f) for f in SOUND), *(os.path.join(mod, folder, f) for f, folder in SOUND.items()))
     run('build_sword_colours.py', game, mod)
     run('build_cane_efx.py', *(os.path.join(game, FORK, 'efd_03_%s.efx.1769672' % n) for n in ('pl0200_400_00', 'shl0200_000_00')), os.path.join(mod, FORK))
-    run('build_motions.py', game, mod); run('build_mirage_edge.py', game, mod, rsz)
+    run('build_motions.py', game, mod); run('build_mirage_edge.py', game, mod, rsz); run('build_menu.py', game, mod)
     open(os.path.join(mod, 'modinfo.ini'), 'w', newline='\n').write('name=%s\ndescription=%s\nauthor=K\nversion=%s\n' % (NAME, ABOUT, version))
     path = os.path.join(out, 'Unlimited-Blake-Works-%s.zip' % version)
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:

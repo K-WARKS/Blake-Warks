@@ -9,14 +9,13 @@ function obj(kind, m, f) local o; o = { f=f or {}, add_ref=function(s) return s 
   get_field=function(s,k) local x=s.f[k]; assert(x~=nil, kind.." has no field "..k); return x end, set_field=function(s,k,x) s.f[k]=x end,
   call=function(s,k,...) k=k:gsub("%(.*",""); local x=m[k]; assert(x~=nil, kind.." has no method "..k); if type(x)=="function" then return x(...) end return x end }; return o end
 local function arr(t) return { get_element=function(_,i) return t[i+1] end } end
-function button(bit, t) return obj("app.ButtonCommand", { bit=bit, t=t }) end
+function button(bit, t) local b=bit; local o; o=obj("app.ButtonCommand", { get_buttonBit=function() return o.bit end, set_buttonBit=function(x) o.bit=x end }); o.bit=bit; o.t=t; return o end
 function lever(a, t, time, trig) return obj("app.LeverCommand", { get_angle=a, get_type=t, get_timer=time, get_trigger=trig }) end
-function holder(t, time, parts) local h; local o=obj("app.CommandHolder", { get_type=function() return h.t end, set_type=function(x) h.t=x end, get_timer=time,
-  getCommandCount=function() return #parts end, AddCommand=function(c) parts[#parts+1]=c end }, { commandList=arr(parts) }); h=o; o.t=t; o.parts=parts; return o end
-local NEW = { ["app.ButtonCommand"]=function(bit,t) return { "button", bit, t } end, ["app.LeverCommand"]=function(a,t,time,trig) return { "lever", a, t, time, trig } end }
+function holder(t, time, parts) local o; o=obj("app.CommandHolder", { get_type=t, get_timer=time, reset=function() o.resets=(o.resets or 0)+1 end,
+  AddCommand=function(c) parts[o.f.commandCount+1]=c; o.f.commandCount=o.f.commandCount+1 end }, { commandList=arr(parts), commandCount=#parts }); o.parts=parts; return o end
+shared = { mirage=true }
 sdk = { PreHookResult={SKIP_ORIGINAL="skip"}, to_ptr=function(x) return x end, to_managed_object=function(x) return x end, create_managed_string=function(x) return x end,
-  create_instance=function(kind) local made; made = { add_ref=function(s) return s end, call=function(s,k,...) if k:find("^.ctor") then
-      if kind=="app.CommandHolder" then local _,t,time=...; local h=holder(t,time,{}); for a,b in pairs(h) do s[a]=b end else s.made=NEW[kind](...) end else error(k) end end }; return made end,
+  create_instance=function(kind) if kind~="via.Prefab" then return nil end local path; return obj(kind, { [".ctor"]=function() end, set_Path=function(x) path=x end, get_Path=function() return path end }) end,      -- as the engine: nothing for a class without an empty constructor
   hook=function(m,a,b) HOOK[m]={a,b} end,
   find_type_definition=function(t) return { get_method=function(_,m) if t=="via.gui.message" then return { call=function(_,_,g) return "<ICON ACT_RB>+<ICON ACT_LS> forward +<ICON ACT_BtnL>" end } end return t..":"..m end } end }
 ValueType = { new=function() return obj("System.Guid", { [".ctor"]=function() end }) end }
@@ -33,8 +32,10 @@ function list(t) return obj("List", { get_Count=function() return #t end, get_It
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, got); assert got == want, (what, got, want)
 L.execute('(function() ' + src + '\nend)()'); ev = L.eval
 L.execute('APP.UpdateBehavior(); APP.UpdateBehavior()')
-expect('one new command, the old one off', (ev('#all'), ev('GAMBIT.t'), ev('all[3].t') == 0x800000000000), (3, 0, True))
-expect('lock-on, forward, jump', [list(ev('all[3].parts[%d].made' % i).values()) for i in (1, 2, 3)], [['button', 0x10, 0], ['lever', 45, 0, 0.1, False], ['button', 4, 2]])
+expect('no more commands than before', (ev('#all'), ev('GAMBIT.f.commandCount'), ev('GAMBIT.resets')), (2, 3, 1))
+expect('lock-on, forward, jump', (ev('GAMBIT.parts[1].bit'), ev('GAMBIT.parts[2]:get_type_definition():get_full_name()'), ev('GAMBIT.parts[3].bit'), ev('GAMBIT.parts[3].t')), (0x10, 'app.LeverCommand', 4, 2))
+expect("Nightmare's stays", (ev('all[1].parts[3].bit'), ev('all[1].f.commandCount')), (0x1000, 3)); off = lambda: ev('HOOK["app.PlayerV.UserVariablesM04:get_tutorialAirTrickDisable"][2]("own")')
+expect('with the blade too', off(), 'own'); L.execute('HOOK["app.PlayerV:initCommand"][2](0)'); expect('not without its new input', off(), 1); L.execute('APP.UpdateBehavior()'); expect('after a script reset: as it is', (off(), ev('GAMBIT.f.commandCount')), ('own', 3))
 check = lambda: ev('(function() S={}; local a=HOOK["app.PlayerV:checkCommand"][1]({0,V}); return a=="skip" and HOOK["app.PlayerV:checkCommand"][2](1)==0 end)()')
 expect('in the air: goes on', check(), False); L.execute('STEP=true'); expect('an enemy to step on first', check(), True); L.execute('GROUND=true'); expect('not on the ground', check(), False)
 L.execute('GROUND=false; STEP=false; WALL=true'); expect('a wall first', check(), True); L.execute('V.f["<commandType>k__BackingField"]=0x200'); expect('other commands', check(), False)
@@ -47,4 +48,8 @@ local inner = obj("via.gui.Panel", { get_Child=t1, get_Next=function() end })
 UI = obj("app.ui3110GUI", {}, { categoryData=list({ C, A }), listData=abil, listIndex=1, descPanel=obj("via.gui.Panel", { get_Child=inner }) })
 for _, n in ipairs({ "setupSkillData", "updateMemo" }) do local h=HOOK["app.ui3110GUI:"..n]; S={}; h[1]({0,UI}); h[2](0) end''')
 expect('in the list', (ev('cane:call("get_Count")'), ev('abil:call("get_Count")'), ev('C.f.TotalNum'), ev('A.f.PossessNum')), (1, 2, 1, 2)); expect('its input', ev('TEXT'), '<ICON ACT_RB>+<ICON ACT_LS> forward +<ICON ACT_BtnD>')
+L.execute('''local pages = {}; for i = 1, 32 do pages[i] = obj("via.Prefab", { get_Path="page"..i }) end; PAGES = pages
+local l = list(pages); M = obj("app.SkillMovieManager", {}, { MovieResoucePrefabList=obj("List", { get_Count=32, get_Item=function(i) return pages[i+1] end, set_Item=function(i,x) pages[i+1]=x end }) })
+for _ = 1, 2 do HOOK["app.SkillMovieManager:requestReadyPrefab"][1]({0,M}) end''')
+expect('its clip', (ev('PAGES[23]:call("get_Path")'), ev('PAGES[22]:call("get_Path")')), ('Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_Abilities.pfb', 'page22'))
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

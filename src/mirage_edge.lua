@@ -51,7 +51,7 @@ SWINGS[40] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail =
 SWINGS[39] = { pace = { { 0, 1.55 }, { 8, 1.0 }, { 17, 1.55 }, { 27, 1.0 } }, hand = 0, back = 60, all = 55, stop = 90, trail = { { 0, 8 } }, hits = { { 3, 8, 442, 12043 } },
                sounds = { { 0, SND.stab }, { 39, SND.back } }, fx = { { 4, "thrust" }, { 7, "dust" } } }
 local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodge with Shadow, in bank 0
-local READY, STEP = 10, 0.48                             -- RUSH: the dash begins at this frame; metres per frame in it (DASH in build_motions.py, whose REACH is the most the slider may have)
+local READY, STEP, REACH = 10, 0.48, 4.2                 -- RUSH: the dash begins at this frame; metres per frame in it (DASH in build_motions.py); metres of it (K: this is V's level 1)
 local UPWARD, HOP, LIFT, ALONE = 33, 34, 35, 36
 local THROW = 9000                                       -- Gambit's throw in bank 0, 100 more in the air: the blade is on his back at once
 local MISS, CAUGHT = 1070, 1060                          -- V's double jump in bank 0: Griffon is not there yet; hanging from him
@@ -84,8 +84,8 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "wave" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, reach = 6.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "wave", "reach" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -367,7 +367,7 @@ local function arrived(v, id, f)                         -- is it time for the s
         local x, z = p.x - d.x, p.z - d.z; d.stuck = x * x + z * z < (0.12 * (f - d.f)) ^ 2 and (d.stuck or 0) + 1 or 0
     end
     d.x, d.z, d.f = p.x, p.z, f; d.x0, d.z0, d.t0 = d.x0 or p.x, d.z0 or p.z, d.t0 or time
-    local why = f >= READY + tune.reach / STEP and "all the way" or playing.met and f >= READY and "someone" or (d.stuck or 0) >= 2 and "stuck" or nil
+    local why = f >= READY + REACH / STEP and "all the way" or playing.met and f >= READY and "someone" or (d.stuck or 0) >= 2 and "stuck" or nil
     if why then local x, z = p.x - d.x0, p.z - d.z0; L("Stinger: %.2f m, %s, frame %.1f, %.2f s", math.sqrt(x * x + z * z), why, f, time - d.t0)
         L("effects begun on V: %s, emitters in the wave: %s", tostring(d.count), d.wave and tostring((try(emitters, d.wave[1]))) or "no wave"); if d.wave then d.wave[2] = time end
     end        -- and no more of the wave
@@ -618,7 +618,6 @@ return function()                                        -- the menu
     local c, x = imgui.checkbox("Mirage Edge and cane on D-pad left / right (three bars of DT to draw it)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
-    c, x = imgui.slider_float("Stinger: metres of dash (Vergil 3, Lv2 6; Dante 5, Lv2 8)", tune.reach, 3.0, 8.0, "%.1f"); if c then tune.reach = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")

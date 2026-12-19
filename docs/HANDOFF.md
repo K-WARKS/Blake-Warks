@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.8.4-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.8.5-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,16 +9,15 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.8.2-alpha, 2026-12-19)
-Stinger still felt far too short, the wave looked as before and had no trail, colours as before. The version had loaded (log). Causes of the first two found and changed in v0.8.3,
-**not yet run by K** (full restart). Colours: files and script are as meant, no cause found; needs a clip of K's.
+## K's last run (v0.8.4-alpha, 2026-12-19)
+Gambit stayed on lock-on + B (our command could not be made, see Lessons), so nothing else could be tested. In the list of skills it is in the right place with the right input, but without its clip. Both changed in v0.8.5, **not yet run by K**.
 
 ## Next
-1. **Stinger, changed in v0.8.3, K's run of v0.8.4.** Check: length (slider in the menu; K's pick becomes the default and the slider goes), the wave (from the first frame, under him, trail stays behind), colours.
-   The log has three lines per Stinger (`its own wave off`, `Stinger: ... m`, `effects begun on V / emitters in the wave`) and one after it: read, then take them all out, with the hook and `emitters`.
-   Expected: own wave off true; 3 effects on V with Shadow (wave, two halves of the rush); more than 0 emitters. High Time under a low ceiling is still untested.
-1b. **Gambit on lock-on + forward + jump, in Abilities** (`src/gambit.lua`, v0.8.4, not yet run by K). Check: on the ground, in the air, enemy step and wall kick first, with the blade out, lock-on + B = the cane's own attack,
-   the pause menu's list and its input text. One log line (`new input in place`), to be taken out after the run.
+1. **K's run of v0.8.5** (full restart). Gambit: on the ground, in the air, enemy step and wall kick first, with the blade out, lock-on + B = the cane's own attack, its clip in the list. One log line (`input: 3 conditions`), to be taken out.
+   Stinger (changed in v0.8.3, K never saw it): the wave (from the first frame, under him, trail stays behind), colours; if those are still off, ask for a clip. The log has three lines per Stinger (`its own wave off`, `Stinger: ... m`,
+   `effects begun on V / emitters in the wave`) and one after it: read, then take them all out, with the hook and `emitters`. Expected with Shadow: own wave off true, 3 effects, more than 0 emitters.
+   High Time under a low ceiling is still untested.
+1b. **Shop and list of skills** for the new moves, once Gambit works (K). First round of questions is with K; data and prices: `MIRAGE_EDGE.md`, "Shop".
 2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
    for the native button menu and the shop.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
@@ -48,6 +47,8 @@ Stinger still felt far too short, the wave looked as before and had no trail, co
 - "Too short" needs the other side measured too: which level of the skill K compares with.
 - **A player's inputs are data:** `CommandManger` with a `CommandHolder` per command (type = a bit, conditions in a row: `ButtonCommand`, `LeverCommand`), built in `PlayerV.initCommand`. Change those instead of catching buttons;
   timing, buffering and cancel windows stay the game's. Commands are asked before jumps (`Player.updateCancel`; kit `vt.py` names virtual calls).
+- **`sdk.create_instance` gives nil for a class without an empty constructor** (commands, holders). Look at the `.ctor`s in `t.py` first; better, change what is there with the game's own methods.
+- A replaced input needs the old one blocked as long as the new one isn't in place.
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.
 - In Lua, `tostring(try(...))` fails when the call returns nothing; write `tostring((try(...)))`.
 - `pakx.py` says MISSING for files that a Fluffy mod has replaced (K has Vergil motion mods). Take those from the patch archive by entry.

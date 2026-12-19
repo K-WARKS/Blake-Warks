@@ -422,3 +422,9 @@ per page, then a page flip, repeating while unread blocks remain.
 - Gambit: lock-on + forward + jump, on the ground and in the air, also with Mirage Edge. In the list of skills under Abilities, with its new input.
 - Lock-on + B with the cane is his ordinary attack and combo.
 - v0.8.3 was not run on its own. Not yet run by K.
+- K's run: Gambit still on lock-on + B, and now also with the blade out: the new command could not be made. In the list at the right place, right input, white instead of its clip.
+
+## v0.8.5-alpha (2026-12-19)
+- Gambit's own command is changed instead of exchanged. If that ever fails it is off with the blade out, as before v0.8.4.
+- Gambit's clip in Abilities.
+- Stinger back to 4.2 m, slider out (K: level 1; level 2 with 6.9 m is to be bought). Not yet run by K.

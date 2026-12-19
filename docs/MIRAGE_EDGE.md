@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.8.4-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.8.5-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -34,7 +34,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.4-alpha): the
 - Damage (2026-12-19, after a table of damage per second): Mirage Edge 100 % of Vergil's level 2, so that Combo A does more per second than V's own powered-up cane; the cane combo 90 %, powered up 115 %.
   With Vergil's moves never more than Vergil: the powered-up cane is the one exception K has allowed.
 - What full DT does: the same reach and height as with the familiars. Its worth is that V does not need them: they go on with their own attacks, and it works when they are dead.
-- Stinger: a slider for the dash until K has picked (4.2 m was K's figure, from a Vergil who most likely had level 2 of the skill: 6 m), Vergil's legs also over the wave. Without Shadow and full DT: the stab on the spot, red flash and sound.
+- Stinger: 4.2 m of dash is V's level 1 (some 5 m with the wind-up, as the log measures). **Level 2, to be bought: 6.9 m, measured the same way** (Vergil's level 2 has 7.2) (K, 2026-12-19). Vergil's legs also over the wave.
 - Stinger in the air, after the one on the ground is tested: Griffon tows him by the cane hand, 4.2 m, once per jump, does not count as the double jump.
 - D-pad left and right both change weapons, until V has a real weapon switch. The cane is ready at once, the blade goes as soon as the swing has no more hits.
 - Everything of V's that needs DT says so when there is not enough: canes, Nightmare, the familiars on their own, Royal Fork.
@@ -72,7 +72,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.4-alpha): the
 - **Stinger:** 37 = wind-up and dash in one motion (a state ends with its motion), 39 the stab, 40 the wind-up on the spot; 49 puts the blade away. With Shadow: 37 begins in the place of 20/5000, the script sets V's action to his
   side dodge (`ShadowAvoidRight`, 20) and orders her (`AvoidanceSupport`; `summonsServant(Shadow, 6)` from the tattoos), and 37 goes on in the place of 0/2420 at the same frame. It must be that state: `SupportAction` of hers asks
   for its tag (0x464114f6) besides the track. 37 is built on 2420, so it has the track `Support.Shadow.Avoid`, here for all of it; with the stab she is let go and melts up. Alone and on the spot he stays in the state of his cane attack.
-  The stab comes when set 440 touches someone (a check without damage, 1.45 m ahead, as for Vergil; `callbackAttackCheckHit`; the hits of the dash reach 3.5 m and must not end it), after `tune.reach` metres, or when he hardly moves for two frames (a wall). Vergil's speeds by frame (`pace`).
+  The stab comes when set 440 touches someone (a check without damage, 1.45 m ahead, as for Vergil; `callbackAttackCheckHit`; the hits of the dash reach 3.5 m and must not end it), after `REACH` metres, or when he hardly moves for two frames (a wall). Vergil's speeds by frame (`pace`).
 - **Not enough DT:** the game does nothing and has no event for it, so the script asks at the same button and under the same conditions: Nightmare (`updateDevilTrigger`: trigger flag 0x10000, her status 0 or 5, 3000), on their own
   (`AutoMode.checkCommand`: 0x4000 held with the trigger flag 1 or 2, 1000), Royal Fork (`PlayerV.checkCommand` says no with `CommandType.LeverRoll`, `Skill.Flash.DTCost`).
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
@@ -85,9 +85,11 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.4-alpha): the
   (SkillID, NameID, MemoID, CommandID) in an `app.SkillListCategory` (Cane = 27, Abilities = 0), so moving one is moving it from one list to the other. The shop has the same as `SkillPriceCategory`, inside `ui2027.pfb`; Gambit is not for sale.
 - **Gambit's start:** `PlayerV.checkCommand`, with the command his pad gave: tutorial switch, no cane in the air (`cachedAirtrickShell`), `airTrickCount` under its limit, then action `AirTrickThrow` (10). Jumps go through `checkJumpCancel` (wall, enemy step)
   before `normalJump` (lock-on: back = Griffon, left / right = Shadow, forward = an ordinary jump) and `checkAirHike` (Griffon's double jump).
-- **Gambit's input** (`src/gambit.lua`): its command was lock-on (0x10) held + B (0x1000) pressed, type 0x800000000000. A new holder with lock-on, the stick of type 0x200 (V's own "lock-on, forward, B") and jump (bit 4, as
-  `get_isJumpButtonTrigger` reads it) takes its type, the old one has none. In the air `checkCommand` says no as long as `checkEnemyStep` or `checkWallJump(2)` says yes, so the jump gets its turn. Riding Nightmare by Gambit (LB + B, type 0x1000000000000) is as before.
-  Blade out: nothing to switch off any more; the throw is motion 9000 / 9100 in bank 0. (`UserVariablesM04.get_tutorialAirTrickDisable` is the switch that kept it off until v0.8.3.)
+- **Gambit's input** (`src/gambit.lua`): its command was lock-on (0x10) held + B (0x1000) pressed, type 0x800000000000. Now three conditions: lock-on, the stick of type 0x200 (V's "lock-on, forward, B", for riding Nightmare) and
+  jump (bit 4, as `get_isJumpButtonTrigger` reads it), put in by setting `commandCount` to 1 and calling `AddCommand`. The button must be last: a holder waits at each condition, so a stick behind it could come much later. In the air
+  `checkCommand` says no as long as `checkEnemyStep` or `checkWallJump(2)` says yes, so the jump gets its turn. Riding Nightmare by Gambit (LB + B, type 0x1000000000000) is as before. The throw is motion 9000 / 9100 in bank 0.
+- **Clips in the list and the shop:** `app.SkillMovieManager.MovieResoucePrefabList` has a prefab per page (`_MoviePrefabList`: V_Abilities 22, Cane 23, MirageEdge 30, MirageBlade 29); its `SkillMovieDataHolder.TargetList` has clip, picture
+  and the id of the skill's name. Ours for the Abilities is a copy with Gambit's (`build/build_menu.py`), exchanged in `requestReadyPrefab`.
 - **The pause menu's list** is `app.ui3110GUI`: `setupSkillData` makes copies of the categories each time (`categoryData`), so an entry can be moved there at run time; `updateMemo` shows name, text and input by message id.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic.
@@ -112,6 +114,9 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.4-alpha): the
 - **Shop:** `app.ui2020GUI` sells `app.SkillPriceParameter{SkillID, NameID, MemoID, CommandID, Price, UnlockID, Mission, ...}` from `SkillPriceData` lists. The
   categories Cane (27) and MirageEdge (30) exist. Owned skills are bits in `app.menu.SkillMemory` (offset 300 for V, 301-342 used). Vergil's own
   list for Mirage Edge: Combo B, Round Trip, Helm Breaker Lv2, Stinger Lv2, Million Stab, Drive, Overdrive, Deep Stinger. Texts are message ids.
+  All characters' offers are in `ui2027.pfb`: `SkillPriceData` per character > `SkillPriceCategory` > `SkillPriceParameter` (`SuperiorID` / `UnlockID` = level before / after, `IsLevelize`). Vergil's prices: Mirage Edge Combo B 6000,
+  Round Trip 15000, Helm Breaker 2 9000, Stinger 2 12000, Million Stab 4500, Drive 9500, Over Drive 30000, Deep Stinger 35000; Spiral 1200, Storm 4500, Blistering 13500, Heavy Rain 9500, Mirage Blade 2 / 3 7500 / 45000.
+  V pays 50000 for Royal Fork, 20000 for Promotion. His skills are named after chess: Gambit, Royal Fork, Double Check, Blockade, Skewer, Hanging, Switchback, Promotion.
   Adding entries looks possible; untested. No public DMC5 mod found that adds skills to the shop.
 - **High Time, Vergil** (200 = 64 frames at 1.3 for the first 4, 201 = 24): hit 450 and 12051 from 21 to 24, trail 7-30, gash `4-2` (`efd_03_pl0800_003_04`) at 21, sounds at 10 (`SWING_HIGHROLLER`) and
   14 (blade along the ground), voice 7 (`V_SP_ATK_MR_CUTUP`), shake 3 / rumble 5 at 20-22; jump 34, command 38, attack 43, walk 55. The rise: `UpperSlashJampCondition` = B not let go since the press

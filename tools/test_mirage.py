@@ -138,7 +138,7 @@ def run(n, step=0.48):
     for _ in range(n):
         g.Z += step if g.L0.frame > 10 else 0; g.tick(1)
         if g.L0.id == 39: break
-run(40); f = g.Z; expect('6 m, then the stab', (now(), 5.7 < f < 6.6), ((191, 39), True)); g.tick(2); expect('the wave ends, his effects are on again', (-913 in take('FX'), mute()), (True, False)); expect('dash hits', take('REQ')[:2], ['1:440:10', '1:441:10']); g.tick(6); expect('stab hits', take('REQ')[-2:], ['1:442:8', '1:12043:8']); expect('speed of the stab', g.L0.speed, 1.55 if g.L0.frame < 8 else 1.0); expect('hair as it is', g.HAIR, 0); g.tick(90); g.play(0, 0); g.tick(40)
+run(40); f = g.Z; expect('4.2 m, then the stab', (now(), 3.8 < f < 4.8), ((191, 39), True)); g.tick(2); expect('the wave ends, his effects are on again', (-913 in take('FX'), mute()), (True, False)); expect('dash hits', take('REQ')[:2], ['1:440:10', '1:441:10']); g.tick(6); expect('stab hits', take('REQ')[-2:], ['1:442:8', '1:12043:8']); expect('speed of the stab', g.L0.speed, 1.55 if g.L0.frame < 8 else 1.0); expect('hair as it is', g.HAIR, 0); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(2); g.dmg(); run(2); expect('hits from afar: goes on', now(), (191, 37)); g.check(); run(2); expect('meets an enemy: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(5, 0.02); expect('a wall: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(3); g.DAMAGE = True; g.play(50, 1); g.tick(2); expect('hit out of it', (g.PLACE, mute(), -913 in take('FX')), ('Chest', False, True)); g.DAMAGE = False; g.play(0, 2420); expect('his own dodge is his own', now(), (0, 2420)); g.play(0, 0); g.tick(5)

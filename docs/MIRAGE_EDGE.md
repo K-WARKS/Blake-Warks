@@ -40,6 +40,9 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
 - D-pad left and right both change weapons, until V has a real weapon switch. The cane is ready at once, the blade goes as soon as the swing has no more hits.
 - Everything of V's that needs DT says so when there is not enough: canes, Nightmare, the familiars on their own, Royal Fork.
 - High Time: nobody steers on the way up; the hair stays white until he is on the ground again.
+- **Nero's aerial moves** (K, 2026-12-19, design still open in details). Plain B in the air: Aerial Combo, also without full DT: "the airtime is what the DT buys him". The first swing holds his height, each later one
+  sinks, by what Nero sinks in a later round; with full DT he stays up as Nero does. Roulette Spin (pause after the second swing) only with full DT, because it rises, and once per jump (landing, enemy step); without full DT the combo
+  goes on to the third swing and the bars flash red. 69 % of Nero's damage. For sale: Aerial Combo 5000 (Vergil and Dante have theirs, Aerial Rave, for nothing, so no price to copy), Roulette 7000 as Nero's (Vergil's Aerial Rave B: 7500).
 - Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
 
 ## How it works (`src/mirage_edge.lua`)
@@ -185,7 +188,8 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   A new combo: from 40 / 51 of the first two, 27 of the third, 35 of Roulette. Jump: 26, 22, 27, 30. Walk / all: 45, 51, 41, 41.
   *Height* (track `Position` y, metres): the three swings keep him level (+0.06 to -0.23 m), free fall from 38, 44, 43. **Roulette rises 2.0 m by frame 30**, after a dip of 0.5 at 6, and is back down at 60; free fall from 59.
   *How he goes on* (jump data 100-103): a quarter of his speed as inertia (Roulette 15.5 %), stick 0.02 / 0.0175 / 0.015 / 0.0125 m per frame, each counts as one air attack. **The same numbers as Vergil's Aerial Rave** (`YM_ComboAerial`, 200/200-211, whose B also rises 2.0 m). The chain has
-  no limit; `jumpAttackCount` is the brake: first round with Roulette some +1.2 m net, the second -0.5 m (reckoned from -0.0065 m x (count - 1) per frame).
+  no limit; `jumpAttackCount` is the brake. **Read in `JumpSpeedController.init`: the sinking is taken from the count *before* this attack is added,** 0.0065 m x max(count - 1, 0) per frame, so the first two attacks of a jump are free.
+  Reckoned from it, metres per swing up to the next one: three swings 0 / 0 / 0.18, second round 0.34 / 0.43 / 0.70, third 0.84 / 0.86 / 1.23. With Roulette the sinking takes 0.2, 1.8, 3.6 m per round against its rise of 2.0.
   *Turning to the enemy* 12-13 degrees a frame for 10 frames (third swing 16). *Shake* 101 at 14-17 of the third, 102 at 11-14 of Roulette; rumble 6 at 14-16 of the third.
   *Effects:* trail `0-0` (`efd_03_plcom_000_00`) from 8, 6, 10 to 23, 17, 21, in Roulette 8-34; arc `0-408` / `410` / `412` at 11, 9, 10 (all `efd_03_pl0000_000_00`, other offsets and turns); Roulette's own `0-28` at 8 (`efd_wp00_001_004_00`, on `Null_Offset`).
   *Sounds:* swings at 8, 5, 4, Roulette at 1; put away at 45 to 50. *Voice:* 8 of the first, 7 of the third, 2 of Roulette.

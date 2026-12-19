@@ -441,3 +441,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - **v0.9.2-alpha** (2026-12-19, deployed, waiting for K's run): Shadow leaps again after Stinger, out of a smaller puddle (slider); clips in the pause menu's list stay on; Stinger's sparks and flames are violet instead of hot pink.
 - **v0.9.3-alpha** (2026-12-19, deployed, waiting for K's run): the list's rows get their clip texture back; Stinger's smoke black again, flames brighter; puddle fixed at 0.4.
 - **v0.9.4-alpha** (2026-12-19, deployed, waiting for K's run): Mirage Edge's effects are those of concentration 0; Stinger with less on top of each other and dust along the way; the blue aura of full DT gone; Gambit between Jump and Kick Jump.
+- **v0.9.5-alpha** (2026-12-19, deployed, waiting for K's run): the crash of v0.9.4 at Stinger with Shadow; choice of the flash when the blade appears.

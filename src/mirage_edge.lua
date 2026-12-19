@@ -66,6 +66,7 @@ local BACK = { x = 0.145, y = 0.229, z = -0.125, q = { 0.088, -0.096, -0.731, 0.
 local RCOL = "Collision/CharacterCollider/Player/pl0200_UBW_Mirage.rcol"
 local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
 local AURA, APPEAR, PLAIN, LEVEL0 = 0, { 11, 12, 13 }, 4, 11     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL0 asks for that of concentration 0
+local FLASHES = { {}, { 11 }, { 11, 12 }, APPEAR }       -- the same flash for each of Vergil's levels, without groups: until K has picked
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } }, rush = { id = 907, file = "24", at = { 0.2, 0.0, 0.0 } } }
 local PLAINLY, LEVEL2 = 20, 13                           -- in our files, what isn't blue for Vergil is a group of its own (build_mirage_edge.py): asked for by id + this, not coloured
@@ -86,8 +87,8 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "reach", "wave", "puddle" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "reach", "wave", "puddle", "flash" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flashes = 4 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -207,7 +208,7 @@ end
 local function dressUp()                                 -- once its components are awake, a frame after it was made
     guarded("material", material, blade.glow); guarded("effect data", addEffects)
     guarded("aura", function() blade.aura = effect(AURA) end)
-    if tune.flash then for _, id in ipairs(APPEAR) do guarded("appear " .. id, effect, id) end end
+    for _, id in ipairs(FLASHES[tune.flashes] or {}) do guarded("appear " .. id, effect, id) end
     guarded("appear", coloured, COME, 0.6); guarded("sound", sound, CALLED, true)
 end
 local FADE, LINGER = 0.15, 1.2                           -- the mesh is gone after one, its effects after the other
@@ -635,7 +636,7 @@ return function()                                        -- the menu
     local c, x = imgui.checkbox("Mirage Edge and cane on D-pad left / right (three bars of DT to draw it)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
-    c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
+    c, x = imgui.combo("Flash when it appears", tune.flashes, { "none", "once (as with Vergil)", "twice as bright", "three times as bright (as until now)" }); if c then tune.flashes = x; changed = true end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end

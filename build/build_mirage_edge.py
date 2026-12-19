@@ -62,8 +62,9 @@ def wave(d, end):
     for nm, interval, times, delay, number in (('体　GPU', 1, 15, 5, 100), ('足　GPU', 1, 20, 5, 200), ('地面　GPU0', 0, 20, 0, 200)):
         put(nm, SPAWN, (1, 100, 100, interval, interval, times, times, delay, delay), (1, number, number, 0, 0, end - delay, end - delay, delay, delay))
         change(nm, '<2i', (100 * times, 1), (number * (end - delay), 1))             # TypeGpuBillboard: how many there may be
-    put('摺り足煙', SPAWN, (10, 1, 1), (0, 0, 0))                                        # its dust is a cloud in one place; Vergil's goes along with the dash (the script)
+    put('摺り足煙', SPAWN, (10, 1, 1), (10, 0, 0))                                       # off: its dust is a cloud in one place; Vergil's goes along with the dash (the script)
     for nm in at:
+        assert struct.unpack_from('<i', d, at[nm] + SPAWN)[0] > 0, nm                    # at most 0: the game builds no layer and then crashes on it. Off is a number of 0
         x, y, z, a, b, c, *size = struct.unpack_from('<9f', d, at[nm] + PLACE); assert size == [1, 1, 1] and a == c == 0, (nm, a, c, size)
         struct.pack_into('<6f', d, at[nm] + PLACE, z + 0.0, y, 0.0 - x, a, round((b + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi, 4) + 0.0, c)
     return bytes(d)

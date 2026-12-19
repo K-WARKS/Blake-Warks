@@ -329,4 +329,14 @@ per page, then a page flip, repeating while unread blocks remain.
 - Both bugs: the motion list had 20-22 behind 30-32. A halving search misses 32 (the landing) and 20-22 (the put-aways, so the arm never finished). All lists of the game are sorted;
   `build_motions.py` sorts ours now. The motions themselves are unchanged.
 - Red pips: lit instead of tinted. Outline `mesh_DTg_out`: `EmitIntensity` is variable 1; inside `mesh_DTg_in`: `SR_Value` 0 (how full), `FloatParam_1_2` 1 (how bright; 2.5, flares to 10 when a bar fills).
+- K's run: everything good but the pips (no flash, no glow) and what Helm Breaker lacks (ground effect, voice).
+
+## v0.6.2-alpha (2026-12-19)
+- Red pips anew: `set_VariableFloat0/1` of v0.6.1 can't be called, so nothing had been lit. Now the inside (`c_gauge_in`) is put in its state for a full bar (`EARN_FOCUS`), both panels get a
+  red `ColorScale` over 1 before `LateUpdateBehavior`, and all is put back. States of `c_gauge_in`: DEFAULT, STAGE (filling, frame 0-100), EARN_IN (flare), EARN_FOCUS.
+- Helm Breaker's gash and dust: `IsLanding` as in Vergil's elements, dust follows him as Vergil's does, a frame after the landing, and no longer cut off after 3 s. Vergil has no other effects there at level 1
+  (motion 302 names 4-1 and 1-4 only).
+- Helm Breaker's voice: 30 of V's battle events to choose from (`VOICES`; hash of the trigger name, see `research/snd_pl0200_v_wel.txt`). The motion's own short grunt is gone, the script plays the choice.
+  Vergil's is `SND_AUTO_PL0800_V_SP_ATK_MR_CUTDOWN`, frame 2. `ATK_M`, `ATK_L`, `ATK_LL` exist for V too.
+- Appearing/going: 36 particles, 25 sounds, each played when chosen.
 - Not yet run by K.

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.6.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.6.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,16 +9,15 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.6.0-alpha, 2026-12-19)
-Good: putting the blade away while walking and running (v0.5.2; it plays on motion layer 2 now). Broken, and fixed in v0.6.1, **not yet run by K**: V froze in his bare skeleton on landing
-from Helm Breaker, and after any swing the blade could not be sent away. One cause: the motion list was not sorted by id, and the game halves its way to a motion.
+## K's last run (v0.6.1-alpha, 2026-12-19)
+Good: Helm Breaker and its landing, on enemies and beside a weakened one; blade away after a swing; Gambit off/on; Blistering with nobody there and all formations. Missing: the red
+pips showed nothing, Helm Breaker left no mark on the ground, V says nothing in it, and K wants a longer list of particles.
 
 To do, in this order:
-1. **K's run of v0.6.1** (restart needed): Helm Breaker from a jump and a double jump, landing, walking out of it; on an enemy (wind-up 18.75, drop 18.75, landing 37.5); beside a weakened
-   enemy (should stay Helm Breaker); Gambit off with the blade, on with the cane; blade away after a swing; Blistering with nobody there, and all four formations with an enemy
-   (the stick is read with the game's own test now).
-2. **Red pips:** they light up now (`SR_Value`, `EmitIntensity`), with a slider and a "Show" button in the menu. K picks a brightness; make it the default, drop slider and button.
-3. **Particles and sounds for appearing and going:** K's picks are the defaults. Offer a few more from V and Vergil once (`epvl.py`, the event lists), then drop the losers from the menu.
+1. **K's run of v0.6.2** (restart needed, the motion list changed). Read the log after it: `bar N: was ...` and `bars, a frame later` (pips), `dust: <place>` (where the ground effect is).
+   - **Red pips**, written anew. K picks a brightness (menu, "Show"); make it the default, drop slider and button.
+   - **Gash and dust** on landing. Not proven yet: see "An effect that starts and shows nothing" below.
+   - **Voice, particles, sounds:** K picks in the menu (choosing plays it). Make the picks the defaults and drop the losers. One line out of a chance group can be pinned in our voice bank.
 4. **Standing: he snaps a little fast into V's idle** after the blade is on the back. Acceptable; a longer tail in the motions would fix it.
 5. Take the `[UBW mirage]` logging out once Helm Breaker is settled, then send K a Fluffy zip: everything since v0.3.0-alpha was placed by hand.
 
@@ -28,7 +27,11 @@ Then **High Time**, **Stinger** (`docs/MIRAGE_EDGE.md`), perhaps aerial moves of
 - **Vergil's numbers come in three concentration levels, and V has no concentration.** Levels 2 and 3 are built for Vergil's afterimages: the same slash hits two or three
   times. Take timing, hit count and effects from level 1; level 2 only says how much damage a whole slash should do. Check this for every move.
 - Look at what Vergil's motion does around the frames you cut (hand-over of the blade, cancel windows) before blending anything in.
-- An effect that "starts" and shows nothing: its emitter group (`GroupNameParameters`) is wrong.
+- An effect that "starts" and shows nothing: its emitter group (`GroupNameParameters`) is wrong, or it stands in the wrong place. Copy *all* fields of the game's own element: those on
+  the ground have `IsLanding` (a ray finds the floor, `SearchTerrainDistance` up and down). In the first frame of a landing he may not be down yet.
+- **The dump lists properties the script can't call.** `via.gui.Mesh` `VariableFloat0/1` exist for reflection only; REFramework ignores such a call without an error. A setter counts
+  only if it has an address in the method list, and reading the value back proves it.
+- HUD colours: set `ColorScale` before `LateUpdateBehavior`, or the game sets its own again; over 1 it glows.
 - Mirroring a move also means mirroring its slash marks, knock directions and effect offsets.
 - **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.

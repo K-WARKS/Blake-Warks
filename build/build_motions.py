@@ -38,7 +38,7 @@ SWINGS = [dict(id=10, src=100, start=4, back=(119, 135), name='UBW_Mirage_A_1', 
 # his fall: from frame 0 on he falls freely (free), so the script has his speed. The drop is one frame of Vergil's; hold = so many frames of it. Nothing cancels these two.
 # shake: the numbers of Vergil's camera shake and rumble, for three frames.
 NEVER = (9999, 10000)
-HELM = [dict(id=30, src=300, start=0, back=NEVER, name='UBW_Mirage_Helm_1', base=6000, turn=9, spin=45.0, voice=3),
+HELM = [dict(id=30, src=300, start=0, back=NEVER, name='UBW_Mirage_Helm_1', base=6000, turn=9, spin=45.0),
         dict(id=31, src=301, start=0, back=NEVER, name='UBW_Mirage_Helm_2', base=6000, hold=60),
         dict(id=32, src=302, start=0, back=(50, 62), name='UBW_Mirage_Helm_3', ready=9, go=20, jump=(4, 15), all=30, shake=3)]
 

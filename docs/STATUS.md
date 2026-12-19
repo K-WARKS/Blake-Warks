@@ -384,4 +384,10 @@ per page, then a page flip, repeating while unread blocks remain.
 - Empty pips never transparent. Lists and 33 unused effects out, K's picks fixed.
 - Cane combo 70 per hit, 100 powered up, and powered up always the combo.
 - Menu: "Kill Griffon", "Kill Shadow", for testing.
+- K's run: hair, pips, kill buttons, "neither" and the powered-up cane all work. Height with Griffon a little short, and a jolt when he catches V.
+
+## v0.7.2-alpha (2026-12-19)
+- High Time with Griffon goes up as smoothly and as high as alone: he catches V after some 3 frames instead of 12, and the script moves him along Vergil's curve. One log line per lift, to be taken out after K's run.
+- Correction to v0.7.1: its longer way up changed nothing, V's motion does not move him there.
+- Helm Breaker with full DT: "Slam it down" instead of the grunt (K). The game plays that line in 3 of 10 cases only, so it has an event of its own (`build/add_lines.py`).
 - Not yet run by K.

@@ -30,16 +30,16 @@ local SWINGS = {
              sounds = { { 8, SND.short }, { 21, SND.short2 }, { 32, SND.long }, { 93, SND.back } } },
     [12] = { next = 10, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
              sounds = { { 9, SND.thrust }, { 59, SND.back } }, fx = { { 18, "wind" }, { 25, "thrust" } } },
-    -- Helm Breaker: speed = of the motion; air = nothing to put away. high: the stronger landing after HIGH metres.
-    [30] = { air = true, speed = 1.3, voice = { 2, 1415886990 }, hand = 1, back = 999, trail = { { 7, 99 } }, hits = { { 12, 99, 454 }, { 13, 99, 12061 } }, sounds = { { 1, SND.helm } } },
+    -- Helm Breaker: full = what he says with full DT, "Slam it down" (build/add_lines.py); speed = of the motion; air = nothing to put away. high: the stronger landing after HIGH metres.
+    [30] = { air = true, speed = 1.3, voice = { 2, 1415886990 }, full = 459941015, hand = 1, back = 999, trail = { { 7, 99 } }, hits = { { 12, 99, 454 }, { 13, 99, 12061 } }, sounds = { { 1, SND.helm } } },
     [31] = { air = true, hand = 0, back = 999, trail = { { 0, 999 } }, hits = { { 0, 999, 455, 12062 } }, sounds = {} },
     [32] = { hand = 0, back = 50, all = 30, stop = 60, trail = {}, hits = { { 3, 5, 456 } }, high = { { 3, 5, 853 } }, sounds = { { 1, SND.ground }, { 36, SND.back } },
              fx = { { 1, "cut" }, { 1, "dust" } } },
     -- High Time: speed only for the first frames (quick). rise: from here on he goes up if B is still held. Then the hop, the lift, and alone.
     [33] = { speed = 1.3, quick = 4, rise = 21, hand = 4, back = 49, all = 55, stop = 79, trail = { { 7, 30 } }, hits = { { 21, 24, 450, 12051 } }, sounds = { { 10, SND.high }, { 49, SND.back } },
              fx = { { 21, "gash" } }, voice = { 7, 1715987554 } },
-    [34] = { air = true, hand = 0, back = 42, trail = { { 0, 7 } }, hits = { { 0, 9, 450, 12051 } }, sounds = {}, fx = { { 0, "dust" } } },
-    [35] = { air = true, hand = 0, back = 43, trail = { { 0, 2 } }, hits = {}, sounds = {} },
+    [34] = { air = true, hand = 0, back = 42, trail = { { 0, 12 } }, hits = { { 0, 9, 450, 12051 } }, sounds = {}, fx = { { 0, "dust" } } },
+    [35] = { air = true, hand = 0, back = 43, trail = { { 0, 9 } }, hits = { { 0, 6, 450, 12051 } }, sounds = {} },      -- he is caught 3 frames into the hop, so the rest of the slash is in here
     [36] = { air = true, hand = 0, back = 42, trail = { { 0, 12 } }, hits = { { 0, 9, 450, 12051 } }, sounds = {}, fx = { { 0, "dust" }, { 0, "aura" } } },
 }
 local UPWARD, HOP, LIFT, ALONE = 33, 34, 35, 36
@@ -296,10 +296,11 @@ letGo = function(v, frames)
 end
 local last, at = nil, 0.0                                -- V's motion and its frame one frame ago
 local function height(v) return v:call("get_GameObject"):call("get_Transform"):call("get_Position").y end
+local lift
 local climb, white = nil, false                            -- on the way up: { at, alone }; white hair, until he is on the ground again
 local function next(v, was, b, id, f)                    -- the motion to put in the place of V's, and its blend
     if not blade or blade.going then return end
-    if climb and b == 0 and id == MISS then return climb.alone and ALONE or HOP, 0.0 elseif climb and b == 0 and id == CAUGHT then return LIFT, 4.0 end
+    if climb and b == 0 and id == MISS then return climb.alone and ALONE or HOP, 0.0 elseif climb and b == 0 and id == CAUGHT then return LIFT, 5.0 end
     if was == HELM or was == DROP then                   -- these two go on whatever he has pressed since
         if b == 0 and id == FALL then return DROP, 2.0 elseif b == 0 and id == LANDING then return LAND, 2.0 end
     end
@@ -351,7 +352,7 @@ end
 local function goUp(v)
     local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = dt >= most - 1.0
     if not alone and not callGriffon(v) then refuse(dt, math.floor(most / 1000)); return end
-    climb = { at = time, alone = alone }; white = white or alone
+    climb = { at = time, alone = alone, from = height(v), top = height(v) }; white = white or alone
     v:call(ACTION, DOUBLE_JUMP, 0, 0.0, 3.0, 2, 0, true, true)
     if not alone then v:call("set_jumpCount", 2) end     -- he has carried him: no double jump after it
 end
@@ -364,6 +365,29 @@ sdk.hook(sdk.find_type_definition("app.Player"):get_method("setFreePadAddPos"), 
 sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.JumpAction"):get_method("start"), function()
     if climb then guarded("stick", function() local v = getV(); free = { v, v:get_field(LEVER) }; v:set_field(LEVER, 0.0) end) end
 end, function(r) if free then local f = free; free = nil; guarded("stick back", function() f[1]:set_field(LEVER, f[2]) end) end; return r end)
+-- The way up with Griffon. In the game V hangs on Griffon's joint Null_Offset and Griffon's own motion lifts them, from half a metre under V and slowly at first: a sag, a jolt,
+-- and not high enough. So Griffon is moved instead, each frame, such that V goes on along Vergil's curve from where the hop has brought him: no seam in height or speed.
+local CURVE, TOP, SINK = { { 0, 0.0, 0.42 }, { 9, 2.9, 0.16 }, { 24, 3.9, 0.0 } }, 24, 0.004      -- VERGILS in build_motions.py: frame, metres, slope; then he sinks as if he fell
+local function risen(f)
+    if f >= TOP then return CURVE[3][2] - SINK * (f - TOP) ^ 2 end
+    local a, e = CURVE[1], CURVE[2]; if f > e[1] then a, e = e, CURVE[3] end
+    local d = e[1] - a[1]; local t = (f - a[1]) / d
+    return (2 * t ^ 3 - 3 * t ^ 2 + 1) * a[2] + (t ^ 3 - 2 * t ^ 2 + t) * d * a[3] + (3 * t ^ 2 - 2 * t ^ 3) * e[2] + (t ^ 3 - t ^ 2) * d * e[3]
+end
+lift = function(v, f)
+    local g, p = v:call("get_griffon"), v:call("get_GameObject"):call("get_Transform"):call("get_Position"); local c = climb.held
+    if not c then
+        local y = math.max(p.y, climb.top); local s = 0.0; while s < TOP and risen(s) < y - climb.from do s = s + 0.1 end      -- where on the curve he is
+        local room = shared.clearHeight(p.x, climb.from + 1.0, p.z) - 1.0                                                    -- for his feet, under a ceiling
+        c = { x = p.x, z = p.z, first = f, s = s, most = math.max(climb.from + room, y), joint = g:call("get_GameObject"):call("get_Transform"):call("getJointByName", "Null_Offset"), off = 0.0, high = 0.0 }
+        climb.held = c; L("Griffon has him %.2f m up (frame %.1f of the rise), room for %.2f m", y - climb.from, s, c.most - climb.from)
+    elseif c.y then c.off = math.max(c.off, math.abs(p.y - c.y)); c.high = math.max(c.high, p.y - climb.from) end
+    c.y = math.min(climb.from + risen(c.s + f - c.first + 1), c.most)
+    local n, at_ = c.joint:call("get_Position"), g:call("get_GameObject"):call("get_Transform"):call("get_Position")
+    g:call("set_position", Vector3f.new(at_.x + c.x - n.x, at_.y + c.y - n.y, at_.z + c.z - n.z))
+    local hold = v:get_field("<cachedConstraintParent>k__BackingField")                                                       -- on him at once: what it would blend away is gone
+    hold:set_field("<blendTimer>k__BackingField", hold:get_field("<maxBlendTime>k__BackingField")); hold:set_field("blendRate", 1.0)
+end
 local hair = nil                                         -- white from going up alone until he lands: { mesh, material, variable, was, now }
 local function whiten(v, on)
     if not on and not hair then return end
@@ -397,6 +421,9 @@ local function follow(v)                                 -- after it: everything
             if not v:call("get_padInput"):call("isButtonOn", CANE_BUTTON) then playing.held = false end
             if playing.held and f >= s.rise then playing.held = false; guarded("up", goUp, v) end
         end
+        if climb and not climb.alone then
+            if id == HOP then climb.top = math.max(climb.top, height(v)) elseif id == LIFT then guarded("lift", lift, v, f) end
+        end
         if s.air then guarded("fly", fly, v, id, f) end
         if f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
         local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
@@ -405,7 +432,7 @@ local function follow(v)                                 -- after it: everything
             elseif x[2] == "aura" then guarded("aura up", coloured, AURA_UP, 0.4)
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
-        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.voice[2], true) end
+        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or s.voice[2], true) end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
         for _, h in ipairs(playing.high and s.high or s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h) end end
         if s.all and f >= s.all - EARLY and f < s.back and not blade.away then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
@@ -474,7 +501,10 @@ re.on_application_entry("UpdateMotion", function()
     if climb and time > climb.at + 0.3 then
         local id = playing and playing.id
         if white and v:call("isGround") then white = false end
-        if not (id == HOP or id == LIFT or id == ALONE) then climb = nil end
+        if not (id == HOP or id == LIFT or id == ALONE) then
+            if climb.held then L("High Time with Griffon: %.2f m at most, %.2f m off the curve at most", climb.held.high, climb.held.off) end
+            climb = nil
+        end
     elseif white and not climb and v:call("isGround") then white = false end
     guarded("hair", whiten, v, white)
 end)

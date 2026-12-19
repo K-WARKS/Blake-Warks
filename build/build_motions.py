@@ -127,9 +127,8 @@ def along(keys, f):
         on = (f >= a) & (f <= b); t = (f[on] - a) / (b - a); d = b - a
         out[on] = (2 * t ** 3 - 3 * t ** 2 + 1) * x + (t ** 3 - 2 * t ** 2 + t) * d * m + (3 * t ** 2 - 2 * t ** 3) * y + (t ** 3 - t ** 2) * d * k
     return out
-HOPS = ((0, 0.0, 0.10), (16, 0.75, 0.0))             # metres over frames. Griffon catches him between 12 and 20 and carries him 3.3 m, of which the
-HIGHER = 1.22                                        # first 4 frames (0.7 m) are lost in the blend: so much more, and he gets as high as Vergil
-VERGILS = ((0, 0.0, 0.42), (9, 2.9, 0.16), (24, 3.9, 0.0))
+VERGILS = ((0, 0.0, 0.42), (9, 2.9, 0.16), (24, 3.9, 0.0))  # metres over frames, with Griffon too. Once he has him the height is not the motion's: src/mirage_edge.lua has this curve again
+CATCH = 3                                            # about the frame of the rise in which he does: the first at which the game finds him ready
 ARM = ('Shoulder', 'UpperArm', 'Forearm', 'Hand', 'WeaponHand') + FINGER
 
 def rise(hit, ids, gids, basic):
@@ -145,19 +144,19 @@ def rise(hit, ids, gids, basic):
     f = fr.astype(int); up = at(U_, np.minimum(f, top)); out = {}
     if hit['id'] == 35:                                                                          # the hand stays where the other one was: on Griffon
         W = world(basic[1060].bones, jump); hand = W['L_Hand'][0] - jump['root'][0]; held = 1 - smooth((fr - 30) / 10)
-        y = jump['root'][0][:, 1]; y = y + (HIGHER - 1) * (np.minimum(np.maximum.accumulate(y), y.max()) - y[0]); r = jump['root'][0].copy(); r[:, 1] = y
-        root = r + hand * [2, 0, 0] * held[:, None]
-        late = at(U_, np.minimum(12 + f, top))
+        root = np.zeros((n, 3))                                                                  # V is held to Griffon's Null_Offset: the root moves nothing here, so the hip does
+        late = at(U_, np.minimum(CATCH + f, top))
         for k in U_: w = smooth((fr - 24) / 18) if left(k) else np.ones(n); out[k] = mix(late[k], hang[k], w) if k in hang else late[k]
+        out['Hip'] = out['Hip'][0] + hand * [2, 0, 0] * held[:, None], out['Hip'][1]
         for k in U_:                                                                             # the blade's arm goes down to V's fall
             if left(k) and 'WeaponHand' not in k and k in fall: out[k] = mix(late[k], fall[k], smooth((fr - 24) / 18))
     else:
         start = at(hang, np.zeros(n, int))
         for k in U_:
-            reach = smooth(fr / 10) if hit['id'] == 34 and not left(k) else np.zeros(n)
+            reach = smooth(fr / 6) if hit['id'] == 34 and not left(k) else np.zeros(n)
             out[k] = mix(up[k], start[k], reach) if k in start else up[k]
-            if k in fall: out[k] = mix(out[k], fall[k], smooth((fr - (top if hit['id'] == 36 else 21)) / 17))
-        root = np.zeros((n, 3)); root[:, 1] = along(VERGILS if hit['id'] == 36 else HOPS, fr)
+            if k in fall: out[k] = mix(out[k], fall[k], smooth((fr - top) / 17))
+        root = np.zeros((n, 3)); root[:, 1] = along(VERGILS, fr)
     out['root'] = root, np.tile([0., 0, 0, 1], (n, 1))
     W = world(ids[5000].bones, {**{b['name']: (b['t'][None].repeat(n, 0), b['q'][None].repeat(n, 0)) for b in ids[5000].bones}, **out})
     blade = mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), smooth((fr - (n - 1) + LAND) / LAND)); out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade)
@@ -243,7 +242,7 @@ def edit_clips(buf, m, hit, frames):
 
 def edit_rise(buf, m, hit):
     """the tracks of V's double jump: when he may do what, where Griffon can catch him, when he falls"""
-    C = clips(m)[:2]; G, free = (10, 15, 23), {34: 20, 36: 24}
+    C = clips(m)[:2]; G, free, HELD = (10, 15, 23), 24, 12
     for no, c in enumerate(C):
         co, = U(buf, U(buf, m.clip + 8 * no, 'Q')[0] + 8, 'Q'); H = U(buf, co + 40, '3Q')
         for i, p in enumerate(c['P']):
@@ -255,9 +254,12 @@ def edit_rise(buf, m, hit):
                 struct.pack_into('<ff', buf, q + 4, *((ks[0][0], ks[-1][0]) if ks else (-1, -1))); struct.pack_into('<H', buf, q + 80, len(ks)); done.append(p['name'])
             done = []
             if not p['cm']: continue
-            if p['name'] == 'FreeFallStart': keys([(free[hit['id']], 1)])
+            if p['name'] == 'FreeFallStart': keys([(free, 1)])
             elif hit['id'] == 35 and p['name'] == 'reqId2': keys([(0, None), (44, None)])        # he can be hit all the way (K); the jump has boxes for dodging instead
             elif hit['id'] == 35 and p['name'] in ('reqId5', 'reqId6'): keys([])
+            elif hit['id'] == 35 and p['name'] in ('CommandReserve', 'JumpReserve', 'ProvokeReserve'): keys([(0, 1), (HELD, 0)])      # he is caught earlier than in his own jump
+            elif hit['id'] == 35 and p['name'] in ('CommandStart', 'JumpStart', 'ProvokeStart', 'AllStart'): keys([(HELD, 1), (44, 1)])
+            elif hit['id'] == 34 and p['name'] == 'Jump': keys([(CATCH - 1, 1), (20, 1)])
             elif hit['id'] == 36 and p['name'] == 'Jump': keys([])                               # Griffon stays out of it
             elif hit['id'] == 36 and p['name'].endswith('Reserve') or hit['id'] == 36 and p['name'] == 'AttackReserve00': keys([(G[0], 1), (G[1], 0)])
             elif hit['id'] == 36 and p['name'] == 'AllStart': keys([(G[2], 1), (43, 1)])
@@ -266,7 +268,7 @@ def edit_rise(buf, m, hit):
             if hit['id'] != 35 and t['name'] in ('app.WwiseFacialTriggerTracks', 'via.wwise.WwiseManualTriggerTracks'):      # what he says when the jump fails
                 for i in range(t['pi'], t['pi'] + t['pc']): q = H[1] + 112 * i; struct.pack_into('<ff', buf, q + 4, -1, -1); struct.pack_into('<H', buf, q + 80, 0)
                 struct.pack_into('<ff', buf, H[0] + 96 * ti + 8, -1, -1)
-            if t['name'] == 'app.SequenceTrackObject.AnimationMoveTrack': struct.pack_into('<f', buf, H[0] + 96 * ti + 12, free[hit['id']])
+            if t['name'] == 'app.SequenceTrackObject.AnimationMoveTrack': struct.pack_into('<f', buf, H[0] + 96 * ti + 12, free)
 
 def motion(hit, ids, P):
     m = ids[hit.get('base', 5000)]; arm = 'of' in hit; size = min(x.o for x in ids.values() if x and x.o > m.o) - m.o

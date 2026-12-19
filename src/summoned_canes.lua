@@ -384,6 +384,7 @@ local function clearHeight(x, y, z)                      -- how far up there is 
     for _ = 1, 6 do local m = (lo + hi) / 2; if blocked(m) then hi = m else lo = m end end
     return lo
 end
+shared.clearHeight = clearHeight                         -- for High Time
 local function rainStart(v)
     local _, c = lockTarget(v); if not c then return end
     rain = { state = "hold" }

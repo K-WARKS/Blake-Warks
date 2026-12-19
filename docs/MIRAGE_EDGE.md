@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.7.1-alpha): the blade, switching, Combo A, Helm Breaker, High Time. Next: Stinger.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.7.2-alpha): the blade, switching, Combo A, Helm Breaker, High Time. Next: Stinger.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -51,9 +51,13 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.7.1-alpha): the
   Landing: attack 20, jump 15, walk 30; camera shake and rumble 3 are keys in the motion. `VFinishAttackCondition` answers no in the wind-up, or a weakened enemy near would turn it into V's finish.
 - **High Time:** 33 in the place of 20/5000. At frame 21, with B held since the press, `setAction(DoubleJumpUpMiss)`, and for Griffon the order `JumpSupport` (`OrderType.Support`), or `summonsServant(Griffon, 11)`
   if he is in the tattoos: the same as `checkAirHike`, which would want V in the air. V's state plays 1070, then 1060 once Griffon has him; 34 and 35 take their places (built on those two, so their tracks work).
-  The catch is possible where the track `Support.Griffon.Jump` is set: 12 to 20. `SequenceTrackMove` takes the height from the motion's root: hop 0.75 m, then 3.3 m with Griffon; alone (36) Vergil's 2.9 at 9 and 3.9 at 24,
-  no catch, `FreeFallStart` at 24. Hanging is V's own 1060 mirrored and moved sideways so that the cane's hand is exactly where the other one was; the left arm is Vergil's (201).
-  Blending costs height, since the height is in the motion: Vergil goes from 200 to 201 without any (`trans.py`), so do 34 and 36 now (3 frames cost 0.4 m). 35 needs its 4 frames (0.7 m), so its way up is 22 % longer.
+  The catch is possible where the track `Support.Griffon.Jump` is set. `SequenceTrackMove` takes the height of the hop (34) and alone (36) Vergil's 2.9 at 9 and 3.9 at 24,
+  no catch, `FreeFallStart` at 24. Hanging is V's own 1060 mirrored and moved sideways (the hip, not the root) so that the cane's hand is where the other one was; the left arm is Vergil's (201).
+  Blending costs height where the height is in the motion (1070): Vergil goes from 200 to 201 without any (`trans.py`), so do 34 and 36.
+  **Once Griffon has V, V's own motion moves nothing:** `JumpAction.start` warps Griffon to 2.3 m over V (`OffsetPositionCurve`) and holds V to his joint `Null_Offset` (`ConstraintParent`, `IsNotRotation`, blended in over
+  10 frames); Griffon's motion 1020 lifts both (joint from 0.53 m under V, 3.3 m up in 22 frames, then down again). That was the jolt and the missing height; v0.7.1 had changed V's motion, to no effect.
+  Now the script moves Griffon each frame after UpdateMotion (`set_position`), so that the joint, and V with it, goes on along Vergil's curve from where the hop has brought him; no blend, and not through a ceiling.
+  Griffon is ready as soon as V's track asks (`Support.Griffon.Jump`): he warps. So 34 asks from frame 2, not 12.
   The stick: `Player.setFreePadAddPos` pushes him in 1070, and `JumpAction.start` takes the stick's direction once, at the catch, for the whole lift, and turns him there; both are kept from it during High Time.
   Settled by K: called only when he really goes up; height as Vergil's; can be hit; the lift counts as the double jump, the rise alone does not; cane as the hand holds it, to be judged by eye.
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.

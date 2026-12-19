@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.7.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.7.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,13 +9,14 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.7.0-alpha, 2026-12-19)
-High Time works: Griffon catches him, alone with full DT looks great. Fixed in v0.7.1, **not yet run by K** (full restart needed): no steering on the way up, Vergil's height both ways, white
-hair until he lands, empty pips no longer hollow, cane combo 70 per hit (100 powered up, then without DT), kill buttons for Griffon and Shadow in the menu.
+## K's last run (v0.7.1-alpha, 2026-12-19)
+All good (hair, pips, kill buttons, "neither", powered-up cane) but High Time with Griffon: jolt at the catch, a little low. Reworked in v0.7.2, **not yet run by K** (full restart).
 
 ## Next
-1. **K's run of v0.7.1.** Not proven before it: the kill buttons (`Enemy.setForceDie`), "neither familiar nor full DT" (the bars say no, he stays).
-2. **Stinger** (Shadow as the wave under his feet). Looked up (`MIRAGE_EDGE.md`, Facts); design questions asked, K's answers are needed before building. Then perhaps Nero's aerial moves on plain B in the air, then small tests for the native button menu and the shop.
+1. **K's run of v0.7.2:** the lift with Griffon (`[UBW mirage] Griffon has him`, `High Time with Griffon` in the log: height, and how far V was off the curve; take both lines out after it), also under a low ceiling; "Slam it down".
+2. **Stinger** (Shadow as the wave under his feet). Looked up (`MIRAGE_EDGE.md`, Facts); K's answers so far: without Shadow or full DT the stab on the spot, with the red flash and sound; Vergil's
+   legs, also over the wave; the dash may go 4.2 m instead of 3. Open: whether full DT reaches farther, the damage numbers (nothing over 100 % of Vergil's with Vergil's moves: the cane combo at 70 / 100 is over it now), the one in the air with Griffon.
+   Build only once K confirms. Then perhaps Nero's aerial moves on plain B in the air, then small tests for the native button menu and the shop.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
@@ -30,6 +31,7 @@ hair until he lands, empty pips no longer hollow, cane combo 70 per hit (100 pow
 - HUD colours: set `ColorScale` before `LateUpdateBehavior`, or the game sets its own again; over 1 it glows.
 - A missing layer or a whole missing effect after editing an `.efx`: compare its strings with the original's. One spoiled path and the game drops it without an error. `recolour` checks that now.
 - V's moves with Griffon can be had from his own states: give the order and the action, and put our motions in the place of theirs. Height, fall and the moment he is caught are in the motion's tracks.
+- Before changing a motion's way, check that the motion is what moves him: held to something (`ConstraintParent`), only the other one's motion counts.
 - A blend into a motion eats the way its first frames make (High Time lost 0.4 to 0.7 m of height). See how the game blends there: kit `trans.py <motfsm2> <state>`.
 - Mirroring a move also means mirroring its slash marks, knock directions and effect offsets.
 - **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-18, v0.5.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.6.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,31 +9,20 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.5.1-alpha, 2026-12-18)
-Good now: putting the blade away while standing, one hit per slash, flinch timing, slash marks, trails, the "no" sound, particles and sounds,
-Auguries after Angel. The log has no errors; every slash hits once for 15, the third swing for 112.5.
+## K's last run (v0.6.0-alpha, 2026-12-19)
+Good: putting the blade away while walking and running (v0.5.2; it plays on motion layer 2 now). Broken, and fixed in v0.6.1, **not yet run by K**: V froze in his bare skeleton on landing
+from Helm Breaker, and after any swing the blade could not be sent away. One cause: the motion list was not sorted by id, and the game halves its way to a motion.
 
 To do, in this order:
-1. **Putting the blade away while walking or running is still broken.** Standing is right, so the arm's path in the file is right. On paper the arm-only
-   motions (191/20-22) land on the back to the centimetre over V's idle, so the difference is in the game: they play on motion layer 1 (the layer of
-   `pl0200_override.motfsm2`) over a walk. Don't guess a third time. Ask K for one short video of a walk and a run out of each swing, and log per frame
-   for that run: layer 1's bank, motion, frame, speed and blend rate, and `L_UpperArm`, `L_Hand`, `L_WeaponHand` and the blade relative to `Chest`; compare
-   with `chk.py` in the kit. Suspects: the start frame not taken by `changeMotion` on that layer (the whole swing would play again), `L_WeaponHand` not driven by
-   that layer, the engine blending from nothing. "the arm motion was replaced" came once in the whole log, so V's own layer logic is not it.
-   If it can't be made to look right: no arm motion at all, the blade leaves the hand as particles and forms on the back. K takes a small snap over a broken motion.
-2. **Gambit must be off while Mirage Edge is out**; it is a cane move. In the game it is AirTrick (`AirTrickThrow` / `AirTrickCatch` in V's state machine);
-   lead: let `app.PlayerV.get_airTrickEnable` answer no while `shared.mirage`. Untested.
-3. **The red pips need an inner glow** besides the red outline, not an outer one. Now `ColorScale` / `ColorOffset` on the panels `c_DT_gauge[i]`; `c_gauge_in` and
-   `c_gauge_flash` of `app.ui1016GUI` look like the inside and are not tried.
-4. **Defaults K picked in the menu:** appears: particles "Familiar returning", sound "Familiar called", flash on; goes: particles "Familiar returning", sound
-   "Familiar returning". In `tune` of `src/mirage_edge.lua`: come 2, comeSound 2, go 2, goSound 3. He asks whether these lists are all that fits from V and Vergil: they are
-   not, `epvl.py` and the event lists show more. Offer a few more once, then drop the losers from the menu.
-5. **Standing: he snaps a little fast into V's idle** after the blade is on the back. Acceptable. There are only 17-22 frames left in the motions; a longer tail would fix it.
-6. **Book:** once, a stanza began while the book was closing and was cut off. Likely: the button let go in the ten frames between the rewind (540) and the page key (550): the
-   game closes the book, but the script still queues the next line. Drop the queue when tree 2 goes to `DTRecovery.End`, and add the case to `tools/test_book.py`.
-7. Take the `[UBW mirage]` logging out once 1 is settled, then send K a Fluffy zip: everything since v0.3.0-alpha was placed by hand.
+1. **K's run of v0.6.1** (restart needed): Helm Breaker from a jump and a double jump, landing, walking out of it; on an enemy (wind-up 18.75, drop 18.75, landing 37.5); beside a weakened
+   enemy (should stay Helm Breaker); Gambit off with the blade, on with the cane; blade away after a swing; Blistering with nobody there, and all four formations with an enemy
+   (the stick is read with the game's own test now).
+2. **Red pips:** they light up now (`SR_Value`, `EmitIntensity`), with a slider and a "Show" button in the menu. K picks a brightness; make it the default, drop slider and button.
+3. **Particles and sounds for appearing and going:** K's picks are the defaults. Offer a few more from V and Vergil once (`epvl.py`, the event lists), then drop the losers from the menu.
+4. **Standing: he snaps a little fast into V's idle** after the blade is on the back. Acceptable; a longer tail in the motions would fix it.
+5. Take the `[UBW mirage]` logging out once Helm Breaker is settled, then send K a Fluffy zip: everything since v0.3.0-alpha was placed by hand.
 
-Then **Helm Breaker** (B in the air), **High Time**, **Stinger** (`docs/MIRAGE_EDGE.md`), then small tests for the native button menu and the shop.
+Then **High Time**, **Stinger** (`docs/MIRAGE_EDGE.md`), perhaps aerial moves of Nero's on plain B in the air, then small tests for the native button menu and the shop.
 
 ## Lessons
 - **Vergil's numbers come in three concentration levels, and V has no concentration.** Levels 2 and 3 are built for Vergil's afterimages: the same slash hits two or three
@@ -41,6 +30,9 @@ Then **Helm Breaker** (B in the air), **High Time**, **Stinger** (`docs/MIRAGE_E
 - Look at what Vergil's motion does around the frames you cut (hand-over of the blade, cancel windows) before blending anything in.
 - An effect that "starts" and shows nothing: its emitter group (`GroupNameParameters`) is wrong.
 - Mirroring a move also means mirroring its slash marks, knock directions and effect offsets.
+- **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.
+- The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.
+- In Lua, `tostring(try(...))` fails when the call returns nothing; write `tostring((try(...)))`.
 - `pakx.py` says MISSING for files that a Fluffy mod has replaced (K has Vergil motion mods). Take those from the patch archive by entry.
 
 ## Setup for a chat

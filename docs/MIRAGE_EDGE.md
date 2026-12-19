@@ -48,6 +48,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.6.0-alpha): the
   Vergil's numbers: wind-up and drop at 1.3 times the speed (`PlayerVergilSpeedTrack`), up 0.487 m by frame 11 and back, then 0.5 m per frame and 0.15 more each frame (his `MoveCurve`; ours stops at
   1.5, so that he can't pass through a floor). Hits 454/455/456 with the damage of level 2 x 75 %: 18.75, 18.75, 37.5; after more than 6 m 853 for the landing, 56.25 (his altitude check, landing only).
   Landing: attack 20, jump 15, walk 30; camera shake and rumble 3 are keys in the motion. `VFinishAttackCondition` answers no in the wind-up, or a weakened enemy near would turn it into V's finish.
+- V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
 - **Gambit** (`AirTrick`): `UserVariablesM04.get_tutorialAirTrickDisable`, the switch of mission 4's tutorial, answers yes while the blade is out. The game asks it at every way into the move.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic. Logging `[UBW mirage]` is in for the first run; remove it afterwards.

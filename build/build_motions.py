@@ -219,6 +219,7 @@ def motion(hit, ids, P):
     return bytes(buf)
 
 def motion_list(name, hits, motions, category):
+    order = sorted(range(len(hits)), key=lambda i: hits[i]['id']); hits, motions = [hits[i] for i in order], [motions[i] for i in order]      # the game halves its way to a motion
     name = (name + '\0').encode('utf-16le')
     f = bytearray(struct.pack('<I4sQQQQQI', 85, b'mlst', 0, 0, 0, 0x34, 0, len(motions)) + name); f += b'\0' * (-len(f) % 16)
     pt = len(f); f += b'\0' * (8 * len(motions)); f += b'\0' * (-len(f) % 16); po = []

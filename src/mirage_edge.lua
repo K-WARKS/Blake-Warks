@@ -61,7 +61,7 @@ local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
 if tune.version ~= 2 then tune.version, tune.z = 2, nil end       -- K's depth is the default now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, come = 2, go = 2, comeSound = 2, goSound = 3 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, come = 2, go = 2, comeSound = 2, goSound = 3, red = 10.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -188,33 +188,45 @@ local function vanish()
     show(tune.go, tune.goSound)
 end
 
--- 2) no: the missing bars of the DT gauge flash red, with the menu's "no" sound
+-- 2) no: the missing bars of the DT gauge light up red, twice, with the menu's "no" sound. A bar is two meshes that give light: the outline
+-- (variable 1 = how much) and the inside (0 = how full, 1 = how much; the game lets it flare to 10 when a bar fills). Colour alone is not seen.
 local hud, refused, painted = nil, nil, {}
+local PULSE, EMPTY_BAR = 0.45, 2.5                       -- seconds; how much light both give otherwise
+local function bars(g, i)                                -- panel and mesh of the outline, and of the inside
+    local mesh = sdk.typeof("via.gui.Mesh")
+    local o, n = g:get_field("c_DT_gauge"):call("get_Item", i), g:get_field("c_gauge_in"):call("get_Item", i)
+    return o, o:call("getObject(System.String, System.Type)", "mesh_DTg_out", mesh), n, n:call("getObject(System.String, System.Type)", "mesh_DTg_in", mesh)
+end
 sdk.hook(sdk.find_type_definition("app.ui1016GUI"):get_method("doUpdate"), function(args) thread.get_hook_storage().g = args[2] end, function(r)
     if not refused and #painted == 0 and hud and time < (hud.again or 0) then return r end
     guarded("gauge", function()
-        local g = sdk.to_managed_object(thread.get_hook_storage().g); if not hud or hud.g:get_address() ~= g:get_address() then hud = { g = g:add_ref() } end; hud.again = time + 1.0
-        for _, p in ipairs(painted) do p[1]:call("set_ColorScale", p[2]); p[1]:call("set_ColorOffset", p[3]) end; painted = {}
+        local g = sdk.to_managed_object(thread.get_hook_storage().g); if not hud or hud.g:get_address() ~= g:get_address() then hud = { g = g:add_ref() }; painted = {} end; hud.again = time + 1.0
+        for _, f in ipairs(painted) do f() end; painted = {}
         if not refused then return end
-        local age = time - refused.at; if age > 0.6 then refused = nil; return end
-        local red = 0.5 + 0.5 * math.cos(age / 0.2 * 2 * math.pi)                                                          -- three pulses
-        for _, name in ipairs({ "c_DT_gauge", "c_gauge_in" }) do for i = refused.from, DRAW / 1000 - 1 do                   -- the bar and its inside
-            local p = try(function() return g:get_field(name):call("get_Item", i) end); if not p then break end
-            local s, o = p:call("get_ColorScale"), p:call("get_ColorOffset"); local four = try(function() return o.w end)
-            painted[#painted + 1] = { p:add_ref(), Vector4f.new(s.x, s.y, s.z, s.w), four and Vector4f.new(o.x, o.y, o.z, o.w) or Vector3f.new(o.x, o.y, o.z) }
-            p:call("set_ColorScale", Vector4f.new(s.x, s.y * (1 - red), s.z * (1 - red), s.w))
-            p:call("set_ColorOffset", four and Vector4f.new(o.x + red * 0.9, o.y, o.z, o.w) or Vector3f.new(o.x + red * 0.9, o.y, o.z))
-        end end
+        local age = time - refused.at; if age > 2 * PULSE then refused = nil; return end
+        local red = math.sin(math.pi * age / PULSE) ^ 2
+        for i = refused.from, DRAW / 1000 - 1 do
+            local o, outline, n, inside = bars(g, i); local s, off, a = o:call("get_ColorScale"), o:call("get_ColorOffset"), n:call("get_ColorScale"); local four = try(function() return off.w end)
+            s, a = Vector4f.new(s.x, s.y, s.z, s.w), Vector4f.new(a.x, a.y, a.z, a.w); off = four and Vector4f.new(off.x, off.y, off.z, off.w) or Vector3f.new(off.x, off.y, off.z)
+            local full = n:call("get_PlayState") == "STAGE" and n:call("get_PlayFrame") / 100 or 0.0                        -- the one that is filling
+            painted[#painted + 1] = function()
+                o:call("set_ColorScale", s); o:call("set_ColorOffset", off); n:call("set_ColorScale", a)
+                if outline then outline:call("set_VariableFloat1", EMPTY_BAR) end
+                if inside then inside:call("set_VariableFloat0", full); inside:call("set_VariableFloat1", EMPTY_BAR) end
+            end
+            o:call("set_ColorScale", Vector4f.new(s.x, s.y * (1 - red), s.z * (1 - red), s.w))
+            o:call("set_ColorOffset", four and Vector4f.new(off.x + red * 0.9, off.y, off.z, off.w) or Vector3f.new(off.x + red * 0.9, off.y, off.z))
+            if outline then outline:call("set_VariableFloat1", EMPTY_BAR + (tune.red - EMPTY_BAR) * red) end
+            if inside then
+                inside:call("set_VariableFloat0", 1.0); inside:call("set_VariableFloat1", tune.red * red); n:call("set_ColorScale", Vector4f.new(a.x, a.y, a.z, a.w * red))
+            end
+        end
     end)
     return r
 end)
 local function refuse(dt)
     refused = { at = time, from = math.floor(dt / 1000) }; L("not enough DT: %.0f", dt)
     sdk.find_type_definition("app.MenuSound"):get_method("triggerSystem(System.String)"):call(nil, SND_NO)
-    if hud then for _, name in ipairs({ "c_DT_gauge", "c_gauge_in", "c_gauge_flash" }) do for i = 0, 3 do       -- @@PIPS: temporary, which of them is to be seen
-        local p = try(function() return hud.g:get_field(name):call("get_Item", i) end)
-        if p then L("pip %s %d visible %s state %s", name, i, tostring((try(p.call, p, "get_Visible"))), tostring((try(p.call, p, "get_PlayState")))) end
-    end end end
 end
 
 -- 3) the hits: Vergil's collider file as one more group of V's
@@ -390,6 +402,8 @@ return function()                                        -- the menu
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
+    c, x = imgui.slider_float("Not enough DT: how bright the red bars are", tune.red, 2.5, 60.0, "%.1f"); if c then tune.red = x; changed = true end
+    imgui.same_line(); if imgui.button("Show") then guarded("refuse", refuse, 0) end
     for _, e in ipairs({ { "come", "Appears: particles", PARTICLES }, { "comeSound", "Appears: sound", SOUNDS }, { "go", "Goes: particles", PARTICLES }, { "goSound", "Goes: sound", SOUNDS } }) do
         local names = {}; for i, n in ipairs(e[3]) do names[i] = n[1] end
         c, x = imgui.combo(e[2], tune[e[1]], names); if c then tune[e[1]] = x; changed = true end

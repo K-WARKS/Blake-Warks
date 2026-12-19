@@ -323,4 +323,10 @@ per page, then a page flip, repeating while unread blocks remain.
 - Gambit is off while Mirage Edge is out. Blistering canes without an enemy. The book drops a line that waited for its page when it closes (proven in `tools/test_book.py`).
 - Red pips: the inner panel `c_gauge_in` is tinted too; the log says once per refusal which panels are visible (`@@PIPS`, temporary).
 - The stand-ins kept one callback per engine event only, so the kit's `mock9.py` had not tested the canes since Mirage Edge came in. Both run all of them now.
+- K's run: V froze on landing, and the blade stayed after a swing.
+
+## v0.6.1-alpha (2026-12-19)
+- Both bugs: the motion list had 20-22 behind 30-32. A halving search misses 32 (the landing) and 20-22 (the put-aways, so the arm never finished). All lists of the game are sorted;
+  `build_motions.py` sorts ours now. The motions themselves are unchanged.
+- Red pips: lit instead of tinted. Outline `mesh_DTg_out`: `EmitIntensity` is variable 1; inside `mesh_DTg_in`: `SR_Value` 0 (how full), `FloatParam_1_2` 1 (how bright; 2.5, flares to 10 when a bar fills).
 - Not yet run by K.

@@ -35,8 +35,10 @@ vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,0) end}, get_
 V = obj{get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
   get_GameObject=vgo, get_devilTriggerGauge=function() return DT end, get_isDamage=function() return DAMAGE end,
   get_isLockOn=function() return LOCK end, set_speedY=function(x) SPEED=x; FLOWN[#FLOWN+1]=x end, set_inertiaVector=nop}
-pips = {}; for i=0,9 do pips[i]=obj{get_ColorScale=vec(1,1,1,1), get_ColorOffset=vec(0,0,0), set_ColorScale=function(c) pips[i].s=c end, set_ColorOffset=function(c) pips[i].o=c end} end
-gui = obj{get_GameObject=obj{getComponent=obj{trigger=function(id) SOUND[#SOUND+1]=id end}}}; gui.f.c_DT_gauge=obj{get_Item=function(i) return pips[i] end}
+inner = {}; local function light(p) return obj{set_VariableFloat0=function(x) p.full=x end, set_VariableFloat1=function(x) p.light=x end} end
+for i=0,9 do local p=obj{get_ColorScale=vec(1,1,1,1), get_PlayState="DEFAULT", get_PlayFrame=0}; p.f=p.f or {}; inner[i]=p; local st={}; inner[i].st=st; local m=light(st); rawset(p,"call",function(_,n,x) if n=="set_ColorScale" then st.s=x elseif n:find("getObject") then return m elseif n=="get_ColorScale" then return vec(1,1,1,1) elseif n=="get_PlayState" then return "DEFAULT" end end) end
+pips = {}; for i=0,9 do pips[i]=obj{getObject=light({}), get_ColorScale=vec(1,1,1,1), get_ColorOffset=vec(0,0,0), set_ColorScale=function(c) pips[i].s=c end, set_ColorOffset=function(c) pips[i].o=c end} end
+gui = obj{get_GameObject=obj{getComponent=obj{trigger=function(id) SOUND[#SOUND+1]=id end}}}; gui.f.c_DT_gauge=obj{get_Item=function(i) return pips[i] end}; gui.f.c_gauge_in=obj{get_Item=function(i) return inner[i] end}
 local store = {}; thread = {get_hook_storage=function() return store end}
 sdk = {create_managed_string=function(x) return x end, typeof=function(t) return t end, create_resource=function(k,p) return obj{} end, get_managed_singleton=function() return obj{get_isPause=false} end,
   create_instance=function(t) return t=="via.Prefab" and obj{[".ctor"]=nop, set_Path=nop, set_Standby=nop, get_Ready=true, instantiate=function() return go end}
@@ -58,7 +60,7 @@ now = lambda: (g.L0.bank, g.L0.id)
 def take(t): x = list(g[t].values()); L.execute(t + '={}'); return x
 g.tick(3); g.play(20, 5000); expect('without the blade: the cane', now(), (20, 5000)); g.play(0, 0)
 g.DT = 2500; g.press(8); expect('refused', g.shared.mirage, False); expect('its sound', take('SOUND'), ['SND_DF_UI_CMN_ERROR'])
-expect('third pip red, second not', (g.pips[2].s is not None, g.pips[1].s is not None), (True, False)); g.tick(60); expect('pip restored', (g.pips[2].s.y, g.pips[2].o.x), (1, 0))
+g.tick(13); expect('third pip red and lit, second not', (round(g.pips[2].s.y, 1), g.inner[2].st.full, g.inner[2].st.light > 9, g.pips[1].s is None), (0.0, 1.0, True, True)); g.tick(60); expect('and out again', (g.inner[2].st.full, g.inner[2].st.light), (0.0, 2.5)); expect('pip restored', (g.pips[2].s.y, g.pips[2].o.x), (1, 0))
 g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 12, 13, 912]); expect('sound', take('SOUND'), [3005048639]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.2)
 g.DT = 1500; g.play(20, 5000); expect('first swing, also under three bars', now(), (191, 10)); expect('still on the back', g.PLACE, 'Chest'); g.tick(5); expect('in hand', g.PLACE, 'L_WeaponHand')
 g.tick(34); req = take('REQ'); expect('requests', (req[0], req[1], req[-1], len(req)), ('1:402:14', '1:402:15', '1:12002:33', 18)); expect('own group again', g.hc.f.ColliderAssetIndex, 0)

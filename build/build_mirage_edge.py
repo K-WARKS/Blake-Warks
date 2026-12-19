@@ -11,6 +11,7 @@ from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, mu
 # Nero's Aerial Combo and Roulette Spin (K): his own collider file beside Vergil's, his hits at 69 % of the damage, also without killing. He has the sword in the left hand already, so nothing is mirrored. His two
 # effects there, the arc of a slash and the whirl, only in V's colours.
 NERO, NERO_SETS, NERO_DAMAGE = 'Collision/CharacterCollider/Player/pl0000.rcol', {64: 100, 65: 100, 66: 80, 68: 80, 67: 120, 72: 96, 69: 90, 70: 90, 71: 90}, 0.69
+NERO_FULL, SPHERE = {65: 112, 66: 113, 67: 114}, 0x50      # normal: Exceed; where a shape's place and radius are
 NERO_FX = ['VFX/EffectEditer/EFD_Player/EFD_pl0000/efd_03_pl0000_000_00.efx', 'VFX/EffectEditer/EFD_Player/EFD_Weapon/EFD_wp00_001/efd_wp00_001_004_00.efx']
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
@@ -144,7 +145,18 @@ def nero(d, R):
         kind, f = inst[objects[i]]; assert kind == 'app.AttackUserData'; now, = struct.unpack_from('<f', d, f['DamageValue'][0]); assert now == NERO_SETS[sid], (sid, now)
         struct.pack_into('<f', d, f['DamageValue'][0], now * NERO_DAMAGE); o = f['DevilTriggerAdd'][0]; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] * DT)
         o = f['AttackFlag'][0]; struct.pack_into('<Q', d, o, struct.unpack_from('<Q', d, o)[0] | NODIE_DYING); done.add(sid)
-    assert done == set(NERO_SETS), done; return bytes(d)
+    assert done == set(NERO_SETS), done
+    # With Roulette Spin bought the Aerial Combo builds all of Nero's DT (K). For that his Exceed sets, which V has no use for, get the numbers of the normal ones; their blade as wide as the normal one's
+    sid = [struct.unpack_from('<2i', d, ro + 0x30 * i) for i in range(sets)]; at = {s: (i, g) for i, (s, g) in enumerate(sid)}; go, = struct.unpack_from('<Q', d, 32)
+    for a, b in NERO_FULL.items():
+        (i, g), (k, h) = at[a], at[b]; f, t = inst[objects[i]][1], inst[objects[k]][1]
+        for key, (o, kind) in f.items():
+            if kind in ('F32', 'S32', 'U32', 'U64', 'Bool'): size = {'U64': 8, 'Bool': 1}.get(kind, 4); d[t[key][0]:t[key][0] + size] = d[o:o + size]
+        o = t['DevilTriggerAdd'][0]; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] / DT)
+        x, y = (struct.unpack_from('<Q', d, go + 0x50 * n + 40)[0] for n in (g, h))
+        for n in range(3):
+            p, q = x + 0xA0 * n, y + 0xA0 * n; assert struct.unpack_from('<I', d, p + 64) == struct.unpack_from('<I', d, q + 64); d[q + SPHERE:q + SPHERE + 16] = d[p + SPHERE:p + SPHERE + 16]
+    return bytes(d)
 
 def without_last_component(d):
     """a prefab with one GameObject: its last component dropped from the tables"""

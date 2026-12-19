@@ -30,7 +30,7 @@ for _, s in ipairs({
     { id = 905, key = "aerial", page = EDGE, sold = 120, nero = true, price = 5000, name = "b689f80d-7414-4562-ac08-234123d41e81", nil,
       "Mirage Edge swung in mid-air. V sinks\r\nwith each swing. With a full DT Gauge\r\nhe stays aloft." },
     { id = 906, key = "roulette", page = EDGE, sold = 120, nero = true, price = 7000, needs = 905, name = "bed6513b-54cc-4072-a72b-b6732b7d9d98", nil,
-      "V whirls upward with the blade and\r\ncarries enemies along, once per jump.\r\nNeeds a full DT Gauge." },
+      "V whirls upward, once per jump, with a\r\nfull DT Gauge. Aerial Combo also fills\r\nthe gauge twice as fast from now on." },
 }) do SKILLS[#SKILLS + 1] = s end
 -- memo and input of those, as Vergil's entries name them
 local TEXTS = {
@@ -154,9 +154,9 @@ local function write(c)
     local x = words[guid(c:call("get_MessageId"))]; if x then c:call("set_Message", sdk.create_managed_string(type(x) == "function" and x(say) or x)) end
 end
 local function under(panel) local k = panel and panel:call("get_Child"); if k then walk(k, write) end end
-local function after(kind, name, f)                      -- f(menu, first argument) when one of its methods is done
+local function after(kind, name, f, all)                    -- f(menu, first argument) when one of its methods is done
     sdk.hook(sdk.find_type_definition(kind):get_method(name), function(args) local st = thread.get_hook_storage(); st.ui, st.x = args[2], args[3] end, function(r)
-        local st = thread.get_hook_storage(); guarded(name, function() local ui = sdk.to_managed_object(st.ui); if ui:get_field("playerID") == V then f(ui, st.x) end end); return r
+        local st = thread.get_hook_storage(); guarded(name, function() local ui = sdk.to_managed_object(st.ui); if all or ui:get_field("playerID") == V then f(ui, st.x) end end); return r
     end)
 end
 local SHOP, LIST = "app.ui2027GUI", "app.ui3110GUI"
@@ -204,7 +204,7 @@ local function play(ui)
         end) end
     end
 end
-after(LIST, "doUpdate", play)
+after(LIST, "doUpdate", play, true)                     -- for everybody: Nero, Dante and Vergil have their clips here now, too
 sdk.hook(sdk.find_type_definition(LIST):get_method("setupSkillThumbnail_Texture"), function(args)
     if film and film.shown and guarded("pictures", function() return rowOf(sdk.to_managed_object(args[2])) == film.row end) then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, same)

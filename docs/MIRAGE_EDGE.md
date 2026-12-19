@@ -43,7 +43,7 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
 - **Nero's aerial moves** (K, 2026-12-19). Plain B in the air: Aerial Combo, also without full DT: "the airtime is what the DT buys him". The first swing holds his height, each later one
   sinks, by what Nero sinks in a later round; with full DT he stays up as Nero does. Roulette Spin (pause after the second swing) only with full DT, because it rises, and once per jump (landing, enemy step); without full DT the combo
   goes on to the third swing and the bars flash red. 69 % of Nero's damage. For sale: Aerial Combo 5000 (Vergil and Dante have theirs, Aerial Rave, for nothing, so no price to copy), Roulette 7000 as Nero's (Vergil's Aerial Rave B: 7500), for sale only once Aerial Combo
-  is owned. Swings 2 and 3 sink as in Nero's third round (0.86 and 1.23 m: a low jump, 2.4 m, buys about one combo). Sounds of Mirage Edge, three sets to choose from; V grunts where Nero shouts, for Roulette a few lines to choose from.
+  is owned. Swings 2 and 3 sink as in Nero's third round (0.86 and 1.23 m: a low jump, 2.4 m, buys about one combo). Sounds of Mirage Edge, V grunts where Nero shouts, for Roulette a few lines to choose from.
   White hair with full DT until he lands; full DT is asked at each swing; no flash if Roulette isn't bought or is used up in this jump; near a weakened enemy plain B stays the cane's finish; half of Nero's DT per hit.
 - Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
 
@@ -68,6 +68,8 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   before he has sheathed it. The state begins anew with each B, so the script goes by the last motion and its frame: 61 after 60 before 40; after 61 the third before 30, Roulette from 30 to 50, else a new first one.
   *Hits:* his own collider file (`pl0200_UBW_Nero.rcol`) as group 2 beside Vergil's, which is 1. *Height:* free fall from 0, `speedY` from a smooth curve through his keys (which curve the game draws through them, type 5, isn't known). *Sinking:* Nero's by the game itself
   (V's attack counts as four, three taken off again); without full DT 0.039 m per frame more (6 x 0.0065) from the second swing of a jump on. *Inertia:* the game gives V 75 % once at the start; scaled to Nero's 25 or 15.5 %, 0.0003 less each frame.
+  *Out of Roulette* he is on his way down, and its last hit has thrown the enemy up (`CustomTransScaleParamID` 154: 0.6 of the enemy's own `Upper`; 153, 0.75, for the first two; list in the kit, `sh/out54`): the next swing lifts him over its first 14 frames. Nero has the same gap.
+  *DT:* half of Nero's, all of it once Roulette is bought (K: else it is a rough upgrade): sets 112-114, his Exceed ones, with the numbers and blade boxes of 65-67. *Sounds* (K): low, low 2, High Time's; Roulette has Helm Breaker's.
   *Effects:* ids 941-944, all layers in the blade's colour. *Shake:* his 101 and 102 are "small" and "medium" of his own list, 1 and 2 in V's. *Left out:* the Exceed sets and tracks (V has none), `DevilArmSupportAttackTrack` (his breakers), `JointConstraintSettingTrack` of
   the third swing (off while it strikes, and V's left hand holds the blade all the time), the facial trigger tracks (the script plays the voice).
 - **High Time:** 33 in the place of 20/5000. At frame 21, with B held since the press, `setAction(DoubleJumpUpMiss)`, and for Griffon the order `JumpSupport` (`OrderType.Support`), or `summonsServant(Griffon, 11)`
@@ -128,7 +130,7 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   skill's name (`IDstring` beside it is often wrong and not used). Ours for Abilities and Cane have more in them (`build/build_menu.py`), exchanged in `requestReadyPrefab`. A clip is drawn into `SkillShopThumbnail.rtex`
   (`MoviePlayer.get_MovieTextureResource`) after `requestMoviePlay(name id)`. The pause menu never asks for one, only for pictures; the script does. The row is the same (`ui2015.gui`): `c_movie` has the play states LOADING and MOVIE (`MenuBase.setPlayState`), but `ui3110.gui` gives `t_movie` an empty
   `UVSequence`, which throws its texture out (white rectangle) and leaves it invisible: `setTexture` with the player's `get_MovieTextureResource`, 320 x 170, then `set_Visible`. `updateCore` calls
-  `setupSkillThumbnail_Texture` in every frame, which puts the pictures back: skipped while a clip plays on the row. The manager is gone when the menu closes.
+  `setupSkillThumbnail_Texture` in every frame, which puts the pictures back: skipped while a clip plays on the row. The manager is gone when the menu closes. Since v0.10.1 for all characters: nothing in it was V's only.
 - **The pause menu's list** is `app.ui3110GUI`: `setupSkillData` makes copies of the categories each time (`categoryData`), so an entry can be moved there at run time; `updateMemo` shows name, text and input by message id.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic.

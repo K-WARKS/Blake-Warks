@@ -454,3 +454,5 @@ per page, then a page flip, repeating while unread blocks remain.
   (a leftover `ubw_colou4/efd_03_pl0200_600_00_b.efx` in K's game folder does nothing).
 - K's run of v0.9.11: the flicker is gone.
 - **v0.10.0-alpha** (2026-12-19, deployed, waiting for K's run): Nero's Aerial Combo and Roulette Spin for Mirage Edge, for sale; sinking without full DT; three sets of sounds and seven lines to choose from.
+- K's run of v0.10.0: both moves good ("you basically oneshot this one"). Wrong: Shadow full size beside V for one frame at Stinger (clip: frame 4); after Roulette the combo's first swing passes under the enemy; none of the lines.
+- **v0.10.1-alpha** (2026-12-19, deployed, waiting for K's run): Shadow no longer seen before her wave; a lift out of Roulette; Roulette doubles the combo's DT; clips in the pause menu for everybody; K's sounds; 14 other lines.

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.10.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.10.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,8 +14,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
 
 ## Next
-1. **v0.10.0 to be run by K: Aerial Combo and Roulette Spin** (full restart: new motions, colliders, effects, menu page). Both must be bought first (5000, then 7000). Never run yet: blade's grip and twist in Nero's motions, sinking by feel, look of the effects in violet, the third collider
-   group, the two entries copied from Nero's in shop and list with their clips. K picks a set of sounds and a line for Roulette in the script's menu (Mirage Edge): then make them the default and take the lists out (`NERO.sets`, `NERO.lines`). How it works: `docs/MIRAGE_EDGE.md`.
+1. **v0.10.1 to be run by K** (full restart: voice bank, colliders). v0.10.0 confirmed: shop, grip, sinking, effects, Roulette. New and not run: Shadow's one frame beside V at Stinger; the lift out of Roulette into the combo (0.5 m is a guess, slider in the menu); all of Nero's DT for
+   the combo once Roulette is bought; clips in the pause menu for Nero, Dante and Vergil; 14 lines for Roulette. When K has picked a line and a height: make them the default, take `NERO.lines`, the slider and the other events in `build/add_lines.py` out.
    After it K wants to go through what is left: the other Mirage Edge moves (Combo B, Round Trip, Million Stab, Drive, Over Drive, Deep Stinger), then the rest of this list.
 2. Small tests for the native button menu ("Change Weapon"). The shop is done.
 3. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
@@ -23,6 +23,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **Calling a familiar after `UpdateMotion` shows it for one frame in its default pose:** its state, which hides it, begins with the next motions, and the frame is drawn before. Call it in the pre-entry of `UpdateBehavior`; for the states the order stays the same.
 - **How an air attack sinks:** `JumpSpeedController.init` takes the count *before* it adds the attack: the first two of a jump are free. It moves him directly, so it also works while the script has `speedY`.
 - A camera shake's number is an entry of the character's own list: compare the lists' names before taking a number over from another character.
 - Motion lists that a Fluffy mod has blanked: kit `zero.py`, which finds them in the archives by name.

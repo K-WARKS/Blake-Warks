@@ -75,19 +75,22 @@ local NERO = { first = 60, second = 61, third = 62, roulette = 63, again = { [60
     rcol = "Collision/CharacterCollider/Player/pl0200_UBW_Nero.rcol",
     fx = { arc1 = { id = 941, file = "efd_03_pl0000_000_00", at = { 0.0, 1.7, 0.25 }, turn = { 0.0, 50.0, 140.0 } }, arc2 = { id = 942, file = "efd_03_pl0000_000_00", at = { 0.0, 1.8, 0.0 }, turn = { -10.0, -10.0, -130.0 } },
            arc3 = { id = 943, file = "efd_03_pl0000_000_00", at = { 0.25, 1.5, -0.2 }, turn = { 40.0, 0.0, 20.0 }, scale = 0.8 }, whirl = { id = 944, file = "efd_wp00_001_004_00", at = { 0.0, 0.0, 0.0 } } },
-    -- for K to choose from: swings one to three, Roulette; what he says in Roulette (the words by ear)
-    sets = { { "Light, light, heavy; Helm Breaker's for Roulette", { { 8, SND.short } }, { { 5, SND.short2 } }, { { 4, SND.long } }, { { 1, SND.helm } } },
-             { "Low; High Time's for the third, Stinger's for Roulette", { { 8, SND.low } }, { { 5, SND.low2 } }, { { 4, SND.high } }, { { 1, SND.rush } } },
-             { "Light, low, thrust; three swings for Roulette", { { 8, SND.short2 } }, { { 5, SND.low } }, { { 4, SND.thrust } }, { { 6, SND.long }, { 13, SND.short }, { 20, SND.short2 } } } },
-    lines = { { "Strongest grunt", 1415886990 }, { "Strong grunt", 1715987554 }, { "\"Now consume them\" / \"Checkmate\"", 428266469 }, { "\"Keep struggling\"", 3231627856 }, { "\"No escape\"", 2330088108 }, { "\"The floor is yours\"", 3951967216 }, { "\"Make haste\"", 253038723 } } }
+    full = { [65] = 112, [66] = 113, [67] = 114 },       -- the same hits with all of Nero's DT instead of half: once Roulette is bought (K)
+    -- for K to choose from: what he says in Roulette, by ear; each has an event of its own (build/add_lines.py)
+    lines = { { "Do you like to dance?", 4123771904 }, { "The curtain falls", 1733904527 }, { "This is the end", 3361284362 }, { "Into nothingness", 2533161703 },
+              { "This will sting a little", 3257845430 }, { "Who's ready to die first?", 1357219660 }, { "So eager to die", 389947253 }, { "Nowhere to run", 1061734363 },
+              { "Rest in peace", 162242701 }, { "I envy your optimism", 2048570465 }, { "Struggle all you want", 2606923466 }, { "No more games", 2144156086 },
+              { "This is your nightmare", 3962446134 }, { "This is your misery", 2324010490 } } }
 do
     local grunt = 2124597612                             -- SND_AUTO_PL0200_V_ATK_M, as in Combo A
-    SWINGS[60] = { air = true, nero = 1, hand = 3, back = 47, trail = { { 8, 23 } }, hits = { { 16, 19, 65 }, { 18, 19, 64 } }, sounds = { { 45, SND.back } }, fx = { { 11, "arc1" } }, voice = { 8, grunt } }
-    SWINGS[61] = { air = true, nero = 2, hand = 0, back = 51, trail = { { 6, 17 } }, hits = { { 12, 15, 66 }, { 14, 15, 68 } }, sounds = { { 50, SND.back } }, fx = { { 9, "arc2" } } }
-    SWINGS[62] = { air = true, nero = 3, hand = 0, back = 54, trail = { { 10, 21 } }, hits = { { 13, 16, 67 }, { 15, 16, 72 } }, sounds = { { 50, SND.back } }, fx = { { 10, "arc3" } }, voice = { 7, grunt } }
-    SWINGS[63] = { air = true, nero = 4, hand = 0, back = 51, trail = { { 8, 34 } }, hits = { { 10, 12, 69 }, { 17, 19, 70 }, { 24, 26, 71 } }, sounds = { { 45, SND.back } }, fx = { { 8, "whirl" } }, voice = { 2 } }
+    SWINGS[60] = { air = true, nero = 1, hand = 3, back = 47, trail = { { 8, 23 } }, hits = { { 16, 19, 65 }, { 18, 19, 64 } }, sounds = { { 8, SND.low }, { 45, SND.back } }, fx = { { 11, "arc1" } }, voice = { 8, grunt } }
+    SWINGS[61] = { air = true, nero = 2, hand = 0, back = 51, trail = { { 6, 17 } }, hits = { { 12, 15, 66 }, { 14, 15, 68 } }, sounds = { { 5, SND.low2 }, { 50, SND.back } }, fx = { { 9, "arc2" } } }
+    SWINGS[62] = { air = true, nero = 3, hand = 0, back = 54, trail = { { 10, 21 } }, hits = { { 13, 16, 67 }, { 15, 16, 72 } }, sounds = { { 4, SND.high }, { 50, SND.back } }, fx = { { 10, "arc3" } }, voice = { 7, grunt } }
+    SWINGS[63] = { air = true, nero = 4, hand = 0, back = 51, trail = { { 8, 34 } }, hits = { { 10, 12, 69 }, { 17, 19, 70 }, { 24, 26, 71 } }, sounds = { { 1, SND.helm }, { 45, SND.back } }, fx = { { 8, "whirl" } }, voice = { 2 } }
     STICK[60], STICK[61], STICK[62], STICK[63] = { 0.02, 0.0, 0.2, 0.2, 0.0 }, { 0.0175, 0.0, 0.2088, 0.194, 0.0 }, { 0.015, 0.0, 0.1088, 0.198, 0.0 }, { 0.0125, 0.0, 1.0, 1.0, 1.0 }
 end
+-- Out of Roulette he is on his way down and the enemy whom its last hit threw is above him: the next swing carries him up a little, before it strikes
+function NERO.eased(f) local x = math.max(0.0, math.min(1.0, f / 14)); return x * x * (3 - 2 * x) end
 function NERO.height(id, f)                              -- a smooth curve through his keys that nowhere goes beyond them
     local k = NERO.up[id]; local n = #k
     if f <= 0 then return 0.0 elseif f >= k[n][1] then return k[n][2] end
@@ -136,10 +139,10 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, airSounds = 1, airLine = 1 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, spinLine = 1, spinLift = 0.5 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
-if not NERO.sets[tune.airSounds] then tune.airSounds = 1 end; if not NERO.lines[tune.airLine] then tune.airLine = 1 end
+if not NERO.lines[tune.spinLine] then tune.spinLine = 1 end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -361,7 +364,7 @@ local function strike(v, ids, nero)
     local index = colliders(v); if not index then error("the colliders are not ready") end
     local hc = v:call("get_cachedHitController"); local own = hc:get_field("ColliderAssetIndex")
     hc:set_field("ColliderAssetIndex", nero and index + 1 or index)
-    local ok, e = pcall(function() for i = 3, #ids do hc:call("requestCollider", ids[i], nil) end end)
+    local ok, e = pcall(function() for i = 3, #ids do hc:call("requestCollider", nero and shared.skill("roulette") and NERO.full[ids[i]] or ids[i], nil) end end)
     hc:set_field("ColliderAssetIndex", own); if not ok then error(e) end
 end
 local playing = nil                                      -- the swing: { id, at = last frame, hits }
@@ -492,7 +495,7 @@ local function start(v, l, b, id, f)                     -- before the motion up
         b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
         if not frame then playing = { id = new, at = -1.0, held = true, rises = new == AIRRUSH or new == AIRSTAB and playing ~= nil and playing.id == AIRRUSH } end
         if new >= NERO.first then
-            climb = nil; NERO.count = NERO.count + 1; local up = full(v); playing.sinks = not up and NERO.count > 1; white = white or up; NERO.spun = NERO.spun or new == NERO.roulette
+            climb = nil; playing.lifts = was == NERO.roulette and tune.spinLift; NERO.count = NERO.count + 1; local up = full(v); playing.sinks = not up and NERO.count > 1; white = white or up; NERO.spun = NERO.spun or new == NERO.roulette
             v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0))                -- Nero's count as one each, too; the game takes care of their sinking
             if NERO.no then NERO.no = nil; refuse(v:call("get_devilTriggerGauge"), math.floor(v:call("get_maxDevilTriggerGauge") / 1000)) end
         end
@@ -520,7 +523,7 @@ end
 local function climbed(id, f) local c = CLIMBS[id]; local x = math.max(0.0, math.min(1.0, f / c[2])); return c[1] * x * x * (3 - 2 * x) end
 local function fly(v, id, f, speed)                      -- his speed in metres per frame, up is positive
     if id >= NERO.first then
-        if f < NERO.up[id][1] then v:call("set_speedY", NERO.height(id, f + speed) - NERO.height(id, f) - (playing.sinks and NERO.sink or 0.0) + GRAVITY) end; return
+        if f < NERO.up[id][1] then v:call("set_speedY", NERO.height(id, f + speed) - NERO.height(id, f) + (playing.lifts and playing.lifts * (NERO.eased(f + speed) - NERO.eased(f)) or 0.0) - (playing.sinks and NERO.sink or 0.0) + GRAVITY) end; return
     end
     if id == AIRRUSH or id == AIRSPOT or id == AIRSTAB and f < FALLING then                                 -- on the spot he stays up in the wind-up, as in V's own attack there
         v:call("set_speedY", ((playing.rises and 1.0 or id == AIRSTAB and GOES.hop or 0.0) * (climbed(id, f + speed) - climbed(id, f))) + GRAVITY); return
@@ -664,7 +667,7 @@ local function follow(v)                                 -- after it: everything
         local speed = s.speed or 1.0
         if s.pace then for _, p in ipairs(s.pace) do if f >= p[1] then speed = p[2] end end; l:call("set_Speed", speed) end
         if dash and dash.ask then
-            dash.ask = nil; if dash.air then local _, status = familiar(v, TOW); if guarded("griffon", callFor, v, TOW) then tow = { on = true, at = time, poof = status ~= 0 } end else guarded("shadow", withShadow, v) end
+            dash.ask = nil; if dash.air then local _, status = familiar(v, TOW); if guarded("griffon", callFor, v, TOW) then tow = { on = true, at = time, poof = status ~= 0 } end else dash.call = true end
         end
         if s.speed then l:call("set_Speed", s.quick and f >= s.quick and 1.0 or s.speed) end
         if s.rise then
@@ -687,9 +690,8 @@ local function follow(v)                                 -- after it: everything
             elseif x[2] == "leap" then if dash and dash.alone then guarded("leap", onV, GROUND.leap.id, 10.0) end
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
-        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or s.voice[2] or NERO.lines[tune.airLine][2], true) end
+        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or s.voice[2] or NERO.lines[tune.spinLine][2], true) end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
-        for _, x in ipairs(s.nero and NERO.sets[tune.airSounds][s.nero + 1] or {}) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
         for _, h in ipairs(playing.high and s.high or s.better and shared.skill("stinger2") and s.better or s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h, s.nero) end end
         if s.all and f >= s.all - EARLY and f < s.back and not blade.away and not blade.going then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
     elseif blade and blade.away then
@@ -776,6 +778,12 @@ re.on_application_entry("UpdateBehavior", function()
         if age > LINGER then remove() end
     elseif blade.leave and (not playing or struck()) or dt < KEEP and not playing and not blade.away then vanish() end
 end)
+-- Shadow is called before the next update, not at once: her state, which hides her, only begins with the motions. Called after them, as it was, she was drawn for one frame as she stands, next to V.
+-- For both of them everything else happens in the same order as before.
+re.on_pre_application_entry("UpdateBehavior", function()
+    if not dash or not dash.call then return end
+    dash.call = nil; local v = try(getV); if v and playing and playing.id == RUSH then guarded("shadow", withShadow, v) end
+end)
 re.on_pre_application_entry("UpdateMotion", function()
     local v = try(getV); if not v then last = nil; return end
     guarded("start", function() local l = layer(v, 0); start(v, l, l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")) end)
@@ -805,10 +813,9 @@ return function()                                        -- the menu
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end
     end
-    for key, what in pairs({ airSounds = { "Aerial Combo and Roulette Spin: sounds", NERO.sets }, airLine = { "What V says in Roulette Spin", NERO.lines } }) do
-        local names = {}; for i, x in ipairs(what[2]) do names[i] = x[1] end
-        c, x = imgui.combo(what[1], tune[key], names); if c then tune[key] = x; changed = true end
-    end
+    local names = {}; for i, l in ipairs(NERO.lines) do names[i] = l[1] end
+    c, x = imgui.combo("What V says in Roulette Spin", tune.spinLine, names); if c then tune.spinLine = x; changed = true end
+    c, x = imgui.slider_float("Roulette Spin, then the combo: V rises (m)", tune.spinLift, 0.0, 1.5, "%.2f"); if c then tune.spinLift = x; changed = true end
     if changed then save() end
     imgui.text("For testing:")
     for _, name in ipairs({ "griffon", "shadow" }) do

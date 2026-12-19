@@ -175,7 +175,6 @@ local function draw(v)
     blade.body = component(blade.vgo, "via.effect.script.ObjectEffectManager")
     blade.tr:call("set_Parent", body); place("back"); shared.mirage = true
     blade.glow = { EmissiveColor_Low = look[3], EmissiveColor_High = look[4] }
-    L("drawn; DT %.0f", v:call("get_devilTriggerGauge"))
 end
 local function dressUp()                                 -- once its components are awake, a frame after it was made
     guarded("material", material, blade.glow); guarded("effect data", addEffects)
@@ -186,25 +185,25 @@ end
 local FADE, LINGER = 0.35, 1.2                           -- the mesh is gone after one, its effects after the other
 local function vanish()
     if blade.going then return end
-    blade.going = time; shared.mirage = false; L("gone")
+    blade.going = time; shared.mirage = false;
     guarded("trail", trail, false); if blade.aura then guarded("aura", blade.aura.call, blade.aura, "finishAll"); blade.aura = nil end
     show(GO, RETURNING)
 end
 
 -- 2) no: the missing bars of the DT gauge light up red, twice, with the menu's "no" sound. The inside of a bar is drawn by its state STAGE,
--- frame 0 to 100 = how full (that is how the game fills the one in progress); an empty bar is filled like that, coloured, and put back.
+-- frame 0 to 100 = how full (that is how the game fills the one in progress); an empty bar is filled like that, coloured, and emptied again. It stays
+-- in STAGE: its other state, DEFAULT, sets nothing, so the bar would stay full and grey.
 -- A ColorScale over 1 glows. It must be set this late in the frame: earlier, the game sets its own again. Alpha makes the inside fade.
-local hud, refused, lit, probed = nil, nil, nil, false
+local hud, refused, lit = nil, nil, nil
 local PULSE, GLOW = 0.45, 8.0                            -- seconds; how bright
-local function fill(b, state, frame) b.n:call("set_PlayState", state); b.n:call("set_PlayFrame", frame); b.n:call("set_Play", false) end
+local function fill(b, frame) b.n:call("set_PlayState", "STAGE"); b.n:call("set_PlayFrame", frame); b.n:call("set_Play", false) end
 local function copy(c) local w = try(function() return c.w end); return w and Vector4f.new(c.x, c.y, c.z, w) or Vector3f.new(c.x, c.y, c.z) end
 local function bars(red, over)
     if not lit then
         lit = {}
         for i = refused.from, DRAW / 1000 - 1 do
             local o, n = hud.g:get_field("c_DT_gauge"):call("get_Item", i), hud.g:get_field("c_gauge_in"):call("get_Item", i)
-            lit[#lit + 1] = { i = i, o = o, n = n, scale = copy(o:call("get_ColorScale")), offset = copy(o:call("get_ColorOffset")), inner = copy(n:call("get_ColorScale")),
-                              state = n:call("get_PlayState"), frame = n:call("get_PlayFrame") }
+            lit[#lit + 1] = { i = i, o = o, n = n, scale = copy(o:call("get_ColorScale")), offset = copy(o:call("get_ColorOffset")), inner = copy(n:call("get_ColorScale")) }
         end
     end
     for _, b in ipairs(lit) do
@@ -212,16 +211,14 @@ local function bars(red, over)
         if over then
             b.o:call("set_ColorScale", s); b.o:call("set_ColorOffset", off); b.n:call("set_ColorScale", a)
             local dt = getV():call("get_devilTriggerGauge") - b.i * 1000
-            if dt <= 0 then fill(b, b.state, 0.0) elseif dt < 1000 then fill(b, "STAGE", dt / 10) end              -- one that got full meanwhile stays so
+            if dt < 1000 then fill(b, math.max(dt, 0) / 10) end                      -- one that got full meanwhile stays so
         else
-            fill(b, "STAGE", 100.0)
+            fill(b, 100.0)
             b.o:call("set_ColorScale", Vector4f.new(s.x + (GLOW - s.x) * red, s.y * (1 - red), s.z * (1 - red), s.w))
             b.o:call("set_ColorOffset", try(function() return off.w end) and Vector4f.new(off.x + red * 0.9, off.y, off.z, off.w) or Vector3f.new(off.x + red * 0.9, off.y, off.z))
             b.n:call("set_ColorScale", Vector4f.new(GLOW, 0.0, 0.0, a.w * red))
-            if not probed and red > 0.9 then L("bar %d: was %s %.0f, now %s %.0f", b.i, tostring(b.state), b.frame, tostring(b.n:call("get_PlayState")), b.n:call("get_PlayFrame")) end
         end
     end
-    if red > 0.9 then probed = true end
     if over then lit = nil end
 end
 sdk.hook(sdk.find_type_definition("app.ui1016GUI"):get_method("doUpdate"), function(args)                   -- which HUD there is
@@ -235,7 +232,7 @@ re.on_pre_application_entry("LateUpdateBehavior", function()
 end)
 local function refuse(dt)
     if lit then guarded("bars", bars, 0, true) end       -- pressed again meanwhile: from the start
-    refused = { at = time, from = math.floor(dt / 1000) }; L("not enough DT: %.0f", dt)
+    refused = { at = time, from = math.floor(dt / 1000) }
     sdk.find_type_definition("app.MenuSound"):get_method("triggerSystem(System.String)"):call(nil, SND_NO)
 end
 
@@ -249,9 +246,8 @@ local function colliders(v)                              -- the group's index, o
             local g = sdk.create_instance("via.physics.RequestSetCollider.RequestSetGroup"):add_ref(); group.g = g
             g:call("set_Resource", holder("via.physics.RequestSetColliderResource", RCOL)); rsc:call("setRequestSetGroupsCount", 2); rsc:call("setRequestSetGroups", 1, g)
         end
-        L("collider groups: %d, ours is %d", n, group.index)
     end
-    if not group.ready and try(rsc.call, rsc, "getRequestSetUserData(System.UInt32, System.UInt32)", group.index, 408) then group.ready = true; L("colliders ready") end
+    if not group.ready and try(rsc.call, rsc, "getRequestSetUserData(System.UInt32, System.UInt32)", group.index, 408) then group.ready = true end
     return group.ready and group.index or nil
 end
 local function strike(v, ids)
@@ -268,7 +264,6 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         local v = getV(); local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController")
         if not v or not from or from:get_address() ~= v:call("get_cachedHitController"):get_address() then return end
         local dying = sdk.to_managed_object(args[2]):call("isStateDying")
-        L("hit: swing %d frame %.0f damage %.1f%s", playing.id, playing.at, di:get_field("Damage"), dying and " (weakened: none)" or "")
         if dying then di:set_field("Damage", 0.0); di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end
     end)
 end, function(r) return r end)
@@ -306,10 +301,10 @@ local function start(v, l, b, id, f)                     -- before the motion up
     if new then
         l:call("changeMotion", BANK, new, 0.0, blend, 2, 1)
         b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); playing = { id = new, at = -1.0 }
-        if new == HELM then blade.from = height(v) elseif new == LAND then playing.high = blade.from - height(v) >= HIGH; L("landed, %.1f m down", blade.from - height(v)) end
+        if new == HELM then blade.from = height(v) elseif new == LAND then playing.high = blade.from - height(v) >= HIGH end
         if blade.away then guarded("arm", letGo, v, blend) end
         if SWINGS[was] then place("hand") end
-        guarded("trail", trail, false); L("swing %d, DT %.0f", new, v:call("get_devilTriggerGauge"))
+        guarded("trail", trail, false)
     end
     last = b == BANK and id or b == SWING_BANK and (id == SWING and "swing" or id == AIR and "air") or "other"; at = f
 end
@@ -330,7 +325,6 @@ local function follow(v)                                 -- after it: everything
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
         local old = playing; playing = nil; guarded("trail", trail, false)
         local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed
-        if air then L("Helm Breaker left at %d, frame %.0f, for %d/%d", old.id, old.at, b, id) end
         if speed and math.abs(l:call("get_Speed") - speed) < 0.01 then l:call("set_Speed", 1.0) end
         if blade and (air or v:call("get_isDamage") or last == "swing") then
             if blade.away then guarded("arm", letGo, v, 4.0) end
@@ -413,7 +407,6 @@ return function()                                        -- the menu
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
-    if imgui.button("Show the red DT bars") then guarded("refuse", refuse, 0) end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end

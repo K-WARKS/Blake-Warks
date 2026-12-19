@@ -347,4 +347,11 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's picks for voice, particles and sounds are fixed, the menu lists are gone (they are in v0.6.2 if wanted again).
 - Combo A: `SND_AUTO_PL0200_V_ATK_M` in the motions instead of `_S`. The cane's two hits keep theirs.
 - Vergil's `efd_03_pl0800_200_39.efx` as a grey copy in `UBW_colou4`, coloured by the script like the blade. Its distortion layer is left as it is.
+- K's run: red flash good, but empty pips end up grey; grunts good; no particles at all when he draws the blade.
+
+## v0.6.4-alpha (2026-12-19)
+- Empty pips: left in STAGE 0 instead of DEFAULT, whose clip has no tracks, so the bar stayed at 100.
+- Recolouring: `colours()` took bytes of a texture path for colours when an attribute (type 20) is shorter than its type can be, and a few numbers without alpha too. Damaged since they were made:
+  `efd_wp08_000_001_01` (layer "ライン2"), `efd_03_pl0800_004_102` (the distortions), `200_39` (whole effect gone); a number in `004_10`. Now nothing inside a path is touched, and the build stops if it is.
+- `[UBW mirage]` logging and the test button are out. Fluffy zip sent to K, the first since v0.3.0-alpha.
 - Not yet run by K.

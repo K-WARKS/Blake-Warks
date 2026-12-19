@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.6.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.6.4-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,17 +9,26 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.6.2-alpha, 2026-12-19)
-Good: gash and dust of Helm Breaker. Picked: "Grunt, strongest" for Helm Breaker, "Grunt, middle" for Combo A, Vergil's double going (in the blade's colour) and V's familiar returning for
-appearing and going. All fixed as defaults, the lists are gone. Red pips: only bars with some DT in them showed the red.
+## K's last run (v0.6.3-alpha, 2026-12-19)
+Good: the missing pips flash red (empty ones too) and a partly filled one shows its charge afterwards; the grunts in Combo A. Wrong, and fixed in v0.6.4, **not yet run by K**:
+- Empty pips stayed full and grey after the flash. They are left in STAGE 0 now; the state DEFAULT sets nothing. This is read from the HUD file, so only his run proves it.
+- The particles on drawing the blade were not there: the recolouring had written into a texture path of the effect. The same fault had cost the violet and custom canes the glow of a
+  hit, and the thrust (third swing of Combo A) the waves in its wind-up, since they were made. K may notice those coming back.
 
-To do, in this order:
-1. **K's run of v0.6.3** (restart needed: motion list and an effect file): empty pips flash too (log: `bar N: was ..., now STAGE 100`); the new grunt in Combo A; the particles' colour.
-2. Then take the button "Show the red DT bars" and the `[UBW mirage]` logging out.
-3. Send K a Fluffy zip then: everything since v0.3.0-alpha was placed by hand.
-4. **Standing: he snaps a little fast into V's idle** after the blade is on the back. Acceptable; a longer tail in the motions would fix it.
+K has the Fluffy zip of v0.6.4 (the first since v0.3.0); the same files are placed by hand. The logging and the test button are out; errors still go to the log (`grep UBW`).
 
-Then **High Time**, **Stinger** (`docs/MIRAGE_EDGE.md`), perhaps aerial moves of Nero's on plain B in the air, then small tests for the native button menu and the shop.
+## Next
+1. **K's answer on v0.6.4** (full restart): empty DT gauge + D-pad right, then drawing the blade, then the third swing.
+2. **High Time** (lock-on + back + B on the ground). Settled: "Settled by K" in `docs/MIRAGE_EDGE.md` (the slash always works; the rise by holding B needs Griffon or full DT; he lifts V by
+   the cane in his right hand). First look, then use the grill-me skill on what is open, then build after K's yes.
+   - Vergil: motions 200/201 in `pl0800_forceedge.motlist` (`vfxids.py`), state machine `Forceedge` in `pl0800.motfsm2` (`bhvt.py`, `curve.py`): hits, rise, how holding is read, sounds, effects.
+   - V: Griffon's double jump (`JumpAction`, `IKHandL`, motion 1060) and back dodge: how the game calls Griffon, when he is free, what it costs, how V hangs on him.
+   - Conflict to solve: V takes Griffon with his **left** hand, which has the blade. K wants the cane hand.
+   - Also open: what K sees and hears when Griffon is busy; whether the enemy goes up with him as with Vergil; what V may do at the top (Helm Breaker follows naturally).
+   - Build on what Helm Breaker proved: own motion in the place of V's, `speedY` per frame, one request per frame of a hit window, ground effects with `IsLanding`.
+3. With it, since the motions are built anew: **standing, he snaps a little fast into V's idle** after the blade is on the back. A longer tail would fix it.
+4. **Stinger** (Shadow as the wave under his feet). Then perhaps Nero's aerial moves on plain B in the air, then small tests for the native button menu and the shop.
+5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
 - **Vergil's numbers come in three concentration levels, and V has no concentration.** Levels 2 and 3 are built for Vergil's afterimages: the same slash hits two or three
@@ -31,6 +40,7 @@ Then **High Time**, **Stinger** (`docs/MIRAGE_EDGE.md`), perhaps aerial moves of
   only if it has an address in the method list, and reading the value back proves it.
 - A GUI panel takes an unknown state name without an error and reads back an empty one. Check names against the code that sets them (`updateDevilTrigger` for the DT bars).
 - HUD colours: set `ColorScale` before `LateUpdateBehavior`, or the game sets its own again; over 1 it glows.
+- A missing layer or a whole missing effect after editing an `.efx`: compare its strings with the original's. One spoiled path and the game drops it without an error. `recolour` checks that now.
 - Mirroring a move also means mirroring its slash marks, knock directions and effect offsets.
 - **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.

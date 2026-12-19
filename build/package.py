@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..'
 FORK = 'natives/x64/vfx/effectediter/efd_player/efd_pl0200/'
 SOUND = {'pl0200_v.bnk.2.x64.en': 'natives/x64/sound/wwise/', 'snd_pl0200_v.wel.11': 'natives/x64/sound/resource/snd_eventlist/el_player/'}
 NAME = 'Unlimited Blake Works'
-ABOUT = 'V reads Auguries of Innocence from his book, and holding his cane attack summons canes in Vergil\'s sword formations; a tap is Vergil\'s scabbard combo. Needs REFramework.'
+ABOUT = 'V reads Auguries of Innocence from his book, and holding his cane attack summons canes in Vergil\'s sword formations; a tap is Vergil\'s scabbard combo. With three bars of DT he draws Mirage Edge (D-pad right). Needs REFramework.'
 
 def script(poems):
     text = lambda p: open(p, encoding='utf8').read()

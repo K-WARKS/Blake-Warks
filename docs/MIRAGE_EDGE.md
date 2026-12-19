@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.6.0-alpha): the blade, switching, Combo A, Helm Breaker. Next: High Time, Stinger.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.6.4-alpha): the blade, switching, Combo A, Helm Breaker. Next: High Time, Stinger.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -35,7 +35,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.6.0-alpha): the
 - **Blade:** Vergil's weapon prefab without its last component (`app.WeaponForceEdge` needs Vergil), child of V's transform, on the joint `Chest` (Vergil's offset,
   mirrored) or `L_WeaponHand`. Glow: the material's `EmissiveColor_Low/High`. Container 1 of its effects: 0 aura, 11-13 appear; the trail is added as id 100.
   An effect file can have emitter groups (`GroupNameParameters` of the element picks them): without the right group nothing is to be seen, as with
-  the trail in v0.5.0. Thrust and particles are added to V's own effects (container 1, ids 901-914).
+  the trail in v0.5.0. Thrust and particles are added to V's own effects (container 1, ids 901-912).
 - **Swings:** `build/build_motions.py` makes bank 191 from Vergil's 100-102, mirrored onto V: 10-12, and 20-22 = the same with the left arm alone, for motion layer 2: the script starts them two frames before V can walk, in step with the swing, so the change is not seen.
   V's idle may only come in once the blade is on the back (frame 119 / 112 / 86); blending earlier pulled the arm out of its way (v0.5.0). When V's state machine starts
   20/5000 the next swing goes in its place. Voice, cancel windows and downtime are in the motions; hits, trail and sounds go by frame in the script.
@@ -51,7 +51,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.6.0-alpha): the
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
 - **Gambit** (`AirTrick`): `UserVariablesM04.get_tutorialAirTrickDisable`, the switch of mission 4's tutorial, answers yes while the blade is out. The game asks it at every way into the move.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
-- `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic. Logging `[UBW mirage]` is in for the first run; remove it afterwards.
+- `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic.
 
 ## Facts
 - **Vertical speed:** `Character.checkFall` moves him by `speedY` (metres per frame, up is positive) and takes gravity off it, 0.007-0.01 per frame, in every state that is not "fly".
@@ -65,7 +65,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.6.0-alpha): the
   Helm Breaker 300-302, Round Trip 400/410/450/451, Stinger 500-502, Million Stab 550-552, Air Stinger 600-602, Drive 700, Overdrive 701-703, Deep Stinger
   1000-1002, sheathing with the arm only 3010). State machine: `Forceedge` in `pl0800.motfsm2`.
 - V takes Griffon with his **left** hand (`JumpAction.IKHandL`, motion 1060). In Vergil's High Time both hands end up over the head.
-- HUD: `app.ui1016GUI`, gauge panels `c_DT_gauge0` to `c_DT_gauge9`; no red state. The HUD prefab has `SND_DF_UI_CMN_CANCEL`.
+- HUD: `app.ui1016GUI`, gauge panels `c_DT_gauge0` to `c_DT_gauge9`; no red state. `c_gauge_in` inside each: STAGE, frame 0-100 = how full. The HUD prefab has `SND_DF_UI_CMN_CANCEL`.
 - **Button menu:** `app.ui4000GUI` fills its list from `app.config.KeyAssign.LinkList` (per character: `Link{ID, GameAction, Button, Default}`). V's list has no
   entry for GameActions 8-11 (the D-pad styles of Dante). `GameData.KeyAssignArray` is in the save. Adding links looks possible; untested.
 - **Shop:** `app.ui2020GUI` sells `app.SkillPriceParameter{SkillID, NameID, MemoID, CommandID, Price, UnlockID, Mission, ...}` from `SkillPriceData` lists. The

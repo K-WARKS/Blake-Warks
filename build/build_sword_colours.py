@@ -35,6 +35,11 @@ def layers(d):
     marks = sorted([i for _, i in out] + [len(d)] + [k for k in range(len(d) - 4) if d[k:k + 4] == b'efxr'])
     return [(nm, i, min(x for x in marks if x > i)) for nm, i in out]
 
+def texts(d):
+    """bytes that belong to a path: a spoiled one means the layer, or the whole effect, is not there in the game"""
+    import re
+    return {o for m in re.finditer(rb'(?:[\x20-\x7e]\x00){6,}', d) for o in range(*m.span())}
+
 def colours(d, start, end):
     """Offsets of a layer's colours: attributes are type, unique id, values; recognised by a known type and sensible first values."""
     if struct.unpack_from('<I', d, start + 12)[0] != 1: return                  # no Spawn first: a root without looks
@@ -52,14 +57,17 @@ def turn(rgb, to):
     return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(((to + (h - 215) * SPREAD) % 360) / 360, s, v))
 
 def recolour(d, to, log=None, leave=()):
-    d, n = bytearray(d), 0
+    d, n = bytearray(d), 0; text = texts(bytes(d)); source = bytes(d)
     for nm, a, b in layers(d):
         if nm in leave: continue
         for kind, offs in colours(d, a, b):
+            if d[offs[0] + 3] == 0 and d[offs[1] + 3] == 0: continue                # no alpha in either: numbers that look like it, not colours
+            if any(o + k in text for o in offs for k in range(4)): offs = offs[:2]   # shorter than its type can be: what follows is the next path
             old = [bytes(d[o:o + 3]) for o in offs]; new = [bytes(turn(c, to)) for c in old]
             for o, c in zip(offs, new): d[o:o + 3] = c
             n += old != new
             if log and old != new: print('    %-14s' % nm, ' '.join(x.hex() + '>' + y.hex() for x, y in zip(old, new) if x != y))
+    assert all(d[o] == source[o] for o in text), 'a path was changed'
     return bytes(d), n
 
 def native(root, path, version):

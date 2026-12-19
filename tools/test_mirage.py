@@ -64,7 +64,7 @@ pip = lambda i: (g.inner[i].state, g.inner[i].frame, round(g.pips[i].s.y, 1), g.
 g.tick(13); expect('third pip red and lit, second not', (pip(2), g.pips[2].s.x > 7, g.inner[2].s.w > 0.9, pip(1)), (('STAGE', 100, 0.0, 8.0), True, True, ('DEFAULT', 40, 1.0, 1)))
 g.tick(13); expect('faded between the two', g.inner[2].s.w < 0.1, True); g.tick(50); expect('put back', (pip(2), g.pips[2].o.x), (('STAGE', 50, 1.0, 1), 0))
 g.press(8); g.tick(10); g.DT = 3100; g.tick(60); expect('filled meanwhile: stays full', pip(2), ('STAGE', 100, 1.0, 1))
-g.DT = 500; g.press(8); g.tick(10); expect('an empty one is filled too', pip(1), ('STAGE', 100, 0.0, 8.0)); g.tick(60); expect('and emptied', (pip(0), pip(1)), (('STAGE', 50, 1.0, 1), ('DEFAULT', 0, 1.0, 1))); take('SOUND')
+g.DT = 500; g.press(8); g.tick(10); expect('an empty one is filled too', pip(1), ('STAGE', 100, 0.0, 8.0)); g.tick(60); expect('and emptied', (pip(0), pip(1)), (('STAGE', 50, 1.0, 1), ('STAGE', 0, 1.0, 1))); take('SOUND')
 g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 12, 13, 911]); expect('sound', take('SOUND'), [3005048639]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.2)
 g.DT = 1500; g.play(20, 5000); expect('first swing, also under three bars', now(), (191, 10)); expect('still on the back', g.PLACE, 'Chest'); g.tick(5); expect('in hand', g.PLACE, 'L_WeaponHand')
 g.tick(34); req = take('REQ'); expect('requests', (req[0], req[1], req[-1], len(req)), ('1:402:14', '1:402:15', '1:12002:33', 18)); expect('own group again', g.hc.f.ColliderAssetIndex, 0)

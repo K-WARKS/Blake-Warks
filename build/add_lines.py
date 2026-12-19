@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from hircedit import Bank, fnv1_32, wel_add
 from build_mod import PLAY_TEMPLATE, VOICE_MIXER
 LINES = {'slam_it_down': 1066378109}                 # WEM id; the game's event 983906814 plays it or silence
-TEMPLATE_REQUEST = 4115616020                        # that event's entry in the list
+TEMPLATE_REQUEST = 1415886990                        # the entry of V's strongest grunt: those of the lines that may be silent have a flag set, and a copy of one was not heard
 request = lambda name: fnv1_32('blake_warks_line_%s_request' % name)
 
 if __name__ == '__main__':

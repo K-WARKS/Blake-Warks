@@ -2,7 +2,7 @@
 usage: python3 build_mirage_edge.py <folder with the extracted natives/> <out natives/ folder> <rszdmc5.json>
 
 Colliders: pl0800.rcol with the blade's hits moved from R_WeaponHand to L_WeaponHand (where V has the blade), the slash marks and knock directions
-mirrored, 75 % of the damage, half the DT, and the flags NoDie | DyingEnable: they weaken but never kill. The script gives it to V as a second set beside his own file.
+mirrored, the damage of his level 2 (K: never more than that), half the DT, and the flags NoDie | DyingEnable: they weaken but never kill. The script gives it to V as a second set beside his own file.
 Prefab: Vergil's weapon without its WeaponForceEdge component, which needs Vergil; one per colour, with recoloured copies of its effects,
 made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's blue. The blade's own material is coloured by the script."""
 import json, os, struct, sys
@@ -11,7 +11,7 @@ from build_sword_colours import COLOURS, dim, groups, murmur, native, paths, rec
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
-SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102')]     # trail, thrust, thrust's wind-up
+SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24')]     # trail, thrust, thrust's wind-up, Stinger's dash
 # what is seen when the blade appears and goes, and (600_05) in High Time alone; in grey for the script to colour
 COME = ['EFD_pl0200/efd_03_pl0200_600_00', 'EFD_pl0200/efd_03_pl0200_600_05']
 LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
@@ -31,7 +31,7 @@ COMBO = {402: 18, 403: 20, 404: 14, 405: 16, 406: 18, 12001: 18, 12002: 20, 1200
 HELM = {454: (25, 105), 455: (25, 40), 456: (50, 56), 12061: (25, 105), 12062: (25, 40), 853: (75, 56)}
 MARK = {3: 8, 8: 3, 4: 7, 7: 4, 5: 6, 6: 5}                                # HitMarkAngle, left and right exchanged
 DIRECTION = {a: b for x in ((2, 8), (3, 7), (4, 6), (10, 16), (11, 15), (12, 14), (19, 25), (20, 24), (21, 23)) for a, b in (x, x[::-1])}      # AttackDir
-DAMAGE, DT, NODIE_DYING = 0.75, 0.5, 0x4000001
+DAMAGE, DT, NODIE_DYING = 1.0, 0.5, 0x4000001
 
 def fields(R, d, b):
     """of an RSZ block: the object table, and per instance (type name, {field: (offset, type)})"""

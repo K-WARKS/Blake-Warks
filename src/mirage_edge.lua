@@ -1,9 +1,9 @@
--- Mirage Edge: a second weapon for V, made from Vergil's Force Edge form. So far: the blade, switching, Combo A, Helm Breaker, High Time.
+-- Mirage Edge: a second weapon for V, made from Vergil's Force Edge form. So far: the blade, switching, Combo A, Helm Breaker, High Time, Stinger.
 -- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state, save and shared from there and returns its menu.
 -- Needs the output of build/build_motions.py (bank 191) and build/build_mirage_edge.py (colliders, one prefab per colour).
 --
--- D-pad right draws it (three bars of DT needed, nothing is spent), D-pad left goes back to the cane; below one bar it fades after the
--- current move. Blade on V's back, in his left hand only during the attacks; the neutral poses are his own. While it is out there are no
+-- D-pad left or right changes between it and the cane (three bars of DT needed to draw it, nothing is spent); the cane is ready at once, the blade goes as soon as the swing
+-- has no more hits. Below one bar it fades after the current move. Blade on V's back, in his left hand only during the attacks; the neutral poses are his own. While it is out there are no
 -- summoned canes and no cane combo (shared.mirage tells the two modules), and B swings on press.
 -- Like the cane combo, this leaves V's state machine alone: when it starts his cane attack (bank 20, motion 5000), the next swing goes in its
 -- place. Near a weakened enemy V's own attack stays: that is the finish. The hits are Vergil's own request sets in a second collider file.
@@ -11,6 +11,8 @@
 -- the landing. In the first two he falls freely, and the script gives him the speed of Vergil's rise and drop. Gambit is off meanwhile.
 -- High Time (lock-on + back + B on the ground): the slash always. With B still held when it strikes he goes up: Griffon is ordered as for V's double
 -- jump and carries him, in the two motions of that jump; with full DT he goes up alone instead, with white hair. Neither: he stays, and the bars say no.
+-- Stinger (lock-on + forward + B on the ground): wind-up, dash, stab. The dash needs Shadow, who is the wave under his feet as in V's side dodge (he is in that state then, with our
+-- motion), or full DT (white hair). Neither: the stab on the spot, and the bars say no. It ends at an enemy, at a wall, or after 4.2 m.
 local BANK, AWAY = 191, 10                               -- motion + AWAY: the rest of that swing with the left arm alone
 local ARM, EMPTY, EARLY = 2, 0xFFFFFFFF, 2               -- V's motion layer for one arm (it overwrites; layer 1 adds to what is below); no motion; frames it starts before he can walk
 local SWING_BANK, SWING, AIR = 20, 5000, 6000            -- his cane attack, on the ground and in the air
@@ -18,7 +20,7 @@ local FALL, LANDING = 1010, 1020                         -- in bank 0
 local DRAW, KEEP = 3000.0, 1000.0                        -- DT: to draw it, to keep it
 local LEFT, RIGHT = 4, 8                                 -- via.hid.GamePadButton LLeft, LRight
 local SND = { low = 3438663417, low2 = 3664727337, short = 3913863968, short2 = 4167079872, long = 4294718180, thrust = 3217489169, back = 3569142403,
-              helm = 3596298276, ground = 270035326, high = 3076249663 }  -- his SND_WHS_*, HOLD_TO_BACK
+              helm = 3596298276, ground = 270035326, high = 3076249663, rush = 3316306376, stab = 2434065436 }  -- his SND_WHS_*, HOLD_TO_BACK
 local SND_NO = "SND_DF_UI_CMN_ERROR"                     -- the menus' "not enough"
 -- Frames of Vergil's motions at his level 1, where every slash hits once: the blade's way to the hand and back, the request sets with their
 -- windows (the 12000s are boxes before him that help near hits), the trail, the sounds. all: from here on he can walk out.
@@ -42,6 +44,14 @@ local SWINGS = {
     [35] = { air = true, hand = 0, back = 43, trail = { { 0, 9 } }, hits = { { 0, 6, 450, 12051 } }, sounds = {} },      -- he is caught 3 frames into the hop, so the rest of the slash is in here
     [36] = { air = true, hand = 0, back = 42, trail = { { 0, 12 } }, hits = { { 0, 9, 450, 12051 } }, sounds = {}, fx = { { 0, "dust" }, { 0, "aura" } } },
 }
+-- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
+SWINGS[37] = { air = true, pace = { { 0, 1.8 }, { 10, 1.0 } }, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 441, 12042 } }, sounds = { { 5, SND.rush }, { 11, SND.rush } },
+               fx = { { 0, "wave" }, { 0, "alone" }, { 10, "rush" } }, voice = { 1, 1715987554 } }
+SWINGS[40] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 5, SND.rush } }, voice = SWINGS[37].voice }
+SWINGS[39] = { pace = { { 0, 1.55 }, { 8, 1.0 }, { 17, 1.55 }, { 27, 1.0 } }, hand = 0, back = 60, all = 55, stop = 90, trail = { { 0, 8 } }, hits = { { 3, 8, 442, 12043 } },
+               sounds = { { 0, SND.stab }, { 39, SND.back } }, fx = { { 4, "thrust" }, { 7, "dust" } } }
+local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodge with Shadow, in bank 0
+local READY, FAR = 10, 18.75                             -- frames of RUSH: the dash begins; 4.2 m are done (REACH in build_motions.py)
 local UPWARD, HOP, LIFT, ALONE = 33, 34, 35, 36
 local MISS, CAUGHT = 1070, 1060                          -- V's double jump in bank 0: Griffon is not there yet; hanging from him
 local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
@@ -56,11 +66,15 @@ local RCOL = "Collision/CharacterCollider/Player/pl0200_UBW_Mirage.rcol"
 local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
 local AURA, APPEAR, PLAIN, LEVEL1 = 0, { 11, 12, 13 }, 4, 12     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL1 those of his level 1
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
-local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } } }
+local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } }, rush = { id = 907, file = "24", at = { 0.2, 0.0, 0.0 }, life = 0.3 } }
 local DUST, LEVEL2 = 905, 13                             -- the smoke of the wind-up in the grey files: a group of its own, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
                  dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 },
-                 gash = { id = 906, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx", joint = "Null_Offset", at = { 0.8, 0.0, 1.1 }, turn = { 0.0, -8.0, 0.0 }, relation = 1, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
+                 gash = { id = 906, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx", joint = "Null_Offset", at = { 0.8, 0.0, 1.1 }, turn = { 0.0, -8.0, 0.0 }, relation = 1, floor = 1.5 },
+                 leap = { id = 910, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_001_01.efx", at = { 0.0, 0.0, 0.0 }, relation = 1, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
+-- Shadow as a wave: V's own effects for the sprint and, turned forward, for the dodges. To choose from until K has picked
+local WAVES = { { "Sprint", "00", 0.0 }, { "Dodge to the right", "02", 90.0 }, { "Dodge to the left", "01", -90.0 } }
+local WAVE, WAVE_LIFE, SHADOW_SOUND = 912, 0.5, 1071587432        -- ids: this + place in the list; SND_MOT_PL0200_SHADOW_SUPPORT_DODGE
 local COME, AURA_UP, SHINE = 908, 909, 0.88            -- when it appears and when it goes: "Becoming Vergil: aura", that bright; the same in the air for High Time alone
 local CALLED, GONE = 3005048639, 160354771              -- in V's own sounds: two of those for calling a familiar, for appearing and going
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
@@ -71,7 +85,7 @@ local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
 for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, wave = 2 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -149,7 +163,8 @@ local function addEffects()                              -- Vergil's attack moti
     add(blade.oem, LEVEL1, TRAIL, string.format(SLASH, blade.look[2], "10"), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } })
     for _, e in pairs(THRUST) do add(blade.body, LEVEL1, e.id, string.format(SLASH, blade.look[2], e.file), { joint = "Null_Offset", at = e.at }) end
     if blade.hue then add(blade.body, LEVEL2, DUST, string.format(SLASH, blade.look[2], THRUST.wind.file), { joint = "Null_Offset", at = THRUST.wind.at }) end
-    for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash }) do add(blade.body, PLAIN, e.id, e.path, e) end
+    for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash, GROUND.leap }) do add(blade.body, PLAIN, e.id, e.path, e) end
+    for i, w in ipairs(WAVES) do add(blade.body, PLAIN, WAVE + i, "VFX/EffectEditer/EFD_Player/EFD_pl0200/efd_03_pl0200_200_" .. w[2] .. ".efx", { at = { 0.0, 0.0, 0.0 }, turn = { 0.0, w[3], 0.0 } }) end
     grey(COME, "pl0200_600_00", true); grey(AURA_UP, "pl0200_600_05")
 end
 local running = {}                                       -- some of them loop: told to end after a while
@@ -158,6 +173,7 @@ local function sound(id, own)                            -- own: from V's contai
     local wc = component(own and blade.vgo or blade.go, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", id) else error("no sound container") end
 end
 local function trail(on)
+    if not blade then return end
     if on and not blade.trail then blade.trail = effect(TRAIL)
     elseif not on and blade.trail then blade.trail:call("finishAll"); blade.trail = nil end
 end
@@ -190,10 +206,11 @@ local function dressUp()                                 -- once its components 
     if tune.flash then for _, id in ipairs(APPEAR) do guarded("appear " .. id, effect, id) end end
     guarded("appear", coloured, COME, 0.6); guarded("sound", sound, CALLED, true)
 end
-local FADE, LINGER = 0.35, 1.2                           -- the mesh is gone after one, its effects after the other
+local FADE, LINGER = 0.15, 1.2                           -- the mesh is gone after one, its effects after the other
 local function vanish()
     if blade.going then return end
-    blade.going = time; shared.mirage = false;
+    blade.going = time; shared.mirage = false
+    if blade.away then guarded("arm", letGo, getV(), 8.0) end
     guarded("trail", trail, false); if blade.aura then guarded("aura", blade.aura.call, blade.aura, "finishAll"); blade.aura = nil end
     guarded("vanish", coloured, COME, 0.6); guarded("sound", sound, GONE, true)
 end
@@ -275,6 +292,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         local v = getV(); local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController")
         if not v or not from or from:get_address() ~= v:call("get_cachedHitController"):get_address() then return end
         local dying = sdk.to_managed_object(args[2]):call("isStateDying")
+        playing.met = true
         if dying then di:set_field("Damage", 0.0); di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end
     end)
 end, function(r) return r end)
@@ -297,9 +315,19 @@ end
 local last, at = nil, 0.0                                -- V's motion and its frame one frame ago
 local function height(v) return v:call("get_GameObject"):call("get_Transform"):call("get_Position").y end
 local lift
+local dash = nil                                         -- Stinger's dash: { shadow or alone, ask = she has to be called yet, x, z, f, stuck }
 local climb, white = nil, false                            -- on the way up: { at, alone }; white hair, until he is on the ground again
-local function next(v, was, b, id, f)                    -- the motion to put in the place of V's, and its blend
+local SHADOW, GRIFFON = { get = "get_shadow", enabled = "<isEm5801Enable>k__BackingField" }, { get = "get_griffon", enabled = "<isEm5800Enable>k__BackingField" }
+local function familiar(v, who)                          -- its controller and status, if it can help: it drops what it is doing; only a dead one can't
+    local s = v:call(who.get); if not s or not v:get_field(who.enabled) then return end
+    local c = s:call("get_cachedServantController"); if not c or not c:call("get_isSupport") then return end
+    local status = c:get_field("<status>k__BackingField"); if status == 1 or status == 2 or status == 0 or status == 5 then return c, status end      -- with him, on his own, in the tattoos, taunting
+end
+local function full(v) return v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 end
+local function helper(v) return full(v) and "alone" or familiar(v, SHADOW) and "shadow" or nil end      -- what carries Stinger
+local function next(v, was, b, id, f)                    -- the motion to put in the place of V's, its blend, and the frame to begin at
     if not blade or blade.going then return end
+    if dash and b == 0 and id == SIDE and was == RUSH then return RUSH, 0.0, playing and math.max(playing.at, 0.0) or 0.0 end
     if climb and b == 0 and id == MISS then return climb.alone and ALONE or HOP, 0.0 elseif climb and b == 0 and id == CAUGHT then return LIFT, 5.0 end
     if was == HELM or was == DROP then                   -- these two go on whatever he has pressed since
         if b == 0 and id == FALL then return DROP, 2.0 elseif b == 0 and id == LANDING then return LAND, 2.0 end
@@ -308,14 +336,28 @@ local function next(v, was, b, id, f)                    -- the motion to put in
     if blade.leave or v:call("get_devilTriggerGauge") < KEEP or not shared.ready(v) then return end
     if id == AIR then return v:call("get_isLockOn") and v:call("get_padInput"):call("isBackInput", 45.0) and HELM or nil, 3.0 end
     if v:call("get_isLockOn") and v:call("get_padInput"):call("isBackInput", 45.0) then return UPWARD, 4.0 end
+    if v:call("get_isLockOn") and v:call("get_padInput"):call("isFrontInput", 45.0) then return helper(v) and RUSH or SPOT, 4.0 end
     if shared.weakenedNear(v) then return end
     local new = SWINGS[was] and SWINGS[was].next or FIRST; return new, new == FIRST and tune.blend or math.min(tune.blend, 4.0)
 end
+local function arrived(v, id, f)                         -- is it time for the stab?
+    if id == SPOT then return f >= READY elseif id ~= RUSH or not dash then return false end
+    local p = v:call("get_GameObject"):call("get_Transform"):call("get_Position"); local d = dash
+    if d.f and f - d.f > 0.5 and d.f > READY then          -- hardly moving: a wall, or someone who can't be hit
+        local x, z = p.x - d.x, p.z - d.z; d.stuck = x * x + z * z < (0.12 * (f - d.f)) ^ 2 and (d.stuck or 0) + 1 or 0
+    end
+    d.x, d.z, d.f = p.x, p.z, f
+    return f >= FAR or playing.met and f >= READY or (d.stuck or 0) >= 2
+end
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
-    local was = last; local new, blend = next(v, was, b, id, f)
+    local was = last; local new, blend, frame = next(v, was, b, id, f)
+    if not new and playing and blade and b == BANK and arrived(v, id, f) then new, blend = STAB, 0.0 end
     if new then
-        l:call("changeMotion", BANK, new, 0.0, blend, 2, 1)
-        b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); playing = { id = new, at = -1.0, held = true }
+        l:call("changeMotion", BANK, new, frame or 0.0, blend, 2, 1)
+        b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
+        if not frame then playing = { id = new, at = -1.0, held = true } end
+        if new == RUSH and not frame then local how = helper(v); dash = { [how] = true, ask = how == "shadow" }
+        elseif new == SPOT then refuse(v:call("get_devilTriggerGauge"), math.floor(v:call("get_maxDevilTriggerGauge") / 1000)) end
         if new == HELM then blade.from = height(v) elseif new == LAND then playing.high = blade.from - height(v) >= HIGH end
         if blade.away then guarded("arm", letGo, v, blend) end
         if SWINGS[was] then place("hand") end
@@ -338,20 +380,21 @@ end
 -- High Time's way up. Griffon: what PlayerV.checkAirHike does when V jumps a second time; it would want him in the air first.
 local ORDER = "setOrder(System.String, System.UInt32, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, app.ServantController.OrderInfo.OrderType)"
 local ACTION = "setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"
-local GRIFFON, DOUBLE_JUMP, SUPPORT, SUMMON = 1, 2, 4, 11
+local DOUBLE_JUMP, DODGE, SUPPORT = 2, 20, 4
+GRIFFON.servant, GRIFFON.order, GRIFFON.summon = 1, "JumpSupport", 11
+SHADOW.servant, SHADOW.order, SHADOW.summon = 0, "AvoidanceSupport", 6
 local LEVER = "<moveInputMagnitude>k__BackingField"       -- how far the stick is pushed
-local function callGriffon(v)                            -- true if he comes
-    local g = v:call("get_griffon"); if not g or not v:get_field("<isEm5800Enable>k__BackingField") then return false end
-    local c = g:call("get_cachedServantController"); if not c or not c:call("get_isSupport") then return false end                    -- dead; from anything else he comes
-    local status = c:get_field("<status>k__BackingField")
-    if status == 1 or status == 2 then c:call(ORDER, text("JumpSupport"), 0, 10.0, 1, 0, SUPPORT)
-    elseif status == 0 or status == 5 then v:call("summonsServant", GRIFFON, false, SUMMON, false)
-    else return false end
+local function callFor(v, who)                           -- true if it comes
+    local c, status = familiar(v, who); if not c then return false end
+    if status == 1 or status == 2 then c:call(ORDER, text(who.order), 0, 10.0, 1, 0, SUPPORT) else v:call("summonsServant", who.servant, false, who.summon, false) end
     return true
 end
+local function withShadow(v)                             -- V's side dodge with her; our motion takes the place of its own in the next frame
+    if callFor(v, SHADOW) then v:call(ACTION, DODGE, 0, 0.0, 0.0, 2, 0, true, true) end
+end
 local function goUp(v)
-    local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = dt >= most - 1.0
-    if not alone and not callGriffon(v) then refuse(dt, math.floor(most / 1000)); return end
+    local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = full(v)
+    if not alone and not callFor(v, GRIFFON) then refuse(dt, math.floor(most / 1000)); return end
     climb = { at = time, alone = alone, from = height(v), top = height(v) }; white = white or alone
     v:call(ACTION, DOUBLE_JUMP, 0, 0.0, 3.0, 2, 0, true, true)
     if not alone then v:call("set_jumpCount", 2) end     -- he has carried him: no double jump after it
@@ -379,9 +422,9 @@ lift = function(v, f)
     if not c then
         local y = math.max(p.y, climb.top); local s = 0.0; while s < TOP and risen(s) < y - climb.from do s = s + 0.1 end      -- where on the curve he is
         local room = shared.clearHeight(p.x, climb.from + 1.0, p.z) - 1.0                                                    -- for his feet, under a ceiling
-        c = { x = p.x, z = p.z, first = f, s = s, most = math.max(climb.from + room, y), joint = g:call("get_GameObject"):call("get_Transform"):call("getJointByName", "Null_Offset"), off = 0.0, high = 0.0 }
-        climb.held = c; L("Griffon has him %.2f m up (frame %.1f of the rise), room for %.2f m", y - climb.from, s, c.most - climb.from)
-    elseif c.y then c.off = math.max(c.off, math.abs(p.y - c.y)); c.high = math.max(c.high, p.y - climb.from) end
+        c = { x = p.x, z = p.z, first = f, s = s, most = math.max(climb.from + room, y), joint = g:call("get_GameObject"):call("get_Transform"):call("getJointByName", "Null_Offset") }
+        climb.held = c
+    end
     c.y = math.min(climb.from + risen(c.s + f - c.first + 1), c.most)
     local n, at_ = c.joint:call("get_Position"), g:call("get_GameObject"):call("get_Transform"):call("get_Position")
     g:call("set_position", Vector3f.new(at_.x + c.x - n.x, at_.y + c.y - n.y, at_.z + c.z - n.z))
@@ -403,9 +446,10 @@ local function whiten(v, on)
 end
 local function follow(v)                                 -- after it: everything that goes by the frame
     local l = layer(v, 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
+    if dash and b == 0 and id == SIDE and playing and playing.id == RUSH then return end      -- his dodge has just begun; ours takes its place in the next frame
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
         local old = playing; playing = nil; guarded("trail", trail, false)
-        local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed
+        local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed; if SWINGS[old.id].pace then l:call("set_Speed", 1.0) end
         if speed and math.abs(l:call("get_Speed") - speed) < 0.01 then l:call("set_Speed", 1.0) end
         if blade and (air or v:call("get_isDamage") or last == "swing") then
             if blade.away then guarded("arm", letGo, v, 4.0) end
@@ -416,6 +460,8 @@ local function follow(v)                                 -- after it: everything
     end
     if playing and blade then
         local s, from = SWINGS[id], playing.at; playing.at = f
+        if s.pace then local x = 1.0; for _, p in ipairs(s.pace) do if f >= p[1] then x = p[2] end end; l:call("set_Speed", x) end
+        if dash and dash.ask then dash.ask = nil; guarded("shadow", withShadow, v) end
         if s.speed then l:call("set_Speed", s.quick and f >= s.quick and 1.0 or s.speed) end
         if s.rise then
             if not v:call("get_padInput"):call("isButtonOn", CANE_BUTTON) then playing.held = false end
@@ -428,14 +474,16 @@ local function follow(v)                                 -- after it: everything
         if f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
         local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then
-            if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, 0.2, blade.hue and blade.glow.EmissiveColor_High); if x[2] == "wind" and blade.hue then guarded("dust", onV, DUST, 0.2) end
+            if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, THRUST[x[2]].life or 0.2, blade.hue and blade.glow.EmissiveColor_High); if x[2] == "wind" and blade.hue then guarded("dust", onV, DUST, 0.2) end
+            elseif x[2] == "wave" then if dash and dash.shadow then guarded("wave", onV, WAVE + tune.wave, WAVE_LIFE); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
+            elseif x[2] == "alone" then if dash and dash.alone then guarded("aura", coloured, AURA_UP, 0.4); guarded("leap", onV, GROUND.leap.id, 10.0) end
             elseif x[2] == "aura" then guarded("aura up", coloured, AURA_UP, 0.4)
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
         if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or s.voice[2], true) end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
         for _, h in ipairs(playing.high and s.high or s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h) end end
-        if s.all and f >= s.all - EARLY and f < s.back and not blade.away then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
+        if s.all and f >= s.all - EARLY and f < s.back and not blade.away and not blade.going then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
     elseif blade and blade.away then
         local s, a, whose = SWINGS[blade.away], arm(v)
         if whose ~= "ours" or v:call("get_isDamage") then letGo(v, 4.0); place("back")                      -- V needs the arm himself
@@ -462,9 +510,37 @@ local function kill(v, name)
     local hc = s:call("get_cachedHitController"); hc:call("addHp", -hc:call("get_hitPoint"), false); s:call("setForceDie")
 end
 
+local function struck()                                   -- has the swing made its last hit?
+    if climb or dash and playing.id ~= STAB then return false end
+    local h = SWINGS[playing.id].hits; return #h > 0 and h[#h][2] < 99 and playing.at > h[#h][2]
+end
+
+-- V's own moves that need DT: without enough the game does nothing at all. The bars and the sound say so now, at the same buttons and under the same conditions.
+local NIGHTMARE, AUTO, MELEE, SHOT = 0x10000, 0x4000, 1, 2          -- in PadInput's flags: his DT button; held for "on their own"; Shadow's attack, Griffon's
+local NIGHTMARE_DT, AUTO_DT, FORK = 3000.0, 1000.0, 0x100000000000  -- the game's; CommandType.LeverRoll: Royal Fork
+local said = -10.0
+local function missing(dt, need) if dt < need and time - said > 0.5 then said = time; refuse(dt, math.ceil(need / 1000)) end end
+local function ownMoves(v, pad, dt)
+    if not pad or v:call("get_isDevilTrigger") then return end
+    local now, held = pad:get_field("<buttonTriggerFlags>k__BackingField"), pad:get_field("<buttonOnFlags>k__BackingField")
+    if not now or not held then return end
+    if now & NIGHTMARE ~= 0 and v:get_field("<isEm5802Enable>k__BackingField") and not v:get_field("_IsSummon") then
+        local n = v:call("get_nightmare"); local c = n and n:call("get_cachedServantController"); local status = c and c:get_field("<status>k__BackingField")
+        if status == 0 or status == 5 then missing(dt, NIGHTMARE_DT) end
+    end
+    if held & AUTO ~= 0 and (now & MELEE ~= 0 and v:get_field(SHADOW.enabled) or now & SHOT ~= 0 and v:get_field(GRIFFON.enabled)) then missing(dt, AUTO_DT) end
+end
+sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("checkCommand"), function() end, function(r)
+    if sdk.to_int64(r) & 1 == 0 then guarded("royal fork", function()
+        local v = getV(); if not v or v:get_field("<commandType>k__BackingField") ~= FORK then return end
+        missing(v:call("get_devilTriggerGauge"), v:get_field("CharacteristicParameter"):get_field("Skill"):get_field("Flash"):get_field("DTCost"))
+    end) end
+    return r
+end)
+
 -- 6) per frame
 local pressed = 0
-local function reset() remove(); playing, asked, last, group, climb, hair, white = nil, nil, nil, nil, nil, nil, false end
+local function reset() remove(); playing, asked, last, group, climb, hair, dash, white = nil, nil, nil, nil, nil, nil, nil, false end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); if not v then if blade or group then reset() end; return end
     if blade and blade.v ~= v:get_address() then reset() end
@@ -476,20 +552,21 @@ re.on_application_entry("UpdateBehavior", function()
     if not tune.enabled then if blade then remove() end; return end
     guarded("load", load, LOOKS[state.canes.colour] or LOOKS[1]); guarded("colliders", colliders, v); guarded("bank", shared.ready, v)
     local pad = v:call("get_padInput"); local now = pad and pad:get_field("<padButton>k__BackingField") or 0; local new = now & ~pressed; pressed = now
+    guarded("own moves", ownMoves, v, pad, v:call("get_devilTriggerGauge"))
     for name in pairs(doomed) do doomed[name] = nil; guarded("kill " .. name, kill, v, name) end
     local dt = v:call("get_devilTriggerGauge")
-    if new & RIGHT ~= 0 then
-        if blade and not blade.going then blade.leave = nil
+    if new & (LEFT | RIGHT) ~= 0 then
+        if blade and not blade.going then blade.leave = not blade.leave; shared.mirage = not blade.leave      -- the cane is ready at once, also in the middle of a swing
         elseif dt < DRAW then guarded("refuse", refuse, dt)
         else if blade then remove() end; guarded("draw", draw, v) end
-    elseif new & LEFT ~= 0 and blade and not blade.going then blade.leave = true end
+    end
     if not blade then return end
     if not blade.dressed then if time > blade.born then blade.dressed = true; dressUp() end; return end
     if blade.going then
         local age = time - blade.going
         if age < FADE then guarded("fade", material, { DissolveTransparent = 1.1 * (1 - age / FADE), AlphaValue = 1.1 * (1 - age / FADE) }) else blade.mesh:call("set_DrawDefault", false) end
         if age > LINGER then remove() end
-    elseif (blade.leave or dt < KEEP) and not playing and not blade.away then vanish() end
+    elseif blade.leave and (not playing or struck()) or dt < KEEP and not playing and not blade.away then vanish() end
 end)
 re.on_pre_application_entry("UpdateMotion", function()
     local v = try(getV); if not v then last = nil; return end
@@ -501,22 +578,22 @@ re.on_application_entry("UpdateMotion", function()
     if climb and time > climb.at + 0.3 then
         local id = playing and playing.id
         if white and v:call("isGround") then white = false end
-        if not (id == HOP or id == LIFT or id == ALONE) then
-            if climb.held then L("High Time with Griffon: %.2f m at most, %.2f m off the curve at most", climb.held.high, climb.held.off) end
-            climb = nil
-        end
+        if not (id == HOP or id == LIFT or id == ALONE) then climb = nil end
     elseif white and not climb and v:call("isGround") then white = false end
-    guarded("hair", whiten, v, white)
+    if dash and not (playing and (playing.id == RUSH or playing.id == STAB)) then dash = nil end
+    guarded("hair", whiten, v, white or dash ~= nil and dash.alone and (playing.id == RUSH or playing.at < 27))
 end)
 re.on_script_reset(function() pcall(remove) end)
 
 return function()                                        -- the menu
     if not imgui.tree_node("Mirage Edge") then return end
     local changed = false
-    local c, x = imgui.checkbox("Mirage Edge on D-pad right (three bars of DT), cane on D-pad left", tune.enabled); if c then tune.enabled = x; changed = true end
+    local c, x = imgui.checkbox("Mirage Edge and cane on D-pad left / right (three bars of DT to draw it)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
+    local names = {}; for i, w in ipairs(WAVES) do names[i] = w[1] end
+    c, x = imgui.combo("Stinger: Shadow's wave", tune.wave, names); if c then tune.wave = x; changed = true end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end

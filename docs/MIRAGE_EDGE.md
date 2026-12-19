@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.7.2-alpha): the blade, switching, Combo A, Helm Breaker, High Time. Next: Stinger.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.8.0-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -21,14 +21,20 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.7.2-alpha): the
 - B with lock-on + direction is always the move; only plain B near a weakened enemy finishes.
 - The familiars only carry V, they don't hit. If one is busy, the rule of the sprint / double jump applies (they drop it and come). Griffon lifts V by the cane (his right hand), since
   his left has the blade.
-- 75 % of Vergil's level 2 damage, half of his DT per hit, his timings and jump cancels; to be adjusted by feel.
+- (Now 100 %, see below.) 75 % of Vergil's level 2 damage, half of his DT per hit, his timings and jump cancels; to be adjusted by feel.
 - Menus after the first three moves work, with everything unlocked until then; first a small test each for the button menu and the shop. Later the shop sells the
   four cane formations and what Vergil has to buy for Mirage Edge. The cane combo is free: it is how the cane works now. Purchases go into our own file, not the save.
 - V starts every mission with the cane. Stinger Lv1 comes with the blade.
 - Helm Breaker is lock-on + back + B in the air (K; plain B stays free, perhaps for some of Nero's aerial moves). Vergil has it and nothing about it is supernatural.
 - Gambit is off while the blade is out: it is a cane move.
 - For the animals' moves, lean on V's own motions: Shadow's sprint and side dodge, Griffon's back dodge and double jump.
-- The cane combo does what V's own cane attack does: 70, powered up 100 (first 30 and 37.5).
+- Damage (2026-12-19, after a table of damage per second): Mirage Edge 100 % of Vergil's level 2, so that Combo A does more per second than V's own powered-up cane; the cane combo 90 %, powered up 115 %.
+  With Vergil's moves never more than Vergil: the powered-up cane is the one exception K has allowed.
+- What full DT does: the same reach and height as with the familiars. Its worth is that V does not need them: they go on with their own attacks, and it works when they are dead.
+- Stinger: 4.2 m of dash, Vergil's legs also over the wave. Without Shadow and full DT: the stab on the spot, red flash and sound.
+- Stinger in the air, after the one on the ground is tested: Griffon tows him by the cane hand, 4.2 m, once per jump, does not count as the double jump.
+- D-pad left and right both change weapons, until V has a real weapon switch. The cane is ready at once, the blade goes as soon as the swing has no more hits.
+- Everything of V's that needs DT says so when there is not enough: canes, Nightmare, the familiars on their own, Royal Fork.
 - High Time: nobody steers on the way up; the hair stays white until he is on the ground again.
 - Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
 
@@ -60,6 +66,12 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.7.2-alpha): the
   Griffon is ready as soon as V's track asks (`Support.Griffon.Jump`): he warps. So 34 asks from frame 2, not 12.
   The stick: `Player.setFreePadAddPos` pushes him in 1070, and `JumpAction.start` takes the stick's direction once, at the catch, for the whole lift, and turns him there; both are kept from it during High Time.
   Settled by K: called only when he really goes up; height as Vergil's; can be hit; the lift counts as the double jump, the rise alone does not; cane as the hand holds it, to be judged by eye.
+- **Stinger:** 37 = wind-up and dash in one motion (a state ends with its motion), 39 the stab, 40 the wind-up on the spot; 49 puts the blade away. With Shadow: 37 begins in the place of 20/5000, the script sets V's action to his
+  side dodge (`ShadowAvoidRight`, 20) and orders her (`AvoidanceSupport`; `summonsServant(Shadow, 6)` from the tattoos), and 37 goes on in the place of 0/2420 at the same frame. It must be that state: `SupportAction` of hers asks
+  for its tag (0x464114f6) besides the track. 37 is built on 2420, so it has the track `Support.Shadow.Avoid`, here for all of it; with the stab she is let go and melts up. Alone and on the spot he stays in the state of his cane attack.
+  The stab comes when 441 has hit someone, after 4.2 m, or when he hardly moves for two frames (a wall). Vergil's speeds by frame (`pace`). The wave: V's own effects, one of three to choose in the menu until K has picked.
+- **Not enough DT:** the game does nothing and has no event for it, so the script asks at the same button and under the same conditions: Nightmare (`updateDevilTrigger`: trigger flag 0x10000, her status 0 or 5, 3000), on their own
+  (`AutoMode.checkCommand`: 0x4000 held with the trigger flag 1 or 2, 1000), Royal Fork (`PlayerV.checkCommand` says no with `CommandType.LeverRoll`, `Skill.Flash.DTCost`).
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
 - **To test without the familiars:** the buttons "Kill Griffon / Shadow" call the game's own `Enemy.setForceDie` after taking their hit points (not yet run by K). Status: 0 tattoo, 1 active, 2 auto, 3 going back, 4 dead, 5 taunting.
 - **Gambit** (`AirTrick`): `UserVariablesM04.get_tutorialAirTrickDisable`, the switch of mission 4's tutorial, answers yes while the blade is out. The game asks it at every way into the move.

@@ -250,7 +250,7 @@ local function each(kind, f) for _, s in ipairs(canes) do if s.kind == kind then
 local function summon(v, kind, n, setup, total)                 -- the shells of one formation; the first one, or nil without DT
     local prefab, path = load(); if not prefab then L("%s: %s is not loaded", kind, path); return nil end
     local gauge = num(v:call("get_devilTriggerGauge"))
-    if gauge < n.cost then L("%s: DT %.0f is not enough", kind, gauge); return nil end
+    if gauge < n.cost then if shared.refuse then shared.refuse(gauge, math.ceil(n.cost / 1000)) end; return nil end
     v:call("addDevilTriggerGauge", -n.cost, 1, false)
     local p = transform(v):call("get_Position"); total = total or NUM
     for i = 1, total do

@@ -390,4 +390,13 @@ per page, then a page flip, repeating while unread blocks remain.
 - High Time with Griffon goes up as smoothly and as high as alone: he catches V after some 3 frames instead of 12, and the script moves him along Vergil's curve. One log line per lift, to be taken out after K's run.
 - Correction to v0.7.1: its longer way up changed nothing, V's motion does not move him there.
 - Helm Breaker with full DT: "Slam it down" instead of the grunt (K). The game plays that line in 3 of 10 cases only, so it has an event of its own (`build/add_lines.py`).
+- K's run: the lift is awesome (log: 3.90 m every time, at most 0.02 m off the curve). Ceiling not tested. "Slam it down" not heard.
+
+## v0.8.0-alpha (2026-12-19)
+- Stinger on the ground (see `MIRAGE_EDGE.md`).
+- "Slam it down": its entry in the event list is now a copy of the grunt's, not of the game's own for that line; entries of lines that may be silent have a flag set (byte 31). A guess, until K hears it.
+- Mirage Edge at 100 % of Vergil's level 2, cane combo 90 % and 115 % powered up.
+- D-pad left or right changes weapons; back to the cane without waiting.
+- Not enough DT: red bars and sound also for the canes, Nightmare, the familiars on their own, Royal Fork.
+- High Time's logging out.
 - Not yet run by K.

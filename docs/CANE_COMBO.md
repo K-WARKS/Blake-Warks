@@ -1,6 +1,7 @@
 # Cane combo
 
-Done. Damage since v0.7.1-alpha: 70 per hit, as V's own cane attack (K: it did less than the cane that bounces off); 100 while the cane is powered up.
+Done. Damage since v0.8.0-alpha: 90 % of Vergil's 40 and 50; 115 % while the cane is powered up by the taunt (K). Per second, one enemy, no hit stop: V's own cane bouncing off 56, powered up 80;
+the combo 78 and 100; Mirage Edge's Combo A at 100 % of Vergil's level 2: 87 (Vergil's own: 66, 87, 104 by concentration level).
 
 ## Item 4 — Cane combo (groundwork for Mirage Edge), confirmed by K in v0.4.0-alpha, balanced in v0.4.3-alpha
 K's idea: V's cane tap becomes the first two hits of Yamato Combo A (they use the scabbard), mirrored; with less than three bars of DT the cane still bounces off

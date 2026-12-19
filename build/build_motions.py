@@ -47,10 +47,17 @@ HELM = [dict(id=30, src=300, start=0, back=NEVER, name='UBW_Mirage_Helm_1', base
 HIGH = [dict(id=33, src=200, start=4, back=(49, 79), name='UBW_Mirage_High_1', ready=33, go=43, jump=(24, 34), all=55, turn=9, shake=((20, 22, 3), (20, 22, 5)))]
 RISE = [dict(id=34, base=1070, name='UBW_Mirage_High_Hop'), dict(id=35, base=1060, name='UBW_Mirage_High_Lift'), dict(id=36, base=1070, name='UBW_Mirage_High_Alone')]
 
+# Stinger. The wind-up (500, his speed in the script) and the dash (501, again and again) are one motion here, as V's states end with their motion; the script goes over to
+# the stab when he meets an enemy or has come REACH metres. With Shadow he is in V's own side dodge, whose motion (2420) asks for her as long as its track says; 40 is the
+# wind-up on the spot, when neither she nor full DT helps.
+REACH, DASH = 4.2, 0.48                              # metres (K; Vergil's are 3 at level 1 and 6 at level 2), metres per frame (Vergil's)
+RUSH = [dict(id=37, base=2420, name='UBW_Mirage_Stinger_Rush', loops=3), dict(id=40, base=2420, name='UBW_Mirage_Stinger_Spot', loops=1)]
+STAB = [dict(id=39, src=502, start=0, back=(60, 90), name='UBW_Mirage_Stinger_Stab', ready=30, go=40, jump=(30, 40), all=55, shake=((0, 15, 101), (4, 10, 4)))]
+
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
 # own motion for one arm.
-AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High'), base=21) for hit in SWINGS + HELM[2:] + HIGH]
+AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger'), base=21) for hit in SWINGS + HELM[2:] + HIGH + STAB]
 # where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
 BACK = np.array([[0.145, 0.229, -0.125]]), np.array([[-0.096, -0.731, 0.67, 0.088]]); LAND = 14
 
@@ -162,6 +169,13 @@ def rise(hit, ids, gids, basic):
     blade = mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), smooth((fr - (n - 1) + LAND) / LAND)); out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade)
     return out
 
+def rush(hit, ids, gids):
+    a, b = (swing(dict(src=s, start=0, back=NEVER), ids, gids) for s in (500, 501)); n = len(b['Hip'][0]) - 1
+    P = {k: tuple(np.concatenate([a[k][i]] + [b[k][i][1:]] * hit['loops']) for i in (0, 1)) for k in a}
+    z = a['root'][0][:, 2]; far = z[-1] + np.minimum(DASH * np.arange(1, n * hit['loops'] + 1), REACH)
+    root = np.zeros((len(P['Hip'][0]), 3)); root[:, 2] = np.concatenate([z, far]) * (hit['id'] == 37); P['root'] = root, P['root'][1]
+    return P
+
 # --- writing ---
 def positive(q):                                     # the format leaves w out and takes it as positive
     return np.where(q[:, 3:4] < 0, -q, q)
@@ -270,11 +284,30 @@ def edit_rise(buf, m, hit):
                 struct.pack_into('<ff', buf, H[0] + 96 * ti + 8, -1, -1)
             if t['name'] == 'app.SequenceTrackObject.AnimationMoveTrack': struct.pack_into('<f', buf, H[0] + 96 * ti + 12, free)
 
+def edit_rush(buf, m, hit, frames):
+    """the tracks of V's dodge with Shadow: nothing of his own to see, hear or do, he can be hit, and she stays with him all the way"""
+    for no, c in enumerate(clips(m)):
+        co, = U(buf, U(buf, m.clip + 8 * no, 'Q')[0] + 8, 'Q'); H = U(buf, co + 40, '3Q')
+        if no == 0: struct.pack_into('<f', buf, co + 8, frames)
+        for i, p in enumerate(c['P']):
+            q = H[1] + 112 * i; keep = p['name'] in ('reqId1', 'reqId2', 'reqId3', 'reqId4', 'ConstShortWeapon', 'IsHighSpeedAction', 'Avoid')
+            if no == 0 and p['name'] in ('Support', 'Shadow') and p['cm']: struct.pack_into('<ff', buf, q + 4, -1, frames); continue
+            if p['ty'] == 19 or p['name'] in ('RotationSpeed', 'RotationType'): continue
+            if no == 0 and keep and p['cm']:
+                for k, f in enumerate((0, frames)): struct.pack_into('<f', buf, H[2] + 40 * (p['cs'] + k), f)
+                struct.pack_into('<q', buf, H[2] + 40 * (p['cs'] + 1) + 16, struct.unpack_from('<q', buf, H[2] + 40 * p['cs'] + 16)[0])
+                struct.pack_into('<ff', buf, q + 4, 0, frames)
+            else: struct.pack_into('<ff', buf, q + 4, -1, -1); struct.pack_into('<H', buf, q + 80, 0)
+        for ti, t in enumerate(c['T']):
+            if no and ti: struct.pack_into('<ff', buf, H[0] + 96 * ti + 8, -1, -1)
+            elif not no and not t['name'].endswith('RotationSpeedTrack'): struct.pack_into('<f', buf, H[0] + 96 * ti + 12, frames)
+
 def motion(hit, ids, P):
     m = ids[hit.get('base', 5000)]; arm = 'of' in hit; size = min(x.o for x in ids.values() if x and x.o > m.o) - m.o
     frames = len(P['root'][0]) - 1
     buf = bytearray(m.d[m.o:m.o + size]); bh, bc = U(buf, 16, '2Q'); nc = U(buf, 0x6A, 'H')[0]
     if hit in RISE: edit_rise(buf, m, hit)
+    elif hit in RUSH: edit_rush(buf, m, hit, frames)
     elif not arm: edit_clips(buf, m, hit, frames)
     last = min([x for x in U(buf, 0x30, '4Q') if x > bc] + [size])
     table = bytearray(buf[bc:bc + 24 * nc])
@@ -321,8 +354,8 @@ def build(natives, out):
     files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, gids)) for h in HITS], category)
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + HIGH + RISE + AWAY,
-        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM + HIGH] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', SWINGS + HELM + HIGH + STAB + RISE + RUSH + AWAY,
+        [motion(h, ids, swing(h, ids, gids)) for h in SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, away(h, ids, gids)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.7.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.8.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,14 +9,14 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.7.1-alpha, 2026-12-19)
-All good (hair, pips, kill buttons, "neither", powered-up cane) but High Time with Griffon: jolt at the catch, a little low. Reworked in v0.7.2, **not yet run by K** (full restart).
+## K's last run (v0.7.2-alpha, 2026-12-19)
+High Time with Griffon is right now. "Slam it down" (Helm Breaker, full DT) was not heard. v0.8.0 has Stinger, new damage, a quick weapon change and DT warnings, **not yet run by K** (full restart).
 
 ## Next
-1. **K's run of v0.7.2:** the lift with Griffon (`[UBW mirage] Griffon has him`, `High Time with Griffon` in the log: height, and how far V was off the curve; take both lines out after it), also under a low ceiling; "Slam it down".
-2. **Stinger** (Shadow as the wave under his feet). Looked up (`MIRAGE_EDGE.md`, Facts); K's answers so far: without Shadow or full DT the stab on the spot, with the red flash and sound; Vergil's
-   legs, also over the wave; the dash may go 4.2 m instead of 3. Open: whether full DT reaches farther, the damage numbers (nothing over 100 % of Vergil's with Vergil's moves: the cane combo at 70 / 100 is over it now), the one in the air with Griffon.
-   Build only once K confirms. Then perhaps Nero's aerial moves on plain B in the air, then small tests for the native button menu and the shop.
+1. **K's run of v0.8.0.** Not proven before it: that Shadow comes and stays for the whole dash, which way the turned waves run (he picks one of three: make it the default, take the list and the other two out), the stop at a wall,
+   the DT warnings. If "Slam it down" is still silent: log it, don't guess again. High Time under a low ceiling is still untested.
+2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
+   for the native button menu and the shop.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons

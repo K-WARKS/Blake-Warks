@@ -54,7 +54,7 @@ SWINGS[14] = { cane = 2, next = 15, hand = 999, back = 8, trail = {}, hits = {},
 SWINGS[15] = { nero = 1, next = 16, hand = 0, back = 110, all = 65, stop = 129, trail = { { 7, 18 } }, hits = { { 12, 15, 32 }, { 13, 15, 33 } }, sounds = { { 8, SND.low }, { 91, SND.back } }, fx = { { 8, "cut2" } } }
 SWINGS[16] = { nero = 2, next = 17, hand = 0, back = 77, all = 60, stop = 92, trail = { { 6, 21 } }, hits = { { 16, 19, 34 }, { 17, 19, 35 } }, sounds = { { 12, SND.low2 }, { 62, SND.back } }, fx = { { 12, "cut3" } } }
 SWINGS[17] = { nero = 3, next = 13, hand = 0, back = 99, all = 66, stop = 118, trail = { { 9, 26 } }, hits = { { 22, 26, 36 }, { 24, 26, 37 } }, sounds = { { 11, SND.high }, { 80, SND.back } }, fx = { { 19, "cut4" }, { 24, "scrape" } } }
-local PAUSE = 40                                         -- frames of the second hit of the cane, from which on it is Combo B; the next attack is let in from 25 on. Nero's pauses: 27 and 40
+local PAUSE = 34                                         -- frames of the second hit of the cane, from which on it is Combo B: 27 after the strike, as in Mirage Edge's own pause; Nero's are 24 and 28 after it, the Yamato's 32 (K: felt too long)
 -- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
 SWINGS[37] = { air = true, pace = { { 0, 1.8 }, { 10, 1.0 } }, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 441, 12042 } }, better = { { 10, 99, 440, 841, 12045 } }, sounds = { { 5, SND.rush }, { 11, SND.rush } },
                fx = { { 0, "wave" }, { 10, "leap" }, { 10, "rush" }, { 10, "path" }, { 14, "path" }, { 18, "rush" }, { 18, "path" }, { 22, "path" } }, voice = { 1, 1715987554 } }
@@ -455,7 +455,7 @@ local function next(v, was, b, id, f)                    -- the motion to put in
     if new == ONTO then                                  -- out of the cane: the blade is drawn while he is on his way into the swing
         if at + 1.0 >= PAUSE and shared.skill("comboB") then new = PAUSED end; return new, 7.0
     end
-    return new, new == FIRST and tune.blend or new > ONTO and 2.0 or math.min(tune.blend, 4.0)
+    return new, was == SWINGS[ONTO + 1].next and new == FIRST and 10.0 or new == FIRST and tune.blend or new > ONTO and 2.0 or math.min(tune.blend, 4.0)
 end
 local function dashEnd() return READY + (dash.air and GOES.reach or dash.two and FARTHER or REACH) / STEP end
 -- Vergil's light and black smoke of the dash: in his motion they begin anew every 8 frames, and end with it. With Shadow only the light: her wave is dark enough (K)

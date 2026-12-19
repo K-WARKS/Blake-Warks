@@ -459,3 +459,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.10.1: Shadow's frame gone when she is out, still there out of the tattoos; none of the 14 lines. **v0.10.2-alpha** (2026-12-19, deployed, waiting for K's run): she is told not to be drawn; attacks sooner after Stinger; lines and sliders gone.
 - K's run of v0.10.2: Shadow clean, her attack much better; DT per aerial hit 80, 64, 96. **v0.10.3-alpha** (2026-12-19, script only, deployed): the two logs gone.
 - **v0.11.0-alpha** (2026-12-19, deployed, waiting for K's run): with Mirage Edge out B begins with the two cane hits; Combo A goes on with three swings of Nero's Combo A, Combo B (new in the shop) with the old three.
+- K's run of v0.11.0: flow, first two swings, sheathing, shop good; the last blow's cane arm "dopey", pause too long, A into A snaps a little. **v0.11.1-alpha** (2026-12-19, deployed, waiting for K's run): new arm there, pause at 34 instead of 40, longer blend.

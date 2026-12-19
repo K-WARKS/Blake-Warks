@@ -76,7 +76,7 @@ CANE = [dict(HITS[0], id=13, name='UBW_Mirage_Cane_1'), dict(HITS[1], id=14, nam
 # then: where he has finished, the rest comes from one of ours, whose pose is the nearest (8 to 20 cm on average): from frame a on, that one's frame b; so he puts the blade away as ever.
 GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=(12, 22), all=65, turn=16, spin=10.0, spin2=15.0, then=(66, 11, 68), cane=((0, 8), (12, 14), (16, 19), (27, 23), (200, 23)), draw=6),
           dict(id=16, src=130, name='UBW_Mirage_Red_A_2', ready=19, go=34, jump=(19, 29), all=60, turn=14, spin=10.0, spin2=10.0, then=(62, 10, 104), cane=((0, 23), (16, 30), (20, 34), (34, 45), (62, 104), (100, 142)), voice=6),
-          dict(id=17, src=140, name='UBW_Mirage_Red_A_3', ready=27, go=37, jump=(22, 32), all=66, turn=24, spin=12.0, spin2=12.0, then=(75, 11, 88), cane=((0, 45), (12, 55), (200, 55)), down=((12, 8), (22, 14), (28, 20), (200, 20)), voice=13,
+          dict(id=17, src=140, name='UBW_Mirage_Red_A_3', ready=27, go=37, jump=(22, 32), all=66, turn=24, spin=12.0, spin2=12.0, then=(75, 11, 88), cane=((0, 45), (12, 55), (200, 55)), behind=((14, 24), (26, 32), (66, 46), (200, 46)), raised=(16, 26), voice=13,
                shake=((23, 25, 1), (24, 26, 6)))]
 
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
@@ -154,10 +154,25 @@ def sheathed(P, ids, frames=1.0):
     n = len(P['Hip'][0]); W = world(ids[5000].bones, P); w = np.ones(n) * frames
     P['L_WeaponHand'] = mul(inv(W['L_Hand']), mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), w)); return P
 
+def turned(a, b):
+    """the shortest turn from direction a to b, for every frame"""
+    a, b = (v / np.linalg.norm(v, axis=1)[:, None] for v in (a, b)); q = np.concatenate([np.cross(a, b), 1 + (a * b).sum(1)[:, None]], 1); return q / np.linalg.norm(q, axis=1)[:, None]
+BEHIND, LEVEL, REACHED = np.array([-0.35, 0.5, -0.78]), np.array([1.0, 0.0, 0.0]), 0.97; ROLL = np.radians(30)      # his right arm in Combo A's last blow (K): back and up, almost stretched; the cane level, over his back, across the arm as a hand holds it
+def raised(P, ids, w):
+    n = len(w); w = w[:, None]; tile = lambda v: np.tile(v, (n, 1)); joint = lambda: world(ids[5000].bones, P)
+    def turn(name, W, q): up = W[parent[name]][1]; P[name] = P[name][0], slerp(P[name][1], qmul(qmul(qinv(up), q), W[name][1]), w[:, 0])
+    bones = ids[5000].bones; parent = {b['name']: bones[b['parent']]['name'] for b in bones if b['parent'] >= 0}; at = lambda W, k: W['R_' + k][0]
+    W = joint(); a, b, c = (at(W, k) for k in ('UpperArm', 'Forearm', 'Hand')); up, low = (np.linalg.norm(x, axis=1) for x in (b - a, c - b)); far = REACHED * (up + low)
+    hand = BEHIND / np.linalg.norm(BEHIND); side = (b - a) - ((b - a) @ hand)[:, None] * hand; side /= np.linalg.norm(side, axis=1)[:, None]      # the elbow stays on the side where it is
+    x = (far ** 2 + up ** 2 - low ** 2) / (2 * far); elbow = hand * x[:, None] + side * np.sqrt(np.maximum(up ** 2 - x ** 2, 0))[:, None]
+    turn('R_UpperArm', W, turned(b - a, elbow)); W = joint(); b, c = at(W, 'Forearm'), at(W, 'Hand'); turn('R_Forearm', W, turned(c - b, a + tile(hand) * far[:, None] - b))
+    W = joint(); turn('R_UpperArm', W, np.tile(np.r_[hand * np.sin(ROLL / 2), np.cos(ROLL / 2)], (n, 1)))      # the arm is almost straight: the wrist's twist is shared by all of it
+    W = joint(); along = qrot(W['R_WeaponHand'][1], tile([0., 1, 0])); turn('R_Hand', W, turned(along, tile(LEVEL))); return P
+
 def red(hit, ids, gids, nids):
     """a swing of Nero's on the ground, with V's cane arm, then the end of one of ours"""
     src = nids[hit['src']]; cut = local(ids[5000], np.array([float(GRIP)])); idle = local(ids[0], np.zeros(1)); at, whose, there = hit['then']
-    ours = {i: swing(next(h for h in SWINGS if h['id'] == i), ids, gids) for i in (10, 11)}; tail = ours[whose]; n = at + len(tail['Hip'][0]) - there; fr = np.arange(n, dtype=float)
+    ours = {i: swing(next(h for h in SWINGS if h['id'] == i), ids, gids) for i in (10, 11, 12)}; tail = ours[whose]; n = at + len(tail['Hip'][0]) - there; fr = np.arange(n, dtype=float)
     G = local(src, np.minimum(fr, src.frames)); g = np.maximum(fr - at + there, there).astype(int); w = smooth((fr - at + 5) / 14); rep = lambda x: tuple(v.repeat(n, 0) for v in x)
     legs = lambda m: sum(np.linalg.norm(b['t']) for b in m.bones if b['name'] in ('L_Shin', 'L_Foot')); scale = legs(ids[5000]) / legs(src)
     def timed(P, keys):                                  # a joint of ours, at the frames the keys say
@@ -169,13 +184,14 @@ def red(hit, ids, gids, nids):
         if name == 'root': continue
         if name in arm:
             v = timed(ours[10][name], hit['cane'])
-            if 'down' in hit: v = mix(v, timed(ours[10][name], hit['down']), smooth((fr - 12) / 10))
+            if 'behind' in hit: v = mix(v, timed(ours[12][name], hit['behind']), smooth((fr - 14) / 11))
         elif name == 'L_WeaponHand': v = G[name]
         elif name in G: v = (G[name][0] * scale if name == 'Hip' else it), G[name][1]
         else: v = it, iq
         out[name] = mix(v, (tail[name][0][g], tail[name][1][g]), w)
     step = lambda z: np.diff(z, axis=0, prepend=z[:1]); own, his = step((G['root'][0] - G['root'][0][0]) * [scale, 0, scale]), step(tail['root'][0][g])      # so many metres per frame
     out['root'] = np.cumsum(own * (1 - w)[:, None] + his * w[:, None], axis=0), np.tile([0., 0, 0, 1], (n, 1))
+    if 'raised' in hit: a, b = hit['raised']; raised(out, ids, smooth((fr - a) / (b - a)) * (1 - w))
     return sheathed(out, ids, 1 - smooth(fr / hit['draw'])) if 'draw' in hit else out
 
 def made(hit, ids, gids, nids): return red(hit, ids, gids, nids) if hit in GROUND else swing(hit, ids, gids)

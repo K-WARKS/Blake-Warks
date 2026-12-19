@@ -45,6 +45,8 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   goes on to the third swing and the bars flash red. 69 % of Nero's damage. For sale: Aerial Combo 5000 (Vergil and Dante have theirs, Aerial Rave, for nothing, so no price to copy), Roulette 7000 as Nero's (Vergil's Aerial Rave B: 7500), for sale only once Aerial Combo
   is owned. Swings 2 and 3 sink as in Nero's third round (0.86 and 1.23 m: a low jump, 2.4 m, buys about one combo). Sounds of Mirage Edge, V grunts where Nero shouts, for Roulette a few lines to choose from.
   White hair with full DT until he lands; full DT is asked at each swing; no flash if Roulette isn't bought or is used up in this jump; near a weakened enemy plain B stays the cane's finish; half of Nero's DT per hit.
+- **What is still to come** (K, 2026-12-19): Round Trip, Million Stab, Drive, Over Drive, one pip of DT each. Not: Combo B (too frantic, much Yamato), Deep Stinger. Helm Breaker 2 is what ours is already. Roulette keeps the 0.5 m lift and the strongest grunt; K may make a line of his own for it later.
+  Design talk open: how Million Stab hangs on Combo A (K has an idea), inputs, what B does while the blade is away.
 - Order: blade, switching, Combo A; Helm Breaker; High Time; Stinger. The other moves get their own talk.
 
 ## How it works (`src/mirage_edge.lua`)
@@ -206,3 +208,12 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   *Damage per second,* one enemy, no hit stop: three swings 300 in 75 frames = 240, with Roulette 450 in 91 = 297. V's Combo A: 87.
   *The right arm* swings free as a counterweight, the hips turn 100 degrees in the second and third swing and one and a half times round in Roulette, the blade passes over his head in the first: Griffon can't hold him by the cane or the shoulders.
 - **V hangs in the air by himself already:** his own cane attack there (20/6000) keeps him up for 58 frames and lifts him from 0.04 to 0.75 m, with nobody holding him. Jump from 45, all from 50. It counts as four air attacks.
+- **Helm Breaker 2, Vergil:** the same motions, speed (1.3) and fall curve as level 1 in the state machine (2396 = 2411); only the damage differs, and ours has that of level 2.
+- **Million Stab, Vergil** (550 = 24 frames, 551 = 16, loops, 552 = 116 at 1.8 until 11): set 482 + 12081, 20 damage, twice per round; last stab 483 + 12082 at 32-36, 120. Jump at any time, next attack 48, walk 85. From Stinger (delay letting go of the button, then tap) **and from his Combo A** (the states
+  `FE_Millionstab_*` are under `FE_Combo`, too: tap quickly after the first press).
+- **Drive, Vergil** (700 = 148 frames, 1.8 from 20 to 52): blade set 489 at 22-26 (40), wave at 47 (`shl08_003_drive`, `DriveShell`; 80, 130, 200 by concentration); jump and Over Drive from 55, attack 75, walk 118. Input: lock-on, back to forward + attack.
+  **Over Drive** (701 = 84 at 2.3 until 75, 702 = 83 at 1.5, loops, 703 = 131): attack held again after Drive, let go when it glows; jump at any time before; wave at 27 of 703 (`shl08_004_overdrive`: 10 per hit at the lowest concentration, every 15 frames, then an explosion of 50), box 12093 at 19-24; jump 45, attack 62, walk 102.
+- **Round Trip, Vergil** (400 = 125 frames, 1.5 until 31; in the air 450 = 63, 1.5 until 9): hold attack, let go when it glows. Thrown at 54, in the air at 19 (`shl08_002_roundtrip`, class `app.Shell`: 7 every 15 frames, and a pull without damage, sets 10-12). Next attack 101 (air 49). Catching it: 410 / 451, 65 frames, jump 5, attack 30.
+  Prefabs and colliders of the four shells: kit `sh/out55`. Not looked into yet: what in their classes needs Vergil.
+- **Shadow's way out, when she listens:** motion 10/2 (56 frames, lands at 30): presses kept from 35, attacks from 40; all of `Const` (tag 0xfca25e62) refuses them. After our Stinger 12 and 30 (K), by her `ServantTrack`.
+

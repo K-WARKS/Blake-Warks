@@ -67,6 +67,7 @@ local RCOL = "Collision/CharacterCollider/Player/pl0200_UBW_Mirage.rcol"
 local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
 local AURA, APPEAR, PLAIN, LEVEL0 = 0, 11, 4, 11     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL0 asks for that of concentration 0
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
+local TRAILS = { "10", "10b", "10c" }                    -- three lights of it, ids 100 to 102: K picks (tune.trail)
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } }, rush = { id = 907, file = "24", at = { 0.2, 0.0, 0.0 } } }
 local PLAINLY, LEVEL2 = 20, 13                           -- in our files, what isn't blue for Vergil is a group of its own (build_mirage_edge.py): asked for by id + this, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
@@ -86,8 +87,8 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "reach", "wave", "puddle", "flash", "flashes" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "reach", "wave", "puddle", "flash", "flashes" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, trail = 2, red = 0.45 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -162,7 +163,7 @@ local function add(to, like, id, path, e)                -- one more entry in an
 end
 local function grey(id, name, feet) add(blade.body, PLAIN, id, string.format("VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_%s.efx", name), { joint = not feet and "Chest" or nil, at = { 0.0, 0.0, 0.0 } }) end
 local function addEffects()                              -- Vergil's attack motions name these; they live in his own effects
-    add(blade.oem, LEVEL0, TRAIL, string.format(SLASH, blade.look[2], "10"), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } })
+    for i, file in ipairs(TRAILS) do add(blade.oem, LEVEL0, TRAIL + i - 1, string.format(SLASH, blade.look[2], file), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } }) end
     for _, e in pairs(THRUST) do
         local path, where = string.format(SLASH, blade.look[2], e.file), { joint = "Null_Offset", at = e.at }
         add(blade.body, LEVEL0, e.id, path, where); add(blade.body, LEVEL2, e.id + PLAINLY, path, where)
@@ -178,10 +179,13 @@ local function sound(id, own)                            -- own: from V's contai
 end
 local function trail(on)
     if not blade then return end
-    if on and not blade.trail then blade.trail = effect(TRAIL)
+    if on and not blade.trail then blade.trail = effect(TRAIL + (TRAILS[tune.trail] and tune.trail or 2) - 1)
     elseif not on and blade.trail then blade.trail:call("finishAll"); blade.trail = nil end
 end
-local function coloured(id, life) local c = blade.glow.EmissiveColor_High; onV(id, life, { c[1] * SHINE, c[2] * SHINE, c[3] * SHINE }) end
+local function coloured(id, life)                        -- bright violet drifts to pink where the game cuts it off at blue (all its pictures are grey): less red here
+    local c = blade.glow.EmissiveColor_High; local red = blade.hue and c[3] > c[1] and tune.red or 1.0
+    onV(id, life, { c[1] * SHINE * red, c[2] * SHINE, c[3] * SHINE })
+end
 local letGo
 local function remove()
     if not blade then return end
@@ -635,6 +639,8 @@ return function()                                        -- the menu
     local c, x = imgui.checkbox("Mirage Edge and cane on D-pad left / right (three bars of DT to draw it)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
+    c, x = imgui.slider_int("Light of the slashes' trail (1 as it was, 2 lighter, 3 lightest)", tune.trail, 1, 3); if c then tune.trail = x; changed = true end
+    c, x = imgui.slider_float("Red in the drawing effect (1 as it was: pink)", tune.red, 0.0, 1.0, "%.2f"); if c then tune.red = x; changed = true end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end

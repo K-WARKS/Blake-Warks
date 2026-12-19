@@ -27,7 +27,7 @@ local mesh = obj{get_MaterialNum=1, getMaterialVariableNum=5, getMaterialVariabl
 local el = obj{CopyTo=nop, [".ctor"]=nop, setResourcesCount=nop, setResources=nop}; els = obj{Add=nop}
 data = obj{getElementFromID=function(id) return id<100 and el or nil end}; data.f.Elements=els
 NO = {}
-oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffectFromFsm=function(c,id) assert(c==1); for _,x in pairs(shared.tinted) do assert(type(x)=='table') end FX[#FX+1]=id; return obj{finishAll=function() FX[#FX+1]=-id end} end}
+oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffectFromFsm=function(c,id) assert(c==1); for _,x in pairs(shared.tinted) do assert(type(x)=='table') end FX[#FX+1]=id; if id==908 then TINT=shared.tinted[vgo:get_address()] end; return obj{finishAll=function() FX[#FX+1]=-id end} end}
 local wc = obj{trigger=function(id) SOUND[#SOUND+1]=id end}
 go = obj{get_Transform=btr, get_Valid=true, getComponent=function(t) return ({["via.render.Mesh"]=mesh, ["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 GROUNDED=true; LOCK, BACKWARD, FLOWN, Y = false, false, {}, 0
@@ -80,9 +80,9 @@ g.DT = 0; g.tick(80); g.press(8); low = []; [(g.tick(1), low.append((g.inner[1].
 g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 908]); expect('sound', take('SOUND'), [3005048639]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.2)
 g.DT = 1500; g.play(20, 5000); expect('first swing, also under three bars', now(), (191, 10)); expect('still on the back', g.PLACE, 'Chest'); g.tick(5); expect('in hand', g.PLACE, 'L_WeaponHand')
 g.tick(34); req = take('REQ'); expect('requests', (req[0], req[1], req[-1], len(req)), ('1:402:14', '1:402:15', '1:12002:33', 18)); expect('own group again', g.hc.f.ColliderAssetIndex, 0)
-expect('sounds', take('SOUND'), [3438663417, 3664727337]); expect('trail', [x for x in take('FX') if abs(x) == 100], [100, -100, 100, -100])
+expect('sounds', take('SOUND'), [3438663417, 3664727337]); expect('less red than his violet when it appears', round(g.TINT[1] / g.TINT[3], 3), round(0.2 * 0.45 / 0.682, 3)); expect('trail', [x for x in take('FX') if abs(x) == 101], [101, -101, 101, -101])
 g.play(20, 5000); expect('second swing', now(), (191, 11)); expect('hit', g.dmg(), 7.5); g.DYING = True; expect('weakened: no damage', g.dmg(), 0.0)
-g.tick(45); g.play(20, 5000); expect('third swing', now(), (191, 12)); take('FX'); g.tick(30); expect('thrust', take('FX'), [902, 922, 100, 901, 921, -922, -902]); g.tick(40); g.play(20, 5000); expect('from the top', now(), (191, 10)); expect('kept in hand', g.PLACE, 'L_WeaponHand')
+g.tick(45); g.play(20, 5000); expect('third swing', now(), (191, 12)); take('FX'); g.tick(30); expect('thrust', take('FX'), [902, 922, 101, 901, 921, -922, -902]); g.tick(40); g.play(20, 5000); expect('from the top', now(), (191, 10)); expect('kept in hand', g.PLACE, 'L_WeaponHand')
 arm = lambda: (g.L2.bank, g.L2.id); EMPTY = (0, 0xFFFFFFFF)
 g.tick(62); expect('arm layer free until shortly before he can walk', arm(), EMPTY); g.tick(4); expect('then on both layers', (now(), arm()), ((191, 10), (191, 20))); expect('in step', g.L2.frame, g.L0.frame)
 g.tick(4); f = g.L2.frame; g.play(0, 5); expect('walks out: the arm goes on', (arm(), g.L2.frame, g.PLACE), ((191, 20), f + 1, 'L_WeaponHand')); g.tick(50); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', arm(), EMPTY)
@@ -110,7 +110,7 @@ g.Y = 2; g.play(20, 6000); g.tick(3); g.Y = 0; take('REQ'); g.play(0, 1020); g.t
 g.play(20, 6000); g.tick(5); g.DAMAGE = True; g.play(50, 1); expect('hit out of it: on the back, no arm', (g.PLACE, arm()), ('Chest', EMPTY)); g.DAMAGE = False; take('FLOWN'); g.tick(5); expect('his speed is his own', take('FLOWN'), [])
 g.press(4); g.tick(100); g.play(20, 6000); expect('with the cane: his own', now(), (20, 6000)); g.play(0, 0); g.LOCK = False
 L.execute("""imgui={tree_node=function() return true end, tree_pop=function() end, same_line=function() end, text=function() end, button=function(x) return x==PRESS end, checkbox=function(_,x) return false,x end,
-  slider_float=function(_,x) return false,x end, combo=function(_,x) return false,x end}"""); g.MENU()
+  slider_float=function(_,x) return false,x end, slider_int=function(_,x) return false,x end, combo=function(_,x) return false,x end}"""); g.MENU()
 g.DT = 5000; g.press(8); g.tick(5); g.play(0, 0); g.LOCK = g.BACKWARD = True; take('CALLED'); take('REQ'); take('FX'); take('SOUND'); GROUND = 'app.fsm2.player.GroundCheckCondition:evaluate'
 g.B_HELD = True; g.play(20, 5000); expect('High Time', now(), (191, 33)); expect('quick at first', g.L0.speed, 1.3); g.tick(5); expect('then not', g.L0.speed, 1.0); g.B_HELD = False; g.tick(25)
 expect('a tap: the slash, nobody called', (now(), take('CALLED'), take('REQ')[:2]), ((191, 33), [], ['1:450:21', '1:12051:21'])); expect('gash', 906 in take('FX'), True); expect('its sounds', take('SOUND'), [1715987554, 3076249663]); g.tick(60); g.play(0, 0); g.tick(3)

@@ -443,3 +443,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - **v0.9.4-alpha** (2026-12-19, deployed, waiting for K's run): Mirage Edge's effects are those of concentration 0; Stinger with less on top of each other and dust along the way; the blue aura of full DT gone; Gambit between Jump and Kick Jump.
 - **v0.9.5-alpha** (2026-12-19, deployed, waiting for K's run): the crash of v0.9.4 at Stinger with Shadow; choice of the flash when the blade appears.
 - v0.9.5 confirmed by K: both Stingers and High Time clean, no crash. **v0.9.6-alpha** (2026-12-19, script only, deployed): the blade's flash once instead of three times. Left over: slashes' trail a little lighter, black smoke when the blade appears.
+- **v0.9.7-alpha** (2026-12-19, effects, deployed, waiting for K's run): the slashes' trail in three lights to pick from; less red in the effect when the blade appears and goes (slider), so that it is violet. The black smoke is dropped (K).

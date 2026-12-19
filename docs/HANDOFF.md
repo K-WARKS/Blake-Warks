@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.6-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.7-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,12 +14,8 @@ Stinger with Shadow and with full DT, and High Time with full DT: clean, all yes
 difference between one and three); not run by K yet, nothing to look for.
 
 ## Next
-1. **Two looks to finish first** (effects, full restart):
-   - The slashes' trail since concentration 0: "good but maybe a little bit too dark". File `efd_03_pl0800_004_10`, group 0: glow (light 2), aura (50), blur (0). What group 1 had on top: aura A (10), outer blur (100). Make ours lighter, not
-     longer: a slider or two or three variants, K picks.
-   - When the blade appears and goes: the smoke should be black, not pink; the sparks stay blue / pink / purple, unless all of them can have our violet "correctly and cheaply". It is `COME` (`efd_03_pl0200_600_00`, "Becoming Vergil"): the body layers
-     are smoke pictures (`tex_capcom_smoke_00_0001/0002/0032`), drawn as light, coloured by the script; the sparks are the layer `粒 メイン GPU`. Not looked into: their `BlendType` (black light is invisible, so black smoke needs alpha blending), and
-     leaving the smoke out of the script's colour (a group of its own as in `apart`; this file has no groups). The blade's own flash (`efd_wp08_001_004_03`) has no smoke.
+1. **Two looks, built in v0.9.7, K picks** (full restart once, then live in the menu): "Light of the slashes' trail" 1-3 (2 now) and "Red in the drawing effect" (0.45 now). Then make the picks the default, remove sliders and the two other trail files.
+   The black smoke is dropped (K).
 2. **Stinger in the air** with Griffon: settled by K before any of Nero's moves (`MIRAGE_EDGE.md`, "Settled by K"): Griffon tows him by the cane hand, 4.2 m, once per jump, does not count as the double jump; lock-on + forward + B in the air.
    Vergil's motions 600-602; the script moves Griffon as in High Time (`lift`). Open, ask K: does Stinger 2 make it longer too, and what is it with full DT.
 2b. **Nero's aerial moves on plain B in the air** (K's idea, nothing settled): look at Nero's motions first, then grill-me. Clips in the menus are Nero's then.

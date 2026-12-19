@@ -449,3 +449,6 @@ per page, then a page flip, repeating while unread blocks remain.
 - **v0.9.9-alpha** (2026-12-19, deployed, waiting for K's run): Stinger in the air goes on as Vergil's does, without V's drift; Griffon's poof; the blade appears in its own colour. The two looks are fixed at K's picks.
 - K's run of v0.9.9: Stinger in the air good, also after High Time; on the spot it lacks a little lift; still a flicker when drawing and putting away quickly.
 - **v0.9.10-alpha** (2026-12-19, deployed, waiting for K's run): no flicker (one blur at a time); a small lift in the stab on the spot.
+- K's run of v0.9.10: the flicker is still there when done quickly; the stab on the spot is fine, Stinger in the air is done.
+- **v0.9.11-alpha** (2026-12-19, deployed, waiting for K's run): the effect of drawing and putting away ends before the next one starts. Proven in K's clip: the old colour shift circle lives from frame 133 to 185, the flicker ends at 184. The copy without blur is gone again
+  (a leftover `ubw_colou4/efd_03_pl0200_600_00_b.efx` in K's game folder does nothing).

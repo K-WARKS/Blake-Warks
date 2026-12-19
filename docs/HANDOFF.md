@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.10-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.11-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,21 +9,26 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.9.5-alpha, 2026-12-19)
-Stinger with Shadow and with full DT, and High Time with full DT: clean, all yes, no crash. Clips play in the pause menu's list. Two small wishes are left (1 below). v0.9.6 only fixes the flash when the blade appears to once (K saw no
-difference between one and three); not run by K yet, nothing to look for.
+## K's last run (v0.9.10-alpha, 2026-12-19)
+- Stinger in the air: done. With Griffon "all good"; the stab on the spot is "fine, it feels wimpy but not in a bad way", leave it. A second one after an enemy step is hard to test and taken as working.
+- Drawing and putting away the blade quickly still flickered; slowly it doesn't. v0.9.11 fixes what the clip proves (Lessons, "Coloured circles").
 
 ## Next
-1. **v0.9.10 to be run by K** (full restart): the flicker when the blade is drawn and put away quickly; the small lift of the stab on the spot. Stinger in the air is otherwise confirmed (poof, inertia, smoke, after High Time); a second one after an enemy step is hard to test and taken as working.
-2b. **Nero's aerial moves on plain B in the air** (K's idea, nothing settled): look at Nero's motions first, then grill-me. Clips in the menus are Nero's then.
-2c. Small tests for the native button menu ("Change Weapon"). The shop is done.
-2d. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
-2e. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.
-3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
+1. **v0.9.11 to be run by K** (Reset Scripts is enough): draw and put away ten times, quickly. If it still flickers: no third guess. Log what starts and ends with the frame number, get a clip of the same run, remove the log afterwards.
+2. **Nero's aerial moves on plain B in the air with Mirage Edge** (K's idea, nothing settled). Taken already: lock-on + forward + B is Stinger, lock-on + back + B is Helm Breaker.
+   - First everything Nero does, then grill-me, then build. None of his files are in the kit. Extract: `animation/player/pl0000/motfsm/pl0000.motfsm2.31`, the motion lists `pl0000_rq` and `pl0000_rq_skill` (by their names Red Queen's;
+     check the bank numbers in `pl0000.motbank.1`), `collision/charactercollider/player/pl0000.rcol.10`, the `epvs_pl0000_wp00_*` effects, and his player prefab (jump data; `usrfind.py` finds it, as for `sh/out52`).
+   - Give `sheet.py` a fourth character for him (`FSM, TEXT, PFB` at its top) and run it on each of his air attacks before anything is built.
+   - Adjust what he does, don't rebuild it: motion, hits, effects, sounds, cancel windows, and how he moves in the air (jump data, inertia, `jumpAttackCount`). Every power needs a reason. Clips in the menus are Nero's then.
+3. Small tests for the native button menu ("Change Weapon"). The shop is done.
+4. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
+5. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.
+6. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
-- **Screen effects exist once:** a layer with `EffectRadialBlur` (`PtBehavior`) is one for the whole screen. Two effects with one at the same time switch it on and off from frame to frame. Flicker in a clip: measure the brightness of a patch frame by frame, then see what runs twice.
-- `mirage_edge.lua` is near Lua's limit of 200 locals in a function: new constants go into a table (`GOES`, `COMES`, `TOW`).
+- **Coloured circles:** of two colour shift circles (`カラーシフト円`, a layer of "Becoming Vergil: aura") at the same place the game shows one per frame, now this, now that: flicker. End the first effect (`killAll`) before the second starts.
+  v0.9.10 blamed the blur in the same file and was wrong, though its life (38 frames) was already over in the clip. Measure the brightness of a patch frame by frame, then compare the frames with the `Life` of each layer before blaming one.
+- `mirage_edge.lua` is near Lua's limit of 200 locals in a function: new constants go into a table (`GOES`, `TOW`).
 - **Before porting a move: kit `sheet.py <state>`** (e.g. `FE_StingerAerial vg`). It prints all that the move has: states with their actions, jump data (inertia, steering, what it counts), tracks, effects down to file, group and offset. Go through it line by line; what isn't taken over is
   written down with the reason. K had to find the missing inertia by eye, because only motion, hits and effects had been looked at.
 - **What V's own state does goes on under our motion.** His air attack carries 75 % of the inertia he had before (jump data 1000): that was the drift to the side. Look at the borrowed state's data too, not only at Vergil's.

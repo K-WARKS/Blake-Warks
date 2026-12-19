@@ -91,7 +91,6 @@ local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl080
 -- Shadow as a wave: hers of V's dodge to the right, turned ahead and made as long as the dash of level 1 and 2 (build_mirage_edge.py)
 local WAVES, SHADOW_SOUND = {}, 1071587432                -- SND_MOT_PL0200_SHADOW_SUPPORT_DODGE
 for i = 1, 2 do WAVES[i] = { id = 912 + i, path = "VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_pl0200_100_01_" .. i .. ".efx", at = { 0.0, 0.0, 0.0 } } end
-local COMES = { again = 905, blurred = 1.3, last = -10.0 }                        -- the same without its blur, and how long that is there: two at once flicker (build_mirage_edge.py)
 local COME, SHINE, RED = 908, 0.88, 0.48                          -- when it appears and when it goes: "Becoming Vergil: aura", that bright
 local CALLED, GONE = 3005048639, 160354771              -- in V's own sounds: two of those for calling a familiar, for appearing and going
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
@@ -196,10 +195,10 @@ local function addEffects()                              -- Vergil's attack moti
     end
     for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash, GROUND.path, GROUND.leap }) do add(blade.body, PLAIN, e.id, e.path, e) end
     for _, e in ipairs(WAVES) do add(blade.body, PLAIN, e.id, e.path, e) end
-    grey(COME, "pl0200_600_00", true); grey(COMES.again, "pl0200_600_00_b", true)
+    grey(COME, "pl0200_600_00", true)
 end
 local running = {}                                       -- some of them loop: told to end after a while
-local function onV(id, life, rgb) running[#running + 1] = { request(blade.body, blade.vgo, id, rgb), time + life } end
+local function onV(id, life, rgb) local c = request(blade.body, blade.vgo, id, rgb); running[#running + 1] = { c, time + life }; return c end
 local function sound(id, own)                            -- own: from V's container, else the weapon's
     local wc = component(own and blade.vgo or blade.go, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", id) else error("no sound container") end
 end
@@ -210,8 +209,9 @@ local function trail(on)
 end
 local function coloured(life)                        -- bright violet drifts to pink where the game cuts it off at blue (all its pictures are grey): less red here
     local c = blade.glow.EmissiveColor_High; local red = blade.hue and c[3] > c[1] and RED or 1.0
-    local id = time - COMES.last < COMES.blurred and COMES.again or COME; if id == COME then COMES.last = time end
-    onV(id, life, { c[1] * SHINE * red, c[2] * SHINE, c[3] * SHINE })
+    if running.come then try(running.come.call, running.come, "killAll") end              -- two at once flicker: of its colour shift circles the game shows one per frame, now this, now that
+    for i = #running, 1, -1 do if running[i][1] == running.come then table.remove(running, i) end end
+    running.come = nil; running.come = onV(COME, life, { c[1] * SHINE * red, c[2] * SHINE, c[3] * SHINE })
 end
 local letGo
 local function remove()

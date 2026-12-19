@@ -98,7 +98,7 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   or violet comes out hot pink. Not the dark smoke that uses the same pictures: it would turn blue. A flame with too little light also looks like dark blue smoke.
 - **Pink instead of violet:** the pictures of `COME` (smoke 0001/0002/0032, dust 0003) are pure grey, so it is only the light. Measured in K's video: the same particles have hue 259 when dim and 280 when bright (the blue is cut off, the red catches up).
   Cure: less red in the tint of that request (`RED`, 0.48, K's pick), no new file. The trail's pictures (common 0001/0003) are grey, too; glow and aura are 2.5 times as bright as Vergil's (K's pick).
-  Drawn or put away within 1.3 s of the last time it is `600_00_b` (id 905), the same without its radial blur: two blurs at once flicker.
+  Only one of them at a time: the last one is ended (`killAll`) before the next starts, else their colour shift circles (52 frames) flicker.
   The blade is hidden until its colour is set, a frame after it is made; before, it showed in Vergil's blue for that frame.
 - **Skill list:** the texts are in `reportskillv.msg` (`ReportSkill_V_tex_0510` what Gambit is, `_com_0510` its input: "Press <ICON ACT_RB>+<ICON ACT_BtnR>"; icons as tags, 20 languages), names in `skillname_v.msg`. The entries are data: `app.SkillInfo`
   (SkillID, NameID, MemoID, CommandID) in an `app.SkillListCategory` (Cane = 27, Abilities = 0), so moving one is moving it from one list to the other. The shop has the same as `SkillPriceCategory`, inside `ui2027.pfb`; Gambit is not for sale: Customize only has what is bought.

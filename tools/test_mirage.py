@@ -60,6 +60,7 @@ function tick(n) for i=1,n or 1 do CB.UpdateBehavior(); CB.preUpdateMotion(); L0
 function play(b,i) L0={bank=b,id=i,frame=0}; tick(1) end
 function press(x) pad.f["<padButton>k__BackingField"]=x; tick(1); pad.f["<padButton>k__BackingField"]=0; tick(2) end
 function dmg() local d=obj{get_AttackHitController=hc}; d.f.Damage=7.5; HOOK["app.HitController:damageProc"][1]{nil, obj{isStateDying=DYING}, d}; return d.f.Damage end
+function check() HOOK["app.HitController:callbackAttackCheckHit"][1]{nil, hc} end
 ''')
 L.execute('MENU = (function()\n' + code + '\nend)()'); g = L.globals()
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, got); assert got == want, (what, got, want)
@@ -79,7 +80,7 @@ g.DT = 1500; g.play(20, 5000); expect('first swing, also under three bars', now(
 g.tick(34); req = take('REQ'); expect('requests', (req[0], req[1], req[-1], len(req)), ('1:402:14', '1:402:15', '1:12002:33', 18)); expect('own group again', g.hc.f.ColliderAssetIndex, 0)
 expect('sounds', take('SOUND'), [3438663417, 3664727337]); expect('trail', [x for x in take('FX') if abs(x) == 100], [100, -100, 100, -100])
 g.play(20, 5000); expect('second swing', now(), (191, 11)); expect('hit', g.dmg(), 7.5); g.DYING = True; expect('weakened: no damage', g.dmg(), 0.0)
-g.tick(45); g.play(20, 5000); expect('third swing', now(), (191, 12)); take('FX'); g.tick(30); expect('thrust', take('FX'), [902, 905, 100, 901, -905, -902]); g.tick(40); g.play(20, 5000); expect('from the top', now(), (191, 10)); expect('kept in hand', g.PLACE, 'L_WeaponHand')
+g.tick(45); g.play(20, 5000); expect('third swing', now(), (191, 12)); take('FX'); g.tick(30); expect('thrust', take('FX'), [902, 922, 100, 901, 921, -922, -902]); g.tick(40); g.play(20, 5000); expect('from the top', now(), (191, 10)); expect('kept in hand', g.PLACE, 'L_WeaponHand')
 arm = lambda: (g.L2.bank, g.L2.id); EMPTY = (0, 0xFFFFFFFF)
 g.tick(62); expect('arm layer free until shortly before he can walk', arm(), EMPTY); g.tick(4); expect('then on both layers', (now(), arm()), ((191, 10), (191, 20))); expect('in step', g.L2.frame, g.L0.frame)
 g.tick(4); f = g.L2.frame; g.play(0, 5); expect('walks out: the arm goes on', (arm(), g.L2.frame, g.PLACE), ((191, 20), f + 1, 'L_WeaponHand')); g.tick(50); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', arm(), EMPTY)
@@ -131,13 +132,13 @@ g.DT = 6000; g.GROUNDED = True; take('SOUND'); g.play(20, 6000); g.tick(4); expe
 g.DT = 5000; g.FREE = False; g.play(0, 0); g.play(20, 5000); g.tick(22); expect('Griffon busy: he stays', (take('CALLED'), now()), ([], (191, 33))); take('SOUND'); g.tick(10); expect('the bar up to full DT says no', (pip(5)[0], pip(4)[0]), ('STAGE', 'DEFAULT')); g.FREE = True; g.tick(80)
 g.servant.f['<status>k__BackingField'] = 0; g.play(0, 0); g.play(20, 5000); g.tick(22); expect('Griffon put away: summoned', take('CALLED'), ['summon1:11', 'action2', 'jumps2']); g.play(0, 0); g.tick(40); g.LOCK = g.BACKWARD = g.B_HELD = False; g.press(4); g.tick(100)
 g.press(8); g.tick(5); g.LOCK = g.FORWARD = True; g.BACKWARD = False; g.DT = 5000; take('CALLED'); take('FX'); take('SOUND'); take('REQ'); g.play(20, 5000); expect('Stinger: Shadow and his dodge', (take('CALLED'), g.L0.id), (['AvoidanceSupport', 'action20'], 2420))
-g.tick(1); expect('our motion in its place', now(), (191, 37)); expect('the wave', [x for x in take('FX') if x > 0], [914]); expect('her sound', 1071587432 in list(g.SOUND.values()), True)
+g.tick(1); expect('our motion in its place', now(), (191, 37)); expect('the wave', [x for x in take('FX') if x > 0], [913]); expect('her sound', 1071587432 in list(g.SOUND.values()), True)
 def run(n, step=0.48):
     for _ in range(n):
         g.Z += step if g.L0.frame > 10 else 0; g.tick(1)
         if g.L0.id == 39: break
-run(40); f = g.Z; expect('4.2 m, then the stab', (now(), 3.5 < f < 5.0), ((191, 39), True)); expect('dash hits', take('REQ')[:2], ['1:441:10', '1:12042:10']); g.tick(8); expect('stab hits', take('REQ')[-2:], ['1:442:8', '1:12043:8']); expect('speed of the stab', g.L0.speed, 1.55 if g.L0.frame < 8 else 1.0); expect('hair as it is', g.HAIR, 0); g.tick(90); g.play(0, 0); g.tick(40)
-g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(2); g.dmg(); run(2); expect('meets an enemy: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
+run(40); f = g.Z; expect('4.2 m, then the stab', (now(), 3.5 < f < 5.0), ((191, 39), True)); expect('dash hits', take('REQ')[:2], ['1:440:10', '1:441:10']); g.tick(8); expect('stab hits', take('REQ')[-2:], ['1:442:8', '1:12043:8']); expect('speed of the stab', g.L0.speed, 1.55 if g.L0.frame < 8 else 1.0); expect('hair as it is', g.HAIR, 0); g.tick(90); g.play(0, 0); g.tick(40)
+g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(2); g.dmg(); run(2); expect('hits from afar: goes on', now(), (191, 37)); g.check(); run(2); expect('meets an enemy: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(5, 0.02); expect('a wall: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(3); g.DAMAGE = True; g.play(50, 1); g.tick(2); expect('hit out of it', g.PLACE, 'Chest'); g.DAMAGE = False; g.play(0, 2420); expect('his own dodge is his own', now(), (0, 2420)); g.play(0, 0); g.tick(5)
 g.SHADOW_HELPS = False; take('SOUND'); take('CALLED'); g.play(20, 5000); expect('no Shadow: on the spot', (now(), take('CALLED'), 'SND_DF_UI_CMN_ERROR' in take('SOUND')), ((191, 40), [], True)); g.tick(12); expect('and the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)

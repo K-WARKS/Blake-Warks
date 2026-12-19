@@ -404,4 +404,10 @@ per page, then a page flip, repeating while unread blocks remain.
 ## v0.8.1-alpha (2026-12-19)
 - Stinger's crash: `recolour` took the table of emitter groups after the last layer for colours. In the grey `004_24` a layer count became huge, and the engine read past the end (`DevilMayCry5.exe+26B1691`, twice).
   The wind-up effect `004_102` had the same damage in a group nothing asks for. `layers` stops before the table now, and `recolour` fails if a table changes. All 45 effects of the package checked.
+- K's run: no crash, Shadow comes, white hair and the stab on the spot work. Too short against an enemy, the wave late and beside him, dust pink and black streaks violet.
+
+## v0.8.2-alpha (2026-12-19)
+- Stinger stopped at the first hit of the dash (reaches 3.5 m); Vergil's stops at set 440 (1.45 m). Now V's does too.
+- One wave instead of three, made from the dodge's for going ahead, from the first frame. List out of the menu.
+- Only the layers with blue in Vergil's thrust, its wind-up and the dash are coloured; the flare of wind-up and dash was left blue (too faint for the filter) and is coloured now.
 - Not yet run by K.

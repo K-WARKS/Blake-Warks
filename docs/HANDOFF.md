@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.8.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.8.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,12 +9,13 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.8.0-alpha, 2026-12-19)
-"Slam it down", the weapon change and the DT warnings work. Stinger crashed the game: a damaged effect file of ours (`004_24`, grey), found and fixed in v0.8.1. **Stinger itself is not yet tested** (v0.8.1, full restart).
+## K's last run (v0.8.1-alpha, 2026-12-19)
+Stinger works, with Shadow, alone and on the spot. Not right: far shorter than Vergil's, the wave late and beside him, smoke and black streaks coloured. All three have a cause and are changed in v0.8.2, **not yet run by K** (full restart).
 
 ## Next
-1. **Stinger, K's run of v0.8.1.** Not proven before it: that Shadow comes and stays for the whole dash, which way the turned waves run (he picks one of three: make it the default, take the list and the other two out), the stop at a wall.
-   High Time under a low ceiling is still untested.
+1. **Stinger, K's run of v0.8.2.** Check: closes in on an enemy like Vergil, the new wave (early, under him, trail behind), smoke and black as Vergil's. The log has one line per Stinger (metres, why it ended): read it, then take it out (`arrived`).
+   Open: 4.2 m (K's pick) against the 7.2 m of Vergil's level 2. High Time under a low ceiling is still untested.
+1b. **Gambit to Abilities, on lock-on + forward + A, also with Mirage Edge** (K's idea). Questions are with K; how it works: `MIRAGE_EDGE.md`, "Gambit" and "Skill list".
 2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
    for the native button menu and the shop.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
@@ -37,6 +38,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - A blend into a motion eats the way its first frames make (High Time lost 0.4 to 0.7 m of height). See how the game blends there: kit `trans.py <motfsm2> <state>`.
 - Mirroring a move also means mirroring its slash marks, knock directions and effect offsets.
 - **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.
+- An effect's own space is that of the move it was made for: V's dodge faces +Z and goes to -X, so its wave has things *before* him that end up *beside* him once it is turned. Read the layers (kit `efxa.py`) before turning one.
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.
 - In Lua, `tostring(try(...))` fails when the call returns nothing; write `tostring((try(...)))`.
 - `pakx.py` says MISSING for files that a Fluffy mod has replaced (K has Vergil motion mods). Take those from the patch archive by entry.

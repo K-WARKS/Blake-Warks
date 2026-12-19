@@ -5,9 +5,9 @@ Colliders: pl0800.rcol with the blade's hits moved from R_WeaponHand to L_Weapon
 mirrored, the damage of his level 2 (K: never more than that), half the DT, and the flags NoDie | DyingEnable: they weaken but never kill. The script gives it to V as a second set beside his own file.
 Prefab: Vergil's weapon without its WeaponForceEdge component, which needs Vergil; one per colour, with recoloured copies of its effects,
 made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's blue. The blade's own material is coloured by the script."""
-import json, os, struct, sys
+import colorsys, json, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_sword_colours import COLOURS, dim, groups, murmur, native, paths, recolour, regroup, swap, write
+from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, murmur, native, paths, recolour, regroup, swap, write
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
@@ -15,14 +15,41 @@ SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n f
 # what is seen when the blade appears and goes, and (600_05) in High Time alone; in grey for the script to colour
 COME = ['EFD_pl0200/efd_03_pl0200_600_00', 'EFD_pl0200/efd_03_pl0200_600_05']
 LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
-# the thrust's wind-up: its smoke is white for Vergil, so it must not be coloured. It goes into the group of level 2, which the script asks for
-# on its own, uncoloured; what was in there goes to level 0, which nothing asks for (a layer in no group would always play).
-WIND, NONE, OURS, DUST = '004_102', '人_集中0', '人_集中1', '人_集中2'
-SMOKE = ('集中0,1 放射状 煙', '集中0,1 足煙', '集中0,1 黒 煙 後ろへ', '集中１用 足煙', '集中0,1  煙 後ろへ')
-def apart(d):
-    names, which, table = groups(d); t = dict(zip(which, table)); smoke = [names.index(x) for x in SMOKE]; assert all(i in t[OURS][1] for i in smoke)
-    new = {NONE: t[NONE][1] + [i for i in t[DUST][1] if i not in t[NONE][1]], OURS: [i for i in t[OURS][1] if i not in smoke], DUST: smoke}
-    return regroup(d, [(t[g][0], new[g]) for g in which])
+# Only what is blue for Vergil gets V's colour (K). The script colours a whole effect, so in the grey files the blue layers are the group of level 1 and all the others
+# (smoke, black streaks, white blurs, orange sparks) that of level 2; it asks for both and colours the first. What was in level 2 goes to level 0, which nothing
+# asks for (a layer in no group would always play).
+NONE, OURS, REST = '人_集中0', '人_集中1', '人_集中2'
+def plain(d):
+    """names of the layers without any blue"""
+    out = []
+    for nm, a, b in layers(d):
+        seen = [colorsys.rgb_to_hsv(*(c / 255 for c in d[o:o + 3])) for _, offs in colours(d, a, b) for o in offs[:2] if d[o + 3]]
+        if not any(s >= 0.2 and BLUES[0] <= h * 360 < BLUES[1] for h, s, v in seen): out.append(nm)
+    return out
+def apart(d, rest):
+    names, which, table = groups(d); t = dict(zip(which, table)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names)
+    new = {NONE: t[NONE][1] + [i for i in t[REST][1] if i not in t[NONE][1]], OURS: [i for i in t[OURS][1] if i not in rest], REST: [i for i in t[OURS][1] if i in rest]}
+    if not new[REST]: return d                           # the sword's trail: blue in every layer
+    return regroup(d, [(t[g][0], new.get(g, t[g][1])) for g in which])
+# Shadow as the wave under Stinger: her wave of V's dodge to the right. He faces +Z in it and slides to -X; the script turns the effect so that -X is ahead. What lies beside
+# him then (in the dodge it is before him) goes under him and flows back, and it comes thicker: 4.2 m in 15 frames, where the dodge has 2.65. By layer: (offset from its start, old, new).
+DODGE, WAVE = 'EFD_pl0200/efd_03_pl0200_200_02', 'UBW_colou4/efd_03_pl0200_200_02'
+def wave(d):
+    d = bytearray(d); at = {nm: a for nm, a, _ in layers(d)}
+    SPAWN, PLACE = 20, 64                                # most particles, number x2, interval x2, times x2, delay x2; x, y, z
+    def put(nm, o, old, new):
+        f = '<%d%s' % (len(old), 'f' if isinstance(old[0], float) else 'i'); now = struct.unpack_from(f, d, at[nm] + o)
+        assert all(abs(x - y) < 1e-3 for x, y in zip(now, old)), (nm, o, now); struct.pack_into(f, d, at[nm] + o, *new)
+    def find(nm, f, old):                                # where in a layer these values are
+        x = struct.pack(f, *old); i = d.find(x, at[nm]); assert 0 <= i - at[nm] < 1000, nm; return i - at[nm]
+    put('シャドウボディ', SPAWN, (7, 1, 1, 5, 5, 7, 7), (8, 1, 1, 2, 2, 8, 8)); put('シャドウボディ', PLACE, (0.3, 0.05, 0.6), (0.3, 0.05, 0.0))
+    put('シャドウボディ', find('シャドウボディ', '<6i', (5, 5, 20, 20, 30, 30)), (5, 5, 20, 20, 30, 30), (2, 2, 12, 12, 24, 24))
+    put('煙', SPAWN, (10, 1, 1, 0, 0, 7, 7), (18, 1, 1, 0, 0, 15, 15))
+    for nm, speed in (('シャドウボディ', 2.0), ('煙', 1.5)):                  # the way they flow: x, y, z, each with its spread, then the speed
+        old = (0.0, 0.0, 0.0, 0.0, -1.0, 0.0, speed); put(nm, find(nm, '<7f', old), old, (1.0, 0.0, 0.0, 0.0, 0.0, 0.0, speed))
+    put('煙余韻', SPAWN, (8, 2, 2, 5, 5, 4, 4), (10, 2, 2, 3, 3, 5, 5)); put('煙余韻', PLACE, (0.0, 0.0, 0.1), (0.0, 0.0, 0.0))
+    put('インパクト', SPAWN, (4, 1, 1, 5, 5, 4, 4), (5, 1, 1, 3, 3, 5, 5)); put('インパクト', PLACE, (0.0, 0.0, 0.2), (0.0, 0.0, 0.0))
+    put('モデル', SPAWN, (30, 3, 3, 1, 1, 10, 10), (45, 3, 3, 1, 1, 15, 15)); return bytes(d)
 BLADE = [range(400, 480), range(800, 870), range(12000, 12100), range(13000, 13100)]     # Force Edge; the 12000s and 13000s are boxes before him that help near hits
 # Combo A uses the sets of Vergil's level 1: one hit per slash. At level 2 every slash hits twice, which makes the enemy twitch; a slash
 # gets the damage and DT of those two hits together.
@@ -92,9 +119,10 @@ if __name__ == '__main__':
     for name in COME:
         path = 'VFX/EffectEditer/EFD_Player/' + name + '.efx'; d = recolour(read(path, '.1769672'), None, leave=('上昇dis',))[0]         # its distortion has no colour to change
         write(out, path.replace(name.split('/')[0], 'UBW_colou4', 1), '.1769672', dim(d, LIGHT))
+    folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; write(out, folder % WAVE, '.1769672', wave(read(folder % DODGE, '.1769672')))
     for key, hue in COLOURS.items():
         def effect(path):
-            grey = hue is None and WIND in path; d, n = recolour(read(path, '.1769672'), hue, leave=SMOKE); d = apart(d) if grey else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
+            d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); d, n = recolour(d, hue, leave=rest); d = apart(d, rest) if hue is None and rest else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
             new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', d); return new
         epv = EPV.replace('EPV_wp08_001', 'EPV_UBW_mir' + key); d = read(top, '.16')

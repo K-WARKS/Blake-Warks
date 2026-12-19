@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.8.1-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.8.2-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -69,11 +69,18 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.1-alpha): the
 - **Stinger:** 37 = wind-up and dash in one motion (a state ends with its motion), 39 the stab, 40 the wind-up on the spot; 49 puts the blade away. With Shadow: 37 begins in the place of 20/5000, the script sets V's action to his
   side dodge (`ShadowAvoidRight`, 20) and orders her (`AvoidanceSupport`; `summonsServant(Shadow, 6)` from the tattoos), and 37 goes on in the place of 0/2420 at the same frame. It must be that state: `SupportAction` of hers asks
   for its tag (0x464114f6) besides the track. 37 is built on 2420, so it has the track `Support.Shadow.Avoid`, here for all of it; with the stab she is let go and melts up. Alone and on the spot he stays in the state of his cane attack.
-  The stab comes when 441 has hit someone, after 4.2 m, or when he hardly moves for two frames (a wall). Vergil's speeds by frame (`pace`). The wave: V's own effects, one of three to choose in the menu until K has picked.
+  The stab comes when set 440 touches someone (a check without damage, 1.45 m ahead, as for Vergil; `callbackAttackCheckHit`; the hits of the dash reach 3.5 m and must not end it), after 4.2 m, or when he hardly moves for two frames (a wall). Vergil's speeds by frame (`pace`).
 - **Not enough DT:** the game does nothing and has no event for it, so the script asks at the same button and under the same conditions: Nightmare (`updateDevilTrigger`: trigger flag 0x10000, her status 0 or 5, 3000), on their own
   (`AutoMode.checkCommand`: 0x4000 held with the trigger flag 1 or 2, 1000), Royal Fork (`PlayerV.checkCommand` says no with `CommandType.LeverRoll`, `Skill.Flash.DTCost`).
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
 - **To test without the familiars:** the buttons "Kill Griffon / Shadow" call the game's own `Enemy.setForceDie` after taking their hit points (not yet run by K). Status: 0 tattoo, 1 active, 2 auto, 3 going back, 4 dead, 5 taunting.
+- **The wave under Stinger** is the dodge's (`200_02`), changed in `build_mirage_edge.py` (`wave`): body, ring and afterglow under him instead of 0.1 to 0.6 m before him (that became beside him once turned), flowing back, and thicker
+  (body every 2 frames, not 5; meshes over 15 frames, not 10). The sprint's wave (`200_00`) is no use: its body starts after 30 frames.
+- **Colours:** only what is blue for Vergil. In the grey files of the blade's effects the layers without blue are the group of level 2, asked for separately (id + 20) and not coloured (`plain`, `apart`).
+- **Skill list:** the texts are in `reportskillv.msg` (`ReportSkill_V_tex_0510` what Gambit is, `_com_0510` its input: "Press <ICON ACT_RB>+<ICON ACT_BtnR>"; icons as tags, 20 languages), names in `skillname_v.msg`. The entries are data: `app.SkillInfo`
+  (SkillID, NameID, MemoID, CommandID) in an `app.SkillListCategory` (Cane = 27, Abilities = 0), so moving one is moving it from one list to the other. The shop has the same as `SkillPriceCategory`, inside `ui2027.pfb`; Gambit is not for sale.
+- **Gambit's start:** `PlayerV.checkCommand`, with the command his pad gave: tutorial switch, no cane in the air (`cachedAirtrickShell`), `airTrickCount` under its limit, then action `AirTrickThrow` (10). Jumps go through `checkJumpCancel` (wall, enemy step)
+  before `normalJump` (lock-on: back = Griffon, left / right = Shadow, forward = an ordinary jump) and `checkAirHike` (Griffon's double jump).
 - **Gambit** (`AirTrick`): `UserVariablesM04.get_tutorialAirTrickDisable`, the switch of mission 4's tutorial, answers yes while the blade is out. The game asks it at every way into the move.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic.

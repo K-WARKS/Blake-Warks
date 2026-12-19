@@ -45,7 +45,7 @@ local SWINGS = {
     [36] = { air = true, hand = 0, back = 42, trail = { { 0, 12 } }, hits = { { 0, 9, 450, 12051 } }, sounds = {}, fx = { { 0, "dust" }, { 0, "aura" } } },
 }
 -- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
-SWINGS[37] = { air = true, pace = { { 0, 1.8 }, { 10, 1.0 } }, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 441, 12042 } }, sounds = { { 5, SND.rush }, { 11, SND.rush } },
+SWINGS[37] = { air = true, pace = { { 0, 1.8 }, { 10, 1.0 } }, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 441, 12042 } }, sounds = { { 5, SND.rush }, { 11, SND.rush } },
                fx = { { 0, "wave" }, { 0, "alone" }, { 10, "rush" } }, voice = { 1, 1715987554 } }
 SWINGS[40] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 5, SND.rush } }, voice = SWINGS[37].voice }
 SWINGS[39] = { pace = { { 0, 1.55 }, { 8, 1.0 }, { 17, 1.55 }, { 27, 1.0 } }, hand = 0, back = 60, all = 55, stop = 90, trail = { { 0, 8 } }, hits = { { 3, 8, 442, 12043 } },
@@ -67,14 +67,13 @@ local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
 local AURA, APPEAR, PLAIN, LEVEL1 = 0, { 11, 12, 13 }, 4, 12     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL1 those of his level 1
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } }, rush = { id = 907, file = "24", at = { 0.2, 0.0, 0.0 }, life = 0.3 } }
-local DUST, LEVEL2 = 905, 13                             -- the smoke of the wind-up in the grey files: a group of its own, not coloured
+local PLAINLY, LEVEL2 = 20, 13                           -- in the grey files, what isn't blue for Vergil is a group of its own (build_mirage_edge.py): asked for by id + this, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
                  dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 },
                  gash = { id = 906, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx", joint = "Null_Offset", at = { 0.8, 0.0, 1.1 }, turn = { 0.0, -8.0, 0.0 }, relation = 1, floor = 1.5 },
                  leap = { id = 910, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_001_01.efx", at = { 0.0, 0.0, 0.0 }, relation = 1, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
--- Shadow as a wave: V's own effects for the sprint and, turned forward, for the dodges. To choose from until K has picked
-local WAVES = { { "Sprint", "00", 0.0 }, { "Dodge to the right", "02", 90.0 }, { "Dodge to the left", "01", -90.0 } }
-local WAVE, WAVE_LIFE, SHADOW_SOUND = 912, 0.5, 1071587432        -- ids: this + place in the list; SND_MOT_PL0200_SHADOW_SUPPORT_DODGE
+-- Shadow as a wave: hers of V's dodge to the right, made for going ahead (build_mirage_edge.py) and turned that way
+local WAVE, SHADOW_SOUND = { id = 913, path = "VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_pl0200_200_02.efx", at = { 0.0, 0.0, 0.0 }, turn = { 0.0, 90.0, 0.0 } }, 1071587432        -- SND_MOT_PL0200_SHADOW_SUPPORT_DODGE
 local COME, AURA_UP, SHINE = 908, 909, 0.88            -- when it appears and when it goes: "Becoming Vergil: aura", that bright; the same in the air for High Time alone
 local CALLED, GONE = 3005048639, 160354771              -- in V's own sounds: two of those for calling a familiar, for appearing and going
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
@@ -84,8 +83,8 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, wave = 2 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "wave" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -161,10 +160,12 @@ end
 local function grey(id, name, feet) add(blade.body, PLAIN, id, string.format("VFX/EffectEditer/EFD_Player/UBW_colou4/efd_03_%s.efx", name), { joint = not feet and "Chest" or nil, at = { 0.0, 0.0, 0.0 } }) end
 local function addEffects()                              -- Vergil's attack motions name these; they live in his own effects
     add(blade.oem, LEVEL1, TRAIL, string.format(SLASH, blade.look[2], "10"), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } })
-    for _, e in pairs(THRUST) do add(blade.body, LEVEL1, e.id, string.format(SLASH, blade.look[2], e.file), { joint = "Null_Offset", at = e.at }) end
-    if blade.hue then add(blade.body, LEVEL2, DUST, string.format(SLASH, blade.look[2], THRUST.wind.file), { joint = "Null_Offset", at = THRUST.wind.at }) end
+    for _, e in pairs(THRUST) do
+        local path, where = string.format(SLASH, blade.look[2], e.file), { joint = "Null_Offset", at = e.at }
+        add(blade.body, LEVEL1, e.id, path, where); if blade.hue then add(blade.body, LEVEL2, e.id + PLAINLY, path, where) end
+    end
     for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash, GROUND.leap }) do add(blade.body, PLAIN, e.id, e.path, e) end
-    for i, w in ipairs(WAVES) do add(blade.body, PLAIN, WAVE + i, "VFX/EffectEditer/EFD_Player/EFD_pl0200/efd_03_pl0200_200_" .. w[2] .. ".efx", { at = { 0.0, 0.0, 0.0 }, turn = { 0.0, w[3], 0.0 } }) end
+    add(blade.body, PLAIN, WAVE.id, WAVE.path, WAVE)
     grey(COME, "pl0200_600_00", true); grey(AURA_UP, "pl0200_600_05")
 end
 local running = {}                                       -- some of them loop: told to end after a while
@@ -292,9 +293,15 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         local v = getV(); local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController")
         if not v or not from or from:get_address() ~= v:call("get_cachedHitController"):get_address() then return end
         local dying = sdk.to_managed_object(args[2]):call("isStateDying")
-        playing.met = true
         if dying then di:set_field("Damage", 0.0); di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0) end
     end)
+end, function(r) return r end)
+
+-- Stinger's dash ends where Vergil's does: at the first one whom set 440 touches, a box that does no damage and reaches 1.45 m. The hits of the dash reach 3.5 m.
+sdk.hook(sdk.find_type_definition("app.HitController"):get_method("callbackAttackCheckHit"), function(args)
+    if playing then guarded("check", function()
+        local v = getV(); if v and v:call("get_cachedHitController"):get_address() == sdk.to_managed_object(args[2]):get_address() then playing.met = true end
+    end) end
 end, function(r) return r end)
 
 -- 4) the swings
@@ -346,8 +353,10 @@ local function arrived(v, id, f)                         -- is it time for the s
     if d.f and f - d.f > 0.5 and d.f > READY then          -- hardly moving: a wall, or someone who can't be hit
         local x, z = p.x - d.x, p.z - d.z; d.stuck = x * x + z * z < (0.12 * (f - d.f)) ^ 2 and (d.stuck or 0) + 1 or 0
     end
-    d.x, d.z, d.f = p.x, p.z, f
-    return f >= FAR or playing.met and f >= READY or (d.stuck or 0) >= 2
+    d.x, d.z, d.f = p.x, p.z, f; d.x0, d.z0, d.t0 = d.x0 or p.x, d.z0 or p.z, d.t0 or time
+    local why = f >= FAR and "all the way" or playing.met and f >= READY and "someone" or (d.stuck or 0) >= 2 and "stuck" or nil
+    if why then local x, z = p.x - d.x0, p.z - d.z0; L("Stinger: %.2f m, %s, frame %.1f, %.2f s", math.sqrt(x * x + z * z), why, f, time - d.t0) end
+    return why ~= nil
 end
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
     local was = last; local new, blend, frame = next(v, was, b, id, f)
@@ -474,8 +483,9 @@ local function follow(v)                                 -- after it: everything
         if f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
         local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then
-            if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, THRUST[x[2]].life or 0.2, blade.hue and blade.glow.EmissiveColor_High); if x[2] == "wind" and blade.hue then guarded("dust", onV, DUST, 0.2) end
-            elseif x[2] == "wave" then if dash and dash.shadow then guarded("wave", onV, WAVE + tune.wave, WAVE_LIFE); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
+            if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, THRUST[x[2]].life or 0.2, blade.hue and blade.glow.EmissiveColor_High)
+                if blade.hue then guarded(x[2] .. ", plain", onV, THRUST[x[2]].id + PLAINLY, THRUST[x[2]].life or 0.2) end
+            elseif x[2] == "wave" then if dash and dash.shadow then guarded("wave", onV, WAVE.id, 10.0); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
             elseif x[2] == "alone" then if dash and dash.alone then guarded("aura", coloured, AURA_UP, 0.4); guarded("leap", onV, GROUND.leap.id, 10.0) end
             elseif x[2] == "aura" then guarded("aura up", coloured, AURA_UP, 0.4)
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
@@ -592,8 +602,6 @@ return function()                                        -- the menu
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
-    local names = {}; for i, w in ipairs(WAVES) do names[i] = w[1] end
-    c, x = imgui.combo("Stinger: Shadow's wave", tune.wave, names); if c then tune.wave = x; changed = true end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end

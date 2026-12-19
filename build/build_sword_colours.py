@@ -44,7 +44,7 @@ def texts(d):
 def colours(d, start, end):
     """Offsets of a layer's colours: attributes are type, unique id, values; recognised by a known type and sensible first values."""
     if struct.unpack_from('<I', d, start + 12)[0] != 1: return                  # no Spawn first: a root without looks
-    fine = lambda x: x == 0 or 0.001 <= x <= 1000
+    fine = lambda x: x == 0 or 0.0004 <= x <= 1000                              # the flare of Stinger's dash has 0.0005
     for p in range(start + 150, end - 30):                                      # past Spawn, Transform3D and ParentOptions, which all have
         kind, uid, flags = struct.unpack_from('<3I', d, p)
         if kind not in TYPES or not 0 < uid < 0x10000 or flags >= 0x10000: continue

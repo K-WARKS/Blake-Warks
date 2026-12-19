@@ -50,7 +50,7 @@ RISE = [dict(id=34, base=1070, name='UBW_Mirage_High_Hop'), dict(id=35, base=106
 # Stinger. The wind-up (500, his speed in the script) and the dash (501, again and again) are one motion here, as V's states end with their motion; the script goes over to
 # the stab when he meets an enemy or has come REACH metres. With Shadow he is in V's own side dodge, whose motion (2420) asks for her as long as its track says; 40 is the
 # wind-up on the spot, when neither she nor full DT helps.
-REACH, DASH = 4.2, 0.48                              # metres (K; Vergil's are 3 at level 1 and 6 at level 2), metres per frame (Vergil's)
+REACH, DASH = 8.5, 0.48                              # metres: the most the script's slider needs (it ends the dash itself; Vergil's are 3 and 6, Dante's 5 and 8), metres per frame (Vergil's)
 RUSH = [dict(id=37, base=2420, name='UBW_Mirage_Stinger_Rush', loops=3), dict(id=40, base=2420, name='UBW_Mirage_Stinger_Spot', loops=1)]
 STAB = [dict(id=39, src=502, start=0, back=(60, 90), name='UBW_Mirage_Stinger_Stab', ready=30, go=40, jump=(30, 40), all=55, shake=((0, 15, 101), (4, 10, 4)))]
 

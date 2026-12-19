@@ -411,3 +411,9 @@ per page, then a page flip, repeating while unread blocks remain.
 - One wave instead of three, made from the dodge's for going ahead, from the first frame. List out of the menu.
 - Only the layers with blue in Vergil's thrust, its wind-up and the dash are coloured; the flare of wind-up and dash was left blue (too faint for the filter) and is coloured now.
 - Not yet run by K.
+- K's run: no change seen in length, wave or colours.
+
+## v0.8.3-alpha (2026-12-19)
+- Stinger's dash: slider, 3 to 8 m, set to Vergil's level 2 (6 m). It was not stopping early: the log has 4.98 m each time, Vergil goes 7.2 before the stab.
+- The dodge's own wave no longer plays beside him; ours leaves its smoke behind.
+- Logging for both. Not yet run by K.

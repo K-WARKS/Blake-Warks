@@ -27,7 +27,7 @@ local mesh = obj{get_MaterialNum=1, getMaterialVariableNum=5, getMaterialVariabl
 local el = obj{CopyTo=nop, [".ctor"]=nop, setResourcesCount=nop, setResources=nop}; els = obj{Add=nop}
 data = obj{getElementFromID=function(id) return id<100 and el or nil end}; data.f.Elements=els
 NO = {}
-local oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffectFromFsm=function(c,id) assert(c==1); for _,x in pairs(shared.tinted) do assert(type(x)=='table') end FX[#FX+1]=id; return obj{finishAll=function() FX[#FX+1]=-id end} end}
+oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffectFromFsm=function(c,id) assert(c==1); for _,x in pairs(shared.tinted) do assert(type(x)=='table') end FX[#FX+1]=id; return obj{finishAll=function() FX[#FX+1]=-id end} end}
 local wc = obj{trigger=function(id) SOUND[#SOUND+1]=id end}
 go = obj{get_Transform=btr, get_Valid=true, getComponent=function(t) return ({["via.render.Mesh"]=mesh, ["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 GROUNDED=true; LOCK, BACKWARD, FLOWN, Y = false, false, {}, 0
@@ -132,15 +132,16 @@ g.DT = 6000; g.GROUNDED = True; take('SOUND'); g.play(20, 6000); g.tick(4); expe
 g.DT = 5000; g.FREE = False; g.play(0, 0); g.play(20, 5000); g.tick(22); expect('Griffon busy: he stays', (take('CALLED'), now()), ([], (191, 33))); take('SOUND'); g.tick(10); expect('the bar up to full DT says no', (pip(5)[0], pip(4)[0]), ('STAGE', 'DEFAULT')); g.FREE = True; g.tick(80)
 g.servant.f['<status>k__BackingField'] = 0; g.play(0, 0); g.play(20, 5000); g.tick(22); expect('Griffon put away: summoned', take('CALLED'), ['summon1:11', 'action2', 'jumps2']); g.play(0, 0); g.tick(40); g.LOCK = g.BACKWARD = g.B_HELD = False; g.press(4); g.tick(100)
 g.press(8); g.tick(5); g.LOCK = g.FORWARD = True; g.BACKWARD = False; g.DT = 5000; take('CALLED'); take('FX'); take('SOUND'); take('REQ'); g.play(20, 5000); expect('Stinger: Shadow and his dodge', (take('CALLED'), g.L0.id), (['AvoidanceSupport', 'action20'], 2420))
+mute = lambda: L.eval('oem.f.disableVFXTriggerTrack == true'); expect('the dodge may not start its own wave', mute(), True)
 g.tick(1); expect('our motion in its place', now(), (191, 37)); expect('the wave', [x for x in take('FX') if x > 0], [913]); expect('her sound', 1071587432 in list(g.SOUND.values()), True)
 def run(n, step=0.48):
     for _ in range(n):
         g.Z += step if g.L0.frame > 10 else 0; g.tick(1)
         if g.L0.id == 39: break
-run(40); f = g.Z; expect('4.2 m, then the stab', (now(), 3.5 < f < 5.0), ((191, 39), True)); expect('dash hits', take('REQ')[:2], ['1:440:10', '1:441:10']); g.tick(8); expect('stab hits', take('REQ')[-2:], ['1:442:8', '1:12043:8']); expect('speed of the stab', g.L0.speed, 1.55 if g.L0.frame < 8 else 1.0); expect('hair as it is', g.HAIR, 0); g.tick(90); g.play(0, 0); g.tick(40)
+run(40); f = g.Z; expect('6 m, then the stab', (now(), 5.7 < f < 6.6), ((191, 39), True)); g.tick(2); expect('the wave ends, his effects are on again', (-913 in take('FX'), mute()), (True, False)); expect('dash hits', take('REQ')[:2], ['1:440:10', '1:441:10']); g.tick(6); expect('stab hits', take('REQ')[-2:], ['1:442:8', '1:12043:8']); expect('speed of the stab', g.L0.speed, 1.55 if g.L0.frame < 8 else 1.0); expect('hair as it is', g.HAIR, 0); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(2); g.dmg(); run(2); expect('hits from afar: goes on', now(), (191, 37)); g.check(); run(2); expect('meets an enemy: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
 g.play(20, 5000); g.tick(1); g.L0.frame = 10; run(5, 0.02); expect('a wall: the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
-g.play(20, 5000); g.tick(3); g.DAMAGE = True; g.play(50, 1); g.tick(2); expect('hit out of it', g.PLACE, 'Chest'); g.DAMAGE = False; g.play(0, 2420); expect('his own dodge is his own', now(), (0, 2420)); g.play(0, 0); g.tick(5)
+g.play(20, 5000); g.tick(3); g.DAMAGE = True; g.play(50, 1); g.tick(2); expect('hit out of it', (g.PLACE, mute(), -913 in take('FX')), ('Chest', False, True)); g.DAMAGE = False; g.play(0, 2420); expect('his own dodge is his own', now(), (0, 2420)); g.play(0, 0); g.tick(5)
 g.SHADOW_HELPS = False; take('SOUND'); take('CALLED'); g.play(20, 5000); expect('no Shadow: on the spot', (now(), take('CALLED'), 'SND_DF_UI_CMN_ERROR' in take('SOUND')), ((191, 40), [], True)); g.tick(12); expect('and the stab', now(), (191, 39)); g.tick(90); g.play(0, 0); g.tick(40)
 g.DT = 6000; g.play(20, 5000); g.tick(6); expect('full DT: alone, white', (now(), take('CALLED'), g.HAIR), ((191, 37), [], 1)); g.L0.frame = 19; g.tick(60); expect('black again', (now(), g.HAIR), ((191, 39), 0)); g.play(0, 0); g.tick(40); g.LOCK = g.FORWARD = False; g.SHADOW_HELPS = True
 no = lambda: 'SND_DF_UI_CMN_ERROR' in take('SOUND')

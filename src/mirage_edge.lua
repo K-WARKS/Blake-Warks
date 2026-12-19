@@ -51,7 +51,7 @@ SWINGS[40] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail =
 SWINGS[39] = { pace = { { 0, 1.55 }, { 8, 1.0 }, { 17, 1.55 }, { 27, 1.0 } }, hand = 0, back = 60, all = 55, stop = 90, trail = { { 0, 8 } }, hits = { { 3, 8, 442, 12043 } },
                sounds = { { 0, SND.stab }, { 39, SND.back } }, fx = { { 4, "thrust" }, { 7, "dust" } } }
 local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodge with Shadow, in bank 0
-local READY, FAR = 10, 18.75                             -- frames of RUSH: the dash begins; 4.2 m are done (REACH in build_motions.py)
+local READY, STEP = 10, 0.48                             -- RUSH: the dash begins at this frame; metres per frame in it (DASH in build_motions.py, whose REACH is the most the slider may have)
 local UPWARD, HOP, LIFT, ALONE = 33, 34, 35, 36
 local MISS, CAUGHT = 1070, 1060                          -- V's double jump in bank 0: Griffon is not there yet; hanging from him
 local CANE_BUTTON = 0x1000                               -- app.PadInput.Special0, B by default
@@ -84,7 +84,7 @@ local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
 for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "wave" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, reach = 6.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -169,7 +169,7 @@ local function addEffects()                              -- Vergil's attack moti
     grey(COME, "pl0200_600_00", true); grey(AURA_UP, "pl0200_600_05")
 end
 local running = {}                                       -- some of them loop: told to end after a while
-local function onV(id, life, rgb) running[#running + 1] = { request(blade.body, blade.vgo, id, rgb), time + life } end
+local function onV(id, life, rgb) local r = { request(blade.body, blade.vgo, id, rgb), time + life }; running[#running + 1] = r; return r end
 local function sound(id, own)                            -- own: from V's container, else the weapon's
     local wc = component(own and blade.vgo or blade.go, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", id) else error("no sound container") end
 end
@@ -322,7 +322,19 @@ end
 local last, at = nil, 0.0                                -- V's motion and its frame one frame ago
 local function height(v) return v:call("get_GameObject"):call("get_Transform"):call("get_Position").y end
 local lift
-local dash = nil                                         -- Stinger's dash: { shadow or alone, ask = she has to be called yet, x, z, f, stuck }
+local dash = nil                                         -- Stinger's dash: { shadow or alone, ask = she has to be called yet, wave, x, z, f, stuck }
+-- V's dodge runs for one frame before ours takes its place, and that is enough for its motion to start its own wave, beside him. The game's switch for the effects in motions
+-- is set by its field: the setter would also kill what is playing.
+-- For K's run of v0.8.3, to be taken out: how many effects begin on V in a dash (ours: the wave and the two halves of the rush) and whether the wave has anything in it.
+sdk.hook(sdk.find_type_definition("via.effect.script.CreatedEffectContainer"):get_method(".ctor"), function(args)
+    if dash and blade and sdk.to_int64(args[3]) == blade.vgo:get_address() then dash.count = (dash.count or 0) + 1 end
+end, function(r) return r end)
+local function emitters(c)
+    local n, l = 0, c:call("getAllPlayers"); for i = 0, l:call("get_Count") - 1 do n = n + l:call("get_Item", i):call("get_EmitterInstanceNum") end
+    return n
+end
+local muted = nil
+local function mute(oem) if muted then try(muted.set_field, muted, "disableVFXTriggerTrack", false) end; muted = oem; if oem then oem:set_field("disableVFXTriggerTrack", true) end end
 local climb, white = nil, false                            -- on the way up: { at, alone }; white hair, until he is on the ground again
 local SHADOW, GRIFFON = { get = "get_shadow", enabled = "<isEm5801Enable>k__BackingField" }, { get = "get_griffon", enabled = "<isEm5800Enable>k__BackingField" }
 local function familiar(v, who)                          -- its controller and status, if it can help: it drops what it is doing; only a dead one can't
@@ -354,8 +366,10 @@ local function arrived(v, id, f)                         -- is it time for the s
         local x, z = p.x - d.x, p.z - d.z; d.stuck = x * x + z * z < (0.12 * (f - d.f)) ^ 2 and (d.stuck or 0) + 1 or 0
     end
     d.x, d.z, d.f = p.x, p.z, f; d.x0, d.z0, d.t0 = d.x0 or p.x, d.z0 or p.z, d.t0 or time
-    local why = f >= FAR and "all the way" or playing.met and f >= READY and "someone" or (d.stuck or 0) >= 2 and "stuck" or nil
-    if why then local x, z = p.x - d.x0, p.z - d.z0; L("Stinger: %.2f m, %s, frame %.1f, %.2f s", math.sqrt(x * x + z * z), why, f, time - d.t0) end
+    local why = f >= READY + tune.reach / STEP and "all the way" or playing.met and f >= READY and "someone" or (d.stuck or 0) >= 2 and "stuck" or nil
+    if why then local x, z = p.x - d.x0, p.z - d.z0; L("Stinger: %.2f m, %s, frame %.1f, %.2f s", math.sqrt(x * x + z * z), why, f, time - d.t0)
+        L("effects begun on V: %s, emitters in the wave: %s", tostring(d.count), d.wave and tostring((try(emitters, d.wave[1]))) or "no wave"); if d.wave then d.wave[2] = time end
+    end        -- and no more of the wave
     return why ~= nil
 end
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
@@ -399,7 +413,7 @@ local function callFor(v, who)                           -- true if it comes
     return true
 end
 local function withShadow(v)                             -- V's side dodge with her; our motion takes the place of its own in the next frame
-    if callFor(v, SHADOW) then v:call(ACTION, DODGE, 0, 0.0, 0.0, 2, 0, true, true) end
+    if callFor(v, SHADOW) then mute(blade.body); v:call(ACTION, DODGE, 0, 0.0, 0.0, 2, 0, true, true) end
 end
 local function goUp(v)
     local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = full(v)
@@ -455,7 +469,7 @@ local function whiten(v, on)
 end
 local function follow(v)                                 -- after it: everything that goes by the frame
     local l = layer(v, 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
-    if dash and b == 0 and id == SIDE and playing and playing.id == RUSH then return end      -- his dodge has just begun; ours takes its place in the next frame
+    if dash and b == 0 and id == SIDE and playing and playing.id == RUSH then L("its own wave off: %s", tostring((try(function() return blade.body:get_field("disableVFXTriggerTrack") end)))); return end      -- his dodge has just begun; ours takes its place in the next frame
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
         local old = playing; playing = nil; guarded("trail", trail, false)
         local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed; if SWINGS[old.id].pace then l:call("set_Speed", 1.0) end
@@ -485,7 +499,7 @@ local function follow(v)                                 -- after it: everything
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then
             if THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, THRUST[x[2]].life or 0.2, blade.hue and blade.glow.EmissiveColor_High)
                 if blade.hue then guarded(x[2] .. ", plain", onV, THRUST[x[2]].id + PLAINLY, THRUST[x[2]].life or 0.2) end
-            elseif x[2] == "wave" then if dash and dash.shadow then guarded("wave", onV, WAVE.id, 10.0); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
+            elseif x[2] == "wave" then if dash and dash.shadow then dash.wave = guarded("wave", onV, WAVE.id, 10.0); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
             elseif x[2] == "alone" then if dash and dash.alone then guarded("aura", coloured, AURA_UP, 0.4); guarded("leap", onV, GROUND.leap.id, 10.0) end
             elseif x[2] == "aura" then guarded("aura up", coloured, AURA_UP, 0.4)
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
@@ -550,7 +564,7 @@ end)
 
 -- 6) per frame
 local pressed = 0
-local function reset() remove(); playing, asked, last, group, climb, hair, dash, white = nil, nil, nil, nil, nil, nil, nil, false end
+local function reset() remove(); mute(nil); playing, asked, last, group, climb, hair, dash, white = nil, nil, nil, nil, nil, nil, nil, false end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); if not v then if blade or group then reset() end; return end
     if blade and blade.v ~= v:get_address() then reset() end
@@ -590,10 +604,14 @@ re.on_application_entry("UpdateMotion", function()
         if white and v:call("isGround") then white = false end
         if not (id == HOP or id == LIFT or id == ALONE) then climb = nil end
     elseif white and not climb and v:call("isGround") then white = false end
-    if dash and not (playing and (playing.id == RUSH or playing.id == STAB)) then dash = nil end
+    if dash and not (playing and (playing.id == RUSH or playing.id == STAB)) then
+        local p = v:call("get_GameObject"):call("get_Transform"):call("get_Position"); if dash.x0 then L("Stinger with the stab: %.2f m", math.sqrt((p.x - dash.x0) ^ 2 + (p.z - dash.z0) ^ 2)) end      -- to be taken out
+        if dash.wave then dash.wave[2] = math.min(dash.wave[2], time) end; dash = nil
+    end
+    if muted and not (dash and playing.id == RUSH) then mute(nil) end
     guarded("hair", whiten, v, white or dash ~= nil and dash.alone and (playing.id == RUSH or playing.at < 27))
 end)
-re.on_script_reset(function() pcall(remove) end)
+re.on_script_reset(function() pcall(remove); mute(nil) end)
 
 return function()                                        -- the menu
     if not imgui.tree_node("Mirage Edge") then return end
@@ -601,6 +619,7 @@ return function()                                        -- the menu
     local c, x = imgui.checkbox("Mirage Edge and cane on D-pad left / right (three bars of DT to draw it)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
+    c, x = imgui.slider_float("Stinger: metres of dash (Vergil 3, Lv2 6; Dante 5, Lv2 8)", tune.reach, 3.0, 8.0, "%.1f"); if c then tune.reach = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")

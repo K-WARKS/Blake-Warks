@@ -32,24 +32,30 @@ def apart(d, rest):
     if not new[REST]: return d                           # the sword's trail: blue in every layer
     return regroup(d, [(t[g][0], new.get(g, t[g][1])) for g in which])
 # Shadow as the wave under Stinger: her wave of V's dodge to the right. He faces +Z in it and slides to -X; the script turns the effect so that -X is ahead. What lies beside
-# him then (in the dodge it is before him) goes under him and flows back, and it comes thicker: 4.2 m in 15 frames, where the dodge has 2.65. By layer: (offset from its start, old, new).
+# him then (in the dodge it is before him) goes under him. All of the dodge's smoke goes along with V; in her sprint the smoke stays where it was made and only her body goes along.
+# So the same here (STAYS), in every frame of the dash: that is the trail. The script ends the wave with the dash. By layer: (offset from its start, old, new).
 DODGE, WAVE = 'EFD_pl0200/efd_03_pl0200_200_02', 'UBW_colou4/efd_03_pl0200_200_02'
 def wave(d):
     d = bytearray(d); at = {nm: a for nm, a, _ in layers(d)}
-    SPAWN, PLACE = 20, 64                                # most particles, number x2, interval x2, times x2, delay x2; x, y, z
+    SPAWN, PLACE, LONG = 20, 64, 30                      # most particles, number x2, interval x2, times x2, delay x2; x, y, z; frames of the longest dash, and some
     def put(nm, o, old, new):
         f = '<%d%s' % (len(old), 'f' if isinstance(old[0], float) else 'i'); now = struct.unpack_from(f, d, at[nm] + o)
         assert all(abs(x - y) < 1e-3 for x, y in zip(now, old)), (nm, o, now); struct.pack_into(f, d, at[nm] + o, *new)
     def find(nm, f, old):                                # where in a layer these values are
         x = struct.pack(f, *old); i = d.find(x, at[nm]); assert 0 <= i - at[nm] < 1000, nm; return i - at[nm]
-    put('シャドウボディ', SPAWN, (7, 1, 1, 5, 5, 7, 7), (8, 1, 1, 2, 2, 8, 8)); put('シャドウボディ', PLACE, (0.3, 0.05, 0.6), (0.3, 0.05, 0.0))
-    put('シャドウボディ', find('シャドウボディ', '<6i', (5, 5, 20, 20, 30, 30)), (5, 5, 20, 20, 30, 30), (2, 2, 12, 12, 24, 24))
-    put('煙', SPAWN, (10, 1, 1, 0, 0, 7, 7), (18, 1, 1, 0, 0, 15, 15))
+    def change(nm, f, old, new): put(nm, find(nm, f, old), old, new)
+    def stays(nm): change(nm, '<10i', (1,) * 10, (1,) * 9 + (0,))          # ParentOptions: place, turn, size (x, y, z each), and 1 = goes along with him
+    put('シャドウボディ', SPAWN, (7, 1, 1, 5, 5, 7, 7), (16, 1, 1, 2, 2, LONG // 2, LONG // 2)); put('シャドウボディ', PLACE, (0.3, 0.05, 0.6), (0.3, 0.05, 0.0))
+    change('シャドウボディ', '<6i', (5, 5, 20, 20, 30, 30), (2, 2, 12, 12, 24, 24))
+    put('煙', SPAWN, (10, 1, 1, 0, 0, 7, 7), (80, 2, 3, 1, 1, LONG, LONG)); put('煙', PLACE, (0.5, 0.0, 0.0), (0.2, 0.0, 0.0)); change('煙', '<6i', (8, 10, 0, 0, 32, 35), (2, 3, 4, 6, 32, 35))
     for nm, speed in (('シャドウボディ', 2.0), ('煙', 1.5)):                  # the way they flow: x, y, z, each with its spread, then the speed
-        old = (0.0, 0.0, 0.0, 0.0, -1.0, 0.0, speed); put(nm, find(nm, '<7f', old), old, (1.0, 0.0, 0.0, 0.0, 0.0, 0.0, speed))
-    put('煙余韻', SPAWN, (8, 2, 2, 5, 5, 4, 4), (10, 2, 2, 3, 3, 5, 5)); put('煙余韻', PLACE, (0.0, 0.0, 0.1), (0.0, 0.0, 0.0))
-    put('インパクト', SPAWN, (4, 1, 1, 5, 5, 4, 4), (5, 1, 1, 3, 3, 5, 5)); put('インパクト', PLACE, (0.0, 0.0, 0.2), (0.0, 0.0, 0.0))
-    put('モデル', SPAWN, (30, 3, 3, 1, 1, 10, 10), (45, 3, 3, 1, 1, 15, 15)); return bytes(d)
+        change(nm, '<7f', (0.0, 0.0, 0.0, 0.0, -1.0, 0.0, speed), (1.0, 0.0, 0.0, 0.0, 0.0, 0.0, speed))
+    put('煙余韻', SPAWN, (8, 2, 2, 5, 5, 4, 4), (64, 2, 2, 1, 1, LONG, LONG)); put('煙余韻', PLACE, (0.0, 0.0, 0.1), (0.0, 0.0, 0.0))
+    put('インパクト', SPAWN, (4, 1, 1, 5, 5, 4, 4), (10, 1, 1, 3, 3, LONG // 3, LONG // 3)); put('インパクト', PLACE, (0.0, 0.0, 0.2), (0.0, 0.0, 0.0))
+    put('モデル', SPAWN, (30, 3, 3, 1, 1, 10, 10), (3 * LONG, 3, 3, 1, 1, LONG, LONG))         # it stays already
+    put('GPU', SPAWN, (1, 25, 25, 0, 0, 15, 15), (1, 25, 25, 0, 0, LONG, LONG))
+    for nm in ('煙', '煙余韻', 'GPU'): stays(nm)
+    return bytes(d)
 BLADE = [range(400, 480), range(800, 870), range(12000, 12100), range(13000, 13100)]     # Force Edge; the 12000s and 13000s are boxes before him that help near hits
 # Combo A uses the sets of Vergil's level 1: one hit per slash. At level 2 every slash hits twice, which makes the enemy twitch; a slash
 # gets the damage and DT of those two hits together.

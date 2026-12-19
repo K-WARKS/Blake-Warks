@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.8.2-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.8.3-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.
@@ -26,12 +26,15 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.2-alpha): the
   four cane formations and what Vergil has to buy for Mirage Edge. The cane combo is free: it is how the cane works now. Purchases go into our own file, not the save.
 - V starts every mission with the cane. Stinger Lv1 comes with the blade.
 - Helm Breaker is lock-on + back + B in the air (K; plain B stays free, perhaps for some of Nero's aerial moves). Vergil has it and nothing about it is supernatural.
-- Gambit is off while the blade is out: it is a cane move.
+- Gambit is off while the blade is out: it is a cane move. (Until the next one is built.)
+- Gambit moves to Abilities and to lock-on + forward + A (K, 2026-12-19), on the ground and in the air, instead of the forward jump and of Griffon's double jump. Enemy step and wall kick come first; where Gambit
+  can't be done, the jump stays. With the blade out it works too: the blade is on his back for the throw and ready when he arrives. Lock-on + B with the cane becomes his ordinary attack and combo;
+  that also frees lock-on + direction + B, pressed and not held, for moves of the cane (K's idea, if there are motions for them).
 - For the animals' moves, lean on V's own motions: Shadow's sprint and side dodge, Griffon's back dodge and double jump.
 - Damage (2026-12-19, after a table of damage per second): Mirage Edge 100 % of Vergil's level 2, so that Combo A does more per second than V's own powered-up cane; the cane combo 90 %, powered up 115 %.
   With Vergil's moves never more than Vergil: the powered-up cane is the one exception K has allowed.
 - What full DT does: the same reach and height as with the familiars. Its worth is that V does not need them: they go on with their own attacks, and it works when they are dead.
-- Stinger: 4.2 m of dash, Vergil's legs also over the wave. Without Shadow and full DT: the stab on the spot, red flash and sound.
+- Stinger: a slider for the dash until K has picked (4.2 m was K's figure, from a Vergil who most likely had level 2 of the skill: 6 m), Vergil's legs also over the wave. Without Shadow and full DT: the stab on the spot, red flash and sound.
 - Stinger in the air, after the one on the ground is tested: Griffon tows him by the cane hand, 4.2 m, once per jump, does not count as the double jump.
 - D-pad left and right both change weapons, until V has a real weapon switch. The cane is ready at once, the blade goes as soon as the swing has no more hits.
 - Everything of V's that needs DT says so when there is not enough: canes, Nightmare, the familiars on their own, Royal Fork.
@@ -69,13 +72,14 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.2-alpha): the
 - **Stinger:** 37 = wind-up and dash in one motion (a state ends with its motion), 39 the stab, 40 the wind-up on the spot; 49 puts the blade away. With Shadow: 37 begins in the place of 20/5000, the script sets V's action to his
   side dodge (`ShadowAvoidRight`, 20) and orders her (`AvoidanceSupport`; `summonsServant(Shadow, 6)` from the tattoos), and 37 goes on in the place of 0/2420 at the same frame. It must be that state: `SupportAction` of hers asks
   for its tag (0x464114f6) besides the track. 37 is built on 2420, so it has the track `Support.Shadow.Avoid`, here for all of it; with the stab she is let go and melts up. Alone and on the spot he stays in the state of his cane attack.
-  The stab comes when set 440 touches someone (a check without damage, 1.45 m ahead, as for Vergil; `callbackAttackCheckHit`; the hits of the dash reach 3.5 m and must not end it), after 4.2 m, or when he hardly moves for two frames (a wall). Vergil's speeds by frame (`pace`).
+  The stab comes when set 440 touches someone (a check without damage, 1.45 m ahead, as for Vergil; `callbackAttackCheckHit`; the hits of the dash reach 3.5 m and must not end it), after `tune.reach` metres, or when he hardly moves for two frames (a wall). Vergil's speeds by frame (`pace`).
 - **Not enough DT:** the game does nothing and has no event for it, so the script asks at the same button and under the same conditions: Nightmare (`updateDevilTrigger`: trigger flag 0x10000, her status 0 or 5, 3000), on their own
   (`AutoMode.checkCommand`: 0x4000 held with the trigger flag 1 or 2, 1000), Royal Fork (`PlayerV.checkCommand` says no with `CommandType.LeverRoll`, `Skill.Flash.DTCost`).
 - V has no weapons in the game's sense: `PlayerV.checkCommand` starts Gambit itself and asks only for that switch and his state. A second weapon would mean building that system for him.
 - **To test without the familiars:** the buttons "Kill Griffon / Shadow" call the game's own `Enemy.setForceDie` after taking their hit points (not yet run by K). Status: 0 tattoo, 1 active, 2 auto, 3 going back, 4 dead, 5 taunting.
 - **The wave under Stinger** is the dodge's (`200_02`), changed in `build_mirage_edge.py` (`wave`): body, ring and afterglow under him instead of 0.1 to 0.6 m before him (that became beside him once turned), flowing back, and thicker
-  (body every 2 frames, not 5; meshes over 15 frames, not 10). The sprint's wave (`200_00`) is no use: its body starts after 30 frames.
+  (body every 2 frames, not 5). In the dodge all its smoke goes along with V, so there was no trail: smoke, afterglow and GPU particles stay where they were made now, as in the sprint, one lot per frame for as long as the dash lasts.
+  The dodge's own wave (`1-1` in motion 2420) started too, in the one frame before 37 takes over: `disableVFXTriggerTrack` while he dashes. The sprint's wave (`200_00`) is no use: its body starts after 30 frames.
 - **Colours:** only what is blue for Vergil. In the grey files of the blade's effects the layers without blue are the group of level 2, asked for separately (id + 20) and not coloured (`plain`, `apart`).
 - **Skill list:** the texts are in `reportskillv.msg` (`ReportSkill_V_tex_0510` what Gambit is, `_com_0510` its input: "Press <ICON ACT_RB>+<ICON ACT_BtnR>"; icons as tags, 20 languages), names in `skillname_v.msg`. The entries are data: `app.SkillInfo`
   (SkillID, NameID, MemoID, CommandID) in an `app.SkillListCategory` (Cane = 27, Abilities = 0), so moving one is moving it from one list to the other. The shop has the same as `SkillPriceCategory`, inside `ui2027.pfb`; Gambit is not for sale.
@@ -113,6 +117,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.8.2-alpha): the
   1070 (43 frames, misses), and goes over to 1060 (44 frames) when `ServantSupportCondition` says he is near. `JumpAction` then holds them together (`ConstraintParent`). The height is in the
   motion (root from -1.41 to 1.87 m by frame 24), its curve only moves both sideways with the stick; the hand is the motion's, without IK (that is for the dodge). His cancel windows open at frame 10. Invulnerable 0-15 (`6000`, `6001`).
 - **Stinger, Vergil** (500 = 10 frames at 1.8, 501 = 8, loops, 502 = 79; no blends between them; 1.55 times the speed in 502 at 0-7 and 17-26). 500 turns him to the enemy (60 degrees a frame) and moves 1.2 m. 501:
+  (With wind-up 1.17 and stab 0.72 m: 4.9 m in all at level 1, 7.9 at level 2. Dante's Stinger, all his swords: 5 and 8 m of dash, some 1.2 m more with start and end.)
   `PositionControllerAction` moves him 0.48 m per frame until set 440 (a check in front, no damage) meets an enemy or after `MaxRange`: 3 m at skill level 1, 6 m at level 2, 7 m or more in Devil Trigger.
   Hits: 441 + 12042 all through the dash (20 damage, again after 6 frames), 442 + 12043 in 502 from 3 to 9 (80; knocks away). Level 2 of the skill: 841 / 842, 30 and 120. Concentration changes neither number nor count.
   After it: jump, attack, command 40, walk 55 (frames of 502). Effects: `1-6` at 10 of 500, `1-3` at 0, 4, 8 of 501 and `4-204` through it, `4-200` at 4 and `1-4` at 7 of 502. Shake 3 in the dash, 101 and rumble 4 in the stab.

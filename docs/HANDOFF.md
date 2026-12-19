@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,14 +9,16 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.8.5-alpha, 2026-12-19)
-Gambit works: input, jumps first, the cane's combo with lock-on, its place in the list. Stinger goes its full length (log). Missing in its wave: the trail of black slime that the dodge leaves; "a lot of smoke". Colours not mentioned again.
+## K's last run (v0.9.0-alpha, 2026-12-19)
+Shop: pages, names, texts, prices, clips, buying, switching off and on, still owned after a restart: all yes. Locked canes: B is V's plain attack. Stinger 2 goes farther. Not right: no clips in the pause menu's list; none of the three waves
+had the dark trail on the floor; the puddle Shadow comes out of at the end is too big; "DT Rhyme Downtime" stopped when he left the enemies while reading. Colours of the Stinger not mentioned. K noticed that Gambit is not in Customize (it is not
+for sale in the game; asked whether K wants it there).
 
 ## Next
-1. **K's run of v0.9.0** (full restart).
-   - The wave: three to pick from in the Mirage Edge menu. The pick becomes the only one (`KINDS`, `WAVES`, `tune.wave`). If none has the slime, the layer of meshes is not it: ask for a clip of dodge and Stinger.
-   - Shop (Customize) and list of skills (`src/menu.lua`): canes on Cane, a page Mirage Edge, buying, switching off, names, clips also in the pause menu. Errors are logged as `[UBW menu]`. Stinger 2: 6.9 m, hits of Vergil's level 2.
-   - The canes are locked until bought.
+1. **K's run of v0.9.1** (full restart: new effects).
+   - The wave is now the dodge's real effect (`100_01`) with its trail of floor decals, one file per level of Stinger. Does it look like the dodge?
+   - Shadow runs out of the ground as after a sprint (`Appear`, number 1), not out of the big puddle. Does she come out properly, also when called from the tattoos, and fight on?
+   - Clips in the pause menu's list; "DT Rhyme Downtime" on leaving the enemies while reading.
    - High Time under a low ceiling is still untested.
 1b. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; for aerial moves added later, clips of whoever they come from (Nero).
 2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
@@ -51,7 +53,9 @@ Gambit works: input, jumps first, the cane's combo with lock-on, its place in th
 - **`sdk.create_instance` gives nil for a class without an empty constructor** (commands, holders). Look at the `.ctor`s in `t.py` first; better, change what is there with the game's own methods.
 - A replaced input needs the old one blocked as long as the new one isn't in place.
 - A particle layer with no frames to vanish in (last two numbers of `Life` 0) is gone the moment its effect is ended. Don't end an effect whose remains should stay.
-- Reading one layer too few costs a round: when K names something seen ("black slime"), list every layer that could be it, with how long it lives, before building.
+- **Check that it is the right file at all.** Three rounds went into the wave with `200_02`, which is only a turn of the sprint: an effect id is container-element, and the container's number is in the top file (`epv_pl0200.pfb`: 1 = basic, 3 =
+  moves), not guessed from a file name. When K says "you didn't check that one", list the whole chain from the motion's track to the file. Then, for something seen, list every layer that could be it, with how long it lives.
+- A layout can hide or change parts of a layout it includes (`ui3110.gui` hides the row's `t_movie`). Where the same row works in one menu and not in the other, compare those overrides.
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.
 - In Lua, `tostring(try(...))` fails when the call returns nothing; write `tostring((try(...)))`.
 - `pakx.py` says MISSING for files that a Fluffy mod has replaced (K has Vergil motion mods). Take those from the patch archive by entry.

@@ -5,7 +5,7 @@ Colliders: pl0800.rcol with the blade's hits moved from R_WeaponHand to L_Weapon
 mirrored, the damage of his level 2 (K: never more than that), half the DT, and the flags NoDie | DyingEnable: they weaken but never kill. The script gives it to V as a second set beside his own file.
 Prefab: Vergil's weapon without its WeaponForceEdge component, which needs Vergil; one per colour, with recoloured copies of its effects,
 made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's blue. The blade's own material is coloured by the script."""
-import colorsys, json, os, struct, sys
+import colorsys, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, murmur, native, paths, recolour, regroup, swap, write
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
@@ -31,31 +31,26 @@ def apart(d, rest):
     new = {NONE: t[NONE][1] + [i for i in t[REST][1] if i not in t[NONE][1]], OURS: [i for i in t[OURS][1] if i not in rest], REST: [i for i in t[OURS][1] if i in rest]}
     if not new[REST]: return d                           # the sword's trail: blue in every layer
     return regroup(d, [(t[g][0], new.get(g, t[g][1])) for g in which])
-# Shadow as the wave under Stinger: her wave of V's dodge to the right. He faces +Z in it and slides to -X; the script turns the effect so that -X is ahead. What lies beside
-# him then (in the dodge it is before him) goes under him. The black slime on the floor is the layer of meshes (stones, black and glossy): they stay where they fell for 160 frames and have no
-# frames to vanish in, so the effect must not be ended with the dash, or they are gone at once. V is three times as fast as in the dodge, so there are more of them per frame. Of the smoke a
-# little stays behind as in her sprint (STAYS). Three to pick from: (slime, smoke, dark smoke) per frame. By layer: (offset from its start, old, new).
-DODGE, WAVE, KINDS = 'EFD_pl0200/efd_03_pl0200_200_02', 'UBW_colou4/efd_03_pl0200_200_02_%d', ((9, 1, 1), (18, 1, 1), (18, 0, 0))
-def wave(d, slime, smoke, dark):
+# Shadow as the wave under Stinger: the effect of V's dodge with her to the right (container 1, "Shadow + V dodge, right"; 200_01 and 200_02 are only the turns of her sprint). He faces +Z in it
+# and slides to -X; everything in it is turned by 90 degrees here so that he goes ahead. The dark trail on the floor is its layer of decals: painted one after the other where he was, 4 in 10 frames.
+# He is more than twice as fast as in the dodge, so there is one per frame, and more flakes on the floor. One file per level of the move: the frame at which the dash ends.
+DODGE, WAVE, ENDS = 'EFD_pl0200/efd_03_pl0200_100_01', 'UBW_colou4/efd_03_pl0200_100_01_%d', (19, 22)
+def wave(d, end):
     d = bytearray(d); at = {nm: a for nm, a, _ in layers(d)}
-    SPAWN, PLACE, LONG = 20, 64, 17                      # most particles, number x2, interval x2, times x2, delay x2; x, y, z; frames of wind-up and dash, and some
+    SPAWN, PLACE, OFF = 20, 64, 6                         # most particles, number x2, interval x2 (0: every frame), times x2, delay x2; x, y, z, angles, size; he sets off at this frame
     def put(nm, o, old, new):
         f = '<%d%s' % (len(old), 'f' if isinstance(old[0], float) else 'i'); now = struct.unpack_from(f, d, at[nm] + o)
         assert all(abs(x - y) < 1e-3 for x, y in zip(now, old)), (nm, o, now); struct.pack_into(f, d, at[nm] + o, *new)
-    def find(nm, f, old):                                # where in a layer these values are
-        x = struct.pack(f, *old); i = d.find(x, at[nm]); assert 0 <= i - at[nm] < 1000, nm; return i - at[nm]
-    def change(nm, f, old, new): put(nm, find(nm, f, old), old, new)
-    def stays(nm): change(nm, '<10i', (1,) * 10, (1,) * 9 + (0,))          # ParentOptions: place, turn, size (x, y, z each), and 1 = goes along with him
-    put('シャドウボディ', SPAWN, (7, 1, 1, 5, 5, 7, 7), (9, 1, 1, 2, 2, LONG // 2, LONG // 2)); put('シャドウボディ', PLACE, (0.3, 0.05, 0.6), (0.3, 0.05, 0.0))
-    change('シャドウボディ', '<6i', (5, 5, 20, 20, 30, 30), (2, 2, 12, 12, 24, 24))
-    put('煙', SPAWN, (10, 1, 1, 0, 0, 7, 7), (LONG, 1, 1, 1, 1, LONG, LONG) if smoke else (2, 1, 1, 1, 1, 2, 2)); put('煙', PLACE, (0.5, 0.0, 0.0), (0.2, 0.0, 0.0)); change('煙', '<6i', (8, 10, 0, 0, 32, 35), (2, 3, 4, 6, 32, 35))
-    for nm, speed in (('シャドウボディ', 2.0), ('煙', 1.5)):                  # the way they flow: x, y, z, each with its spread, then the speed
-        change(nm, '<7f', (0.0, 0.0, 0.0, 0.0, -1.0, 0.0, speed), (1.0, 0.0, 0.0, 0.0, 0.0, 0.0, speed))
-    put('煙余韻', SPAWN, (8, 2, 2, 5, 5, 4, 4), (LONG, 1, 1, 1, 1, LONG, LONG) if dark else (2, 1, 1, 1, 1, 2, 2)); put('煙余韻', PLACE, (0.0, 0.0, 0.1), (0.0, 0.0, 0.0))
-    put('インパクト', SPAWN, (4, 1, 1, 5, 5, 4, 4), (6, 1, 1, 3, 3, LONG // 3, LONG // 3)); put('インパクト', PLACE, (0.0, 0.0, 0.2), (0.0, 0.0, 0.0))
-    put('モデル', SPAWN, (30, 3, 3, 1, 1, 10, 10), (slime * LONG, slime, slime, 1, 1, LONG, LONG))
-    put('GPU', SPAWN, (1, 25, 25, 0, 0, 15, 15), (1, 25, 25, 0, 0, LONG, LONG))
-    for nm in ('煙', '煙余韻', 'GPU'): stays(nm)
+    def change(nm, f, old, new):                          # where in a layer these values are
+        x = struct.pack(f, *old); i = d.find(x, at[nm]); assert 0 <= i - at[nm] < 1200, nm; put(nm, i - at[nm], old, new)
+    put('デカール', SPAWN, (4, 1, 1, 3, 3, 4, 4, 10, 10), (end - OFF, 1, 1, 0, 0, end - OFF, end - OFF, OFF + 1, OFF + 1))
+    for nm, interval, times, delay, number in (('体　GPU', 1, 15, 5, 100), ('足　GPU', 1, 20, 5, 200), ('地面　GPU0', 0, 20, 0, 200)):
+        put(nm, SPAWN, (1, 100, 100, interval, interval, times, times, delay, delay), (1, number, number, 0, 0, end - delay, end - delay, delay, delay))
+        change(nm, '<2i', (100 * times, 1), (number * (end - delay), 1))             # TypeGpuBillboard: how many there may be
+    put('摺り足煙', PLACE, (-1.7, 0.0, 0.3), (-2.5, 0.0, 0.3))                         # dust along the way, from its end
+    for nm in at:
+        x, y, z, a, b, c, *size = struct.unpack_from('<9f', d, at[nm] + PLACE); assert size == [1, 1, 1] and a == c == 0, (nm, a, c, size)
+        struct.pack_into('<6f', d, at[nm] + PLACE, z + 0.0, y, 0.0 - x, a, round((b + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi, 4) + 0.0, c)
     return bytes(d)
 BLADE = [range(400, 480), range(800, 870), range(12000, 12100), range(13000, 13100)]     # Force Edge; the 12000s and 13000s are boxes before him that help near hits
 # Combo A uses the sets of Vergil's level 1: one hit per slash. At level 2 every slash hits twice, which makes the enemy twitch; a slash
@@ -127,7 +122,7 @@ if __name__ == '__main__':
         path = 'VFX/EffectEditer/EFD_Player/' + name + '.efx'; d = recolour(read(path, '.1769672'), None, leave=('上昇dis',))[0]         # its distortion has no colour to change
         write(out, path.replace(name.split('/')[0], 'UBW_colou4', 1), '.1769672', dim(d, LIGHT))
     folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; 
-    for i, kind in enumerate(KINDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), *kind))
+    for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
     for key, hue in COLOURS.items():
         def effect(path):
             d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); d, n = recolour(d, hue, leave=rest); d = apart(d, rest) if hue is None and rest else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]

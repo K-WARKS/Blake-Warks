@@ -436,3 +436,5 @@ per page, then a page flip, repeating while unread blocks remain.
 - Stinger 2: 6.9 m, Vergil's level 2 damage.
 - Stinger's wave: the black slime stays on the floor, less smoke; three to pick from.
 - Logging of Stinger and Gambit out. Not yet run by K.
+- **v0.9.1-alpha** (2026-12-19, deployed, waiting for K's run): Stinger's wave is the dodge's own effect with its floor trail (the right file this time); Shadow runs out as after a sprint; clips play in the pause menu's list; "DT Rhyme Downtime"
+  goes on when V leaves the enemies while reading. The three waves to pick from are gone.

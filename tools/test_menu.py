@@ -4,7 +4,7 @@ from lupa import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
 LOG, HOOK, S, SAVED, shared, CLOCK = {}, {}, {}, nil, {}, 0
-local PANEL = { ["via.gui.TransformObject"]={["via.gui.Panel"]=1,["via.gui.SelectItem"]=1} }
+local PANEL = { ["via.gui.Control"]={ ["via.gui.Panel"]=1 }, ["via.gui.TransformObject"]={["via.gui.Panel"]=1,["via.gui.SelectItem"]=1} }
 function obj(kind, f, m) f, m = f or {}, m or {}; local o; o = { kind=kind, f=f, m=m, mem={}, add_ref=function(s) return s end,
   get_type_definition=function() return { is_a=function(_, x) return x==kind or (PANEL[x] or {})[kind]==1 end } end,
   get_field=function(s,k) local x=s.f[k]; assert(x~=nil or k=="MovieHolderList", kind.." has no field "..k); return x end, set_field=function(s,k,x) s.f[k]=x end,
@@ -56,10 +56,10 @@ hook("app.ui2027GUI:setupSkillInfo", SHOP, ITEM); HOOK["app.ui2027GUI:setupSkill
 expect('names', (ev('D'), ev('A.said'), ev('C.said'), ev('B.said')), ('CANES ROCHADE', None, None, 'text 45911be5-6efb-4bcb-84b2-3f5ace0832e5 <ICON ACT_BtnD><ICON ACT_BtnU>'))
 L.execute('''PL = {}; for i = 1, 32 do PL[i] = obj("via.Prefab", {}, { get_Path="page"..i }) end; M = obj("app.SkillMovieManager", { MovieResoucePrefabList=list(PL) }); for _ = 1, 2 do hook("app.SkillMovieManager:requestReadyPrefab", M) end''')
 expect('pages with more clips', [ev('PL[%d]:call("get_Path")' % i) for i in (22, 23, 24, 25)], ['page22', 'Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_Abilities.pfb', 'Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_Cane.pfb', 'page25'])
-L.execute('''local screen; screen=obj("via.gui.Texture", {}, { get_Name="t_movie", get_Next=function() end, setTexture=function(x) ON=x end }); local panel=obj("via.gui.Panel", {}, { get_Child=screen, get_Next=function() end })
-ASKED, PLAYING, BACK = {}, false, 0; MOVIES = obj("app.SkillMovieManager", { MovieHolderList=1, MoviePlayer=obj("via.movie.Movie", {}, { get_MovieTextureResource="film" }) }, { requestMoviePlay=function(g) ASKED[#ASKED+1]=g end, isMoviePlay=function() return PLAYING end })
-R = obj("app.ui3110GUI", { playerID=2, listData=list({ obj("i",{NameID="one"}), obj("i",{NameID="two"}) }), listIndex=0, categoryIndex=1, skillList=obj("l",{},{ get_SelectedItem=obj("via.gui.SelectItem",{},{ get_Child=panel }) }) }, { setupSkillThumbnail_Texture=function() BACK=BACK+1; ON=nil end })
+L.execute('''local screen; screen=obj("via.gui.Texture", {}, { get_Name="t_movie", get_Next=function() end, set_Visible=function(x) SEEN=x end }); local c; c=obj("via.gui.Panel", {}, { get_Name="c_movie", get_Child=screen, get_Next=function() end }); local panel=obj("via.gui.Panel", {}, { get_Name="p", get_Child=c, get_Next=function() end })
+ASKED, PLAYING, BACK = {}, false, 0; MOVIES = obj("app.SkillMovieManager", { MovieHolderList=1 }, { requestMoviePlay=function(g) ASKED[#ASKED+1]=g end, isMoviePlay=function() return PLAYING end })
+R = obj("app.ui3110GUI", { playerID=2, listData=list({ obj("i",{NameID="one"}), obj("i",{NameID="two"}) }), listIndex=0, categoryIndex=1, skillList=obj("l",{},{ get_SelectedItem=obj("via.gui.SelectItem",{},{ get_Child=panel }) }) }, { setupSkillThumbnail_Texture=function() BACK=BACK+1; ON=nil end, setPlayState=function(c, state, n) assert(c:call("get_Name")=="c_movie" and n==0); ON=state end })
 function frame(t) CLOCK=CLOCK+t; hook("app.ui3110GUI:doUpdate", R); HOOK["app.ui3110GUI:doUpdate"][2](0) end; frame(0); frame(0.2)''')
-expect('a moment first', ev('#ASKED'), 0); L.execute('frame(0.4); frame(0.1)'); expect('then its clip', (ev('#ASKED'), ev('ASKED[1]'), ev('ON')), (1, 'one', None)); L.execute('PLAYING=true; frame(0.1)'); expect('on the screen', ev('ON'), 'film')
-L.execute('PLAYING=false; R.f.listIndex=1; frame(0.1); frame(0.6); frame(0.1)'); expect('the next: pictures back, its own clip', (ev('BACK'), ev('ASKED[2]'), ev('ON')), (1, 'two', None)); L.execute('hook("app.ui3110GUI:doOnClose", R)'); expect('closed: stops', ev('#ASKED'), 3)
+expect('a moment first', ev('#ASKED'), 0); L.execute('frame(0.4); frame(0.1)'); expect('then its clip', (ev('#ASKED'), ev('ASKED[1]'), ev('ON')), (1, 'one', None)); L.execute('PLAYING=true; frame(0.1)'); expect('on the screen', (ev('ON'), ev('SEEN')), ('MOVIE', True))
+L.execute('PLAYING=false; R.f.listIndex=1; frame(0.1); frame(0.6); frame(0.1)'); expect('the next: pictures back, its own clip', (ev('BACK'), ev('ASKED[2]'), ev('ON'), ev('SEEN')), (1, 'two', None, False)); L.execute('hook("app.ui3110GUI:doOnClose", R)'); expect('closed', ev('#ASKED'), 2)
 expect('errors', [x for x in ev('LOG').values()], [])

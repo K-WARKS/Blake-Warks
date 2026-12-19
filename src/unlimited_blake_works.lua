@@ -1,6 +1,6 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.9.0-alpha
+-- v0.9.1-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -338,13 +338,14 @@ sdk.hook(td:get_method("end"), function(args)
     rewound = false
 end, function(r) return r end)
 
--- DT for reading: the game's own recovery, with its battle check answered for it outside battle
+-- DT for reading: the game's own recovery, with its check answered for it where it says no. It says yes in battle with an enemy within 20 m; farther away V is often
+-- still in battle (checkBattle: any enemy in its area, a boss from anywhere), so the battle itself is not asked here.
 local DOWNTIME_MAX = 3000.0   -- three bars
 sdk.hook(sdk.find_type_definition("app.fsm2.player.PlayerDevilTriggerRecoveryAction"):get_method("checkAddCondition"), function()
     thread.get_hook_storage().ours = state.downtime and reading ~= nil
 end, function(r)
     if not thread.get_hook_storage().ours or (sdk.to_int64(r) & 0xFF) ~= 0 then return r end
-    local ok, give = pcall(function() local v = getV(); return v and not v:call("get_isBattle") and v:call("get_devilTriggerGauge") < DOWNTIME_MAX end)
+    local ok, give = pcall(function() local v = getV(); return v and v:call("get_devilTriggerGauge") < DOWNTIME_MAX end)
     return ok and give and sdk.to_ptr(1) or r
 end)
 
@@ -361,7 +362,7 @@ re.on_draw_ui(function()
     if c then state.turnDelay = d; save() end
     c, d = imgui.slider_float("Turn lead (s, + = turn before the line ends)", state.turnLead, -1.5, 2.0, "%.2f")
     if c then state.turnLead = d; save() end
-    c, d = imgui.checkbox("DT Rhyme Downtime (reading outside battle fills up to three DT bars)", state.downtime)
+    c, d = imgui.checkbox("DT Rhyme Downtime (reading away from enemies fills up to three DT bars)", state.downtime)
     if c then state.downtime = d; save() end
     for _, p in ipairs(POEMS) do
         imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))

@@ -71,7 +71,7 @@ say('Auguries left in the line, then read: the same stanza twice'); run(0.05,HEL
 run(0.05,HELD=True); opened(); run(0.1,HELD=False); run(26); leave(); run(15)
 say('a hit cuts the line off: it comes again next time'); run(0.05,HELD=True); opened(); run(4,HELD=False); leave(); g.PLAY[g.REQ]=None; run(15)
 print('  bookmark',g.SAVED.bookmarks.auguries); run(0.05,HELD=True); opened(); run(2,HELD=False); leave(); run(15)
-say('DT: option off / on, outside / in battle, above three bars'); run(0.05,HELD=True); opened()
+say('DT: option off / on, in battle but far from everybody, above three bars'); run(0.05,HELD=True); opened()
 print('  off',g.GIVE())
 L.execute("imgui.tree_node=function() return true end")
 g.SAVED.downtime=True; g.DT=1000; print('  on',g.GIVE()); g.BATTLE=True; print('  battle',g.GIVE()); g.BATTLE=False; g.DT=3001; print('  full',g.GIVE()); leave(); g.DT=0; print('  no book',g.GIVE())

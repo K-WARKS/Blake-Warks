@@ -273,7 +273,8 @@ Source: `src/summoned_canes.lua`, put into the mod's script by the build. K's sp
   `WwiseDriver.getPlayingIdfromRequestId` tell whether it started). That last check only acts once it has found a line.
 - **DT for reading is vanilla:** `PlayerDevilTriggerRecoveryAction` on the same node adds `DevilTriggerRecoveryTrack.AddValue` (2 to 6, growing over
   a page) only if `isBattle` and a living enemy is within 20 m (EnemyCheck 6). K's option **"DT Rhyme Downtime"**, default off: `checkAddCondition`
-  answers yes outside battle while the book is open and the gauge is under 3000.
+  answers yes wherever the game says no while the book is open and the gauge is under 3000. Not only outside battle (until v0.9.0): V is in battle as long as any enemy is in its area (`checkBattle`),
+  or a boss at any distance, so beyond 20 m he got nothing.
 - `python3 tools/test_book.py <built script>` runs the book's script against a stand-in game (needs lupa).
 - Temporary logging: `[UBW] …` (book opened / closed, line started or not) and `[UBW canes] effect … / colour …` (first 40).
 

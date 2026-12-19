@@ -160,24 +160,26 @@ sdk.hook(sdk.find_type_definition("app.SkillMovieManager"):get_method("requestRe
         end
     end)
 end, same)
--- The pause menu only shows pictures. Its rows have the same field for them as Customize, and the clip is drawn into a texture anyway: after a moment on a row it goes there.
+-- The pause menu only shows pictures. Its rows are those of Customize (ui2015.gui), with a play state for the clip, but its layout hides the texture the clip is drawn into. The game
+-- shows the pictures again itself when it fills the rows; on leaving a row we ask for that.
 local WAIT = 0.5
 local film = nil                                         -- { row, since, asked, shown }
+local function named(c, kind, name) return is(c, kind) and c:call("get_Name") == name end
 local function play(ui)
     local movies = sdk.get_managed_singleton("app.SkillMovieManager"); local l, i = ui:get_field("listData"), ui:get_field("listIndex"); if not movies or not l then return end
     local row = ui:get_field("categoryIndex") .. ":" .. i
     if not film or film.row ~= row then
-        if film and film.shown then ui:call("setupSkillThumbnail_Texture") end                 -- the pictures again
+        if film and film.shown then if film.screen then film.screen:call("set_Visible", false) end; ui:call("setupSkillThumbnail_Texture") end      -- the pictures again
         film = { row = row, since = os.clock() }
     elseif not film.asked then
         if os.clock() - film.since > WAIT and movies:get_field("MovieHolderList") and i >= 0 and i < l:call("get_Count") then film.asked = true; movies:call("requestMoviePlay", l:call("get_Item", i):get_field("NameID")) end
     elseif not film.shown and movies:call("isMoviePlay") then
-        film.shown = true; local item = ui:get_field("skillList"):call("get_SelectedItem"); local screen = movies:get_field("MoviePlayer"):call("get_MovieTextureResource")
-        if item and screen then walk(item:call("get_Child"), function(c) if is(c, "via.gui.Texture") and c:call("get_Name") == "t_movie" then c:call("setTexture", screen) end end) end
+        film.shown = true; local item = ui:get_field("skillList"):call("get_SelectedItem")
+        if item then walk(item:call("get_Child"), function(c)
+            if named(c, "via.gui.Texture", "t_movie") then film.screen = c:add_ref(); c:call("set_Visible", true)
+            elseif named(c, "via.gui.Control", "c_movie") then ui:call("setPlayState", c, sdk.create_managed_string("MOVIE"), 0) end
+        end) end
     end
 end
 after(LIST, "doUpdate", play)
-for kind in pairs({ [LIST] = true }) do sdk.hook(sdk.find_type_definition(kind):get_method("doOnClose"), function()
-    if film and film.asked then guarded("stop", function() sdk.get_managed_singleton("app.SkillMovieManager"):call("requestMoviePlay", ValueType.new(sdk.find_type_definition("System.Guid"))) end) end
-    film = nil
-end, same) end
+sdk.hook(sdk.find_type_definition(LIST):get_method("doOnClose"), function() film = nil end, same)      -- the manager goes with the menu

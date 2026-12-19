@@ -1,6 +1,6 @@
 # Mirage Edge for V: design and build
 
-Three design rounds with K, settled 2026-12-18. Built so far (v0.8.0-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
+Three design rounds with K, settled 2026-12-18. Built so far (v0.8.1-alpha): the blade, switching, Combo A, Helm Breaker, High Time, Stinger. Next: Stinger in the air.
 
 ## Settled by K
 - A separate weapon. With it out there are no summoned canes (all the energy goes into the blade). B swings it at once, on the press.

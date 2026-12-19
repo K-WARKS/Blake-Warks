@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.8.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.8.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,17 +9,19 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.7.2-alpha, 2026-12-19)
-High Time with Griffon is right now. "Slam it down" (Helm Breaker, full DT) was not heard. v0.8.0 has Stinger, new damage, a quick weapon change and DT warnings, **not yet run by K** (full restart).
+## K's last run (v0.8.0-alpha, 2026-12-19)
+"Slam it down", the weapon change and the DT warnings work. Stinger crashed the game: a damaged effect file of ours (`004_24`, grey), found and fixed in v0.8.1. **Stinger itself is not yet tested** (v0.8.1, full restart).
 
 ## Next
-1. **K's run of v0.8.0.** Not proven before it: that Shadow comes and stays for the whole dash, which way the turned waves run (he picks one of three: make it the default, take the list and the other two out), the stop at a wall,
-   the DT warnings. If "Slam it down" is still silent: log it, don't guess again. High Time under a low ceiling is still untested.
+1. **Stinger, K's run of v0.8.1.** Not proven before it: that Shadow comes and stays for the whole dash, which way the turned waves run (he picks one of three: make it the default, take the list and the other two out), the stop at a wall.
+   High Time under a low ceiling is still untested.
 2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
    for the native button menu and the shop.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **The game just closes:** no guessing needed. K's Collab Trainer writes `Collab Trainer/Log/crash_report.txt` in the game folder: address (`DevilMayCry5.exe+x` is 0x140000000 + x for the kit's `dn.py`), registers, stack.
+  `+26B1691` / `+26B1695` is the effect player going through an effect's emitter groups: a damaged group table at the end of an `.efx`.
 - **Vergil's numbers come in three concentration levels, and V has no concentration.** Levels 2 and 3 are built for Vergil's afterimages: the same slash hits two or three
   times. Take timing, hit count and effects from level 1; level 2 only says how much damage a whole slash should do. Check this for every move.
 - Look at what Vergil's motion does around the frames you cut (hand-over of the blade, cancel windows) before blending anything in.

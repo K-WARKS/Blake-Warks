@@ -399,4 +399,9 @@ per page, then a page flip, repeating while unread blocks remain.
 - D-pad left or right changes weapons; back to the cane without waiting.
 - Not enough DT: red bars and sound also for the canes, Nightmare, the familiars on their own, Royal Fork.
 - High Time's logging out.
+- K's run: "Slam it down" is heard (so the flag was the cause), weapon change and warnings work. Stinger closes the game once the dash begins.
+
+## v0.8.1-alpha (2026-12-19)
+- Stinger's crash: `recolour` took the table of emitter groups after the last layer for colours. In the grey `004_24` a layer count became huge, and the engine read past the end (`DevilMayCry5.exe+26B1691`, twice).
+  The wind-up effect `004_102` had the same damage in a group nothing asks for. `layers` stops before the table now, and `recolour` fails if a table changes. All 45 effects of the package checked.
 - Not yet run by K.

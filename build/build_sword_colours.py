@@ -32,7 +32,8 @@ def layers(d):
         for nm in names:
             i = d.index(struct.pack('<I', murmur(nm)), pos); out.append((nm.decode(), i)); pos = i + 4
         o = d.find(b'efxr', o + 4)
-    marks = sorted([i for _, i in out] + [len(d)] + [k for k in range(len(d) - 4) if d[k:k + 4] == b'efxr'])
+    last = len(d) - struct.unpack_from('<I', d, 32)[0]                          # the table of emitter groups comes after the last layer: hashes and counts that can look like colours
+    marks = sorted([i for _, i in out] + [last] + [k for k in range(len(d) - 4) if d[k:k + 4] == b'efxr'])
     return [(nm, i, min(x for x in marks if x > i)) for nm, i in out]
 
 def texts(d):
@@ -68,6 +69,7 @@ def recolour(d, to, log=None, leave=()):
             n += old != new
             if log and old != new: print('    %-14s' % nm, ' '.join(x.hex() + '>' + y.hex() for x, y in zip(old, new) if x != y))
     assert all(d[o] == source[o] for o in text), 'a path was changed'
+    assert groups(d) == groups(source), 'the emitter groups were changed'       # a wrong count there crashes the game
     return bytes(d), n
 
 def dim(d, most):

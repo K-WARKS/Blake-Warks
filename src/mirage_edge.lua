@@ -76,17 +76,13 @@ local NERO = { first = 60, second = 61, third = 62, roulette = 63, again = { [60
     fx = { arc1 = { id = 941, file = "efd_03_pl0000_000_00", at = { 0.0, 1.7, 0.25 }, turn = { 0.0, 50.0, 140.0 } }, arc2 = { id = 942, file = "efd_03_pl0000_000_00", at = { 0.0, 1.8, 0.0 }, turn = { -10.0, -10.0, -130.0 } },
            arc3 = { id = 943, file = "efd_03_pl0000_000_00", at = { 0.25, 1.5, -0.2 }, turn = { 40.0, 0.0, 20.0 }, scale = 0.8 }, whirl = { id = 944, file = "efd_wp00_001_004_00", at = { 0.0, 0.0, 0.0 } } },
     full = { [65] = 112, [66] = 113, [67] = 114 },       -- the same hits with all of Nero's DT instead of half: once Roulette is bought (K)
-    -- for K to choose from: what he says in Roulette, by ear; each has an event of its own (build/add_lines.py)
-    lines = { { "Do you like to dance?", 4123771904 }, { "The curtain falls", 1733904527 }, { "This is the end", 3361284362 }, { "Into nothingness", 2533161703 },
-              { "This will sting a little", 3257845430 }, { "Who's ready to die first?", 1357219660 }, { "So eager to die", 389947253 }, { "Nowhere to run", 1061734363 },
-              { "Rest in peace", 162242701 }, { "I envy your optimism", 2048570465 }, { "Struggle all you want", 2606923466 }, { "No more games", 2144156086 },
-              { "This is your nightmare", 3962446134 }, { "This is your misery", 2324010490 } } }
+    lift = 0.5 }                                         -- metres he rises in a swing straight out of Roulette
 do
     local grunt = 2124597612                             -- SND_AUTO_PL0200_V_ATK_M, as in Combo A
     SWINGS[60] = { air = true, nero = 1, hand = 3, back = 47, trail = { { 8, 23 } }, hits = { { 16, 19, 65 }, { 18, 19, 64 } }, sounds = { { 8, SND.low }, { 45, SND.back } }, fx = { { 11, "arc1" } }, voice = { 8, grunt } }
     SWINGS[61] = { air = true, nero = 2, hand = 0, back = 51, trail = { { 6, 17 } }, hits = { { 12, 15, 66 }, { 14, 15, 68 } }, sounds = { { 5, SND.low2 }, { 50, SND.back } }, fx = { { 9, "arc2" } } }
     SWINGS[62] = { air = true, nero = 3, hand = 0, back = 54, trail = { { 10, 21 } }, hits = { { 13, 16, 67 }, { 15, 16, 72 } }, sounds = { { 4, SND.high }, { 50, SND.back } }, fx = { { 10, "arc3" } }, voice = { 7, grunt } }
-    SWINGS[63] = { air = true, nero = 4, hand = 0, back = 51, trail = { { 8, 34 } }, hits = { { 10, 12, 69 }, { 17, 19, 70 }, { 24, 26, 71 } }, sounds = { { 1, SND.helm }, { 45, SND.back } }, fx = { { 8, "whirl" } }, voice = { 2 } }
+    SWINGS[63] = { air = true, nero = 4, hand = 0, back = 51, trail = { { 8, 34 } }, hits = { { 10, 12, 69 }, { 17, 19, 70 }, { 24, 26, 71 } }, sounds = { { 1, SND.helm }, { 45, SND.back } }, fx = { { 8, "whirl" } }, voice = { 2, 1415886990 } }
     STICK[60], STICK[61], STICK[62], STICK[63] = { 0.02, 0.0, 0.2, 0.2, 0.0 }, { 0.0175, 0.0, 0.2088, 0.194, 0.0 }, { 0.015, 0.0, 0.1088, 0.198, 0.0 }, { 0.0125, 0.0, 1.0, 1.0, 1.0 }
 end
 -- Out of Roulette he is on his way down and the enemy whom its last hit threw is above him: the next swing carries him up a little, before it strikes
@@ -139,10 +135,8 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, spinLine = 1, spinLift = 0.5 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
-
-if not NERO.lines[tune.spinLine] then tune.spinLine = 1 end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -470,6 +464,7 @@ end
 -- Her way out with the stab is that of the dodge: she melts up out of a puddle and leaps. The puddle (her part MeltJump) is 3 m wide, too much here (K): for our Stinger it begins smaller and has its own
 -- size again by the time it has drawn together into her body. It is one baked animation of 48 pictures; the game's value for how far it is runs from 0 to 1.
 local MELTJUMP, SMALL, GATHERED = 20, 0.4, 0.67
+local HER = { hears = 12, lands = 30 }                    -- Shadow around the Stinger: hidden = told not to be drawn; up = since when she leaps out of the puddle
 local leap, shrunk = -1.0, nil
 local function size(x) shrunk:call("set_LocalScale", Vector3f.new(x, 1.0, x)) end
 local function grown() if shrunk then try(size, 1.0); shrunk = nil end end
@@ -483,8 +478,9 @@ do
             shrunk = shrunk or part:call("get_GameObject"):call("get_Transform"):add_ref(); size(SMALL + (1.0 - SMALL) * x * x * (3.0 - 2.0 * x))
         end); return r
     end)
-    sdk.hook(melting:get_method("end"), function() end, function(r) grown(); return r end)
+    sdk.hook(melting:get_method("end"), function() end, function(r) grown(); if time < leap then HER.up = time end; return r end)
 end
+local function gained(v, p) L("swing %d: DT %+.0f, Roulette owned %s", p.id, v:call("get_devilTriggerGauge") - p.dt, tostring(shared.skill("roulette"))) end      -- TEMPORARY (v0.10.2)
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
     local was = last; local new, blend, frame = next(v, was, b, id, f)
     if not new and playing and blade and b == BANK and arrived(v, id, f) then new, blend = (id == AIRRUSH or id == AIRSPOT) and AIRSTAB or STAB, 0.0 end
@@ -493,9 +489,10 @@ local function start(v, l, b, id, f)                     -- before the motion up
     if new then
         l:call("changeMotion", BANK, new, frame or 0.0, blend, 2, 1)
         b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
+        if not frame and playing and playing.dt then gained(v, playing) end
         if not frame then playing = { id = new, at = -1.0, held = true, rises = new == AIRRUSH or new == AIRSTAB and playing ~= nil and playing.id == AIRRUSH } end
         if new >= NERO.first then
-            climb = nil; playing.lifts = was == NERO.roulette and tune.spinLift; NERO.count = NERO.count + 1; local up = full(v); playing.sinks = not up and NERO.count > 1; white = white or up; NERO.spun = NERO.spun or new == NERO.roulette
+            climb = nil; playing.lifts = was == NERO.roulette and NERO.lift; playing.dt = v:call("get_devilTriggerGauge"); NERO.count = NERO.count + 1; local up = full(v); playing.sinks = not up and NERO.count > 1; white = white or up; NERO.spun = NERO.spun or new == NERO.roulette
             v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0))                -- Nero's count as one each, too; the game takes care of their sinking
             if NERO.no then NERO.no = nil; refuse(v:call("get_devilTriggerGauge"), math.floor(v:call("get_maxDevilTriggerGauge") / 1000)) end
         end
@@ -594,7 +591,8 @@ sdk.hook(sdk.find_type_definition("app.Player"):get_method("enemyStep"), functio
 end, function(r) return r end)
 
 local function withShadow(v)                             -- V's side dodge with her; our motion takes the place of its own in the next frame
-    if callFor(v, SHADOW) then mute(blade.body); v:call(ACTION, DODGE, 0, 0.0, 0.0, 2, 0, true, true) end
+    local _, status = familiar(v, SHADOW)
+    if callFor(v, SHADOW) then if status == 0 or status == 5 then HER.hidden = 0; HER.hide("called") end; mute(blade.body); v:call(ACTION, DODGE, 0, 0.0, 0.0, 2, 0, true, true) end
 end
 local function goUp(v)
     local dt, most = v:call("get_devilTriggerGauge"), v:call("get_maxDevilTriggerGauge"); local alone = full(v)
@@ -652,7 +650,8 @@ local function follow(v)                                 -- after it: everything
     local l = layer(v, 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
     if dash and b == 0 and id == SIDE and playing and playing.id == RUSH then return end      -- his dodge has just begun; ours takes its place in the next frame
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
-        local old = playing; playing = nil; guarded("trail", trail, false)
+        local old = playing; playing = nil; if old.dt then gained(v, old) end
+        guarded("trail", trail, false)
         local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed; if SWINGS[old.id].pace then l:call("set_Speed", 1.0) end
         if speed and math.abs(l:call("get_Speed") - speed) < 0.01 then l:call("set_Speed", 1.0) end
         if blade and (air or v:call("get_isDamage") or last == "swing" or b == 0 and (id == THROW or id == THROW + 100)) then
@@ -690,7 +689,7 @@ local function follow(v)                                 -- after it: everything
             elseif x[2] == "leap" then if dash and dash.alone then guarded("leap", onV, GROUND.leap.id, 10.0) end
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
-        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or s.voice[2] or NERO.lines[tune.spinLine][2], true) end
+        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or s.voice[2], true) end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
         for _, h in ipairs(playing.high and s.high or s.better and shared.skill("stinger2") and s.better or s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h, s.nero) end end
         if s.all and f >= s.all - EARLY and f < s.back and not blade.away and not blade.going then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
@@ -784,6 +783,26 @@ re.on_pre_application_entry("UpdateBehavior", function()
     if not dash or not dash.call then return end
     dash.call = nil; local v = try(getV); if v and playing and playing.id == RUSH then guarded("shadow", withShadow, v) end
 end)
+-- Out of the tattoos she was still drawn for a frame, as she stands: her state turns that off itself (GameModelEnableAction, DrawSelf), but a moment late. So the same is said to her until it does.
+HER.hide = function(where)
+    if not HER.hidden then return end
+    if not (dash and dash.shadow and playing and playing.id == RUSH and playing.at < READY) then HER.hidden = nil; return end
+    local s = getV():call("get_shadow"); local drawn = s:call("get_drawSelf"); if drawn then s:call("set_drawSelf", false) end
+    if HER.hidden < 8 then HER.hidden = HER.hidden + 1; local l = s:call("get_cachedServantController"):call("get_cachedMotion"):call("getLayer", 0)      -- TEMPORARY (v0.10.2)
+        L("shadow %s: V at %.1f, drawn %s, motion %s/%s at %.1f", where, playing.at, tostring(drawn), tostring(l:call("get_MotionBankID")), tostring(l:call("get_MotionID")), l:call("get_Frame")) end
+end
+re.on_application_entry("UpdateMotion", function() guarded("hide", HER.hide, "after motion") end)
+re.on_pre_application_entry("LateUpdateBehavior", function() guarded("hide late", HER.hide, "late") end)
+-- After the stab she melts up, leaps and lands (motion 10/2, down at 30). The game lets her attack from 40 and forgets what was pressed before 35: here from where she lands, remembering from 12 on (K)
+re.on_pre_application_entry("UpdateBehavior", function()
+    if not HER.up then return end
+    guarded("her attack", function()
+        local v = getV(); local c = v and v:call("get_shadow"):call("get_cachedServantController"); local l = c and c:call("get_cachedMotion"):call("getLayer", 0)
+        if not l or time > HER.up + 1.5 or l:call("get_MotionBankID") ~= 10 or l:call("get_MotionID") ~= 2 then HER.up = (time < HER.up + 0.1) and HER.up or nil; return end
+        local f, t = l:call("get_Frame"), c:call("getServantTrack", 0); if not t or f < HER.hears or f >= 40 then return end
+        for _, k in ipairs({ "NormalAttack", "ComboAttack", "CommandAttack" }) do t:set_field(k .. "Reserve", f < HER.lands); t:set_field(k .. "Start", f >= HER.lands) end
+    end)
+end)
 re.on_pre_application_entry("UpdateMotion", function()
     local v = try(getV); if not v then last = nil; return end
     guarded("start", function() local l = layer(v, 0); start(v, l, l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")) end)
@@ -813,9 +832,6 @@ return function()                                        -- the menu
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end
     end
-    local names = {}; for i, l in ipairs(NERO.lines) do names[i] = l[1] end
-    c, x = imgui.combo("What V says in Roulette Spin", tune.spinLine, names); if c then tune.spinLine = x; changed = true end
-    c, x = imgui.slider_float("Roulette Spin, then the combo: V rises (m)", tune.spinLift, 0.0, 1.5, "%.2f"); if c then tune.spinLift = x; changed = true end
     if changed then save() end
     imgui.text("For testing:")
     for _, name in ipairs({ "griffon", "shadow" }) do

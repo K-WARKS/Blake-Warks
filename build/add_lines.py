@@ -4,10 +4,7 @@ import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
 from hircedit import Bank, fnv1_32, wel_add
 from build_mod import PLAY_TEMPLATE, VOICE_MIXER
-LINES = {'slam_it_down': 1066378109,
-         # for K to pick one for Roulette Spin (names by ear); the others go then
-         'dance': 478832808, 'curtain': 750175629, 'the_end': 905638267, 'nothingness': 521555223, 'sting': 528440873, 'die_first': 103277607, 'eager': 108642241, 'nowhere': 956222336,
-         'rest': 584882393, 'optimism': 174451674, 'struggle': 438945044, 'no_more_games': 264473912, 'nightmare': 107663308, 'misery': 912314437}                 # WEM id; the game's event 983906814 plays it or silence
+LINES = {'slam_it_down': 1066378109}                 # WEM id; the game's event 983906814 plays it or silence
 TEMPLATE_REQUEST = 1415886990                        # the entry of V's strongest grunt: those of the lines that may be silent have a flag set, and a copy of one was not heard
 request = lambda name: fnv1_32('blake_warks_line_%s_request' % name)
 

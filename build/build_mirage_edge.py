@@ -43,17 +43,14 @@ def unfire(was, d):
         for o in {o for _, offs in found for o in offs}:
             if was[o:o + 3] != d[o:o + 3]: d[o:o + 3] = bytes(round(c * f) for c, f in zip(d[o:o + 3], FIRE[1]))
     return bytes(d), flames
-# The slashes' trail is darker in violet than Vergil's is in blue at the same light (K: "a little bit too dark"). Two brighter ones to pick from, beside the plain one: its glow and its aura, nothing else.
-TRAILS = {'10b': 1.6, '10c': 2.5}
-def lighter(d, k):
+# The slashes' trail is darker in violet than Vergil's is in blue at the same light (K: "a little bit too dark"): its glow and its aura are this much brighter, nothing else.
+TRAIL = 2.5
+def lighter(d, k=TRAIL):
     d = bytearray(d); done = 0
     for nm, a, b in layers(d):
         if nm not in ('剣軌跡_グロー', '剣軌跡_オーラ集中0.1'): continue
         for kind, offs in colours(d, a, b): o = offs[1] + 4; assert kind == 33; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] * k); done += 1
     assert done == 2, done; return bytes(d)
-def trails(out, path, d):
-    assert path.endswith('_10.efx')
-    for name, k in TRAILS.items(): write(out, path.replace('_10.efx', '_%s.efx' % name), '.1769672', lighter(d, k))
 def apart(d, rest):
     names, which, table = groups(d); t = dict(zip(which, table)); OURS_, NONE_, REST_ = (x + (AIR if OURS + AIR in t else '') for x in (OURS, NONE, REST)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names); low = t[OURS_][1]
     new = {OURS_: [i for i in low if i not in rest], REST_: [i for i in low if i in rest], NONE_: sorted({*t[NONE_][1], *t[REST_][1]} - {*low})}
@@ -152,17 +149,14 @@ if __name__ == '__main__':
     folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; 
     for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
     for path in SLASH:                                       # Vergil's own blue
-        d = read(path, '.1769672'); d = apart(d, plain(d)); new = path.replace('EFD_pl0800', 'UBW_colou0'); write(out, new, '.1769672', d)
-        if path == SLASH[0]: trails(out, new, d)
+        d = read(path, '.1769672'); d = apart(d, plain(d)); write(out, path.replace('EFD_pl0800', 'UBW_colou0'), '.1769672', lighter(d) if path == SLASH[0] else d)
     for key, hue in COLOURS.items():
         def effect(path):
             d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); was = d; d, n = recolour(d, hue, leave=rest)
             if path in SLASH[1:]: d, flames = unfire(was, d); d = dim(d, LIGHT, flames, FLAME)
             d = apart(d, rest) if path in SLASH else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
-            new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', d)
-            if path == SLASH[0]: trails(out, new, d)
-            return new
+            new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', lighter(d) if path == SLASH[0] else d); return new
         epv = EPV.replace('EPV_wp08_001', 'EPV_UBW_mir' + key); d = read(top, '.16')
         for sub in paths(d, '.pfb'):
             if not sub.startswith(EPV): continue             # the hits of Dante's scabbard effects stay as they are

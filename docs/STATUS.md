@@ -445,3 +445,5 @@ per page, then a page flip, repeating while unread blocks remain.
 - v0.9.5 confirmed by K: both Stingers and High Time clean, no crash. **v0.9.6-alpha** (2026-12-19, script only, deployed): the blade's flash once instead of three times. Left over: slashes' trail a little lighter, black smoke when the blade appears.
 - **v0.9.7-alpha** (2026-12-19, effects, deployed, waiting for K's run): the slashes' trail in three lights to pick from; less red in the effect when the blade appears and goes (slider), so that it is violet. The black smoke is dropped (K).
 - **v0.9.8-alpha** (2026-12-19, motions and effects, deployed, waiting for K's run): Stinger in the air, with Stinger 2. v0.9.7 was not run on its own.
+- K's run of v0.9.8: Griffon comes in time but without his poof; smoke beside V, who drifts; no inertia after the stab as Vergil has; trail 3 and red 0.48; the blade flickers sometimes when it comes and goes.
+- **v0.9.9-alpha** (2026-12-19, deployed, waiting for K's run): Stinger in the air goes on as Vergil's does, without V's drift; Griffon's poof; the blade appears in its own colour. The two looks are fixed at K's picks.

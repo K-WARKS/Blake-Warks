@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.8-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.9-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,10 +14,9 @@ Stinger with Shadow and with full DT, and High Time with full DT: clean, all yes
 difference between one and three); not run by K yet, nothing to look for.
 
 ## Next
-1. **Two looks, built in v0.9.7, K picks** (full restart once, then live in the menu): "Light of the slashes' trail" 1-3 (2 now) and "Red in the drawing effect" (0.45 now). Then make the picks the default, remove sliders and the two other trail files.
-   The black smoke is dropped (K).
-2. **Stinger in the air, built in v0.9.8, not run yet.** Design and how it works: `MIRAGE_EDGE.md`. To check with K: does Griffon appear in time and hold the cane (the dash is a quarter of a second); height against Vergil's; the dash's effect; the stab's. Unproven: that `speedY` carried into the fall
-   after the stab is as much as Vergil's.
+1. **v0.9.9 to be run by K** (full restart). Stinger in the air: Vergil's inertia after the stab, no drift to the side, Griffon's poof; the blade without a frame of Vergil's blue when it appears. If it still flickers when it goes: not seen in a video yet, ask for one.
+   K's picks are in and the sliders gone: trail 2.5 times as bright, red 0.48 in the drawing effect.
+2. K's run of v0.9.8: Griffon in time, effects right, stab on the spot fine.
 2b. **Nero's aerial moves on plain B in the air** (K's idea, nothing settled): look at Nero's motions first, then grill-me. Clips in the menus are Nero's then.
 2c. Small tests for the native button menu ("Change Weapon"). The shop is done.
 2d. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
@@ -25,6 +24,10 @@ difference between one and three); not run by K yet, nothing to look for.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **Before porting a move: kit `sheet.py <state>`** (e.g. `FE_StingerAerial vg`). It prints all that the move has: states with their actions, jump data (inertia, steering, what it counts), tracks, effects down to file, group and offset. Go through it line by line; what isn't taken over is
+  written down with the reason. K had to find the missing inertia by eye, because only motion, hits and effects had been looked at.
+- **What V's own state does goes on under our motion.** His air attack carries 75 % of the inertia he had before (jump data 1000): that was the drift to the side. Look at the borrowed state's data too, not only at Vergil's.
+- Don't write a zero into something the game measures itself (`inertiaVector` is how fast he really moves, every frame): what comes after builds on it.
 - **In the air a motion does not move him** (`NullTransOff`): how far a root goes there (kit `rootz.py`) says nothing. Read the state's actions.
 - **A move in the air is not the ground move in the air.** Vergil's air Stinger has its own dash effect, its own offsets, rises, and no dust. Read the motion's effect track (`vfxids.py`) down to element, file, emitter group and offset before building anything.
 - **The game just closes:** no guessing needed. K's Collab Trainer writes `Collab Trainer/Log/crash_report.txt` in the game folder: address (`DevilMayCry5.exe+x` is 0x140000000 + x for the kit's `dn.py`), registers, stack.

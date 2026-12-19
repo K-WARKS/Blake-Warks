@@ -339,4 +339,12 @@ per page, then a page flip, repeating while unread blocks remain.
 - Helm Breaker's voice: 29 of V's battle events to choose from (`VOICES`; hash of the trigger name, see `research/snd_pl0200_v_wel.txt`). The motion's own short grunt is gone, the script plays the choice.
   Vergil's is `SND_AUTO_PL0800_V_SP_ATK_MR_CUTDOWN`, frame 2. `ATK_M`, `ATK_L`, `ATK_LL` exist for V too.
 - Appearing/going: 36 particles, 25 sounds, each played when chosen.
+- K's run: ground effects good (`IsLanding` was it, or the later frame). Pips red only where a bar has some DT. The log said why: `c_gauge_in` read back an empty state after `EARN_FOCUS`.
+
+## v0.6.3-alpha (2026-12-19)
+- Red pips: `c_gauge_in` does not know `EARN_FOCUS` (correction to v0.6.2). The game fills a bar with its state STAGE, `PlayFrame` = DT in the bar / 10, animation stopped
+  (`app.ui1016GUI.updateDevilTrigger`). Missing bars get STAGE 100 while they flash, then their own again.
+- K's picks for voice, particles and sounds are fixed, the menu lists are gone (they are in v0.6.2 if wanted again).
+- Combo A: `SND_AUTO_PL0200_V_ATK_M` in the motions instead of `_S`. The cane's two hits keep theirs.
+- Vergil's `efd_03_pl0800_200_39.efx` as a grey copy in `UBW_colou4`, coloured by the script like the blade. Its distortion layer is left as it is.
 - Not yet run by K.

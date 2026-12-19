@@ -36,7 +36,7 @@ V = obj{get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers
   get_GameObject=vgo, get_devilTriggerGauge=function() return DT end, get_isDamage=function() return DAMAGE end,
   get_isLockOn=function() return LOCK end, set_speedY=function(x) SPEED=x; FLOWN[#FLOWN+1]=x end, set_inertiaVector=nop}
 local function control(state) local p; p=obj{get_ColorScale=function() return p.s end, set_ColorScale=function(c) p.s=c end, get_ColorOffset=function() return p.o end, set_ColorOffset=function(c) p.o=c end,
-  get_PlayState=function() return p.state end, set_PlayState=function(x) p.state=x end, get_PlayFrame=function() return p.frame end, set_PlayFrame=function(x) p.frame=x end}; p.s=vec(1,1,1,1); p.o=vec(0,0,0); p.state=state; p.frame=40; return p end
+  get_PlayState=function() return p.state end, set_PlayState=function(x) p.state=x end, get_PlayFrame=function() return p.frame end, set_PlayFrame=function(x) p.frame=x end, set_Play=nop}; p.s=vec(1,1,1,1); p.o=vec(0,0,0); p.state=state; p.frame=40; return p end
 inner, pips = {}, {}; for i=0,9 do inner[i]=control(i==2 and "STAGE" or "DEFAULT"); pips[i]=control("AVAILABLE") end
 gui = obj{get_GameObject=obj{getComponent=obj{trigger=function(id) SOUND[#SOUND+1]=id end}}}; gui.f.c_DT_gauge=obj{get_Item=function(i) return pips[i] end}; gui.f.c_gauge_in=obj{get_Item=function(i) return inner[i] end}
 local store = {}; thread = {get_hook_storage=function() return store end}
@@ -60,11 +60,12 @@ now = lambda: (g.L0.bank, g.L0.id)
 def take(t): x = list(g[t].values()); L.execute(t + '={}'); return x
 g.tick(3); g.play(20, 5000); expect('without the blade: the cane', now(), (20, 5000)); g.play(0, 0)
 g.DT = 2500; g.press(8); expect('refused', g.shared.mirage, False); expect('its sound', take('SOUND'), ['SND_DF_UI_CMN_ERROR'])
-pip = lambda i: (g.inner[i].state, round(g.pips[i].s.y, 1), g.inner[i].s.x)
-g.tick(13); expect('third pip red and lit, second not', (pip(2), g.pips[2].s.x > 7, g.inner[2].s.w > 0.9, pip(1)), (('EARN_FOCUS', 0.0, 8.0), True, True, ('DEFAULT', 1.0, 1)))
-g.tick(13); expect('faded between the two', g.inner[2].s.w < 0.1, True); g.tick(50); expect('put back', (pip(2), g.inner[2].frame, g.pips[2].o.x), (('STAGE', 1.0, 1), 40, 0))
-g.press(8); g.tick(10); g.DT = 3100; g.tick(60); expect('filled meanwhile: stays full', pip(2), ('EARN_FOCUS', 1.0, 1)); take('SOUND')
-g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 12, 13, 913]); expect('sound', take('SOUND'), [3005048639]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.2)
+pip = lambda i: (g.inner[i].state, g.inner[i].frame, round(g.pips[i].s.y, 1), g.inner[i].s.x)
+g.tick(13); expect('third pip red and lit, second not', (pip(2), g.pips[2].s.x > 7, g.inner[2].s.w > 0.9, pip(1)), (('STAGE', 100, 0.0, 8.0), True, True, ('DEFAULT', 40, 1.0, 1)))
+g.tick(13); expect('faded between the two', g.inner[2].s.w < 0.1, True); g.tick(50); expect('put back', (pip(2), g.pips[2].o.x), (('STAGE', 50, 1.0, 1), 0))
+g.press(8); g.tick(10); g.DT = 3100; g.tick(60); expect('filled meanwhile: stays full', pip(2), ('STAGE', 100, 1.0, 1))
+g.DT = 500; g.press(8); g.tick(10); expect('an empty one is filled too', pip(1), ('STAGE', 100, 0.0, 8.0)); g.tick(60); expect('and emptied', (pip(0), pip(1)), (('STAGE', 50, 1.0, 1), ('DEFAULT', 0, 1.0, 1))); take('SOUND')
+g.DT = 3000; g.press(8); expect('drawn', (g.shared.mirage, g.PLACE), (True, 'Chest')); expect('effects', take('FX'), [0, 11, 12, 13, 911]); expect('sound', take('SOUND'), [3005048639]); expect('violet', round(g.MAT.EmissiveColor_High.x, 3), 0.2)
 g.DT = 1500; g.play(20, 5000); expect('first swing, also under three bars', now(), (191, 10)); expect('still on the back', g.PLACE, 'Chest'); g.tick(5); expect('in hand', g.PLACE, 'L_WeaponHand')
 g.tick(34); req = take('REQ'); expect('requests', (req[0], req[1], req[-1], len(req)), ('1:402:14', '1:402:15', '1:12002:33', 18)); expect('own group again', g.hc.f.ColliderAssetIndex, 0)
 expect('sounds', take('SOUND'), [3438663417, 3664727337]); expect('trail', [x for x in take('FX') if abs(x) == 100], [100, -100, 100, -100])
@@ -91,12 +92,10 @@ g.LOCK = g.BACKWARD = True; g.Y = 7.5; take('FX'); take('SOUND'); take('REQ'); t
 L.execute('for i=1,13 do L0.frame=L0.frame+0.3; tick(1) end'); expect('in hand', g.PLACE, 'L_WeaponHand'); fl = take('FLOWN'); expect('up, then down, and almost back', (max(fl) > 0.05, min(fl) < -0.05, abs(sum(x - 0.008 for x in fl) - 0.045) < 0.06), (True, True, True))
 expect('wind-up hits', [x[:8] for x in take('REQ')[:3]], ['1:454:12', '1:454:14', '1:12061:']); g.play(0, 1010); expect('the drop', (now(), g.PLACE), ((191, 31), 'L_WeaponHand')); g.tick(9); fl = take('FLOWN'); expect('faster and faster, to a limit', (round(fl[0], 3), round(fl[-1], 3)), (-0.642, -1.492)); expect('finish condition is its own again', hook(FINISH), 'own')
 take('REQ'); g.Y = 0; g.play(0, 1020); expect('the landing', now(), (191, 32)); g.tick(5); expect('from high up', take('REQ'), ['1:853:3', '1:853:4', '1:853:5']); expect('ground', sorted(x for x in take('FX') if x in (903, 904)), [903, 904])
-expect('sounds', take('SOUND'), [3596298276, 1458380107, 270035326]); g.tick(26); expect('arm ready', arm(), (191, 42)); g.play(0, 5); g.tick(25); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', arm(), EMPTY)
+expect('sounds', take('SOUND'), [3596298276, 1415886990, 270035326]); g.tick(26); expect('arm ready', arm(), (191, 42)); g.play(0, 5); g.tick(25); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', arm(), EMPTY)
 g.Y = 2; g.play(20, 6000); g.tick(3); g.Y = 0; take('REQ'); g.play(0, 1020); g.tick(6); expect('lands in the wind-up, low', (now(), take('REQ')), ((191, 32), ['1:456:3', '1:456:4', '1:456:5'])); g.tick(16); g.play(20, 5000); expect('Combo A after it', now(), (191, 10)); g.play(0, 0); g.tick(80)
 g.play(20, 6000); g.tick(5); g.DAMAGE = True; g.play(50, 1); expect('hit out of it: on the back, no arm', (g.PLACE, arm()), ('Chest', EMPTY)); g.DAMAGE = False; take('FLOWN'); g.tick(5); expect('his speed is his own', take('FLOWN'), [])
 g.press(4); g.tick(100); expect('Gambit back', hook(GAMBIT), 'own'); g.play(20, 6000); expect('with the cane: his own', now(), (20, 6000)); g.play(0, 0); g.LOCK = False
-L.execute("""PICK={}; imgui={tree_node=function() return true end, tree_pop=function() end, same_line=function() end, text=function() end, button=function() return false end, checkbox=function(_,x) return false,x end,
-  slider_float=function(_,x) return false,x end, combo=function(l,x,n) SIZES=(SIZES or 0)+#n; if PICK[l] then return true,PICK[l] end return false,x end}""")
-g.press(8); g.tick(80); take('FX'); take('SOUND'); g.PICK['Appears: particles'] = 6; g.PICK['Goes: sound'] = 5; g.PICK['Helm Breaker: what V says'] = 12; g.MENU(); g.PICK = L.table(); expect('chosen in the menu: seen and heard', (take('FX'), take('SOUND')), ([916], [4136297709, 2330088108]))
-g.MENU(); expect('only then', take('FX'), []); g.press(4); g.tick(100)
+L.execute("""imgui={tree_node=function() return true end, tree_pop=function() end, same_line=function() end, text=function() end, button=function() return false end, checkbox=function(_,x) return false,x end,
+  slider_float=function(_,x) return false,x end}"""); g.MENU()
 errors = [x for x in g.LOG.values() if 'error' in x]; expect('errors', errors, [])

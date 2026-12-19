@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.6.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.6.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,17 +9,15 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.6.1-alpha, 2026-12-19)
-Good: Helm Breaker and its landing, on enemies and beside a weakened one; blade away after a swing; Gambit off/on; Blistering with nobody there and all formations. Missing: the red
-pips showed nothing, Helm Breaker left no mark on the ground, V says nothing in it, and K wants a longer list of particles.
+## K's last run (v0.6.2-alpha, 2026-12-19)
+Good: gash and dust of Helm Breaker. Picked: "Grunt, strongest" for Helm Breaker, "Grunt, middle" for Combo A, Vergil's double going (in the blade's colour) and V's familiar returning for
+appearing and going. All fixed as defaults, the lists are gone. Red pips: only bars with some DT in them showed the red.
 
 To do, in this order:
-1. **K's run of v0.6.2** (restart needed, the motion list changed). Read the log after it: `bar N: was ...` and `bars, a frame later` (pips), `dust: <place>` (where the ground effect is).
-   - **Red pips**, written anew. K picks a brightness (menu, "Show"); make it the default, drop slider and button.
-   - **Gash and dust** on landing. Not proven yet: see "An effect that starts and shows nothing" below.
-   - **Voice, particles, sounds:** K picks in the menu (choosing plays it). Make the picks the defaults and drop the losers. One line out of a chance group can be pinned in our voice bank.
+1. **K's run of v0.6.3** (restart needed: motion list and an effect file): empty pips flash too (log: `bar N: was ..., now STAGE 100`); the new grunt in Combo A; the particles' colour.
+2. Then take the button "Show the red DT bars" and the `[UBW mirage]` logging out.
+3. Send K a Fluffy zip then: everything since v0.3.0-alpha was placed by hand.
 4. **Standing: he snaps a little fast into V's idle** after the blade is on the back. Acceptable; a longer tail in the motions would fix it.
-5. Take the `[UBW mirage]` logging out once Helm Breaker is settled, then send K a Fluffy zip: everything since v0.3.0-alpha was placed by hand.
 
 Then **High Time**, **Stinger** (`docs/MIRAGE_EDGE.md`), perhaps aerial moves of Nero's on plain B in the air, then small tests for the native button menu and the shop.
 
@@ -31,6 +29,7 @@ Then **High Time**, **Stinger** (`docs/MIRAGE_EDGE.md`), perhaps aerial moves of
   the ground have `IsLanding` (a ray finds the floor, `SearchTerrainDistance` up and down). In the first frame of a landing he may not be down yet.
 - **The dump lists properties the script can't call.** `via.gui.Mesh` `VariableFloat0/1` exist for reflection only; REFramework ignores such a call without an error. A setter counts
   only if it has an address in the method list, and reading the value back proves it.
+- A GUI panel takes an unknown state name without an error and reads back an empty one. Check names against the code that sets them (`updateDevilTrigger` for the DT bars).
 - HUD colours: set `ColorScale` before `LateUpdateBehavior`, or the game sets its own again; over 1 it glows.
 - Mirroring a move also means mirroring its slash marks, knock directions and effect offsets.
 - **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.

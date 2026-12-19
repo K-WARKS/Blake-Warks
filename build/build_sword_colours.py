@@ -51,9 +51,10 @@ def turn(rgb, to):
     if s < 0.04 or not BLUES[0] <= h < BLUES[1]: return rgb
     return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(((to + (h - 215) * SPREAD) % 360) / 360, s, v))
 
-def recolour(d, to, log=None):
+def recolour(d, to, log=None, leave=()):
     d, n = bytearray(d), 0
     for nm, a, b in layers(d):
+        if nm in leave: continue
         for kind, offs in colours(d, a, b):
             old = [bytes(d[o:o + 3]) for o in offs]; new = [bytes(turn(c, to)) for c in old]
             for o, c in zip(offs, new): d[o:o + 3] = c

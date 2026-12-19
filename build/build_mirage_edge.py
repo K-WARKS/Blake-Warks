@@ -12,6 +12,7 @@ RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
 SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102')]     # trail, thrust, thrust's wind-up
+COME = 'VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_200_39.efx'                                                    # Vergil's double going: when the blade appears
 BLADE = [range(400, 480), range(800, 870), range(12000, 12100), range(13000, 13100)]     # Force Edge; the 12000s and 13000s are boxes before him that help near hits
 # Combo A uses the sets of Vergil's level 1: one hit per slash. At level 2 every slash hits twice, which makes the enemy twitch; a slash
 # gets the damage and DT of those two hits together.
@@ -78,6 +79,7 @@ if __name__ == '__main__':
     blade = read(PREFAB, '.16'); b, = struct.unpack_from('<Q', blade, 0x20); objects, inst = fields(R, blade, b); assert inst[objects[-1]][0] == 'app.WeaponForceEdge'
     blade = without_last_component(blade); top, = [p for p in paths(blade, '.pfb') if p.startswith(EPV)]
     write(out, PREFAB.replace('wp08_001', 'ubw_mir0'), '.16', blade)
+    write(out, COME % 'UBW_colou4', '.1769672', recolour(read(COME % 'EFD_pl0800', '.1769672'), None, leave=('上昇dis',))[0])         # its distortion has no colour to change
     for key, hue in COLOURS.items():
         def effect(path):
             d, n = recolour(read(path, '.1769672'), hue); folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]

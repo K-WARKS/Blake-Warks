@@ -147,6 +147,8 @@ def edit_clips(buf, m, hit, frames):
         struct.pack_into('<ff', buf, q + 4, keys[0][0], keys[-1][0]); struct.pack_into('<H', buf, q + 80, len(keys))
     def lend(H, i, donor, keys):                                                             # a property without keys gets the place of another one's, of the same type
         at, = struct.unpack_from('<Q', buf, H[1] + 112 * donor + 72); struct.pack_into('<QH', buf, H[1] + 112 * i + 72, at, len(keys)); prop(H, i, keys)
+    if hit in SWINGS:                                        # his middle grunt, not the cane attack's short one (K): the name is as long
+        a, b = (('SND_AUTO_PL0200_V_ATK_%s\0' % x).encode('utf-16le') for x in 'SM'); assert buf.count(a) == 1; at = buf.find(a); buf[at:at + len(a)] = b
     C = clips(m); end = float(frames)
     for no in range(2):
         co, H, nt, td = clip(no); struct.pack_into('<f', buf, co + 8, end)

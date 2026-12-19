@@ -14,7 +14,7 @@ Stinger still felt far too short, the wave looked as before and had no trail, co
 **not yet run by K** (full restart). Colours: files and script are as meant, no cause found; needs a clip of K's.
 
 ## Next
-1. **Stinger, K's run of v0.8.3.** Check: length (slider in the menu; K's pick becomes the default and the slider goes), the wave (from the first frame, under him, trail stays behind), colours.
+1. **Stinger, changed in v0.8.3, K's run of v0.8.4.** Check: length (slider in the menu; K's pick becomes the default and the slider goes), the wave (from the first frame, under him, trail stays behind), colours.
    The log has three lines per Stinger (`its own wave off`, `Stinger: ... m`, `effects begun on V / emitters in the wave`) and one after it: read, then take them all out, with the hook and `emitters`.
    Expected: own wave off true; 3 effects on V with Shadow (wave, two halves of the rush); more than 0 emitters. High Time under a low ceiling is still untested.
 1b. **Gambit on lock-on + forward + jump, in Abilities** (`src/gambit.lua`, v0.8.4, not yet run by K). Check: on the ground, in the air, enemy step and wall kick first, with the blade out, lock-on + B = the cane's own attack,

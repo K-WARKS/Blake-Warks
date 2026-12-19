@@ -72,3 +72,9 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.6.4-alpha): the
   categories Cane (27) and MirageEdge (30) exist. Owned skills are bits in `app.menu.SkillMemory` (offset 300 for V, 301-342 used). Vergil's own
   list for Mirage Edge: Combo B, Round Trip, Helm Breaker Lv2, Stinger Lv2, Million Stab, Drive, Overdrive, Deep Stinger. Texts are message ids.
   Adding entries looks possible; untested. No public DMC5 mod found that adds skills to the shop.
+- **High Time, Vergil** (200 = 64 frames at 1.3 for the first 4, 201 = 24): hit 450 and 12051 from 21 to 24, trail 7-30, gash `4-2` (`efd_03_pl0800_003_04`) at 21, sounds at 10 (`SWING_HIGHROLLER`) and
+  14 (blade along the ground), voice 7 (`V_SP_ATK_MR_CUTUP`), shake 3 / rumble 5 at 20-22; jump 34, command 38, attack 43, walk 55. The rise: `UpperSlashJampCondition` = B not let go since the press
+  (`IsUpperButtonRelease`) and `AttackStart02`, which is there from frame 21. 201 strikes 450 for 10 more frames, dust `1-4` at 0, everything can follow from 15. Both put him into `IsFly`.
+- **Griffon's double jump:** `PlayerV.checkAirHike` asks `isEm5800Enable`, `ServantController.get_isSupport` and the summon state, orders him (`setOrder`) or summons him, and sets V's action. V first plays
+  1070 (43 frames, misses), and goes over to 1060 (44 frames) when `ServantSupportCondition` says he is near. `JumpAction` then holds them together (`ConstraintParent`), moves V with a curve (up to
+  0.2 m per frame, at its highest around frame 15) and puts the left hand on him by IK (`setupIK`). His cancel windows open at frame 10. Invulnerable 0-15 (`6000`, `6001`).

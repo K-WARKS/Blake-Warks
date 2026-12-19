@@ -160,9 +160,10 @@ sdk.hook(sdk.find_type_definition("app.SkillMovieManager"):get_method("requestRe
         end
     end)
 end, same)
--- The pause menu only shows pictures. Its rows are those of Customize (ui2015.gui), with a play state for the clip, but its layout hides the texture the clip is drawn into. The game
+-- The pause menu only shows pictures. Its rows are those of Customize (ui2015.gui), with a play state for the clip, but its layout takes the texture the clip is drawn into out of the
+-- row (an empty `UVSequence`, which shows as a white rectangle): it is put back, with the part of it that Customize shows. The game
 -- puts the pictures into all rows again in every frame: not while a clip plays. On another row it does so by itself.
-local WAIT = 0.5
+local WAIT, WIDE, HIGH = 0.5, 320, 170                   -- seconds; as in ui2015.gui
 local film = nil                                         -- { row, since, asked, shown }
 local function named(c, kind, name) return is(c, kind) and c:call("get_Name") == name end
 local function rowOf(ui) return ui:get_field("categoryIndex") .. ":" .. ui:get_field("listIndex") end
@@ -175,9 +176,10 @@ local function play(ui)
     elseif not film.asked then
         if os.clock() - film.since > WAIT and movies:get_field("MovieHolderList") and i >= 0 and i < l:call("get_Count") then film.asked = true; movies:call("requestMoviePlay", l:call("get_Item", i):get_field("NameID")) end
     elseif not film.shown and movies:call("isMoviePlay") then
-        film.shown = true; local item = ui:get_field("skillList"):call("get_SelectedItem")
+        film.shown = true; local screen = movies:get_field("MoviePlayer"):call("get_MovieTextureResource"); if not screen then error("the clip has no texture") end
+        local item = ui:get_field("skillList"):call("get_SelectedItem")
         if item then walk(item:call("get_Child"), function(c)
-            if named(c, "via.gui.Texture", "t_movie") then film.screen = c:add_ref(); c:call("set_Visible", true)
+            if named(c, "via.gui.Texture", "t_movie") then film.screen = c:add_ref(); c:call("setTexture", screen); c:call("set_U0", 0); c:call("set_V0", 0); c:call("set_U1", WIDE); c:call("set_V1", HIGH); c:call("set_Visible", true)
             elseif named(c, "via.gui.Control", "c_movie") then ui:call("setPlayState", c, sdk.create_managed_string("MOVIE"), 0) end
         end) end
     end

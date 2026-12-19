@@ -72,15 +72,16 @@ def recolour(d, to, log=None, leave=()):
     assert groups(d) == groups(source), 'the emitter groups were changed'       # a wrong count there crashes the game
     return bytes(d), n
 
-def dim(d, most):
-    """no layer's light over this: violet that is far too bright is cut off at the top and comes out pink"""
+def dim(d, most, others=(), theirs=0):
+    """no layer's light over this: violet that is far too bright is cut off at the top and comes out pink; a second limit for some layers by name"""
     d = bytearray(d)
     for nm, a, b in layers(d):
         for kind, offs in colours(d, a, b):
             o = offs[1] + 4
             if kind not in (15, 20, 21, 29, 33, 105) or any(d[p + 3] == 0 for p in offs[:2]): continue
             light, spread = struct.unpack_from('<2f', d, o)
-            if most < light < 10000: struct.pack_into('<2f', d, o, most, spread * most / light if 0 <= spread < 10000 else spread)
+            top = theirs if nm in others else most
+            if top < light < 10000: struct.pack_into('<2f', d, o, top, spread * top / light if 0 <= spread < 10000 else spread)
     return bytes(d)
 
 def groups(d):

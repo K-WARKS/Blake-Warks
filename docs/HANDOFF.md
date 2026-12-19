@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,15 +9,14 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.9.1-alpha, 2026-12-19)
-The wave has the dodge's trail: yes. "DT Rhyme Downtime": works. Shadow running out after Stinger looked like a glitch (she was just there): K wants her leap back, only with a smaller puddle. Clips in the pause menu: only a flash of the loading
-circle. Stinger's colours: the hot pink should be the violet of the rest. Gambit stays out of Customize (settled: the game's own moves stay where the game has them; only ours are added).
+## K's last run (v0.9.2-alpha, 2026-12-19)
+Stinger's end is settled: her leap out of a puddle that begins at 0.4 of its width (fixed now, no slider). The wave and "DT Rhyme Downtime" are settled since v0.9.1. Clips in the pause menu: a white rectangle after the loading circle.
+The pink is gone, but smoke that was black had turned dark blue. Gambit stays out of Customize (the game's own moves stay where the game has them; only ours are added).
 
 ## Next
-1. **K's run of v0.9.2** (full restart: new effects).
-   - Stinger's end: her leap as after the dodge, the puddle smaller. Slider "Shadow's puddle after Stinger" (0.4); K's pick becomes the only one (`tune.puddle`).
-   - Clips in the pause menu's list.
-   - Sparks and flames of Stinger's dash and stab (and the thrust of Combo A) violet, not pink, and still bright enough.
+1. **K's run of v0.9.3** (full restart: new effects).
+   - Clips in the pause menu's list: the row has its texture back.
+   - Stinger: smoke black again, flames violet and bright, sparks violet.
    - The canes are bought but switched off in K's file (told).
    - High Time under a low ceiling is still untested.
 1b. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; for aerial moves added later, clips of whoever they come from (Nero).

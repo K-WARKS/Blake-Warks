@@ -27,16 +27,21 @@ def plain(d):
         if not any(s >= 0.2 and BLUES[0] <= h * 360 < BLUES[1] for h, s, v in seen): out.append(nm)
     return out
 # Sparks and flames are drawn with pictures of fire, which are orange (191, 93, 55 on average). Vergil's blue has hardly any red, so it comes out blue; violet has, and it came out hot pink.
-# So our colours get less red and green there. How the game reads these bytes (as light or as picture values) isn't known: the factors lie between the two.
-FIRE = 'VFX/Texture/TEX_Fire/', (0.14, 0.45, 1.0)
+# So our colours get less red and green there. How the game reads these bytes (as light or as picture values) isn't known: the factors lie between the two. Only for what glows: the same pictures are
+# also used for dark smoke, which is black as it is and would turn dark blue. Less red is less light, so a flame may be brighter than other layers (FLAME), or it looks like dark blue smoke, too.
+FIRE, SPARKS, FLAME = ('VFX/Texture/TEX_Fire/', (0.14, 0.45, 1.0)), 107, 60.0        # 107: TypeGpuRibbonFollow
 def unfire(was, d):
-    d = bytearray(d); n = 0
+    """the colours, and the names of the flames"""
+    d = bytearray(d); flames = []
     for (nm, a, b), (_, x, y) in zip(layers(was), layers(d)):
         assert a == x and b == y
         if FIRE[0].lower().encode('utf-16le') not in was[a:b].lower(): continue
-        for o in {o for _, offs in colours(was, a, b) for o in offs}:
-            if was[o:o + 3] != d[o:o + 3]: d[o:o + 3] = bytes(round(c * f) for c, f in zip(d[o:o + 3], FIRE[1])); n += 1
-    return bytes(d), n
+        found = list(colours(was, a, b)); flame = any(LIGHT < struct.unpack_from('<f', was, offs[1] + 4)[0] < 10000 for _, offs in found)
+        if not flame and not any(kind == SPARKS for kind, _ in found): continue
+        if flame: flames.append(nm)
+        for o in {o for _, offs in found for o in offs}:
+            if was[o:o + 3] != d[o:o + 3]: d[o:o + 3] = bytes(round(c * f) for c, f in zip(d[o:o + 3], FIRE[1]))
+    return bytes(d), flames
 def apart(d, rest):
     names, which, table = groups(d); t = dict(zip(which, table)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names)
     new = {NONE: t[NONE][1] + [i for i in t[REST][1] if i not in t[NONE][1]], OURS: [i for i in t[OURS][1] if i not in rest], REST: [i for i in t[OURS][1] if i in rest]}
@@ -137,7 +142,7 @@ if __name__ == '__main__':
     for key, hue in COLOURS.items():
         def effect(path):
             d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); was = d; d, n = recolour(d, hue, leave=rest)
-            if path in SLASH[1:]: d, k = unfire(was, d); d = dim(d, LIGHT); print('  %s: %d colours on fire' % (path[-28:], k))
+            if path in SLASH[1:]: d, flames = unfire(was, d); d = dim(d, LIGHT, flames, FLAME)
             d = apart(d, rest) if hue is None and rest else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
             new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', d); return new

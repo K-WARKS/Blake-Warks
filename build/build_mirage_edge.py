@@ -12,13 +12,13 @@ RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
 SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24')]     # trail, thrust, thrust's wind-up, Stinger's dash
-# what is seen when the blade appears and goes, and (600_05) in High Time alone; in grey for the script to colour
-COME = ['EFD_pl0200/efd_03_pl0200_600_00', 'EFD_pl0200/efd_03_pl0200_600_05']
+# what is seen when the blade appears and goes; in grey for the script to colour
+COME = ['EFD_pl0200/efd_03_pl0200_600_00']
 LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
-# Only what is blue for Vergil gets V's colour (K). The script colours a whole effect, so in the grey files the blue layers are the group of level 1 and all the others
-# (smoke, black streaks, white blurs, orange sparks) that of level 2; it asks for both and colours the first. What was in level 2 goes to level 0, which nothing
-# asks for (a layer in no group would always play).
-NONE, OURS, REST = '人_集中0', '人_集中1', '人_集中2'
+# Vergil's effects have an emitter group for each level of his concentration: 0, 1, 2. V has none, so it is always group 0 (K): 1 adds trails, sparks and smoke, 2 far more. Only what is blue for Vergil gets
+# V's colour (K), and Shadow's wave goes without the rest (black smoke, white blurs), which would hide in hers. So group 0 is taken apart: the blue layers stay group 0, its others become group 2, and the script
+# asks for both. What is in neither goes to group 1, which nothing asks for (a layer in no group would always play).
+OURS, NONE, REST = '人_集中0', '人_集中1', '人_集中2'
 def plain(d):
     """names of the layers without any blue"""
     out = []
@@ -43,9 +43,8 @@ def unfire(was, d):
             if was[o:o + 3] != d[o:o + 3]: d[o:o + 3] = bytes(round(c * f) for c, f in zip(d[o:o + 3], FIRE[1]))
     return bytes(d), flames
 def apart(d, rest):
-    names, which, table = groups(d); t = dict(zip(which, table)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names)
-    new = {NONE: t[NONE][1] + [i for i in t[REST][1] if i not in t[NONE][1]], OURS: [i for i in t[OURS][1] if i not in rest], REST: [i for i in t[OURS][1] if i in rest]}
-    if not new[REST]: return d                           # the sword's trail: blue in every layer
+    names, which, table = groups(d); t = dict(zip(which, table)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names); low = t[OURS][1]
+    new = {OURS: [i for i in low if i not in rest], REST: [i for i in low if i in rest], NONE: sorted({*t[NONE][1], *t[REST][1]} - {*low})}
     return regroup(d, [(t[g][0], new.get(g, t[g][1])) for g in which])
 # Shadow as the wave under Stinger: the effect of V's dodge with her to the right (container 1, "Shadow + V dodge, right"; 200_01 and 200_02 are only the turns of her sprint). He faces +Z in it
 # and slides to -X; everything in it is turned by 90 degrees here so that he goes ahead. The dark trail on the floor is its layer of decals: painted one after the other where he was, 4 in 10 frames.
@@ -63,7 +62,7 @@ def wave(d, end):
     for nm, interval, times, delay, number in (('体　GPU', 1, 15, 5, 100), ('足　GPU', 1, 20, 5, 200), ('地面　GPU0', 0, 20, 0, 200)):
         put(nm, SPAWN, (1, 100, 100, interval, interval, times, times, delay, delay), (1, number, number, 0, 0, end - delay, end - delay, delay, delay))
         change(nm, '<2i', (100 * times, 1), (number * (end - delay), 1))             # TypeGpuBillboard: how many there may be
-    put('摺り足煙', PLACE, (-1.7, 0.0, 0.3), (-2.5, 0.0, 0.3))                         # dust along the way, from its end
+    put('摺り足煙', SPAWN, (10, 1, 1), (0, 0, 0))                                        # its dust is a cloud in one place; Vergil's goes along with the dash (the script)
     for nm in at:
         x, y, z, a, b, c, *size = struct.unpack_from('<9f', d, at[nm] + PLACE); assert size == [1, 1, 1] and a == c == 0, (nm, a, c, size)
         struct.pack_into('<6f', d, at[nm] + PLACE, z + 0.0, y, 0.0 - x, a, round((b + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi, 4) + 0.0, c)
@@ -139,11 +138,12 @@ if __name__ == '__main__':
         write(out, path.replace(name.split('/')[0], 'UBW_colou4', 1), '.1769672', dim(d, LIGHT))
     folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; 
     for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
+    for path in SLASH: d = read(path, '.1769672'); write(out, path.replace('EFD_pl0800', 'UBW_colou0'), '.1769672', apart(d, plain(d)))       # Vergil's own blue
     for key, hue in COLOURS.items():
         def effect(path):
             d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); was = d; d, n = recolour(d, hue, leave=rest)
             if path in SLASH[1:]: d, flames = unfire(was, d); d = dim(d, LIGHT, flames, FLAME)
-            d = apart(d, rest) if hue is None and rest else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
+            d = apart(d, rest) if path in SLASH else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
             new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', d); return new
         epv = EPV.replace('EPV_wp08_001', 'EPV_UBW_mir' + key); d = read(top, '.16')

@@ -83,6 +83,10 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the
 - **Shadow's way out:** `AvoidanceSupport` goes Const > Melt > End, as after the dodge. In Melt her part `MeltJump` (`BlendParts` 20, `wp5801_17`) is seen: one baked animation of 48 pictures, at first a puddle 3 m wide that draws together into her body
   by picture 32. For our Stinger it starts at 0.4 of its width (settled) and grows back to its own size by then (`set_LocalScale` after `Em5801MeltAnimationAction.update`, from its `AnimationRate`). Tried and dropped (K): the sprint's way out
   (`Appear`, number 1), without the puddle, but she is suddenly there.
+- **Which effects:** always those of concentration 0 (K, 2026-12-19): emitter group `人_集中0`, through a copy of the weapon's element 11. Until v0.9.3 it was group 1, which adds sparks, two long trails and smoke that goes along. `apart` splits
+  group 0 in all our files: blue layers stay 0, the rest is 2 and is asked for separately (id + 20).
+  Stinger as Vergil plays it (500-502): `4-204` (light and black smoke) during the dash, anew every 8 frames and ended with it; dust with little stones `1-3` (`move_003_01`) every 4 frames; `1-6` (`move_001_01`) when he sets off; `4-200` at 4 and
+  `1-4` at 7 of the stab. The same here, but with Shadow only the light and the dust along the way (K: her wave and his smoke run into each other), and her wave without its own dust. Full DT had an aura of V's (`600_05`): the blue trail, gone.
 - **Colours:** only what is blue for Vergil. In the grey files of the blade's effects the layers without blue are the group of level 2, asked for separately (id + 20) and not coloured (`plain`, `apart`).
   Sparks and flames are drawn with orange pictures (`TEX_Fire`, 191/93/55): the colours of flames and sparks get less red and green (`unfire`), and no light over 12 (flames: 60),
   or violet comes out hot pink. Not the dark smoke that uses the same pictures: it would turn blue. A flame with too little light also looks like dark blue smoke.

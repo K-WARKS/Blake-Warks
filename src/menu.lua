@@ -37,6 +37,7 @@ local TEXTS = {
     hightime = { "048273b3-8a29-46d4-b196-a6d759890313", "a6fd374e-4091-474f-8067-cdaa0d6fa917" },
 }
 local GAMBIT, LIKE = "851c5b1c-1a1a-4117-9b8e-50f100e42358", "45911be5-6efb-4bcb-84b2-3f5ace0832e5"      -- ReportSkill_V_com_0510: its input. _1040: "lock-on, forward, Griffon", with another button
+local KICK_JUMP = "96cb64cc-9eb1-49e0-8fa1-43b3f80c40e2"      -- its name: Gambit goes above it, under Jump (K)
 local byId = {}; for _, s in ipairs(SKILLS) do byId[s.id] = s end
 
 local failed = {}
@@ -97,7 +98,9 @@ local function fill(ui)                                  -- the pause menu's lis
     local pages = ui:get_field("categoryData"); local cane, abilities = page(pages, CANE), page(pages, ABILITIES)
     if cane and abilities then
         local from = cane:get_field("DataList")
-        each(from, function(s, i) if guid(s:get_field("CommandID")) == GAMBIT then abilities:get_field("DataList"):call("Add", s); from:call("RemoveAt", i); count(cane, -1, -1); count(abilities, 1, 1); return true end end)
+        each(from, function(s, i) if guid(s:get_field("CommandID")) == GAMBIT then 
+            local to = abilities:get_field("DataList"); to:call("Insert", each(to, function(x, k) if guid(x:get_field("NameID")) == KICK_JUMP then return k end end) or to:call("get_Count"), s)
+            from:call("RemoveAt", i); count(cane, -1, -1); count(abilities, 1, 1); return true end end)
     end
     local all = ui:get_field("SkillData"); if not all or all:call("get_Count") <= VERGIL then return end
     local his = all:call("get_Item", VERGIL):get_field("CategoryList")

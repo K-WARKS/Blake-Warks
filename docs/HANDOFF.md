@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.4-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,16 +9,17 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.9.2-alpha, 2026-12-19)
-Stinger's end is settled: her leap out of a puddle that begins at 0.4 of its width (fixed now, no slider). The wave and "DT Rhyme Downtime" are settled since v0.9.1. Clips in the pause menu: a white rectangle after the loading circle.
-The pink is gone, but smoke that was black had turned dark blue. Gambit stays out of Customize (the game's own moves stay where the game has them; only ours are added).
+## K's last run (v0.9.3-alpha, 2026-12-19)
+Clips play in the pause menu's list. K compared Stinger with Vergil's at concentration 0, in pictures: ours was far too busy (light much too long, up to five trails over each other, smoke and dust in a clump at the start), with full DT a blue
+trail as well, also in High Time. K wants the effects of concentration 0 and a clean start; perhaps something extra (flames) for full DT later, K decides. K can send stills of a video now.
 
 ## Next
-1. **K's run of v0.9.3** (full restart: new effects).
-   - Clips in the pause menu's list: the row has its texture back.
-   - Stinger: smoke black again, flames violet and bright, sparks violet.
-   - The canes are bought but switched off in K's file (told).
-   - High Time under a low ceiling is still untested.
+1. **K's run of v0.9.4** (full restart: new effects).
+   - All of Mirage Edge's effects are Vergil's group 0 now (it was group 1), the slashes' trail, too. Stinger with Shadow: light, her wave, dust along the way, none of Vergil's smoke. With full DT: Vergil's as it is. The blue aura is gone.
+   - A see-through patch between his legs in the dash with full DT: still there?
+   - Gambit between Jump and Kick Jump.
+   - Open: the flash when the blade appears plays groups 0, 1 and 2 together (`APPEAR`); asked whether K wants only 0.
+   - The canes are bought but switched off in K's file (told). High Time under a low ceiling is still untested.
 1b. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; for aerial moves added later, clips of whoever they come from (Nero).
 2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
    for the native button menu and the shop.
@@ -54,6 +55,7 @@ The pink is gone, but smoke that was black had turned dark blue. Gambit stays ou
 - A particle layer with no frames to vanish in (last two numbers of `Life` 0) is gone the moment its effect is ended. Don't end an effect whose remains should stay.
 - **Check that it is the right file at all.** Three rounds went into the wave with `200_02`, which is only a turn of the sprint: an effect id is container-element, and the container's number is in the top file (`epv_pl0200.pfb`: 1 = basic, 3 =
   moves), not guessed from a file name. When K says "you didn't check that one", list the whole chain from the motion's track to the file. Then, for something seen, list every layer that could be it, with how long it lives.
+- Vergil's effects have groups 集中0, 集中1, 集中2. The lowest concentration is **0**; action level 1, 2, 4 in the motions' tracks are 0, 1, 2. What a motion's range track names begins anew with each round of a looping motion.
 - **Coloured light over a picture that has a colour itself** comes out wrong: violet over an orange picture of fire is hot pink. Look at the picture an effect's layer uses (kit: `texture2ddecoder`, `tex_*_alpg`) before choosing its colour.
 - A menu's `updateCore` may set something again in every frame; what a script sets once is gone in the next. Find the callers (`callers.py`) first.
 - A layout can hide or change parts of a layout it includes (`ui3110.gui` hides the row's `t_movie`). Where the same row works in one menu and not in the other, compare those overrides.

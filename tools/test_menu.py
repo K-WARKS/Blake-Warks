@@ -11,7 +11,7 @@ function obj(kind, f, m) f, m = f or {}, m or {}; local o; o = { kind=kind, f=f,
   read_dword=function(s,a) return s.mem[a] or 0 end, write_dword=function(s,a,x) assert(a%4==0 and x>=0); s.mem[a]=x; if s.wrote then s.wrote(a,x) end end,
   call=function(s,k,...) k=k:gsub("%(.*",""); local x=s.m[k]; assert(x~=nil, kind.." has no method "..k); if type(x)=="function" then return x(...) end return x end }; return o end
 function guid(x) return obj("System.Guid", {}, { ToString=x }) end
-function list(t) return obj("List", {t=t}, { get_Count=function() return #t end, get_Item=function(i) assert(i>=0 and i<#t); return t[i+1] end, Add=function(x) t[#t+1]=x end, RemoveAt=function(i) table.remove(t,i+1) end, Clear=function() for i=#t,1,-1 do t[i]=nil end end, set_Item=function(i,x) t[i+1]=x end }) end
+function list(t) return obj("List", {t=t}, { get_Count=function() return #t end, get_Item=function(i) assert(i>=0 and i<#t); return t[i+1] end, Add=function(x) t[#t+1]=x end, Insert=function(i,x) table.insert(t,i+1,x) end, RemoveAt=function(i) table.remove(t,i+1) end, Clear=function() for i=#t,1,-1 do t[i]=nil end end, set_Item=function(i,x) t[i+1]=x end }) end
 G = {}                                                   -- what stands at 0x10: which original a copy comes from
 local function entry(kind, f, n) local o=obj(kind, f); o.mem[0x10]=n; G[n]=o; return o end
 sdk = { PreHookResult={SKIP_ORIGINAL="skip"}, to_ptr=function(x) return x end, to_int64=function(x) return x end, to_managed_object=function(x) return x end, create_managed_string=function(x) return x end,
@@ -34,9 +34,10 @@ local function shopPage(c, g) local o=obj("app.SkillPriceCategory", {Category=c,
 VSHOP = list({ shopPage(0, list({})), shopPage(27, goods({})) }); local his=list({ shopPage(30, goods({30})), shopPage(31, goods({37,38,39,40})) })
 SHOP = obj("app.ui2027GUI", { playerID=2, SellSkillData=list({ 0, 0, obj("d", {CategoryList=VSHOP}), obj("d", {CategoryList=his}) }) })
 local function listPage(c, l) return obj("app.SkillListCategory", {Category=c, DataList=l, TotalNum=l.m.get_Count(), PossessNum=l.m.get_Count()}) end
+local JUMP, KICK = obj("app.SkillInfo", {SkillID=-1, NameID=guid("8b2056b9-4e77-4fdd-8495-0807bb69aa87"), CommandID=guid("j")}), obj("app.SkillInfo", {SkillID=-2, NameID=guid("96cb64cc-9eb1-49e0-8fa1-43b3f80c40e2"), CommandID=guid("k")})
 local GAMBIT = obj("app.SkillInfo", {SkillID=343, NameID=guid("gambit"), CommandID=guid("851c5b1c-1a1a-4117-9b8e-50f100e42358")})
 hisList = list({ listPage(30, infos({50,51,52,30,53})), listPage(31, infos({37,38,39,40})) })
-function menu() PAGES = list({ listPage(0, list({})), listPage(27, list({ GAMBIT })) })
+function menu() PAGES = list({ listPage(0, list({ JUMP, KICK })), listPage(27, list({ GAMBIT })) })
   UI = obj("app.ui3110GUI", { playerID=2, categoryData=PAGES, SkillData=list({ 0, 0, 0, obj("d", {CategoryList=hisList}) }) }, { registerCategoryData=function(c) assert(has(2, 30)==1); PAGES.m.Add(listPage(30, list({ 1, 2 }))) end })
   hook("app.ui3110GUI:setupSkillData", UI); HOOK["app.ui3110GUI:setupSkillData"][2](0) end
 function names(c) local r={}; for _,p in ipairs(PAGES.f.t) do if p.f.Category==c then for _,s in ipairs(p.f.DataList.f.t) do r[#r+1]=s.f.SkillID end; r[#r+1]=p.f.PossessNum.."/"..p.f.TotalNum end end; return table.concat(r," ") end
@@ -49,7 +50,7 @@ expect('off', (ev('set("resetSkillMemory", 3, 900)'), ev('shared.skill("rochade"
 L.execute('for _ = 1, 2 do hook("app.ui2027GUI:updateSkillCategoryList", SHOP) end')
 expect('for sale', ev('(function() local r={} for _,p in ipairs(VSHOP.f.t) do r[#r+1]=p.f.Category..":" for _,s in ipairs(p.f.PriceList.f.t) do r[#r+1]=s.f.SkillID.."="..s.f.Price end end return table.concat(r," ") end)()'), '0: 27: 900=370 901=380 902=390 903=400 30: 904=300'); expect("Vergil's stay his", ev('G[1037].f.SkillID'), 37)
 L.execute('hook("app.ui2027GUI:checkSkillAchievement", SHOP); T = has(2, 901); HOOK["app.ui2027GUI:checkSkillAchievement"][2](0)'); expect('the trophy for owning all does not ask for ours', (ev('T'), has(2, 901)), (1, 0))
-L.execute('menu()'); expect('the list', (ev('names(0)'), ev('names(27)'), ev('names(30)')), ('343 1/1', '900 1/4', '910 911 912 913 4/5')); expect('no pretending afterwards', has(2, 30), 'game')
+L.execute('menu()'); expect('the list', (ev('names(0)'), ev('names(27)'), ev('names(30)')), ('-1 343 -2 3/3', '900 1/4', '910 911 912 913 4/5')); expect('no pretending afterwards', has(2, 30), 'game')
 L.execute('''local function text(id, nxt) local o; o=obj("via.gui.Text", {}, { get_MessageId=function() return guid(id) end, get_Next=function() return nxt end, set_Message=function(x) o.said=x end }); return o end
 B = text("851c5b1c-1a1a-4117-9b8e-50f100e42358"); A = text("afb86ae9-cb50-48e8-94fa-d91ee15e563e", B); C = text("something else", A); ITEM = obj("via.gui.SelectItem", {}, { get_Child=function() return C end })
 hook("app.ui2027GUI:setupSkillInfo", SHOP, ITEM); HOOK["app.ui2027GUI:setupSkillInfo"][2](0); D, SHOP.f.playerID = A.said, 3; A.said=nil; hook("app.ui2027GUI:setupSkillInfo", SHOP, ITEM); HOOK["app.ui2027GUI:setupSkillInfo"][2](0)''')

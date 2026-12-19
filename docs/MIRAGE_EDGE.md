@@ -13,7 +13,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the
 - Supernatural moves need a reason. Moves with an animal: its familiar, or full DT (his current maximum), which then replaces the familiar and costs nothing.
   "Rarer as the bar grows also matches V's human body deteriorating" (K). Other supernatural moves, such as Round Trip, always cost one pip.
 - Stinger (lock-on + forward + B): Shadow as the wave under his feet, as in his sprint. High Time (lock-on + back + B): the slash is always there; only the
-  rise (hold) needs Griffon, who lifts him as in the double jump. At full DT: white hair and a violet trail.
+  rise (hold) needs Griffon, who lifts him as in the double jump. At full DT: white hair; no trail or aura of its own (K, 2026-12-19: the blue aura was clutter).
 - Neither familiar nor full DT: the first swing of Combo A, with the red flash and the sound.
 - It weakens and never kills. B near a weakened enemy is V's own cane finish.
 - Drawing it: the blade forms on his back with a violet flash, without stopping him, and stays visible there while it is equipped. Summoned canes still out

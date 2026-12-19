@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.9.5-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.9.6-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,21 +9,23 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.9.3-alpha, 2026-12-19)
-Clips play in the pause menu's list. K compared Stinger with Vergil's at concentration 0, in pictures: ours was far too busy (light much too long, up to five trails over each other, smoke and dust in a clump at the start), with full DT a blue
-trail as well, also in High Time. K wants the effects of concentration 0 and a clean start; perhaps something extra (flames) for full DT later, K decides. K can send stills of a video now.
+## K's last run (v0.9.5-alpha, 2026-12-19)
+Stinger with Shadow and with full DT, and High Time with full DT: clean, all yes, no crash. Clips play in the pause menu's list. Two small wishes are left (1 below). v0.9.6 only fixes the flash when the blade appears to once (K saw no
+difference between one and three); not run by K yet, nothing to look for.
 
 ## Next
-1. **K's run of v0.9.5** (full restart). v0.9.4 crashed at Stinger with Shadow before K could see anything: a layer of her wave had a limit of 0 particles.
-   - All of Mirage Edge's effects are Vergil's group 0 now (it was group 1), the slashes' trail, too. Stinger with Shadow: light, her wave, dust along the way, none of Vergil's smoke. With full DT: Vergil's as it is. The blue aura is gone.
-   - A see-through patch between his legs in the dash with full DT: still there?
-   - Gambit between Jump and Kick Jump.
-   - The flash when the blade appears: Vergil's plays once, ours three times over (the file has no groups). Combo in the Mirage Edge menu (`tune.flashes`); K's pick becomes the only one.
-   - When these particles are settled, K wants to go on in a new chat.
-   - The canes are bought but switched off in K's file (told). High Time under a low ceiling is still untested.
-1b. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; for aerial moves added later, clips of whoever they come from (Nero).
-2. **Stinger in the air** with Griffon (settled, `MIRAGE_EDGE.md`): Vergil's 600-602; V hangs by the cane hand, the script moves Griffon as in High Time (`lift`). Then perhaps Nero's aerial moves on plain B in the air, then small tests
-   for the native button menu and the shop.
+1. **Two looks to finish first** (effects, full restart):
+   - The slashes' trail since concentration 0: "good but maybe a little bit too dark". File `efd_03_pl0800_004_10`, group 0: glow (light 2), aura (50), blur (0). What group 1 had on top: aura A (10), outer blur (100). Make ours lighter, not
+     longer: a slider or two or three variants, K picks.
+   - When the blade appears and goes: the smoke should be black, not pink; the sparks stay blue / pink / purple, unless all of them can have our violet "correctly and cheaply". It is `COME` (`efd_03_pl0200_600_00`, "Becoming Vergil"): the body layers
+     are smoke pictures (`tex_capcom_smoke_00_0001/0002/0032`), drawn as light, coloured by the script; the sparks are the layer `粒 メイン GPU`. Not looked into: their `BlendType` (black light is invisible, so black smoke needs alpha blending), and
+     leaving the smoke out of the script's colour (a group of its own as in `apart`; this file has no groups). The blade's own flash (`efd_wp08_001_004_03`) has no smoke.
+2. **Stinger in the air** with Griffon: settled by K before any of Nero's moves (`MIRAGE_EDGE.md`, "Settled by K"): Griffon tows him by the cane hand, 4.2 m, once per jump, does not count as the double jump; lock-on + forward + B in the air.
+   Vergil's motions 600-602; the script moves Griffon as in High Time (`lift`). Open, ask K: does Stinger 2 make it longer too, and what is it with full DT.
+2b. **Nero's aerial moves on plain B in the air** (K's idea, nothing settled): look at Nero's motions first, then grill-me. Clips in the menus are Nero's then.
+2c. Small tests for the native button menu ("Change Weapon"). The shop is done.
+2d. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
+2e. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons

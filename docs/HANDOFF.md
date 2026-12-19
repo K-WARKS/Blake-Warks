@@ -15,7 +15,7 @@ hair until he lands, empty pips no longer hollow, cane combo 70 per hit (100 pow
 
 ## Next
 1. **K's run of v0.7.1.** Not proven before it: the kill buttons (`Enemy.setForceDie`), "neither familiar nor full DT" (the bars say no, he stays).
-2. **Stinger** (Shadow as the wave under his feet). Then perhaps Nero's aerial moves on plain B in the air, then small tests for the native button menu and the shop.
+2. **Stinger** (Shadow as the wave under his feet). Looked up (`MIRAGE_EDGE.md`, Facts); design questions asked, K's answers are needed before building. Then perhaps Nero's aerial moves on plain B in the air, then small tests for the native button menu and the shop.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons

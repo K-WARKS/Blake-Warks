@@ -341,7 +341,7 @@ local GRIFFON, DOUBLE_JUMP, SUPPORT, SUMMON = 1, 2, 4, 11
 local LEVER = "<moveInputMagnitude>k__BackingField"       -- how far the stick is pushed
 local function callGriffon(v)                            -- true if he comes
     local g = v:call("get_griffon"); if not g or not v:get_field("<isEm5800Enable>k__BackingField") then return false end
-    local c = g:call("get_cachedServantController"); if not c or not c:call("get_isSupport") then return false end                    -- or busy
+    local c = g:call("get_cachedServantController"); if not c or not c:call("get_isSupport") then return false end                    -- dead; from anything else he comes
     local status = c:get_field("<status>k__BackingField")
     if status == 1 or status == 2 then c:call(ORDER, text("JumpSupport"), 0, 10.0, 1, 0, SUPPORT)
     elseif status == 0 or status == 5 then v:call("summonsServant", GRIFFON, false, SUMMON, false)

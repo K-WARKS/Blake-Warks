@@ -19,7 +19,7 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.7.1-alpha): the
 - Drawing it: the blade forms on his back with a violet flash, without stopping him, and stays visible there while it is equipped. Summoned canes still out
   vanish as it appears. After an attack he sheathes it with Vergil's arm-only motion and can already walk.
 - B with lock-on + direction is always the move; only plain B near a weakened enemy finishes.
-- The familiars only carry V, they don't hit. If one is busy, the rule of the sprint / double jump applies. Griffon lifts V by the cane (his right hand), since
+- The familiars only carry V, they don't hit. If one is busy, the rule of the sprint / double jump applies (they drop it and come). Griffon lifts V by the cane (his right hand), since
   his left has the blade.
 - 75 % of Vergil's level 2 damage, half of his DT per hit, his timings and jump cancels; to be adjusted by feel.
 - Menus after the first three moves work, with everything unlocked until then; first a small test each for the button menu and the shop. Later the shop sells the
@@ -89,3 +89,13 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.7.1-alpha): the
 - **Griffon's double jump:** `PlayerV.checkAirHike` asks `isEm5800Enable`, `ServantController.get_isSupport` and the summon state, orders him (`setOrder`) or summons him, and sets V's action. V first plays
   1070 (43 frames, misses), and goes over to 1060 (44 frames) when `ServantSupportCondition` says he is near. `JumpAction` then holds them together (`ConstraintParent`). The height is in the
   motion (root from -1.41 to 1.87 m by frame 24), its curve only moves both sideways with the stick; the hand is the motion's, without IK (that is for the dodge). His cancel windows open at frame 10. Invulnerable 0-15 (`6000`, `6001`).
+- **Stinger, Vergil** (500 = 10 frames at 1.8, 501 = 8, loops, 502 = 79; no blends between them; 1.55 times the speed in 502 at 0-7 and 17-26). 500 turns him to the enemy (60 degrees a frame) and moves 1.2 m. 501:
+  `PositionControllerAction` moves him 0.48 m per frame until set 440 (a check in front, no damage) meets an enemy or after `MaxRange`: 3 m at skill level 1, 6 m at level 2, 7 m or more in Devil Trigger.
+  Hits: 441 + 12042 all through the dash (20 damage, again after 6 frames), 442 + 12043 in 502 from 3 to 9 (80; knocks away). Level 2 of the skill: 841 / 842, 30 and 120. Concentration changes neither number nor count.
+  After it: jump, attack, command 40, walk 55 (frames of 502). Effects: `1-6` at 10 of 500, `1-3` at 0, 4, 8 of 501 and `4-204` through it, `4-200` at 4 and `1-4` at 7 of 502. Shake 3 in the dash, 101 and rumble 4 in the stab.
+  Sounds `SND_MOT_WP08_001_WHS_SRINGER_START_BST` (5 of 500), `..._STINGER_M_01_BST` (0 of 502), `..._HOLD_TO_BACK_BST` (39). He can be hit all the time. He leaps: in 501 his feet are 0.1 to 0.2 m up, one knee drawn up.
+- **Shadow's side dodge:** `PlayerV.normalJump` sets V's action `ShadowAvoidRight/Left` (20/21, motions 0/2420 and 0/2410) and gives Shadow the order `AvoidanceSupport` (Support), or `summonsServant(Shadow, 6)` from the
+  tattoos. She vanishes at once (no drawing), is held to V as long as his track `Support.Shadow.Avoid` runs (0-30), then melts up beside him. The wave is V's own effect, `1-1` / `1-0`, from frame 0. 2.65 m by frame 15, at most 0.22 m
+  per frame. He can't be hit until 15 (`6000`, `6001`). Feet on the ground, wide apart, crouching.
+- **Shadow's sprint** (`ShadowDash`): motions 1/2110, 2100, 2120; 0.09-0.1 m per frame, under way only after some 30 frames. The wave is element 0 of V's container 4, started with the state. Order `DashSupport`, track `Support.Shadow.Dash`.
+- **When a familiar helps:** `get_isSupport` is only "not dead" (and not switched off by mission 4's tutorial). One that is attacking drops that and comes.

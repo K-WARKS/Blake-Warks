@@ -6,7 +6,7 @@ def seg(a,b,c,d):
 _,_,ids=motlist(sys.argv[1])
 for i in map(int,sys.argv[2:]):
     m=ids[i]; n=int(m.frames)+1; W=world(m.bones,local(m,np.arange(n,dtype=float))); p=lambda j:W[j][0]
-    q=W['R_WeaponHand'][1]; e=lambda s:p('R_WeaponHand')+qrot(q,np.tile([0,s,0],(n,1))); a,b=e(.6),e(-.15); out=[]
+    q=W['R_WeaponHand'][1]; e=lambda s:p('R_WeaponHand')+qrot(q,np.tile([0,0,s],(n,1))); a,b=e(.6),e(-.15); out=[]
     low=np.minimum(a,b)[:,1]-W['root'][0][:,1]; v=np.linalg.norm(np.diff(a-p('Hip'),axis=0),axis=1)
     out.append('low %.2f @%d, fastest %.2f @%d'%(low.min(),low.argmin(),v.max(),v.argmax()))
     for x,y in (('Hip','Chest'),('Chest','Head'),('L_Thigh','L_Shin'),('R_Thigh','R_Shin')):

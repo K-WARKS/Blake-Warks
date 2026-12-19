@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.11.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-19, v0.11.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,7 +14,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
 
 ## Next
-1. **New Combo A and B, built; K likes them (v0.11.0). To be confirmed in v0.11.1: the arm in A's last blow, the shorter pause:** two cane hits, then Nero's swings, or after a pause the old Combo A (bought, 6000). Then, a test after each: **Million Stab, Drive and Over Drive, Round Trip.** All of it is settled with K: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's and Nero's numbers under Facts.
+1. **New Combo A and B, built; K likes them (v0.11.0). To be confirmed in v0.11.2: which arm in A's last blow (menu; then remove the other two), coming to rest without Vergil's pose:** two cane hits, then Nero's swings, or after a pause the old Combo A (bought, 6000). Then, a test after each: **Million Stab, Drive and Over Drive, Round Trip.** All of it is settled with K: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's and Nero's numbers under Facts.
    Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.
 2. Small tests for the native button menu ("Change Weapon"). The shop is done.
 3. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).

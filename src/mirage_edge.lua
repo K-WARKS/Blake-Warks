@@ -86,7 +86,7 @@ local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
 for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "reach", "wave" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, flash = true, puddle = 0.4 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -363,17 +363,28 @@ local function arrived(v, id, f)                         -- is it time for the s
     local why = f >= READY + (d.two and FARTHER or REACH) / STEP and "all the way" or playing.met and f >= READY and "someone" or (d.stuck or 0) >= 2 and "stuck" or nil
     return why ~= nil
 end
--- Her way out with the stab. After a dodge she melts up out of a puddle 4.5 m wide (her part MeltJump). At the end of a sprint she runs out of the ground without it (K): the game's own
--- entrance "Appear", number 1. It has to come before her own state sees that the dash is over.
-local RUN, COMES = 1, "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
-local function runOut(v)
-    local s = v:call("get_shadow"); local fsm = s and s:get_field("<cachedMotionFSM2>k__BackingField"); if not fsm then return end
-    if tostring(fsm:call("getCurrentNodeName", 0)):find("AvoidanceSupport.Const", 1, true) then s:call("set_appearNo", RUN); s:call(COMES, text("Appear"), 0, 0.0, 0.0, 1, 0, true, true, false, 0) end
+-- Her way out with the stab is that of the dodge: she melts up out of a puddle and leaps. The puddle (her part MeltJump) is 3 m wide, too much here (K): for our Stinger it begins smaller and has its own
+-- size again by the time it has drawn together into her body. It is one baked animation of 48 pictures; the game's value for how far it is runs from 0 to 1.
+local MELTJUMP, GATHERED = 20, 0.67
+local leap, shrunk = -1.0, nil
+local function size(x) shrunk:call("set_LocalScale", Vector3f.new(x, 1.0, x)) end
+local function grown() if shrunk then try(size, 1.0); shrunk = nil end end
+do
+    local melting = sdk.find_type_definition("app.fsm2.enemy.em5801.Em5801MeltAnimationAction")
+    sdk.hook(melting:get_method("update"), function(args) thread.get_hook_storage().melting = time < leap and args[2] or nil end, function(r)
+        local m = thread.get_hook_storage().melting; if not m then return r end
+        guarded("puddle", function()
+            local a = sdk.to_managed_object(m); local part = a:get_field("BlendParts") == MELTJUMP and a:get_field("<cachedMelt>k__BackingField"); if not part then return end
+            local x = math.min(1.0, part:get_field("<animationRateMatCtrl>k__BackingField"):call("get_ValueF") / GATHERED)
+            shrunk = shrunk or part:call("get_GameObject"):call("get_Transform"):add_ref(); size(tune.puddle + (1.0 - tune.puddle) * x * x * (3.0 - 2.0 * x))
+        end); return r
+    end)
+    sdk.hook(melting:get_method("end"), function() end, function(r) grown(); return r end)
 end
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
     local was = last; local new, blend, frame = next(v, was, b, id, f)
     if not new and playing and blade and b == BANK and arrived(v, id, f) then new, blend = STAB, 0.0 end
-    if new == STAB and dash and dash.shadow then guarded("run out", runOut, v) end
+    if new == STAB and dash and dash.shadow then leap = time + 1.5 end
     if new then
         l:call("changeMotion", BANK, new, frame or 0.0, blend, 2, 1)
         b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
@@ -561,7 +572,7 @@ end)
 
 -- 6) per frame
 local pressed = 0
-local function reset() remove(); mute(nil); playing, asked, last, group, climb, hair, dash, white = nil, nil, nil, nil, nil, nil, nil, false end
+local function reset() remove(); mute(nil); grown(); playing, asked, last, group, climb, hair, dash, white = nil, nil, nil, nil, nil, nil, nil, false end
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); if not v then if blade or group then reset() end; return end
     if blade and blade.v ~= v:get_address() then reset() end
@@ -605,7 +616,7 @@ re.on_application_entry("UpdateMotion", function()
     if muted and not (dash and playing.id == RUSH) then mute(nil) end
     guarded("hair", whiten, v, white or dash ~= nil and dash.alone and (playing.id == RUSH or playing.at < 27))
 end)
-re.on_script_reset(function() pcall(remove); mute(nil) end)
+re.on_script_reset(function() pcall(remove); mute(nil); grown() end)
 
 return function()                                        -- the menu
     if not imgui.tree_node("Mirage Edge") then return end
@@ -613,6 +624,7 @@ return function()                                        -- the menu
     local c, x = imgui.checkbox("Mirage Edge and cane on D-pad left / right (three bars of DT to draw it)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
+    c, x = imgui.slider_float("Shadow's puddle after Stinger (1 = as after the dodge)", tune.puddle, 0.1, 1.0, "%.2f"); if c then tune.puddle = x; changed = true end
     c, x = imgui.checkbox("Flash when it appears", tune.flash); if c then tune.flash = x; changed = true end
     for _, k in ipairs({ "x", "y", "z" }) do
         c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")

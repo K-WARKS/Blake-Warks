@@ -80,9 +80,11 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the
 - **The wave under Stinger** is the effect of V's dodge with Shadow to the right, `1-1` = `efd_03_pl0200_100_01` ("Shadow + V dodge, right"; `200_01/02` are the turns of her sprint). `build_mirage_edge.py` (`wave`) turns every layer by 90 degrees,
   since he slides to -X in it, and makes it as long as the dash (two files, levels 1 and 2). The dark trail on the floor is the layer `デカール`: `via.effect.script.EffectDecal` with `decal_pl0200_000_00.pfb`, which stays where it was painted and fades
   in 25 frames; 4 in 10 frames in the dodge, one per frame here. An interval of 0 is every frame. `disableVFXTriggerTrack` while he dashes keeps the dodge's own off. The script never ends it.
-- **Shadow's way out:** `AvoidanceSupport` goes Const > Melt > End: in Melt her part `MeltJump` (`wp5801_17`, a baked puddle 4.5 m wide) and `2-3` (`600_05`). After a sprint `DashSupport` goes Const > Appear_Run (motion 10/1, `2-2` = `600_04`) without the
-  puddle. K wants the latter. `runOut`: at the stab, while she is in `AvoidanceSupport.Const`, `set_appearNo(1)` and `setAction("Appear")` with the arguments `SetOrderAction` uses. Not her `AvoidanceSupport.Appear_Run`: nothing there draws her again.
+- **Shadow's way out:** `AvoidanceSupport` goes Const > Melt > End, as after the dodge. In Melt her part `MeltJump` (`BlendParts` 20, `wp5801_17`) is seen: one baked animation of 48 pictures, at first a puddle 3 m wide that draws together into her body
+  by picture 32. For our Stinger it starts at 0.4 of its width (slider) and grows back to its own size by then (`set_LocalScale` after `Em5801MeltAnimationAction.update`, from its `AnimationRate`). Tried and dropped (K): the sprint's way out
+  (`Appear`, number 1), without the puddle, but she is suddenly there.
 - **Colours:** only what is blue for Vergil. In the grey files of the blade's effects the layers without blue are the group of level 2, asked for separately (id + 20) and not coloured (`plain`, `apart`).
+  Sparks and flames are drawn with orange pictures (`TEX_Fire`, 191/93/55): their colours get less red and green (`unfire`), and no light over 12 (`dim`), or violet comes out hot pink.
 - **Skill list:** the texts are in `reportskillv.msg` (`ReportSkill_V_tex_0510` what Gambit is, `_com_0510` its input: "Press <ICON ACT_RB>+<ICON ACT_BtnR>"; icons as tags, 20 languages), names in `skillname_v.msg`. The entries are data: `app.SkillInfo`
   (SkillID, NameID, MemoID, CommandID) in an `app.SkillListCategory` (Cane = 27, Abilities = 0), so moving one is moving it from one list to the other. The shop has the same as `SkillPriceCategory`, inside `ui2027.pfb`; Gambit is not for sale: Customize only has what is bought.
 - **Gambit's start:** `PlayerV.checkCommand`, with the command his pad gave: tutorial switch, no cane in the air (`cachedAirtrickShell`), `airTrickCount` under its limit, then action `AirTrickThrow` (10). Jumps go through `checkJumpCancel` (wall, enemy step)
@@ -99,7 +101,8 @@ Three design rounds with K, settled 2026-12-18. Built so far (v0.9.0-alpha): the
 - **Clips:** `app.SkillMovieManager.MovieResoucePrefabList` has a prefab per page (`_MoviePrefabList`: V_Abilities 22, Cane 23, MirageEdge 30, MirageBlade 29); its `SkillMovieDataHolder.TargetList` has clip, picture and `MessageID`, the id of the
   skill's name (`IDstring` beside it is often wrong and not used). Ours for Abilities and Cane have more in them (`build/build_menu.py`), exchanged in `requestReadyPrefab`. A clip is drawn into `SkillShopThumbnail.rtex`
   (`MoviePlayer.get_MovieTextureResource`) after `requestMoviePlay(name id)`. The pause menu never asks for one, only for pictures; the script does. The row is the same (`ui2015.gui`): `c_movie` has the play states LOADING and MOVIE (`MenuBase.setPlayState`), but `ui3110.gui`
-  sets `t_movie` (the clip) invisible, so that is switched on first. The manager is gone when the menu closes.
+  sets `t_movie` (the clip) invisible, so that is switched on first. `updateCore` calls
+  `setupSkillThumbnail_Texture` in every frame, which puts the pictures back: skipped while a clip plays on the row. The manager is gone when the menu closes.
 - **The pause menu's list** is `app.ui3110GUI`: `setupSkillData` makes copies of the categories each time (`categoryData`), so an entry can be moved there at run time; `updateMemo` shows name, text and input by message id.
 - **Between the modules:** `shared.mirage` switches the summoned canes and the cane combo off while the blade is out; B is then raw again.
 - `python3 tools/test_mirage.py src/mirage_edge.lua` tests the logic.

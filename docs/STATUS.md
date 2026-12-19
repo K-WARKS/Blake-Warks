@@ -438,3 +438,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - Logging of Stinger and Gambit out. Not yet run by K.
 - **v0.9.1-alpha** (2026-12-19, deployed, waiting for K's run): Stinger's wave is the dodge's own effect with its floor trail (the right file this time); Shadow runs out as after a sprint; clips play in the pause menu's list; "DT Rhyme Downtime"
   goes on when V leaves the enemies while reading. The three waves to pick from are gone.
+- **v0.9.2-alpha** (2026-12-19, deployed, waiting for K's run): Shadow leaps again after Stinger, out of a smaller puddle (slider); clips in the pause menu's list stay on; Stinger's sparks and flames are violet instead of hot pink.

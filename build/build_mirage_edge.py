@@ -26,6 +26,17 @@ def plain(d):
         seen = [colorsys.rgb_to_hsv(*(c / 255 for c in d[o:o + 3])) for _, offs in colours(d, a, b) for o in offs[:2] if d[o + 3]]
         if not any(s >= 0.2 and BLUES[0] <= h * 360 < BLUES[1] for h, s, v in seen): out.append(nm)
     return out
+# Sparks and flames are drawn with pictures of fire, which are orange (191, 93, 55 on average). Vergil's blue has hardly any red, so it comes out blue; violet has, and it came out hot pink.
+# So our colours get less red and green there. How the game reads these bytes (as light or as picture values) isn't known: the factors lie between the two.
+FIRE = 'VFX/Texture/TEX_Fire/', (0.14, 0.45, 1.0)
+def unfire(was, d):
+    d = bytearray(d); n = 0
+    for (nm, a, b), (_, x, y) in zip(layers(was), layers(d)):
+        assert a == x and b == y
+        if FIRE[0].lower().encode('utf-16le') not in was[a:b].lower(): continue
+        for o in {o for _, offs in colours(was, a, b) for o in offs}:
+            if was[o:o + 3] != d[o:o + 3]: d[o:o + 3] = bytes(round(c * f) for c, f in zip(d[o:o + 3], FIRE[1])); n += 1
+    return bytes(d), n
 def apart(d, rest):
     names, which, table = groups(d); t = dict(zip(which, table)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names)
     new = {NONE: t[NONE][1] + [i for i in t[REST][1] if i not in t[NONE][1]], OURS: [i for i in t[OURS][1] if i not in rest], REST: [i for i in t[OURS][1] if i in rest]}
@@ -125,7 +136,9 @@ if __name__ == '__main__':
     for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
     for key, hue in COLOURS.items():
         def effect(path):
-            d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); d, n = recolour(d, hue, leave=rest); d = apart(d, rest) if hue is None and rest else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
+            d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); was = d; d, n = recolour(d, hue, leave=rest)
+            if path in SLASH[1:]: d, k = unfire(was, d); d = dim(d, LIGHT); print('  %s: %d colours on fire' % (path[-28:], k))
+            d = apart(d, rest) if hue is None and rest else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
             new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', d); return new
         epv = EPV.replace('EPV_wp08_001', 'EPV_UBW_mir' + key); d = read(top, '.16')

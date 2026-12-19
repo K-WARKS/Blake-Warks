@@ -28,9 +28,9 @@ local SND_NO = "SND_DF_UI_CMN_ERROR"                     -- the menus' "not enou
 -- Frames of Vergil's motions at his level 1, where every slash hits once: the blade's way to the hand and back, the request sets with their
 -- windows (the 12000s are boxes before him that help near hits), the trail, the sounds. all: from here on he can walk out.
 local SWINGS = {
-    [10] = { next = 11, hand = 5, back = 119, all = 66, stop = 134, trail = { { 7, 14 }, { 30, 36 } },
+    [10] = { next = 11, till = 119, hand = 5, back = 119, all = 66, stop = 134, trail = { { 7, 14 }, { 30, 36 } },
              hits = { { 14, 19, 402 }, { 15, 19, 12001 }, { 30, 33, 403 }, { 31, 33, 12002 } }, sounds = { { 10, SND.low }, { 27, SND.low2 }, { 85, SND.back } } },
-    [11] = { next = 12, hand = 0, back = 112, all = 85, stop = 131, trail = { { 4, 9 }, { 17, 28 }, { 37, 42 } },
+    [11] = { next = 12, till = 112, hand = 0, back = 112, all = 85, stop = 131, trail = { { 4, 9 }, { 17, 28 }, { 37, 42 } },
              hits = { { 5, 12, 404 }, { 7, 11, 12003 }, { 18, 25, 405 }, { 37, 45, 406 }, { 39, 45, 12005 } },
              sounds = { { 8, SND.short }, { 21, SND.short2 }, { 32, SND.long }, { 93, SND.back } } },
     [12] = { next = 13, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
@@ -47,14 +47,14 @@ local SWINGS = {
     [35] = { air = true, hand = 0, back = 43, trail = { { 0, 9 } }, hits = { { 0, 6, 450, 12051 } }, sounds = {} },      -- he is caught 3 frames into the hop, so the rest of the slash is in here
     [36] = { air = true, hand = 0, back = 42, trail = { { 0, 12 } }, hits = { { 0, 9, 450, 12051 } }, sounds = {}, fx = { { 0, "dust" } } },
 }
+-- till: after this frame an attack starts from the top: the Yamato's 83 and 53, Nero's 59. Vergil's Mirage Edge lets a combo go on to the very end, with the blade on his back already; here only until it is there (K).
 -- Combo A (K): two hits of the cane, then the second, third and fourth swing of Nero's Combo A. A pause after the cane, and it is Combo B instead: the three above. cane: which of the two; their hits are in
 -- the motion, with the numbers of src/cane_combo.lua. The blade stays on the back, or goes there from the hand, on the way that the motion's joint makes.
-SWINGS[13] = { cane = 1, next = 14, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
-SWINGS[14] = { cane = 2, next = 15, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
-SWINGS[15] = { nero = 1, next = 16, hand = 0, back = 110, all = 65, stop = 129, trail = { { 7, 18 } }, hits = { { 12, 15, 32 }, { 13, 15, 33 } }, sounds = { { 8, SND.low }, { 91, SND.back } }, fx = { { 8, "cut2" } } }
-SWINGS[16] = { nero = 2, next = 17, hand = 0, back = 77, all = 60, stop = 92, trail = { { 6, 21 } }, hits = { { 16, 19, 34 }, { 17, 19, 35 } }, sounds = { { 12, SND.low2 }, { 62, SND.back } }, fx = { { 12, "cut3" } } }
+SWINGS[13] = { cane = 1, next = 14, till = 83, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
+SWINGS[14] = { cane = 2, next = 15, till = 53, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
+SWINGS[15] = { nero = 1, next = 16, till = 59, hand = 0, back = 110, all = 65, stop = 129, trail = { { 7, 18 } }, hits = { { 12, 15, 32 }, { 13, 15, 33 } }, sounds = { { 8, SND.low }, { 91, SND.back } }, fx = { { 8, "cut2" } } }
+SWINGS[16] = { nero = 2, next = 17, till = 59, hand = 0, back = 77, all = 60, stop = 92, trail = { { 6, 21 } }, hits = { { 16, 19, 34 }, { 17, 19, 35 } }, sounds = { { 12, SND.low2 }, { 62, SND.back } }, fx = { { 12, "cut3" } } }
 SWINGS[17] = { nero = 3, next = 13, hand = 0, back = 99, all = 66, stop = 118, trail = { { 9, 26 } }, hits = { { 22, 26, 36 }, { 24, 26, 37 } }, sounds = { { 11, SND.high }, { 80, SND.back } }, fx = { { 19, "cut4" }, { 24, "scrape" } } }
-SWINGS[18], SWINGS[19] = SWINGS[17], SWINGS[17]           -- the last one with other arms for the cane, for K to choose from
 local PAUSE = 34                                         -- frames of the second hit of the cane, from which on it is Combo B: 27 after the strike, as in Mirage Edge's own pause; Nero's are 24 and 28 after it, the Yamato's 32 (K: felt too long)
 -- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
 SWINGS[37] = { air = true, pace = { { 0, 1.8 }, { 10, 1.0 } }, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 441, 12042 } }, better = { { 10, 99, 440, 841, 12045 } }, sounds = { { 5, SND.rush }, { 11, SND.rush } },
@@ -147,8 +147,8 @@ local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colo
 local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, last = 1 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -452,12 +452,11 @@ local function next(v, was, b, id, f)                    -- the motion to put in
     if v:call("get_isLockOn") and v:call("get_padInput"):call("isBackInput", 45.0) then return UPWARD, 4.0 end
     if v:call("get_isLockOn") and v:call("get_padInput"):call("isFrontInput", 45.0) then return helper(v) and RUSH or SPOT, 4.0 end
     if shared.weakenedNear(v) then return end
-    local new = SWINGS[was] and SWINGS[was].next or FIRST
+    local s = SWINGS[was]; local new = s and s.next and at + 1.0 <= (s.till or 999) and s.next or FIRST
     if new == ONTO then                                  -- out of the cane: the blade is drawn while he is on his way into the swing
         if at + 1.0 >= PAUSE and shared.skill("comboB") then new = PAUSED end; return new, 7.0
     end
-    if new == 17 then new = 16 + tune.last end
-    return new, (was == 17 or was == 18 or was == 19) and new == FIRST and 10.0 or new == FIRST and tune.blend or new > ONTO and 2.0 or math.min(tune.blend, 4.0)
+    return new, was == 17 and new == FIRST and 10.0 or new == FIRST and tune.blend or new > ONTO and 2.0 or math.min(tune.blend, 4.0)
 end
 local function dashEnd() return READY + (dash.air and GOES.reach or dash.two and FARTHER or REACH) / STEP end
 -- Vergil's light and black smoke of the dash: in his motion they begin anew every 8 frames, and end with it. With Shadow only the light: her wave is dark enough (K)
@@ -846,7 +845,6 @@ return function()                                        -- the menu
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end
     end
     if changed then save() end
-    c, x = imgui.combo("Cane arm in Combo A's last blow", tune.last, { "As after the second cane hit, raised", "As after the second cane hit", "As in v0.11.1" }); if c then tune.last = x; save() end
     imgui.text("For testing:")
     for _, name in ipairs({ "griffon", "shadow" }) do
         local label = name:gsub("^.", string.upper)

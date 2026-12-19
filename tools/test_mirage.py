@@ -211,5 +211,9 @@ expect('its effects, the ground too', sorted(x for x in take('FX') if 940 < x < 
 g.play(0, 7); g.tick(1); expect('jumps out of it', (g.PLACE, arm()), ('Chest', EMPTY)); g.play(0, 0); g.play(20, 5000); to(16); g.play(20, 5000); to(45); g.play(20, 5000); expect('a pause, Combo B not bought', now(), (191, 15)); to(66); g.play(0, 5); expect('walks out: the arm goes on', arm(), (191, 25)); g.tick(70); expect('done', (g.PLACE, arm()), ('Chest', EMPTY))
 g.SECOND = True; g.play(20, 5000); to(16); g.play(20, 5000); to(33); g.play(20, 5000); expect('no pause: A', now(), (191, 15)); g.play(0, 0); g.play(20, 5000); to(16); g.play(20, 5000); to(35); g.play(20, 5000); expect('a pause: B', now(), (191, 10)); to(47); g.play(20, 5000); to(59); g.play(20, 5000); expect('its thrust', now(), (191, 12)); to(70); g.play(20, 5000); expect('and the cane', now(), (191, 13))
 to(4); g.press(4); g.tick(2); expect('weapon switched during the cane: at once', g.shared.mirage, False); g.play(0, 0)
-g.CB.reset(); g.tick(100); g.press(8); g.tick(5); g.state.mirage.last = 2; g.play(20, 5000); to(16); g.play(20, 5000); to(27); g.play(20, 5000); to(28); g.play(20, 5000); to(35); take('REQ'); g.play(20, 5000); to(38); expect('the other arm, same hits', (now(), sorted({x.rsplit(':', 1)[0] for x in take('REQ')})), ((191, 18), ['2:36', '2:37']))
-to(66); g.play(0, 5); expect('its own arm goes on', arm(), (191, 28)); g.play(0, 0); g.play(20, 5000); expect('from the top', now(), (191, 13))
+g.CB.reset(); g.tick(100); g.press(8); g.tick(5)
+def late(*steps):                                        # attacks at these frames, each of the motion before
+    g.play(0, 0); g.play(20, 5000)
+    for f in steps: to(f); g.play(20, 5000)
+    return now()[1]
+expect('too late after the cane', (late(16, 53), late(16, 56)), (10, 13)); expect('after Nero\'s', (late(16, 27, 58), late(16, 27, 61), late(16, 27, 28, 61)), (16, 13, 13)); expect('after Vergil\'s: until the blade is on his back', (late(16, 40, 117), late(16, 40, 121), late(16, 40, 47, 115)), (11, 13, 13))

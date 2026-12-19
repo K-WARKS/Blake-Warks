@@ -17,7 +17,8 @@ difference between one and three); not run by K yet, nothing to look for.
 1. **Two looks, built in v0.9.7, K picks** (full restart once, then live in the menu): "Light of the slashes' trail" 1-3 (2 now) and "Red in the drawing effect" (0.45 now). Then make the picks the default, remove sliders and the two other trail files.
    The black smoke is dropped (K).
 2. **Stinger in the air** with Griffon: settled by K before any of Nero's moves (`MIRAGE_EDGE.md`, "Settled by K"): Griffon tows him by the cane hand, 4.2 m, once per jump, does not count as the double jump; lock-on + forward + B in the air.
-   Vergil's motions 600-602; the script moves Griffon as in High Time (`lift`). Open, ask K: does Stinger 2 make it longer too, and what is it with full DT.
+   Vergil's motions 600-602; the script moves Griffon as in High Time (`lift`). Settled 2026-12-19: full DT = alone, white hair, same distance, no cost; neither = stab on the spot, flash and sound;
+   Griffon ahead and above in the pose of V's glide, holds the cane, lets go at the stab and flies off upwards; never more air game than Vergil, so his rule for repeats. Open: the distance per level (Vergil 1.0 and 4.0 m). All of Vergil's facts, effects included: `MIRAGE_EDGE.md`, "Stinger in the air, Vergil". Use exactly those effects.
 2b. **Nero's aerial moves on plain B in the air** (K's idea, nothing settled): look at Nero's motions first, then grill-me. Clips in the menus are Nero's then.
 2c. Small tests for the native button menu ("Change Weapon"). The shop is done.
 2d. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
@@ -25,6 +26,7 @@ difference between one and three); not run by K yet, nothing to look for.
 3. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **A move in the air is not the ground move in the air.** Vergil's air Stinger has its own dash effect, its own offsets, rises, and no dust. Read the motion's effect track (`vfxids.py`) down to element, file, emitter group and offset before building anything.
 - **The game just closes:** no guessing needed. K's Collab Trainer writes `Collab Trainer/Log/crash_report.txt` in the game folder: address (`DevilMayCry5.exe+x` is 0x140000000 + x for the kit's `dn.py`), registers, stack.
   `+26B1691` / `+26B1695` is the effect player going through an effect's emitter groups: a damaged group table at the end of an `.efx`.
 - **Vergil's numbers come in three concentration levels, and V has no concentration.** Levels 2 and 3 are built for Vergil's afterimages: the same slash hits two or three

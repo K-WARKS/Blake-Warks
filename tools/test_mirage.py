@@ -249,3 +249,12 @@ a, b = sting(7, near=True), sting(99, near=True); expect('right before him: a ta
 g.tick(15); g.DAMAGE = True; take('FX'); g.play(50, 1); expect('hit out of it: on his back, the flurry over', (g.PLACE, -933 in take('FX')), ('Chest', True)); g.DAMAGE = False; g.play(0, 0)
 thrust(); g.tick(18); g.tick(15); take('FX'); g.play(0, 1000); expect('jumps out of it', (g.PLACE, -933 in take('FX')), ('Chest', True))
 thrust(); g.tick(18); stabs(); one = take('SOUND'); thrust(); g.tick(18); stabs(); two = take('SOUND'); expect('its two lines in turn', [sorted(x for x in (a) if x in (32037752, 3841313966)) for a in (one, two)] in ([[32037752], [3841313966]], [[3841313966], [32037752]]), True)
+# B pressed early in Combo B's second swing, before the game takes it, and held
+def early(down, up, dt=5000, mill=True, first=False):    # B down and up at these frames of 11; first: still held from the press that began it
+    fresh(5000, mill); L.execute('L0={bank=191,id=10,frame=44}'); g.tick(1); g.B_HELD = first; g.play(20, 5000); assert now()[1] == 11, now(); g.DT = dt; seen = {}
+    for _ in range(90):
+        f = g.L0.frame; g.B_HELD = down <= f < up or down < 900 < up and now()[1] != 11 or first and now()[1] == 11 and f < 8; g.tick(1); seen.setdefault(now()[1], f)
+        if now()[1] == 18: break
+    return [x for x in seen], g.DT
+expect('held from 20 of the second swing on: Million Stab', early(20, 999), ([11, 12, 18], 4000)); expect('from 50', early(50, 999)[0], [11, 12, 18]); expect('let go before its end: nothing, as before', early(20, 45), ([11], 5000))
+expect('never pressed', early(999, 999)[0], [11]); expect('held on since the press before', early(999, 999, first=True)[0], [11]); expect('not bought: the thrust', early(20, 999, mill=False), ([11, 12], 5000)); expect('under one bar: no thrust either', early(20, 999, dt=900)[0], [11])

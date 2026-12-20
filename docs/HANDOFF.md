@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.12.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.12.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,13 +9,14 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last runs (v0.9.10 and v0.9.11-alpha, 2026-12-19)
-- Stinger in the air: done. With Griffon "all good"; the stab on the spot is "fine, it feels wimpy but not in a bad way", leave it. A second one after an enemy step is hard to test and taken as working.
-- v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
+## K's last run (v0.12.2-alpha, 2026-12-20)
+- Million Stab: the lines at the end "perfect", tapping fine, brightness and light on the floor accepted. Only its start out of Combo B was "inconsistent": see 0.
+- The easter egg's end is a little uneven; leave it (K). The animation viewer held nothing useful for V this time; K keeps it for other characters.
+- Nothing is broken that is known.
 
 ## Next
-0. **Waiting for K's run of v0.12.2** (installed; needs a restart): the last word of Million Stab's two lines on the hit; the easter egg poem. With that Million Stab is done (brightness picked, light on the floor accepted).
-   The Tyger, the easter egg and the two lines are PCM; once K likes them he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
+0. **Waiting for K's run of v0.12.3** (installed; Reset Scripts is enough, if v0.12.2 has been running): B pressed early in Combo B's second swing and held now leads to Million Stab (`docs/MIRAGE_EDGE.md`, "Its start out of Combo B"). With that Million Stab is done.
+   The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.
 1. **Drive and Over Drive** are next, then **Round Trip**, a test after each. Everything about them is settled with K, so no new round of questions: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
    Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. New in v0.11.7, not commented on by K yet: after Combo B's second swing the cane goes round him instead of through him.

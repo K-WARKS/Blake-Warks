@@ -31,7 +31,7 @@ local SND_NO = "SND_DF_UI_CMN_ERROR"                     -- the menus' "not enou
 local SWINGS = {
     [10] = { next = 11, till = 119, hand = 2, back = 119, all = 66, stop = 134, trail = { { 7, 14 }, { 30, 36 } },
              hits = { { 14, 19, 402 }, { 15, 19, 12001 }, { 30, 33, 403 }, { 31, 33, 12002 } }, sounds = { { 10, SND.low }, { 27, SND.low2 }, { 85, SND.back } } },
-    [11] = { next = 12, till = 112, hand = 0, back = 112, all = 85, stop = 131, trail = { { 4, 9 }, { 17, 28 }, { 37, 42 } },
+    [11] = { next = 12, till = 112, holds = true, hand = 0, back = 112, all = 85, stop = 131, trail = { { 4, 9 }, { 17, 28 }, { 37, 42 } },
              hits = { { 5, 12, 404 }, { 7, 11, 12003 }, { 18, 25, 405 }, { 37, 45, 406 }, { 39, 45, 12005 } },
              sounds = { { 8, SND.short }, { 21, SND.short2 }, { 32, SND.long }, { 93, SND.back } } },
     [12] = { next = 13, holds = true, voice = { 8, 1415886990 }, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
@@ -69,8 +69,10 @@ local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodg
 -- his loop (two each, `round` frames) over and over; left for 19, the last blow, when a round is over. Vergil plays three rounds after his combo, and after Stinger as many as he taps for (a press within 15 frames, at
 -- most 17 rounds). V: three, then as long as he taps, at most 14 and 7 (K). sure: frame of Stinger from which on a held button is no longer a tap, when the enemy is right before him; decide: frame of Combo B's
 -- thrust, 6 before it strikes and before its effects; skip: the beginning of 18 that is left out then, as he has the blade back already.
-local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [12] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 12, decide = 17, skip = 2,
+local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [12] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 12, decide = 17, skip = 2, before = 11, from = 58.5,
                   early = 8, lines = { 32037752, 3841313966 } }
+-- before, from: the game takes a press for the next swing only from 43 of the second one (as Vergil's), but his presses for Million Stab count all through it (BarrageCombo). So B pressed earlier there and still held leads
+-- to the thrust too, and with it on to Million Stab: from the frame after the one (58) in which the game starts a press that it has taken itself.
 -- lines: "Get thee gone", "Get thee hence" (K's, add_lines.py), in turn, as Vergil has two. Vergil says his in the last blow, at 11; in these the last word is 0.6 s in and belongs on the hit (K), 27 frames into the last blow: so it is
 -- settled `early` frames before the end of a round whether there is another, and the line begins there.
 SWINGS[18] = { million = true, air = true, hand = 0, back = 999, trail = {}, hits = { { 10, 11.9, 482, 12081 }, { 21, 22.9, 482, 12081 } }, sounds = { { 9, SND.flurry }, { 17, SND.flurry2 } },
@@ -543,7 +545,8 @@ local function start(v, l, b, id, f)                     -- before the motion up
     if not new and playing and blade and b == BANK and id == playing.id then
         local thrust = arrived(v, id, f); local many, wait = million(v, id, f, thrust)
         if many then new, blend = many, many == MILLION.id and 4.0 or 2.0; skip = id == MILLION.combo and MILLION.skip or 0.0
-        elseif thrust and not wait then new, blend = (id == AIRRUSH or id == AIRSPOT) and AIRSTAB or STAB, 0.0 end
+        elseif thrust and not wait then new, blend = (id == AIRRUSH or id == AIRSPOT) and AIRSTAB or STAB, 0.0
+        elseif id == MILLION.before and f >= MILLION.from and playing.tapped and not playing.up and not blade.leave and v:call("get_devilTriggerGauge") >= KEEP and shared.ready(v) then new, blend = MILLION.combo, 8.0 end
     end
     if (new == STAB or new == MILLION.id) and dash and dash.shadow then leap = time + 1.5 end
     if new == STAB or new == AIRSTAB or new == MILLION.id or new == MILLION.last then rush(false) end

@@ -243,7 +243,7 @@ def mash(times, every=8, first=4, dt=5000, mill=True, skill=True, last=70):     
         if now()[1] == 18: break
     g.ASKED = False; return list(seen), seen.get(18), g.DT
 def thrust(held=True, dt=5000, mill=True):               # Combo B to Million Stab, or to its thrust
-    if held and dt >= 1000 and mill: mash(5, dt=dt); g.B_HELD = False; assert now()[1] == 18, now(); return
+    if held and dt >= 1000 and mill: mash(6, every=7, dt=dt); g.B_HELD = False; assert now()[1] == 18, now(); return
     fresh(dt, mill); L.execute('L0={bank=191,id=11,frame=58}'); g.tick(1); g.play(20, 5000)
 def stabs(tap=False, most=400):                          # until the last blow: frames of 18, with or without tapping
     n = 0
@@ -251,9 +251,9 @@ def stabs(tap=False, most=400):                          # until the last blow: 
     return n
 thrust(False); g.tick(30); expect('a short press: the thrust, with the strong grunt', (now(), 1415886990 in take('SOUND'), g.DT), ((191, 12), True, 5000))
 thrust(mill=False); g.tick(30); expect('not bought: the thrust', (now(), g.DT), ((191, 12), 5000))
-r = mash(5); expect('tapped five times in the second swing: Million Stab, after its last hit', (r[0], 46 <= r[1] <= 48, r[2]), ([11, 18], True, 4000)); expect('four times: the thrust', mash(4, every=13)[0], [11, 12])
-expect('five a second are enough', mash(5, every=12, first=6)[0], [11, 18]); expect('too slow', mash(5, every=15)[0], [11, 12]); expect('not bought', mash(5, mill=False)[0::2], ([11], 5000)); expect('never', mash(0)[0], [11])
-L.execute('DT=5000'); r = mash(5, dt=900); expect('under one bar: nothing, and the bars say no', (r[0], r[2], no()), ([11], 900, True))
+r = mash(6, every=7); expect('tapped six times in the second swing: Million Stab, after its last hit', (r[0], 46 <= r[1] <= 48, r[2]), ([11, 18], True, 4000)); expect('five times: the thrust', mash(5, every=11)[0], [11, 12])
+expect('six a second are enough', mash(6, every=10, first=6)[0], [11, 18]); expect('too slow', mash(6, every=12)[0], [11, 12]); expect('not bought', mash(6, every=7, mill=False)[0::2], ([11], 5000)); expect('never', mash(0)[0], [11])
+L.execute('DT=5000'); r = mash(6, every=7, dt=900); expect('under one bar: nothing, and the bars say no', (r[0], r[2], no()), ([11], 900, True))
 thrust(); take('REQ'); g.B_HELD = False
 stabs(); hits = [x for x in take('REQ') if ':482:' in x]; expect('three rounds', len({int(x.split(':')[2]) for x in hits}), 16); expect('then the last blow', (now(), g.L0.speed), ((191, 19), 1.8)); fx = take('FX')
 expect('flurry: one at a time, coloured and plain, ended', (fx.count(933), fx.count(-933), fx.count(953), fx.count(-953)), (4, 4, 4, 4)); g.tick(40); r = take('REQ'); expect('its hits', ('1:483:32' in r, sum(':482:' in x for x in r)), (True, 6))

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.13.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.13.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,16 +9,15 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.13.0-alpha, 2026-12-20)
-- Round Trip: all of it works, nothing else got worse. Wanted: the hold everywhere Vergil has it (all but Stinger), so Million Stab out of Combo B on tapping instead; lines; Vergil's arm motion when the blade comes back. All in v0.13.1.
-- With the blade away one can't see which weapon is chosen. Suggested to K: while Mirage Edge is chosen and away, a faint aura in its colour stays where it belongs on V; waiting for his word. The carousel (5 below) would also show it.
+## K's last run (v0.13.1-alpha, 2026-12-20)
+- Round Trip accepted: the hold in the swings, the arm on the return, "On your knees". Million Stab out of Combo B came by itself while only tapping; both Round Trip lines far too loud. Both changed in v0.13.2. No aura for the blade that is away (K: no need).
 
 ## Next
-0. **Waiting for K's run of v0.13.1** (installed; needs a full restart: new natives). Round Trip loads on a held B in the swings, too; Million Stab out of Combo B by five taps in its second swing; "Dance for me" and "Tie you down" for the throw, "On your knees" in turn with "Slam it down" for Helm Breaker with full DT; the arm puts the returned blade away.
+0. **Waiting for K's run of v0.13.2** (installed; full restart: new voice bank). Six presses instead of five for Million Stab out of Combo B; "Dance for me" 3.9 dB and "Tie you down" 2.6 dB softer.
    The five single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.
-1. **Drive, then Over Drive** are next (K, 2026-12-20: after Round Trip), a test after each. Everything about them is settled with K, so no new round of questions: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
+1. **Drive, then Over Drive** are next (K, 2026-12-20: after Round Trip), a test after each. K wants a round of questions on Drive first (asked 2026-12-20). What is settled: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
    Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. New in v0.11.7, not commented on by K yet: after Combo B's second swing the cane goes round him instead of through him.
    Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.
 2. Small tests for the native button menu ("Change Weapon"). The shop is done.

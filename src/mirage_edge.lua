@@ -66,11 +66,11 @@ SWINGS[39] = { pace = { { 0, 1.55 }, { 8, 1.0 }, { 17, 1.55 }, { 27, 1.0 } }, ha
                sounds = { { 0, SND.stab }, { 39, SND.back } }, fx = { { 4, "thrust" }, { 7, "dust" } } }
 local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodge with Shadow, in bank 0
 -- Million Stab: in the place of the stab that Stinger ends with, if B is held until just before it strikes; and out of Combo B as out of Vergil's combo (BarrageCombo): by tapping B in its second swing, from its first frame
--- until the next swing would begin (58). He has to press seven times, V five (K), about five a second; so holding B is free for Round Trip. Not before the last hit of that swing is over (after).
+-- until the next swing would begin (58). He has to press seven times, V six (K: five came by itself while he was only tapping); so holding B is free for Round Trip. Not before the last hit of that swing is over (after).
 -- Motion 18 is Vergil's beginning (two stabs, `begins` frames) and then his loop (two each, `round` frames) over and over; left for 19, the last blow, when a round is over. Vergil plays three rounds after his combo, and after
 -- Stinger as many as he taps for (a press within 15 frames, at most 17 rounds). V: three, then as long as he taps, at most 14 and 7 (K). sure: frame of Stinger from which on a held button is no longer a tap, when the enemy
 -- is right before him.
-local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [11] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 11, taps = 5, after = 46,
+local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [11] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 11, taps = 6, after = 46,
                   early = 8, lines = { 32037752, 3841313966 } }
 -- lines: "Get thee gone", "Get thee hence" (K's, add_lines.py), in turn, as Vergil has two. Vergil says his in the last blow, at 11; in these the last word is 0.6 s in and belongs on the hit (K), 27 frames into the last blow: so it is
 -- settled `early` frames before the end of a round whether there is another, and the line begins there.

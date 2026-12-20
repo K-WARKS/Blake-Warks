@@ -14,18 +14,19 @@ LINES = {'slam_it_down': 1066378109}                 # WEM id; the game's event 
 RECORDED = {'get_thee_gone': ((0.15, 0.365), (0.415, 0.735), (0.775, 9)), 'get_thee_hence': ((0.15, 0.35), (0.41, 9)),
             'dance_for_me': ((0.04, 9),), 'tie_you_down': ((0.0, 9),), 'on_your_knees': ((0.075, 9),)}
 LOUD = -23.5                                         # dB, where he speaks; his strongest grunts have -22.8 to -25.4
+SOFTER = {'dance_for_me': -3.9, 'tie_you_down': -2.6}   # dB on top: Vergil's four Round Trip lines have -23.9 LUFS on average in their loudest 0.4 s (tools/levels.py), these -19.1 and -20.4 without it, -23.0 with it (K: too loud)
 TEMPLATE_REQUEST = 1415886990                        # the entry of V's strongest grunt: those of the lines that may be silent have a flag set, and a copy of one was not heard
 request = lambda name: fnv1_32('blake_warks_line_%s_request' % name)
 
-def line(path, keep):
+def line(path, keep, more=0.0):
     a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', '48000', '-f', 's16le', '-'], check=True, capture_output=True).stdout, '<i2') / 32768
     a = np.concatenate([fade(a[int(x * 48000):int(y * 48000)]) for x, y in keep]); n = 480; e = (a[:len(a) // n * n].reshape(-1, n) ** 2).mean(1); on = np.where(e > e.max() * 10 ** -4)[0]; a = a[:(on[-1] + 1) * n].copy()
-    a *= 10 ** (LOUD / 20) / np.sqrt(e[e > e.max() * 10 ** -2.5].mean()); assert abs(a).max() < 1, path
+    a *= 10 ** ((LOUD + more) / 20) / np.sqrt(e[e > e.max() * 10 ** -2.5].mean()); assert abs(a).max() < 1, path
     a[-480:] *= np.linspace(1, 0, 480); return (a * 32767).astype('<i2').tobytes()
 def fade(a): a = a.copy(); a[:144] *= np.linspace(0, 1, 144); a[-144:] *= np.linspace(1, 0, 144); return a
 def recorded(folder, name):
     hits = [f for f in os.listdir(folder) if re.fullmatch(r'ubw_%s_[0-9A-F]+\.wem' % name, f)]
-    if not hits: return line(next(os.path.join(folder, name + x) for x in ('.wav', '.mp3', '.ogg') if os.path.exists(os.path.join(folder, name + x))), RECORDED[name]), None
+    if not hits: return line(next(os.path.join(folder, name + x) for x in ('.wav', '.mp3', '.ogg') if os.path.exists(os.path.join(folder, name + x))), RECORDED[name], SOFTER.get(name, 0.0)), None
     w = open(os.path.join(folder, max(hits, key=lambda h: os.path.getmtime(os.path.join(folder, h)))), 'rb').read(); i = w.find(b'fmt '); assert w[i + 8:i + 10] == b'\xff\xff', name + ' is not Vorbis'; return None, w
 
 if __name__ == '__main__':

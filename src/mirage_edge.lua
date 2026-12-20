@@ -457,7 +457,8 @@ local function next(v, was, b, id, f)                    -- the motion to put in
     if new == ONTO then                                  -- out of the cane: the blade is drawn while he is on his way into the swing
         if at + 1.0 >= PAUSE and shared.skill("comboB") then new = PAUSED end; return new, 7.0
     end
-    return new, was == 17 and new == FIRST and 10.0 or new == FIRST and tune.blend or new > ONTO and 2.0 or math.min(tune.blend, 4.0)
+    -- pressed late, the cane's arm has long moved on: 2 frames made it jump by half a metre (K's clip)
+    return new, (was == 17 or new == 17) and 10.0 or new == 12 and 8.0 or new == FIRST and tune.blend or new > ONTO and 6.0 or math.min(tune.blend, 4.0)
 end
 local function dashEnd() return READY + (dash.air and GOES.reach or dash.two and FARTHER or REACH) / STEP end
 -- Vergil's light and black smoke of the dash: in his motion they begin anew every 8 frames, and end with it. With Shadow only the light: her wave is dark enough (K)

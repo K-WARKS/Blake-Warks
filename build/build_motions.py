@@ -186,32 +186,20 @@ def raised(P, ids, w):
     turn('R_UpperArm', W, turned(b - a, elbow)); W = joint(); b, c = at(W, 'Forearm'), at(W, 'Hand'); turn('R_Forearm', W, turned(c - b, a + tile(hand) * far[:, None] - b))
     W = joint(); along = qrot(W['R_WeaponHand'][1], tile(LONG)); turn('R_Hand', W, turned(along, tile(LEVEL))); return P
 
-SWEEP = ((12, None), (20, 2), (22, 10), (26, 84), (29, 136), (36, 126), (46, 119), (66, 106))      # frame, where the arm points: 0 down, 90 straight back, 180 up, below 0 ahead
-BEND = ((12, None), (20, 60), (26, 36), (29, 24), (37, 36), (66, 40))      # of the elbow
-PULL = ((12, 0.0), (19, 0.35), (23, 0.0), (27, -0.65), (36, -0.40), (66, -0.25))      # of the collarbone, ahead or back and up, as a part of its length: it leads the arm by two frames
-TRAIL = ((20, None), (22, (-0.38, -0.05, 0.92)), (23.5, (-0.42, -0.55, 0.72)), (25, (-0.25, -0.95, -0.1)), (26.5, (0.35, -0.65, -0.68)), (29, (0.78, 0.16, -0.60)), (31, (0.80, 0.27, -0.54)), (42, None), (46, None))      # the cane's tip drags behind the hand and passes his legs on the outside, and flicks a little past level
+CARRIED = ((12, 0.0), (18, -0.08), (21, 0.10), (24, 0.46), (27, 0.82), (31, 1.02), (35, 1.06), (44, 1.0), (66, 0.97))      # frame, how far the arm is from where the swing finds it to the pose
+LATE = {'R_Shoulder': 0.0, 'R_UpperArm': 0.5, 'R_Forearm': 1.5, 'R_Hand': 2.5}                                 # frames: the collarbone first, the wrist last
+HALT, FADE = 27, 3.6                                     # his trunk stops dead here, in one frame; the arm goes on with the speed it has, is farthest out FADE frames later, and comes back, once
 def thrown(P, ids, hits2):
-    """the cane's arm in Combo A's last blow (K): "a violent whipping and then settling", and not like jelly: one sweep in one plane. A short swing ahead as he winds up, down past the hip as the blow lands, up behind him,
-    a little past the pose, and into it. Collarbone, elbow, wrist and cane all go by the same angle, so the arm is one thing. Nero's free arm has the same way (v0.11.4), but each joint of it goes its own."""
-    n = len(P['Hip'][0]); fr = np.arange(n, dtype=float); bones = ids[5000].bones; unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True); tile = lambda v: np.tile(v, (n, 1)); start = SWEEP[0][0]
-    pose_ = {**P, **{k: tuple(x[20:21].repeat(n, 0) for x in hits2[k]) for k in P if k[:2] == 'R_' and any(x in k for x in ARM)}}; raised(pose_, ids, np.ones(n))
-    at = lambda W, k: W['R_' + k][0]; W = world(bones, P); d = unit(at(W, 'Hand') - at(W, 'UpperArm')); elbow = np.degrees(np.arccos(np.clip((unit(at(W, 'Forearm') - at(W, 'UpperArm')) * unit(at(W, 'Hand') - at(W, 'Forearm'))).sum(1), -1, 1)))
-    here = float(np.degrees(np.arctan2(-d[start, 2], -d[start, 1]))); aside = float(d[start, 0]); end = float(unit(BEHIND)[0]); curve = lambda keys, first: PchipInterpolator(*zip(*[(f, first if v is None else v) for f, v in keys]))(np.clip(fr, start, keys[-1][0]))
-    angle = curve(SWEEP, here); bend = curve(BEND, float(elbow[start])); far = np.clip((angle - SWEEP[1][1]) / (SWEEP[-3][1] - SWEEP[1][1]), 0, 1.08) * (fr >= SWEEP[1][0]); on = smooth((fr - start) / 6)
-    side = curve(((start, None), (20, -0.08), (22, -0.40), (24, -0.44), (30, end), (66, end)), aside); a = np.radians(angle); flat = np.sqrt(1 - side ** 2); way = np.stack([side, -np.cos(a) * flat, -np.sin(a) * flat], 1); way = unit(d * (1 - on[:, None]) + way * on[:, None])
-    turn = np.clip((angle - 50) / (SWEEP[-3][1] - 50), 0, 1) * (fr >= 20); turn = turn * turn * (3 - 2 * turn)      # wrist and cane stay as they are beside the leg and turn behind him: level
-    elbow_ = lambda V: unit(at(V, 'Forearm') - at(V, 'UpperArm')); swing_ = np.radians(angle - np.degrees(np.arctan2(-d[:, 2], -d[:, 1]))); about = np.stack([np.sin(swing_ / 2), 0 * a, 0 * a, np.cos(swing_ / 2)], 1)
-    if abs(((qrot(about, d) * [0, 1, 1])[26] - np.array([0, -np.cos(a[26]), -np.sin(a[26])]) * np.linalg.norm(d[26, 1:])).sum()) > 0.05: about = about * [-1, 1, 1, 1]
-    pole = [qrot(about, elbow_(W)), elbow_(world(bones, pose_))]
-    for k in [k for k in P if k[:2] == 'R_' and any(x in k for x in ARM)]: P[k] = mix(P[k], pose_[k], np.clip(far, 0, 1) if k == 'R_Shoulder' else turn)
-    W = world(bones, P); c = at(W, 'UpperArm') - at(W, 'Shoulder'); aim('R_Shoulder', P, ids, c, c + curve(PULL, 0.0)[:, None] * np.linalg.norm(c, axis=1)[:, None] * unit(np.array([0, -0.5, 1.0])))
-    W = world(bones, P); s0, e0, h0 = (at(W, k) for k in ('UpperArm', 'Forearm', 'Hand')); up, low = np.linalg.norm(e0 - s0, axis=1), np.linalg.norm(h0 - e0, axis=1); reach = np.sqrt(up ** 2 + low ** 2 + 2 * up * low * np.cos(np.radians(bend)))
-    pole = pole[0] * (1 - turn)[:, None] + pole[1] * turn[:, None]; pole = unit(pole - way * (pole * way).sum(1)[:, None])
-    x = (reach ** 2 + up ** 2 - low ** 2) / (2 * reach); e = s0 + way * x[:, None] + pole * np.sqrt(np.maximum(up ** 2 - x ** 2, 0))[:, None]; h = s0 + way * reach[:, None]
-    k = smooth((fr - start) / 4)[:, None]; aim('R_UpperArm', P, ids, e0 - s0, (e0 - s0) * (1 - k) + (e - s0) * k)
-    W = world(bones, P); aim('R_Forearm', P, ids, at(W, 'Hand') - at(W, 'Forearm'), (at(W, 'Hand') - at(W, 'Forearm')) * (1 - k) + (h - at(W, 'Forearm')) * k)
-    lies = qrot(world(bones, P)['R_WeaponHand'][1], tile(LONG)); t, v = zip(*[(f, lies[int(f)] if v is None else unit(np.array(v))) for f, v in TRAIL]); path = unit(PchipInterpolator(t, np.array(v))(np.clip(fr, t[0], t[-1]))); between = ((fr > t[0]) & (fr < t[-1]))[:, None]
-    aim('R_Hand', P, ids, lies, np.where(between, path, lies))
+    """the cane's arm in Combo A's last blow. It hangs on the chest, and the chest turns by more than 90 degrees in this blow: that swings it round. On its own it only goes from one pose to the other, each joint
+    a little after the one before"""
+    n = len(P['Hip'][0]); fr = np.arange(n, dtype=float); start = int(CARRIED[0][0]); rest = 34
+    pose_ = {**P, **{k: tuple(x[20:21].repeat(n, 0) for x in hits2[k]) for k in P if k[:2] == 'R_' and any(x in k for x in ARM)}}; raised(pose_, ids, np.ones(n)); curve = PchipInterpolator(*zip(*CARRIED))
+    for k in [k for k in P if k[:2] == 'R_' and any(x in k for x in ARM)]:
+        a, b = (Q[k][1][f:f + 1] for Q, f in ((P, start), (pose_, rest))); u = curve(np.clip(fr - LATE.get(k, 2.5), start, CARRIED[-1][0])); on = fr > start
+        q = slerp(a.repeat(n, 0), np.where((a * b).sum() < 0, -b, b).repeat(n, 0), u); P[k] = P[k][0], np.where(on[:, None], q, P[k][1])
+    hand = lambda: (lambda W: W['R_Hand'][0] - W['root'][0])(world(ids[5000].bones, P)); h = hand(); speed = ((h[HALT] - h[HALT - 2]) / 2 - (h[HALT + 3] - h[HALT + 1]) / 2); t = np.maximum(fr - HALT, 0); on = (t * np.exp(-t / FADE))[:, None] * speed
+    for k, part in (('R_Shoulder', 0.3), ('R_UpperArm', 1.0)):      # the collarbone gives way first, the arm does the rest
+        W = world(ids[5000].bones, P); way = W['R_Hand'][0] - W[k][0]; left = h + on * part - (W['R_Hand'][0] - W['root'][0]); aim(k, P, ids, way, way + left)
 
 def red(hit, ids, gids, nids, hits2):
     """a swing of Nero's on the ground, with V's cane arm, then the end of one of ours"""

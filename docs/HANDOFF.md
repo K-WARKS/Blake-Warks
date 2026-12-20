@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.13.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.13.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,11 +9,13 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.12.3-alpha, 2026-12-20)
-- Million Stab out of Combo B "works well now": Million Stab is done. Nothing is broken that is known.
+## K's last run (v0.13.0-alpha, 2026-12-20)
+- Round Trip: all of it works, nothing else got worse. Wanted: the hold everywhere Vergil has it (all but Stinger), so Million Stab out of Combo B on tapping instead; lines; Vergil's arm motion when the blade comes back. All in v0.13.1.
+- With the blade away one can't see which weapon is chosen. Suggested to K: while Mirage Edge is chosen and away, a faint aura in its colour stays where it belongs on V; waiting for his word. The carousel (5 below) would also show it.
 
 ## Next
-0. **Waiting for K's run of v0.13.0: Round Trip** (installed; needs a full restart: new natives; to be bought in Customize, 15000). `src/round_trip.lua`, and `docs/MIRAGE_EDGE.md`, "Round Trip". It still logs the thrown blade's states (`[UBW trip]`): to be removed once it works. Its voice is V's strongest grunt; K may want a line.
+0. **Waiting for K's run of v0.13.1** (installed; needs a full restart: new natives). Round Trip loads on a held B in the swings, too; Million Stab out of Combo B by five taps in its second swing; "Dance for me" and "Tie you down" for the throw, "On your knees" in turn with "Slam it down" for Helm Breaker with full DT; the arm puts the returned blade away.
+   The five single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.
 1. **Drive, then Over Drive** are next (K, 2026-12-20: after Round Trip), a test after each. Everything about them is settled with K, so no new round of questions: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.

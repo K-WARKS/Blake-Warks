@@ -102,6 +102,8 @@ GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
 # own motion for one arm.
 AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger').replace('Million', 'Away_Million'), base=21) for hit in SWINGS + GROUND + HELM[2:] + HIGH + STAB]
+# Round Trip's blade comes back: Vergil's 3010 after all, the flourish and onto the back. It is his for that (PutAwayForceedge, asked for by onRoundTripDeleted), and it begins with the arm hanging down, not out of a swing.
+AWAY.append(dict(id=41, of=dict(id=41, src=3010, start=0, back=(44, 74)), name='UBW_Mirage_Away_Trip', base=21))
 # where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
 BACK = np.array([[0.145, 0.229, -0.125]]), np.array([[-0.096, -0.731, 0.67, 0.088]]); LAND = 14
 

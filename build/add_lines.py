@@ -1,6 +1,6 @@
 """Give lines of V's that the game plays only now and then an event of their own, so that the script can play them for certain; and K's own single lines.
 usage: python3 build/add_lines.py <built bank> <built event list> <out bank> <out event list>
-K's lines are <folder of the built bank>/lines/<name>.mp3 (any format ffmpeg reads): without the silence around them, as loud as V's strongest grunts, 16-bit PCM; or, once he has converted them,
+K's lines are <folder of the built bank>/lines/<name>.wav, .mp3 or .ogg: without the silence around them, as loud as V's strongest grunts, 16-bit PCM; or, once he has converted them,
 Wwise's Vorbis from the same folder, ubw_<name>_<hash>.wem. With a fifth argument the levelled .wav files for Wwise are written there."""
 import os, re, subprocess, sys, wave
 import numpy as np
@@ -10,7 +10,9 @@ from build_mod import PLAY_TEMPLATE, PLUGIN_VORBIS, VOICE_MIXER
 from bankpatch import PLUGIN_PCM
 from pcmwem import pcm_wem
 LINES = {'slam_it_down': 1066378109}                 # WEM id; the game's event 983906814 plays it or silence
-RECORDED = {'get_thee_gone': ((0.15, 0.365), (0.415, 0.735), (0.775, 9)), 'get_thee_hence': ((0.15, 0.35), (0.41, 9))}       # Million Stab's last blow. What is kept (seconds): without the silence between the words, so that the last one is 0.6 s in, in both
+# Million Stab's last blow, two in turn: without the silence between the words, so that the last one is 0.6 s in, in both. Round Trip, two in turn, as Vergil has. Helm Breaker, in turn with "Slam it down". The numbers: what is kept, in seconds
+RECORDED = {'get_thee_gone': ((0.15, 0.365), (0.415, 0.735), (0.775, 9)), 'get_thee_hence': ((0.15, 0.35), (0.41, 9)),
+            'dance_for_me': ((0.04, 9),), 'tie_you_down': ((0.0, 9),), 'on_your_knees': ((0.075, 9),)}
 LOUD = -23.5                                         # dB, where he speaks; his strongest grunts have -22.8 to -25.4
 TEMPLATE_REQUEST = 1415886990                        # the entry of V's strongest grunt: those of the lines that may be silent have a flag set, and a copy of one was not heard
 request = lambda name: fnv1_32('blake_warks_line_%s_request' % name)
@@ -23,7 +25,7 @@ def line(path, keep):
 def fade(a): a = a.copy(); a[:144] *= np.linspace(0, 1, 144); a[-144:] *= np.linspace(1, 0, 144); return a
 def recorded(folder, name):
     hits = [f for f in os.listdir(folder) if re.fullmatch(r'ubw_%s_[0-9A-F]+\.wem' % name, f)]
-    if not hits: return line(os.path.join(folder, name + '.mp3'), RECORDED[name]), None
+    if not hits: return line(next(os.path.join(folder, name + x) for x in ('.wav', '.mp3', '.ogg') if os.path.exists(os.path.join(folder, name + x))), RECORDED[name]), None
     w = open(os.path.join(folder, max(hits, key=lambda h: os.path.getmtime(os.path.join(folder, h)))), 'rb').read(); i = w.find(b'fmt '); assert w[i + 8:i + 10] == b'\xff\xff', name + ' is not Vorbis'; return None, w
 
 if __name__ == '__main__':

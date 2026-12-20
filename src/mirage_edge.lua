@@ -13,7 +13,7 @@
 -- jump and carries him, in the two motions of that jump; with full DT he goes up alone instead, with white hair. Neither: he stays, and the bars say no.
 -- Stinger (lock-on + forward + B on the ground): wind-up, dash, stab. The dash needs Shadow, who is the wave under his feet as in V's side dodge (he is in that state then, with our
 -- motion), or full DT (white hair). Neither: the stab on the spot, and the bars say no. It ends at an enemy, at a wall, or after 4.2 m.
--- Million Stab, once bought: B still held when Stinger or the thrust of Combo B is about to strike. One bar of DT. Three rounds of two stabs, more as long as he taps B, then the last blow; see MILLION.
+-- Million Stab, once bought: B still held when Stinger is about to strike, or tapped quickly in the second swing of Combo B. One bar of DT. Three rounds of two stabs, more as long as he taps B, then the last blow; see MILLION.
 -- Aerial Combo and Roulette Spin: plain B in the air, once bought, from Nero's motions, hits and effects; see NERO.
 -- Stinger in the air (the same input there, once Stinger 2 is bought; once per jump, landing and an enemy step give it back): Griffon tows him by the cane for 4 m and lets go at the stab; with full DT he
 -- goes alone. Neither: the stab on the spot. It stays in the state of V's cane attack in the air; the script moves him and Griffon.
@@ -34,10 +34,10 @@ local SWINGS = {
     [11] = { next = 12, till = 112, holds = true, hand = 0, back = 112, all = 85, stop = 131, trail = { { 4, 9 }, { 17, 28 }, { 37, 42 } },
              hits = { { 5, 12, 404 }, { 7, 11, 12003 }, { 18, 25, 405 }, { 37, 45, 406 }, { 39, 45, 12005 } },
              sounds = { { 8, SND.short }, { 21, SND.short2 }, { 32, SND.long }, { 93, SND.back } } },
-    [12] = { next = 13, holds = true, voice = { 8, 1415886990 }, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
+    [12] = { next = 13, voice = { 8, 1415886990 }, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
              sounds = { { 9, SND.thrust }, { 59, SND.back } }, fx = { { 18, "wind" }, { 25, "thrust" } } },
     -- Helm Breaker: full = what he says with full DT, "Slam it down" (build/add_lines.py); speed = of the motion; air = nothing to put away. high: the stronger landing after HIGH metres.
-    [30] = { air = true, speed = 1.3, voice = { 2, 1415886990 }, full = 459941015, hand = 1, back = 999, trail = { { 7, 99 } }, hits = { { 12, 99, 454 }, { 13, 99, 12061 } }, sounds = { { 1, SND.helm } } },
+    [30] = { air = true, speed = 1.3, voice = { 2, 1415886990 }, full = { 459941015, 2356818523 }, hand = 1, back = 999, trail = { { 7, 99 } }, hits = { { 12, 99, 454 }, { 13, 99, 12061 } }, sounds = { { 1, SND.helm } } },
     [31] = { air = true, hand = 0, back = 999, trail = { { 0, 999 } }, hits = { { 0, 999, 455, 12062 } }, sounds = {} },
     [32] = { hand = 0, back = 50, all = 30, stop = 60, trail = {}, hits = { { 3, 5, 456 } }, high = { { 3, 5, 853 } }, sounds = { { 1, SND.ground }, { 36, SND.back } },
              fx = { { 1, "cut" }, { 1, "dust" } } },
@@ -65,14 +65,13 @@ SWINGS[40] = { holds = true, air = true, pace = SWINGS[37].pace, hand = 3, back 
 SWINGS[39] = { pace = { { 0, 1.55 }, { 8, 1.0 }, { 17, 1.55 }, { 27, 1.0 } }, hand = 0, back = 60, all = 55, stop = 90, trail = { { 0, 8 } }, hits = { { 3, 8, 442, 12043 } }, better = { { 3, 8, 842, 12046 } },
                sounds = { { 0, SND.stab }, { 39, SND.back } }, fx = { { 4, "thrust" }, { 7, "dust" } } }
 local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodge with Shadow, in bank 0
--- Million Stab: in the place of the thrust that Stinger and Combo B end with, if B is held until just before it strikes (both throw the enemy away). Motion 18 is Vergil's beginning (two stabs, `begins` frames) and then
--- his loop (two each, `round` frames) over and over; left for 19, the last blow, when a round is over. Vergil plays three rounds after his combo, and after Stinger as many as he taps for (a press within 15 frames, at
--- most 17 rounds). V: three, then as long as he taps, at most 14 and 7 (K). sure: frame of Stinger from which on a held button is no longer a tap, when the enemy is right before him; decide: frame of Combo B's
--- thrust, 6 before it strikes and before its effects; skip: the beginning of 18 that is left out then, as he has the blade back already.
-local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [12] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 12, decide = 17, skip = 2, before = 11, from = 58.5,
+-- Million Stab: in the place of the stab that Stinger ends with, if B is held until just before it strikes; and out of Combo B as out of Vergil's combo (BarrageCombo): by tapping B in its second swing, from its first frame
+-- until the next swing would begin (58). He has to press seven times, V five (K), about five a second; so holding B is free for Round Trip. Not before the last hit of that swing is over (after).
+-- Motion 18 is Vergil's beginning (two stabs, `begins` frames) and then his loop (two each, `round` frames) over and over; left for 19, the last blow, when a round is over. Vergil plays three rounds after his combo, and after
+-- Stinger as many as he taps for (a press within 15 frames, at most 17 rounds). V: three, then as long as he taps, at most 14 and 7 (K). sure: frame of Stinger from which on a held button is no longer a tap, when the enemy
+-- is right before him.
+local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [11] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 11, taps = 5, after = 46,
                   early = 8, lines = { 32037752, 3841313966 } }
--- before, from: the game takes a press for the next swing only from 43 of the second one (as Vergil's), but his presses for Million Stab count all through it (BarrageCombo). So B pressed earlier there and still held leads
--- to the thrust too, and with it on to Million Stab: from the frame after the one (58) in which the game starts a press that it has taken itself.
 -- lines: "Get thee gone", "Get thee hence" (K's, add_lines.py), in turn, as Vergil has two. Vergil says his in the last blow, at 11; in these the last word is 0.6 s in and belongs on the hit (K), 27 frames into the last blow: so it is
 -- settled `early` frames before the end of a round whether there is another, and the line begins there.
 SWINGS[18] = { million = true, air = true, hand = 0, back = 999, trail = {}, hits = { { 10, 11.9, 482, 12081 }, { 21, 22.9, 482, 12081 } }, sounds = { { 9, SND.flurry }, { 17, SND.flurry2 } },
@@ -88,8 +87,11 @@ SWINGS[19] = { pace = { { 0, 1.8 }, { 12, 1.0 } }, hand = 0, back = 93, all = 85
                fx = { { 32, "wind" }, { 33, "thrust" }, { 34, "dust" }, { 40, "stones" }, { 40, "stones2" } } }
 -- Round Trip (src/round_trip.lua): thrown and called back, on the ground and in the air. throws: the frame in which the blade leaves the hand. hover: he stays up until this frame, then he falls; drops: less by so many
 -- metres from one frame to another; recoil: so many metres back. All Vergil's. The called blade comes onto the back, as his.
-SWINGS[1] = { air = true, pace = { { 0, 1.5 }, { 31, 1.0 } }, hand = 11, back = 999, trail = {}, hits = {}, throws = 54, sounds = { { 16, 391654599 } }, fx = { { 6, "gather" }, { 51, "gust" } }, voice = { 10, 1415886990 } }
-SWINGS[2] = { air = true, pace = { { 0, 1.5 }, { 9, 1.0 } }, hand = 3, back = 999, trail = {}, hits = {}, throws = 19, sounds = { { 15, 391654599 } }, voice = { 10, 1415886990 }, hover = 49, recoil = { 22, 36, 0.6 } }
+SWINGS[1] = { air = true, pace = { { 0, 1.5 }, { 31, 1.0 } }, hand = 11, back = 999, trail = {}, hits = {}, throws = 54, sounds = { { 16, 391654599 } }, fx = { { 6, "gather" }, { 51, "gust" } }, voice = { 10, { 1140152613, 3060238766 } } }
+SWINGS[2] = { air = true, pace = { { 0, 1.5 }, { 9, 1.0 } }, hand = 3, back = 999, trail = {}, hits = {}, throws = 19, sounds = { { 15, 391654599 } }, voice = { 10, 0 }, hover = 49, recoil = { 22, 36, 0.6 } }
+SWINGS[2].voice[2] = SWINGS[1].voice[2]                   -- "Dance for me" and "Tie you down" in turn (K's, add_lines.py), as Vergil has two
+-- 41: the arm alone, when it is back: caught, turned and put on the back, Vergil's 3010 (PutAwayForceedge), whatever else he does. puts: its sound
+SWINGS[41] = { hand = 0, back = 44, stop = 58, puts = 15, trail = {}, hits = {}, sounds = {} }
 SWINGS[3] = { air = true, hand = 999, back = 0, trail = {}, hits = {}, sounds = {} }
 SWINGS[4] = { air = true, hand = 999, back = 0, trail = {}, hits = {}, sounds = {}, hover = 50, drops = { 30, 55, 0.35 } }
 -- In the air. Vergil's level 2 from the start (K: it comes with Stinger 2). Hits as on the ground; no dust, stones or leap there, and effects of its own (docs/MIRAGE_EDGE.md).
@@ -514,6 +516,11 @@ local function arrived(v, id, f)                         -- is it time for the s
     local why = f >= dashEnd() and "all the way" or playing.met and f >= READY and "someone" or (d.stuck or 0) >= 2 and "stuck" or nil
     return why ~= nil
 end
+function MILLION.paid(v)                                 -- a bar, once per swing; the bars say so if there is none
+    playing.asked = true; local dt = v:call("get_devilTriggerGauge"); if dt < MILLION.cost then refuse(dt, 1); return end
+    v:call("addDevilTriggerGauge", -MILLION.cost, 1, false); return MILLION.id
+end
+function MILLION.tapped(v) if playing and playing.id == MILLION.combo and (playing.taps or 0) >= MILLION.taps and not playing.asked and shared.skill("millionstab") then return MILLION.paid(v) end end
 -- is it time for Million Stab, or for its end? The motion to go on with, or nil. wait: the dash goes on for a moment, as it isn't known yet whether B is only tapped
 local function million(v, id, f, thrust)
     local m = MILLION
@@ -526,10 +533,9 @@ local function million(v, id, f, thrust)
         end
         return f >= playing.ends - 1.0 and m.last or nil        -- one before it, where the next round would begin; its last frame is the first of the last blow
     end
-    if not m.most[id] or not playing.held or playing.asked or not shared.skill("millionstab") then return end
-    if thrust then if f < m.sure then return nil, true end elseif id ~= m.combo or f < m.decide then return end
-    playing.asked = true; local dt = v:call("get_devilTriggerGauge"); if dt < m.cost then refuse(dt, 1); return end
-    v:call("addDevilTriggerGauge", -m.cost, 1, false); return m.id
+    if not thrust or not m.most[id] or not playing.held or playing.asked or not shared.skill("millionstab") then return end
+    if f < m.sure then return nil, true end
+    return m.paid(v)
 end
 -- Her way out with the stab is that of the dodge: she melts up out of a puddle and leaps. The puddle (her part MeltJump) is 3 m wide, too much here (K): for our Stinger it begins smaller and has its own
 -- size again by the time it has drawn together into her body. It is one baked animation of 48 pictures; the game's value for how far it is runs from 0 to 1.
@@ -552,25 +558,28 @@ do
 end
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
     local was = last; local new, blend, frame = next(v, was, b, id, f)
-    local skip = 0.0
+    if new == 12 and MILLION.tapped(v) then new, blend = MILLION.id, 4.0 end
     if not new and playing and blade and b == BANK and id == playing.id then
         local thrust = arrived(v, id, f); local many, wait = million(v, id, f, thrust)
-        if many then new, blend = many, many == MILLION.id and 4.0 or 2.0; skip = id == MILLION.combo and MILLION.skip or 0.0
+        if many then new, blend = many, many == MILLION.id and 4.0 or 2.0
         elseif thrust and not wait then new, blend = (id == AIRRUSH or id == AIRSPOT) and AIRSTAB or STAB, 0.0
-        elseif id == MILLION.before and f >= MILLION.from and playing.tapped and not playing.up and not blade.leave and v:call("get_devilTriggerGauge") >= KEEP and shared.ready(v) then new, blend = MILLION.combo, 8.0 end
+        elseif not blade.leave and shared.ready(v) then
+            if id == MILLION.combo and f >= MILLION.after and f <= 58.0 then new = MILLION.tapped(v); blend = new and 4.0 end
+            if not new then new, blend = shared.trip.now(id, f) end                                          -- let go while it glows: thrown out of the swing
+        end
     end
     if (new == STAB or new == MILLION.id) and dash and dash.shadow then leap = time + 1.5 end
     if new == STAB or new == AIRSTAB or new == MILLION.id or new == MILLION.last then rush(false) end
     if new then
-        l:call("changeMotion", BANK, new, frame or skip, blend, 2, 1)
+        l:call("changeMotion", BANK, new, frame or 0.0, blend, 2, 1)
         local id_ = id; b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
-        if not frame then playing = { id = new, at = -1.0, held = true, rises = new == AIRRUSH or new == AIRSTAB and playing ~= nil and playing.id == AIRRUSH, most = MILLION.most[id_] } end
+        if not frame then playing = { id = new, at = -1.0, held = true, rises = new == AIRRUSH or new == AIRSTAB and playing ~= nil and playing.id == AIRRUSH, most = MILLION.most[id_] or MILLION.most[MILLION.combo] } end
         if new >= NERO.first then
             climb = nil; playing.lifts = was == NERO.roulette and NERO.lift; NERO.count = NERO.count + 1; local up = full(v); playing.sinks = not up and NERO.count > 1; white = white or up; NERO.spun = NERO.spun or new == NERO.roulette
             v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0))                -- Nero's count as one each, too; the game takes care of their sinking
             if NERO.no then NERO.no = nil; refuse(v:call("get_devilTriggerGauge"), math.floor(v:call("get_maxDevilTriggerGauge") / 1000)) end
         end
-        if new == 2 or new == 4 then climb = nil; v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0)) end      -- one attack, as Vergil's
+        if new == 2 or new == 4 then climb = nil; v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") + (id_ == AIR and -3.0 or 1.0))) end      -- one attack, as Vergil's; V's own has counted as four
         if new == AIRRUSH or new == AIRSPOT then
             spent = true; climb = nil                    -- V's own attack there counts as four (every later one sinks faster), Vergil's Stinger as one
             v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0))
@@ -579,7 +588,7 @@ local function start(v, l, b, id, f)                     -- before the motion up
         if new == RUSH and not frame then local how = helper(v); dash = { [how] = true, ask = how == "shadow", two = shared.skill("stinger2") }
         elseif new == SPOT or new == AIRSPOT then refuse(v:call("get_devilTriggerGauge"), math.floor(v:call("get_maxDevilTriggerGauge") / 1000)) end
         if new == HELM then blade.from = height(v) elseif new == LAND then playing.high = blade.from - height(v) >= HIGH end
-        if blade.away then guarded("arm", letGo, v, blend) end
+        if blade.away then if blade.away == 41 then place("back") end; guarded("arm", letGo, v, blend) end
         if SWINGS[new].cane then shared.cane(v, SWINGS[new].cane) elseif SWINGS[was] and not SWINGS[was].cane then place("hand") end
         guarded("trail", trail, false)
     end
@@ -731,11 +740,12 @@ local function follow(v)                                 -- after it: everything
     local l = layer(v, 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
     if dash and b == 0 and id == SIDE and playing and playing.id == RUSH then return end      -- his dodge has just begun; ours takes its place in the next frame
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
-        local old = playing; playing = nil;
+        local old, caught = playing, blade and blade.away == 41; playing = nil;
         guarded("trail", trail, false); if SWINGS[old.id].million then rush(false) end
         local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed; if SWINGS[old.id].pace then l:call("set_Speed", 1.0) end
         if speed and math.abs(l:call("get_Speed") - speed) < 0.01 then l:call("set_Speed", 1.0) end
-        if blade and (air or SWINGS[old.id].cane or v:call("get_isDamage") or last == "swing" or b == 0 and (id == THROW or id == THROW + 100)) then
+        if caught then                                       -- the arm goes on putting it away
+        elseif blade and (air or SWINGS[old.id].cane or v:call("get_isDamage") or last == "swing" or b == 0 and (id == THROW or id == THROW + 100)) then
             if blade.away then guarded("arm", letGo, v, 4.0) end
             place("back")
         elseif blade and blade.place == "hand" and not blade.away then
@@ -751,7 +761,7 @@ local function follow(v)                                 -- after it: everything
         end
         if s.speed then l:call("set_Speed", s.quick and f >= s.quick and 1.0 or s.speed) end
         if s.rise or s.holds or s.million then
-            local on = v:call("get_padInput"):call("isButtonOn", CANE_BUTTON); if not on then playing.held = false elseif playing.up then playing.tapped = f end; playing.up = not on
+            local on = v:call("get_padInput"):call("isButtonOn", CANE_BUTTON); if not on then playing.held = false elseif playing.up then playing.tapped = f; playing.taps = (playing.taps or 0) + 1 end; playing.up = not on
         end
         if s.rise then
             if playing.held and f >= s.rise then playing.held = false; guarded("up", goUp, v) end
@@ -762,7 +772,8 @@ local function follow(v)                                 -- after it: everything
         if s.air then guarded("fly", fly, v, id, f, speed) end
         if s.throws and from < s.throws and f >= s.throws then shared.trip.throw(v) end
         if id >= AIRRUSH or s.hover then guarded("ahead", ahead, v, id, from, f, speed) end
-        if f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
+        if blade.away == 41 then
+        elseif f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
         local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then
             if x[2] == "rush" or x[2] == "air" then if dash and f + 3 < dashEnd() then guarded("rush", rush, true, x[2]) end
@@ -774,15 +785,21 @@ local function follow(v)                                 -- after it: everything
             elseif x[2] == "leap" then if dash and dash.alone then guarded("leap", onV, GROUND.leap.id, 10.0) end
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
-        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or s.voice[2], true) end
+        if s.voice and from < s.voice[1] and f >= s.voice[1] then
+            local said = s.full and full(v) and s.full or s.voice[2]
+            if type(said) == "table" then said.turn = (said.turn or 0) % #said + 1; said = said[said.turn] end      -- several lines: in turn
+            guarded("voice", sound, said, true)
+        end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
         for _, h in ipairs(playing.high and s.high or s.better and shared.skill("stinger2") and s.better or s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h, s.nero) end end
         if s.all and f >= s.all - EARLY and f < s.back and not blade.away and not blade.going then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
-    elseif blade and blade.away then
+    end
+    if blade and blade.away and (not playing or blade.away == 41) then
         local s, a, whose = SWINGS[blade.away], arm(v)
         if whose ~= "ours" or v:call("get_isDamage") then letGo(v, 4.0); place("back")                      -- V needs the arm himself
         else
             local g = a:call("get_Frame")
+            if s.puts and not blade.told and g >= s.puts then blade.told = true; guarded("sound", sound, SND.back) end
             if g >= s.back and blade.place == "hand" then place("back") end
             if g >= s.stop then letGo(v, 10.0) end
         end
@@ -908,6 +925,10 @@ re.on_script_reset(function() pcall(remove); mute(nil); grown() end)
 
 -- for src/round_trip.lua
 shared.edge = { blade = function() return blade end, playing = function() return playing end, effect = function(id) return effect(id) end, sound = sound, material = material, place = place, remove = remove,
+    caught = function(v)                                 -- it is back: V puts it away, if his arm is free; no taunt, no book
+        local l, whose = arm(v); if not whose or v:call("get_isDamage") then place("back"); sound(SND.back); return end
+        place("hand"); l:call("changeMotion", BANK, 41, 0.0, 15.0, 2, 1); blade.away, blade.told = 41, nil
+    end,
     hide = function(on)                                  -- while it is away there is none on him, nor its aura
         blade.mesh:call("set_DrawDefault", not on)
         if on and blade.aura then try(blade.aura.call, blade.aura, "finishAll"); blade.aura = nil elseif not on and not blade.aura then blade.aura = guarded("aura", effect, AURA) or nil end

@@ -3,13 +3,21 @@
 -- src/mirage_edge.lua (1 to 4), which asks this file which one is due; shared.edge has what is needed of the blade.
 -- As for the summoned canes, only the one call in which the game asks for V's cane button is answered differently: from neutral, B strikes when it is let go. Everywhere else (in a combo, lock-on with a direction, a
 -- weakened enemy near, or while the blade is away) it strikes on the press, and as long as Round Trip is not bought, always (K).
+-- Held on after such a press it loads, too, as Vergil's does (RoundTripChargeStart in his motions): from a frame of each swing on (FROM), and on through whatever follows; but not in Stinger's dash, Million Stab or a throw.
+-- Let go while it glows, the throw takes the place of the swing from the frame on in which Vergil's may (AttackReserve02: the one from which a press for the next swing counts). He loses it when he lets go before that; V has half a second (LOADED).
 local CANE_BUTTON, TAP, CHARGE = 0x1000, 3, 45.0         -- frames: how long the late press lasts; until it glows (Vergil's)
 local COST, LOADED, SPEED = 1000.0, 0.5, 60.0            -- a bar of DT, when it leaves the hand; seconds a press that was let go waits for the game to take it; frames in a second
 local THROW, AIRTHROW, CALL, AIRCALL = 1, 2, 3, 4
 local AGAIN = { [CALL] = 35, [AIRCALL] = 40 }            -- out of the call he can hold it for the next one from here on (Vergil's)
+local FROM = { [CALL] = 35, [AIRCALL] = 40, [10] = 20, [11] = 20, [12] = 20, [13] = 15, [14] = 12, [15] = 20, [16] = 20, [17] = 20, [19] = 50, [30] = 15, [32] = 5, [33] = 10, [34] = 0, [35] = 0, [36] = 0, [39] = 10, [51] = 10,
+               [60] = 20, [61] = 16, [62] = 17, [63] = 27 }      -- Vergil's where the swing is his; V's and Nero's: once the first hit is over
+local THROWS = { [CALL] = 20, [AIRCALL] = 20, [10] = 29, [11] = 43, [12] = 63, [13] = 15, [14] = 12, [15] = 20, [16] = 20, [17] = 27, [19] = 38, [33] = 33, [39] = 30, [51] = 25, [60] = 20, [61] = 16, [62] = 17, [63] = 27 }
+local PRESS = { [32] = 9, [34] = 0, [35] = 0, [36] = 0 } -- here V isn't in an attack of his for the game: it is told of a press, as from neutral
+local IDLE = 0.25                                        -- seconds without a swing after which B, held on, loads: not in the moment between a press and its swing
+local TAKEN = 20.0                                       -- frames: a press waits for its swing for 15 at most
 local CHEST = "Chest"
--- Vergil's sounds: ready (two), let go; the blade turning; and the one of putting it on the back
-local SND = { ready = { 4001776391, 1444191021 }, released = 1152089220, turning = 4082107210, back = 3569142403, gone = 160354771 }
+-- Vergil's sounds: ready (two), let go; the blade turning
+local SND = { ready = { 4001776391, 1444191021 }, released = 1152089220, turning = 4082107210, gone = 160354771 }
 local GLOWS, APPEARS = 4, 11                             -- effects of the blade, in its container 1
 local TURNING, ENDING, REST = 0, 3, 2                    -- of the thrown one, in its container 0. REST: what isn't blue for Vergil, the same file's group 2 (build_mirage_edge.py)
 local IS_AIR = 0xEA3E3F76                                -- a variable of its state machine: in the air it stops after 2 m, not 9
@@ -69,7 +77,7 @@ end
 local function here()                                    -- it is back, or gone
     local e = edge.blade(); out = nil; if not e then return end
     if e.leave or getV():call("get_devilTriggerGauge") < COST then edge.sound(SND.gone, true); edge.remove(); return end      -- he has changed to the cane meanwhile, or there is no bar left: it doesn't come back (K)
-    edge.place("back"); edge.hide(false); guarded("appears", edge.effect, APPEARS); edge.sound(SND.back)
+    edge.hide(false); guarded("appears", edge.effect, APPEARS); guarded("caught", edge.caught, getV())
 end
 local function away()                                    -- each frame while it is out
     if not try(function() return out.shell:call("get_Valid") end) or try(function() return out.shell:call("get_isDelete") end) ~= false then here(); return end
@@ -77,7 +85,7 @@ local function away()                                    -- each frame while it 
     if not out.dressed then if time > out.born then dress() end; return end
     if not out.hc then local h = out.shell:call("get_cachedHitController"); out.hc = h and h:get_address() end
     local node = tostring(out.shell:call("get_cachedFSM2"):call("getCurrentNodeName", 0)); if node == out.node then return end
-    L("%s", node); out.node = node
+    out.node = node
     if node:find("new state") then out.mesh:call("set_DrawDefault", false); guarded("ending", tell, ENDING, hue()) end      -- he has it: what RoundTripDeleteEffect would show for Vergil
 end
 local function recall(v)
@@ -107,15 +115,18 @@ local function dark()                                    -- it glows no more
     if not b.glow then return end
     local c = b.glow; b.glow = nil; try(c.call, c, "finishAll"); if edge.blade() then guarded("let go", edge.sound, SND.released) end
 end
-local function forget() dark(); b.held, b.tap, b.mode, b.fresh, b.ready = false, 0, "raw", false, false end
+local function forget() dark(); b.held, b.tap, b.mode, b.fresh, b.ready, b.loads, b.pending = false, 0, "raw", false, false, false, false end
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
     local st = thread.get_hook_storage(); st.trip = nil
     if not active() or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
     guarded("button", function()
         local pad, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pad:get_field(PB), pad:get_field(PBD), pad:get_field(PBU); local raw = on & bit ~= 0
-        if raw and not b.held then b.t, b.tap, b.ready, b.mode, b.fresh = 0.0, 0, false, b.may and "wait" or "raw", true end
-        if b.held and not raw and b.mode == "wait" then b.tap = TAP; if b.ready then b.loaded = time end; b.ready = false end
+        if raw and not b.held then b.t, b.tap, b.ready, b.loads, b.pending, b.loaded, b.mode, b.fresh = 0.0, 0, false, false, false, -10.0, b.may and "wait" or "raw", true end
+        if b.held and not raw then
+            if b.ready then b.loaded = time; b.pending = b.mode == "raw" end
+            if b.mode == "wait" then b.tap = TAP end; b.ready, b.loads = false, false
+        end
         b.held = raw; local now = raw and b.mode == "raw" or b.tap > 0; if b.tap > 0 then b.tap = b.tap - 1 end
         st.trip, st.on, st.dn, st.up = pad, on, dn, up
         pad:set_field(PB, now and on | bit or on & ~bit); pad:set_field(PBD, now and not b.down and dn | bit or dn & ~bit); pad:set_field(PBU, b.down and not now and up | bit or up & ~bit); b.down = now
@@ -132,12 +143,20 @@ local function input(v, dt)
         b.fresh = false
         if b.mode == "wait" and (v:call("get_isLockOn") and (pad:call("isFrontInput", 45.0) or pad:call("isBackInput", 45.0)) or shared.weakenedNear(v)) then b.mode = "raw" end
     end
-    if b.held and b.mode == "wait" then
-        if v:call("get_isDamage") or not e or e.going or out then b.mode, b.ready = "off", false
+    b.idle = s and 0.0 or (b.idle or 0.0) + dt
+    if b.held and b.mode ~= "off" then
+        if v:call("get_isDamage") or not e or e.going or e.leave then b.mode, b.ready = "off", false
+        elseif out then b.t, b.loads, b.ready = 0.0, false, false; if b.mode == "wait" then b.mode = "off" end
         elseif not b.ready then
-            b.t = b.t + dt * SPEED
+            if s ~= b.swing and s and b.mode == "raw" and b.t < TAKEN and FROM[s.id] ~= 0 then b.t, b.loads = 0.0, false end      -- this press has started it: from its own frame on
+            b.loads = b.loads or b.mode == "wait" or (s and FROM[s.id] and s.at >= FROM[s.id] or not s and b.idle > IDLE) or false
+            if b.loads then b.t = b.t + dt * SPEED end
             if b.t >= CHARGE then b.ready = true; b.glow = guarded("glows", edge.effect, GLOWS) or nil; for _, x in ipairs(SND.ready) do guarded("ready", edge.sound, x) end end
         end
+    end
+    b.swing = s
+    if b.pending then                                    -- let go out of a swing that is over, or of V's own
+        if time - b.loaded >= LOADED then b.pending = false elseif not s or PRESS[s.id] and s.at >= PRESS[s.id] then b.pending = false; b.tap = TAP end
     end
     if b.glow and not b.ready then dark() end
 end
@@ -147,6 +166,10 @@ function trip.out() return out ~= nil end
 function trip.next(v, air)
     if out then recall(v); return air and AIRCALL or CALL, 5.0 end
     if time - b.loaded < LOADED then b.loaded = -10.0; return air and AIRTHROW or THROW, air and 3.0 or 4.0 end
+end
+function trip.now(id, f)                                 -- out of a swing
+    if out or not THROWS[id] or f < THROWS[id] or time - b.loaded >= LOADED then return end
+    b.loaded, b.pending = -10.0, false; return (id == AIRCALL or id > 50) and AIRTHROW or THROW, 8.0
 end
 function trip.throw(v) guarded("throw", throw, v) end
 function trip.reset()

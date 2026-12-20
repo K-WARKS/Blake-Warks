@@ -13,7 +13,7 @@ Vector3f={new=function(x,y,z) return vec(x,y,z) end}; Vector4f={new=vec}; Quater
 DT, DYING, DAMAGE, PAD, DESTROYED = 5000, false, false, 0, 0
 L0, L2 = {bank=0,id=0,frame=0}, {bank=0,id=0xFFFFFFFF,frame=0}
 local function lay(get,set) return obj{get_MotionBankID=function() return get().bank end, get_MotionID=function() return get().id end, get_Frame=function() return get().frame end, get_BlendRate=1.0, get_Speed=function() return get().speed or 1.0 end, set_Speed=function(x) get().speed=x end,
-  changeMotion=function(b,i,f,inter) set({bank=b,id=i,frame=f}) end} end
+  changeMotion=function(b,i,f,inter) set({bank=b,id=i,frame=f,blend=inter}) end} end
 local layers = {[0]=lay(function() return L0 end, function(x) L0=x end), [2]=lay(function() return L2 end, function(x) L2=x end)}      -- no layer 1: it adds, nothing of ours may play there
 groups = 1
 rsc = obj{getRequestSetGroupsCount=function() return groups end, setRequestSetGroupsCount=function(n) groups=n end, setRequestSetGroups=function(i,g) assert(i==1 or i==2); assert(i==groups-1) end,
@@ -232,21 +232,34 @@ g.CB.reset(); g.play(0, 0); g.tick(100); g.press(8); g.tick(5); late(16, 40); ex
 # Million Stab
 def fresh(dt=5000, mill=True):
     g.CB.reset(); g.DT = 5000; g.MILLION = mill; g.TWO = False; g.GROUNDED = True; g.B_HELD = False; g.LOCK = g.FORWARD = g.BACKWARD = False; g.play(0, 0); g.tick(100); g.press(8); g.tick(5); g.DT = dt; [take(x) for x in ('FX', 'SOUND', 'REQ', 'CALLED')]
-def thrust(held=True, dt=5000, mill=True):               # Combo B to its thrust
-    fresh(dt, mill); L.execute('L0={bank=191,id=11,frame=58}'); g.tick(1); g.B_HELD = held; g.play(20, 5000)
+def mash(times, every=8, first=4, dt=5000, mill=True, skill=True, last=70):      # Combo B's second swing, B tapped so many times, every so many frames from this one on; the swings seen, where it changed, DT
+    fresh(5000, mill); L.execute('L0={bank=191,id=10,frame=44}'); g.tick(1); g.B_HELD = True; g.play(20, 5000); assert now()[1] == 11, now(); g.DT = dt; seen = {}
+    for _ in range(last):
+        f = g.L0.frame; k, r = divmod(f - first, every); g.B_HELD = 0 <= k < times and r < every / 2 or f < 2; new = g.B_HELD and r == 0 and 43 <= f <= 58
+        if new: g.ASKED = True
+        if f >= 58 and getattr(g, 'ASKED', False) and now()[1] == 11: g.ASKED = False; g.play(20, 5000)      # the game's own: the next swing
+        else: g.tick(1)
+        seen.setdefault(now()[1], f)
+        if now()[1] == 18: break
+    g.ASKED = False; return list(seen), seen.get(18), g.DT
+def thrust(held=True, dt=5000, mill=True):               # Combo B to Million Stab, or to its thrust
+    if held and dt >= 1000 and mill: mash(5, dt=dt); g.B_HELD = False; assert now()[1] == 18, now(); return
+    fresh(dt, mill); L.execute('L0={bank=191,id=11,frame=58}'); g.tick(1); g.play(20, 5000)
 def stabs(tap=False, most=400):                          # until the last blow: frames of 18, with or without tapping
     n = 0
     while now()[1] == 18 and n < most: g.B_HELD = tap and n % 10 < 3; g.tick(1); n += 1
     return n
 thrust(False); g.tick(30); expect('a short press: the thrust, with the strong grunt', (now(), 1415886990 in take('SOUND'), g.DT), ((191, 12), True, 5000))
 thrust(mill=False); g.tick(30); expect('not bought: the thrust', (now(), g.DT), ((191, 12), 5000))
-thrust(); g.tick(16); expect('held: not before', now(), (191, 12)); g.tick(2); expect('held: Million Stab, one bar', (now(), g.DT, 902 in take('FX')), ((191, 18), 4000, False)); take('REQ'); g.B_HELD = False
+r = mash(5); expect('tapped five times in the second swing: Million Stab, after its last hit', (r[0], 46 <= r[1] <= 48, r[2]), ([11, 18], True, 4000)); expect('four times: the thrust', mash(4, every=13)[0], [11, 12])
+expect('five a second are enough', mash(5, every=12, first=6)[0], [11, 18]); expect('too slow', mash(5, every=15)[0], [11, 12]); expect('not bought', mash(5, mill=False)[0::2], ([11], 5000)); expect('never', mash(0)[0], [11])
+L.execute('DT=5000'); r = mash(5, dt=900); expect('under one bar: nothing, and the bars say no', (r[0], r[2], no()), ([11], 900, True))
+thrust(); take('REQ'); g.B_HELD = False
 stabs(); hits = [x for x in take('REQ') if ':482:' in x]; expect('three rounds', len({int(x.split(':')[2]) for x in hits}), 16); expect('then the last blow', (now(), g.L0.speed), ((191, 19), 1.8)); fx = take('FX')
 expect('flurry: one at a time, coloured and plain, ended', (fx.count(933), fx.count(-933), fx.count(953), fx.count(-953)), (4, 4, 4, 4)); g.tick(40); r = take('REQ'); expect('its hits', ('1:483:32' in r, sum(':482:' in x for x in r)), (True, 6))
 expect('voice and thrust', (32037752 in take('SOUND'), {901, 921, 902, 922, 904, 949, 950} <= set(take('FX'))), (True, True)); g.tick(50); g.play(0, 5); g.tick(12); expect('sheathed', (g.PLACE, arm()[1]), ('Chest', 29)); g.tick(40); expect('arm let go', arm(), EMPTY)
-thrust(); g.tick(18); n = stabs(True); expect('tapping in Combo B: seven rounds', (round((n + 2) / 16), now()), (round((24 + 7 * 16) / 16), (191, 19)))
-thrust(dt=1000); g.tick(18); expect('the last bar may go', (now(), g.DT), ((191, 18), 0)); stabs(); expect('the blade stays until it is over', g.shared.mirage, True); g.tick(90); g.play(0, 0); g.tick(60); expect('then it goes', g.shared.mirage, False)
-thrust(); L.execute('DT=900'); g.tick(30); expect('less than one: the thrust, and the bars say no', (now(), g.DT, no()), ((191, 12), 900, True))
+thrust(); n = stabs(True); expect('tapping in Combo B: seven rounds', (round((n - 24) / 16), now()), (7, (191, 19)))
+thrust(dt=1000); expect('the last bar may go', (now(), g.DT), ((191, 18), 0)); stabs(); expect('the blade stays until it is over', g.shared.mirage, True); g.tick(90); g.play(0, 0); g.tick(60); expect('then it goes', g.shared.mirage, False)
 def sting(hold, tap=False, near=False, shadow=True):
     fresh(); g.SHADOW_HELPS = shadow; g.sh.f['<status>k__BackingField'] = 1; g.LOCK = g.FORWARD = True; g.Z = 0; g.B_HELD = True; g.play(20, 5000); n = 0
     while now()[1] in (37, 40, 2420) and n < 60:
@@ -258,18 +271,8 @@ def sting(hold, tap=False, near=False, shadow=True):
 expect('Stinger, let go: the stab', sting(8)[0], 39); far = sting(99); expect('held: Million Stab, bar paid, light ended', (far[0], g.DT, take('FX').count(-907) > 0), (18, 4000, True)); n = stabs(True); expect('fourteen rounds', (round((n - 24) / 16), now()), (14, (191, 19)))
 a, b = sting(7, near=True), sting(99, near=True); expect('right before him: a tap is the stab, a little later than at once', (a[0], b[0], b[1] - a[1] <= 4), (39, 18, True)); expect('on the spot as well', sting(99, shadow=False)[0], 18)
 g.tick(15); g.DAMAGE = True; take('FX'); g.play(50, 1); expect('hit out of it: on his back, the flurry over', (g.PLACE, -933 in take('FX')), ('Chest', True)); g.DAMAGE = False; g.play(0, 0)
-thrust(); g.tick(18); g.tick(15); take('FX'); g.play(0, 1000); expect('jumps out of it', (g.PLACE, -933 in take('FX')), ('Chest', True))
-thrust(); g.tick(18); stabs(); one = take('SOUND'); thrust(); g.tick(18); stabs(); two = take('SOUND'); expect('its two lines in turn', [sorted(x for x in (a) if x in (32037752, 3841313966)) for a in (one, two)] in ([[32037752], [3841313966]], [[3841313966], [32037752]]), True)
-# B pressed early in Combo B's second swing, before the game takes it, and held
-def early(down, up, dt=5000, mill=True, first=False):    # B down and up at these frames of 11; first: still held from the press that began it
-    fresh(5000, mill); L.execute('L0={bank=191,id=10,frame=44}'); g.tick(1); g.B_HELD = first; g.play(20, 5000); assert now()[1] == 11, now(); g.DT = dt; seen = {}
-    for _ in range(90):
-        f = g.L0.frame; g.B_HELD = down <= f < up or down < 900 < up and now()[1] != 11 or first and now()[1] == 11 and f < 8; g.tick(1); seen.setdefault(now()[1], f)
-        if now()[1] == 18: break
-    return [x for x in seen], g.DT
-expect('held from 20 of the second swing on: Million Stab', early(20, 999), ([11, 12, 18], 4000)); expect('from 50', early(50, 999)[0], [11, 12, 18]); expect('let go before its end: nothing, as before', early(20, 45), ([11], 5000))
-expect('never pressed', early(999, 999)[0], [11]); expect('held on since the press before', early(999, 999, first=True)[0], [11]); expect('not bought: the thrust', early(20, 999, mill=False), ([11, 12], 5000)); expect('under one bar: no thrust either', early(20, 999, dt=900)[0], [11])
-
+thrust(); g.tick(15); take('FX'); g.play(0, 1000); expect('jumps out of it', (g.PLACE, -933 in take('FX')), ('Chest', True))
+thrust(); stabs(); one = take('SOUND'); thrust(); stabs(); two = take('SOUND'); expect('its two lines in turn', [sorted(x for x in (a) if x in (32037752, 3841313966)) for a in (one, two)] in ([[32037752], [3841313966]], [[3841313966], [32037752]]), True)
 # --- Round Trip ---
 L.execute("""RAWB = false      -- what the player does; the pad's own fields, as PadInput.update sees them, and what the game gets for the cane's button
   local was = tick; local prev = false
@@ -297,7 +300,8 @@ fx = take('FX'); expect('turning: blue coloured, the rest not', [x for x in fx i
 H = L.eval('''function(list) local act=obj{get_cachedShell=SHELL.o}; act.f.colIndexListLevel0=obj{get_Count=#list, get_Item=function(i) return list[i+1] end}; local h=HOOKT['app.fsm2.shell.SetRequestColliderConcentRateSwitch:update']; h[1]{nil,act}; h[2](0) end'''); H(L.table(0, 10)); expect('its hits, by the lowest concentration', take('REQ'), ['T0', 'T10'])
 dmg = L.eval('''function(dying) local d=obj{get_AttackHitController=SHELL.hc}; d.f.Damage=7; HOOKT['app.HitController:damageProc'][1]{nil, obj{isStateDying=dying}, d}; return d.f.Damage end'''); expect('hits, and spares the weakened', (dmg(False), dmg(True)), (7, 0.0))
 g.play(0, 0); g.tick(30); expect('it stays out, he walks', (g.shared.mirage, g.SEEN[len(g.SEEN)]), (True, False)); g.PRESSES = 0; g.RAWB = True; g.tick(2); expect('B calls it, on the press', (g.PRESSES, now(), take('SAID')), (1, (191, 3), ['Return'])); g.RAWB = False; take('SOUND')
-S.node = 'Move.new state 4FD5A640'; g.tick(1); S.valid = False; g.tick(2); fx = take('FX'); expect('back on his back', (g.PLACE, g.SEEN[len(g.SEEN)], 'T3*' in fx, 11 in fx, 0 in fx), ('Chest', True, True, True, True)); expect('its sound', 3569142403 in take('SOUND'), True)
+S.node = 'Move.new state 4FD5A640'; g.tick(1); S.valid = False; g.tick(2); fx = take('FX'); expect('back in his hand, the arm puts it away', (g.PLACE, g.SEEN[len(g.SEEN)], 'T3*' in fx, 11 in fx, 0 in fx, arm()), ('L_WeaponHand', True, True, True, True, (191, 41)))
+take('SOUND'); g.tick(10); expect('not heard yet', 3569142403 in take('SOUND'), False); g.tick(8); expect('its sound', 3569142403 in take('SOUND'), True); g.play(0, 5); expect('walks on, the arm as well', (g.PLACE, arm()), ('L_WeaponHand', (191, 41))); g.tick(30); expect('on his back', g.PLACE, 'Chest'); g.tick(20); expect('arm let go', arm(), EMPTY); g.play(191, 3)
 L.execute('L0.frame=36'); g.tick(3); g.RAWB = True; g.tick(20); expect('out of the call: held again', (g.PRESSES, g.L0.id), (1, 3)); g.RAWB = False
 def thrown(**k):
     fresh(**k); hold(50); g.tick(2); L.execute('L0.frame=%d' % (52 if g.GROUNDED else 17)); g.tick(6); g.play(0, 0); g.tick(3); return g.SHELL
@@ -309,5 +313,17 @@ fresh(GROUNDED=False); g.Y = 3; hold(50); g.tick(2); expect('in the air', now(),
 L.execute('L0.frame=50'); g.tick(1); take('FLOWN'); g.tick(5); expect('then falls', take('FLOWN'), []); g.play(0, 1010); g.tick(5); g.RAWB = True; g.tick(1); g.RAWB = False; g.tick(1); expect('called in the air', now(), (191, 4)); g.SHELL.valid = False; g.tick(3)
 fresh(); hold(50); g.TAKES = False; g.tick(40); g.TAKES = True; g.RAWB = True; g.tick(3); g.RAWB = False; g.tick(3); expect('a throw the game did not take is forgotten', now(), (191, 13))
 fresh(); g.RAWB = True; g.tick(50); g.DAMAGE = True; g.tick(1); take('FX'); g.DAMAGE = False; g.RAWB = False; g.tick(5); expect('hit meanwhile: nothing', (g.PRESSES, now()[0]), (0, 0))
+def back(): S = thrown(); take('SOUND'); S.valid = False; g.tick(3)
+back(); expect('comes back by itself: the same', (g.PLACE, arm()), ('L_WeaponHand', (191, 41))); g.DAMAGE = True; g.tick(2); expect('hit meanwhile: on his back', (g.PLACE, arm()), ('Chest', EMPTY)); g.DAMAGE = False
+back(); g.tick(20); g.RAWB = True; g.tick(2); g.RAWB = False; g.tick(3); expect('a swing meanwhile', (now()[0], arm(), g.PLACE), (191, EMPTY, 'Chest'))
+# held on in a swing, as Vergil's
+def drawn_():                                             # through the cane's two hits, about to draw the blade
+    fresh(SECOND=True); hold(5); g.tick(3); assert now()[1] == 13, now(); g.tick(15); hold(2); g.tick(2); assert now()[1] == 14, now(); g.L0.frame = 50; g.tick(2)
+drawn_(); g.RAWB = True; g.tick(3); expect('Combo B, B held on', now(), (191, 10)); take('FX'); g.TAKES = False; g.tick(55); expect('loads from 20 on', (4 in take('FX'), now()[1]), (False, 10)); g.tick(10); expect('glows', (4 in take('FX'), now()[1]), (True, 10))
+g.RAWB = False; g.tick(2); expect('let go: thrown out of the swing', (now(), g.L0.blend), ((191, 1), 8.0)); g.TAKES = True
+drawn_(); g.RAWB = True; g.tick(30); g.RAWB = False; g.tick(5); expect('let go too early: goes on', now(), (191, 10))
+fresh(LOCK=True, FORWARD=True); g.TAKES = True; g.RAWB = True; g.tick(60); expect('held into Stinger: nothing loads', 4 in take('FX'), False); g.RAWB = False; g.tick(3)
+fresh(LOCK=True, BACKWARD=True); g.RAWB = True; g.tick(3); g.TAKES = False; expect('High Time', now(), (191, 33)); g.tick(70); expect('loads in it', 4 in take('FX'), True); g.RAWB = False; g.tick(3); g.TAKES = True
+fresh(GROUNDED=False, AERIAL=True); g.Y = 3; hold(5); g.tick(3); expect('Aerial Combo', now(), (191, 60)); g.L0.frame = 27; g.tick(2); g.RAWB = True; g.tick(2); expect('its next, on the press', now(), (191, 61)); g.TAKES = False; g.tick(70); expect('loads', 4 in take('FX'), True); g.JUMPS = None; g.RAWB = False; g.tick(2); expect('thrown in the air', now(), (191, 2)); g.TAKES = True
 S = thrown(); g.CB.reset(); expect('script reset: it is deleted', 'Delete' in take('SAID'), True)
 expect('no errors', [x for x in g.LOG.values() if 'UBW trip' in x and 'error' in x], [])

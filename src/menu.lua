@@ -25,7 +25,7 @@ local SKILLS = {
     { id = 904, key = "stinger2", page = EDGE, sold = 30, name = "31799167-b850-481d-9968-5943372e564b", nil,
       "Farther, and now also in mid-air, once\r\nper jump: Griffon pulls V along.\r\nWith a full DT Gauge he needs no help." },
     { id = 907, key = "millionstab", page = EDGE, sold = 31, name = "72f11b32-1fc7-4027-9877-d5fc4ca7ee47", nil,
-      "The thrust becomes a storm of stabs,\r\nlonger after Stinger than in Combo B." .. DT, "Hold <ICON ACT_BtnR> in Stinger or in Combo B's\r\nlast thrust, then tap it for more" },
+      "A storm of stabs, longer the more\r\n<ICON ACT_BtnR> is tapped, most after Stinger." .. DT, "Hold <ICON ACT_BtnR> in Stinger, or tap it quickly\r\nduring Combo B's second blade swing" },
     { id = 908, key = "roundtrip", page = EDGE, sold = 28, name = "2b7ebac6-f546-4232-b3a1-1343421cf83a", nil,
       "Throws Mirage Edge. It turns on the spot,\r\npulls enemies in, and returns when\r\n<ICON ACT_BtnR> is pressed." .. DT, "Hold <ICON ACT_BtnR>, then release when\r\nMirage Edge glows" },
     { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,

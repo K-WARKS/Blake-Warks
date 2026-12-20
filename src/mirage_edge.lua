@@ -28,7 +28,7 @@ local SND_NO = "SND_DF_UI_CMN_ERROR"                     -- the menus' "not enou
 -- Frames of Vergil's motions at his level 1, where every slash hits once: the blade's way to the hand and back, the request sets with their
 -- windows (the 12000s are boxes before him that help near hits), the trail, the sounds. all: from here on he can walk out.
 local SWINGS = {
-    [10] = { next = 11, till = 119, hand = 5, back = 119, all = 66, stop = 134, trail = { { 7, 14 }, { 30, 36 } },
+    [10] = { next = 11, till = 119, hand = 2, back = 119, all = 66, stop = 134, trail = { { 7, 14 }, { 30, 36 } },
              hits = { { 14, 19, 402 }, { 15, 19, 12001 }, { 30, 33, 403 }, { 31, 33, 12002 } }, sounds = { { 10, SND.low }, { 27, SND.low2 }, { 85, SND.back } } },
     [11] = { next = 12, till = 112, hand = 0, back = 112, all = 85, stop = 131, trail = { { 4, 9 }, { 17, 28 }, { 37, 42 } },
              hits = { { 5, 12, 404 }, { 7, 11, 12003 }, { 18, 25, 405 }, { 37, 45, 406 }, { 39, 45, 12005 } },
@@ -52,9 +52,10 @@ local SWINGS = {
 -- the motion, with the numbers of src/cane_combo.lua. The blade stays on the back, or goes there from the hand, on the way that the motion's joint makes.
 SWINGS[13] = { cane = 1, next = 14, till = 83, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
 SWINGS[14] = { cane = 2, next = 15, till = 53, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
-SWINGS[15] = { nero = 1, next = 16, till = 59, hand = 0, back = 110, all = 65, stop = 129, trail = { { 7, 18 } }, hits = { { 12, 15, 32 }, { 13, 15, 33 } }, sounds = { { 8, SND.low }, { 91, SND.back } }, fx = { { 8, "cut2" } } }
+SWINGS[15] = { nero = 1, next = 16, till = 59, hand = 2, back = 110, all = 65, stop = 129, trail = { { 7, 18 } }, hits = { { 12, 15, 32 }, { 13, 15, 33 } }, sounds = { { 8, SND.low }, { 91, SND.back } }, fx = { { 8, "cut2" } } }
 SWINGS[16] = { nero = 2, next = 17, till = 59, hand = 0, back = 77, all = 60, stop = 92, trail = { { 6, 21 } }, hits = { { 16, 19, 34 }, { 17, 19, 35 } }, sounds = { { 12, SND.low2 }, { 62, SND.back } }, fx = { { 12, "cut3" } } }
 SWINGS[17] = { nero = 3, next = 13, hand = 0, back = 99, all = 66, stop = 118, trail = { { 9, 26 } }, hits = { { 22, 26, 36 }, { 24, 26, 37 } }, sounds = { { 11, SND.high }, { 80, SND.back } }, fx = { { 19, "cut4" }, { 24, "scrape" } } }
+-- The second hit ends with the free hand at the hilt; 15 and 10 begin there, and the blade is on the back until the hand has it (hand).
 local PAUSE = 34                                         -- frames of the second hit of the cane, from which on it is Combo B: 27 after the strike, as in Mirage Edge's own pause; Nero's are 24 and 28 after it, the Yamato's 32 (K: felt too long)
 -- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
 SWINGS[37] = { air = true, pace = { { 0, 1.8 }, { 10, 1.0 } }, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 441, 12042 } }, better = { { 10, 99, 440, 841, 12045 } }, sounds = { { 5, SND.rush }, { 11, SND.rush } },
@@ -519,7 +520,7 @@ local function start(v, l, b, id, f)                     -- before the motion up
         elseif new == SPOT or new == AIRSPOT then refuse(v:call("get_devilTriggerGauge"), math.floor(v:call("get_maxDevilTriggerGauge") / 1000)) end
         if new == HELM then blade.from = height(v) elseif new == LAND then playing.high = blade.from - height(v) >= HIGH end
         if blade.away then guarded("arm", letGo, v, blend) end
-        if SWINGS[new].cane then shared.cane(v, SWINGS[new].cane) elseif SWINGS[was] then place("hand") end
+        if SWINGS[new].cane then shared.cane(v, SWINGS[new].cane) elseif SWINGS[was] and not SWINGS[was].cane then place("hand") end
         guarded("trail", trail, false)
     end
     last = b == BANK and id or b == SWING_BANK and (id == SWING and "swing" or id == AIR and "air") or "other"; at = f

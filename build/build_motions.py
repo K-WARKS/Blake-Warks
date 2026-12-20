@@ -12,6 +12,7 @@ V swaps the two.
 The sequence tracks (hits, cancel windows, sounds, turning) are those of V's cane attack, with Vergil's timing."""
 import os, struct, sys
 import numpy as np
+from scipy.interpolate import PchipInterpolator
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools'))
 from mot import motlist, local, world, clips, slerp, qrot, qmul, qinv, U
 
@@ -32,7 +33,7 @@ HITS = [dict(id=1, src=100, start=5, back=(44, 82), name='UBW_Cane_A_1', hit=(10
 
 # Mirage Edge. ready/go: the next swing; all, jump as above. swap: the frames in which Vergil has the blade in his other hand.
 # back: from the frame in which the blade is on the back; only then V's idle may come in, or the arm leaves the blade's way to the back.
-SWINGS = [dict(id=10, src=100, start=4, back=(119, 149), name='UBW_Mirage_A_1', ready=29, go=46, jump=(29, 46), all=66, turn=9, voice=1, rest=((66, 94), (74, 110))),
+SWINGS = [dict(id=10, src=100, start=4, back=(119, 149), name='UBW_Mirage_A_1', ready=29, go=46, jump=(29, 46), all=66, turn=9, voice=1, rest=((66, 94), (74, 110)), draw=(2, 6)),
           dict(id=11, src=101, start=0, back=(112, 142), name='UBW_Mirage_A_2', ready=43, go=58, jump=(38, 53), all=85, turn=11, voice=2, swap=(14, 63), rest=((69, 93), (74, 106))),
           dict(id=12, src=102, start=0, back=(86, 116), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, voice=2, rest=((53, 79), (58, 90)))]
 
@@ -74,9 +75,9 @@ for hit in AERIAL: hit['base'] = 6000
 CANE = [dict(HITS[0], id=13, name='UBW_Mirage_Cane_1'), dict(HITS[1], id=14, name='UBW_Mirage_Cane_2', ready=12, go=25)]
 # The cane's arm is not Nero's, who swings his free arm about, but that of our own first swing (10), where it holds the cane by the body (K). cane: frame here, frame there.
 # then: where he has finished, the rest comes from one of ours, whose pose is the nearest (8 to 20 cm on average): from frame a on, that one's frame b; so he puts the blade away as ever.
-GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=(12, 22), all=65, turn=16, spin=10.0, spin2=15.0, then=(66, 11, 68), cane=((0, 8), (12, 14), (16, 19), (27, 23), (200, 23)), draw=6, rest=((56, 84), (62, 96))),
+GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=(12, 22), all=65, turn=16, spin=10.0, spin2=15.0, then=(66, 11, 68), cane=((0, 8), (12, 14), (16, 19), (27, 23), (200, 23)), draw=(2, 9), rest=((56, 84), (62, 96))),
           dict(id=16, src=130, name='UBW_Mirage_Red_A_2', ready=19, go=34, jump=(19, 29), all=60, turn=14, spin=10.0, spin2=10.0, then=(62, 10, 104), cane=((0, 23), (16, 30), (20, 34), (34, 45), (62, 104), (100, 142)), voice=6, rest=((46, 74), (54, 88))),
-          dict(id=17, src=140, name='UBW_Mirage_Red_A_3', ready=27, go=37, jump=(22, 32), all=66, turn=24, spin=12.0, spin2=12.0, then=(75, 11, 88), cane=((0, 45), (12, 55), (200, 55)), thrown=((12, 21), (30, 60)), voice=13, rest=((60, 86), (66, 100)),
+          dict(id=17, src=140, name='UBW_Mirage_Red_A_3', ready=27, go=37, jump=(22, 32), all=66, turn=24, spin=12.0, spin2=12.0, then=(75, 11, 88), cane=((0, 45), (12, 55), (200, 55)), thrown=True, voice=13, rest=((60, 86), (66, 100)),
                shake=((23, 25, 1), (24, 26, 6)))]
 
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
@@ -154,6 +155,20 @@ def sheathed(P, ids, frames=1.0):
     n = len(P['Hip'][0]); W = world(ids[5000].bones, P); w = np.ones(n) * frames
     P['L_WeaponHand'] = mul(inv(W['L_Hand']), mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), w)); return P
 
+# The blade's hand at the hilt on his back: where Vergil puts it away in our 10, frame 118, the blade in the hand is 5 cm and 11 degrees from the one on the back. So the second cane hit ends with that hand up there
+# (K's idea), and the swing after it begins there: the blade stays on the back until the hand has it. Before, it jumped into a hand that was down by the hip.
+HILT = 118
+def drawn(P, ids, gids, w, blade=None):
+    """the blade's arm at the hilt, as far as w says; blade: how far it is on the back, None = as it is"""
+    n = len(P['Hip'][0]); at = swing(next(h for h in SWINGS if h['id'] == 10), ids, gids)
+    for k in P:
+        if k[:2] == 'L_' and k != 'L_WeaponHand' and any(x in k for x in ARM): P[k] = mix(P[k], tuple(x[HILT:HILT + 1].repeat(n, 0) for x in at[k]), w)
+    return P if blade is None else sheathed(P, ids, blade)
+def cane(hit, ids, gids, yids):
+    P = pose(hit, ids, yids); fr = np.arange(len(P['Hip'][0]), dtype=float)
+    if hit['id'] == 14: drawn(P, ids, gids, 0.92 * smooth((fr - 13) / 13) * (1 - smooth((fr - 52) / 30)))
+    return sheathed(P, ids)
+
 def turned(a, b):
     """the shortest turn from direction a to b, for every frame"""
     a, b = (v / np.linalg.norm(v, axis=1)[:, None] for v in (a, b)); q = np.concatenate([np.cross(a, b), 1 + (a * b).sum(1)[:, None]], 1); return q / np.linalg.norm(q, axis=1)[:, None]
@@ -171,16 +186,32 @@ def raised(P, ids, w):
     turn('R_UpperArm', W, turned(b - a, elbow)); W = joint(); b, c = at(W, 'Forearm'), at(W, 'Hand'); turn('R_Forearm', W, turned(c - b, a + tile(hand) * far[:, None] - b))
     W = joint(); along = qrot(W['R_WeaponHand'][1], tile(LONG)); turn('R_Hand', W, turned(along, tile(LEVEL))); return P
 
-def thrown(P, ids, G, hits2, when, over):
-    """the cane's arm in Combo A's last blow (K): "carried by the motion and settling into the pose". The arc is that of Nero's free arm in the same blow, collarbone and all: over with the body, down past the hip as
-    the blow lands, up behind him, highest some 15 frames after it. From there it sinks into the pose. when: from our arm into his; from his into the pose"""
-    n = len(P['Hip'][0]); fr = np.arange(n, dtype=float); (a, b), (c, d) = when; into, rest = smooth((fr - a) / (b - a)), smooth((fr - c) / (d - c)); arm = ['R_Shoulder', 'R_UpperArm', 'R_Forearm', 'R_Hand']
+SWEEP = ((12, None), (20, 2), (22, 10), (26, 84), (29, 136), (36, 126), (46, 119), (66, 106))      # frame, where the arm points: 0 down, 90 straight back, 180 up, below 0 ahead
+BEND = ((12, None), (20, 60), (26, 36), (29, 24), (37, 36), (66, 40))      # of the elbow
+PULL = ((12, 0.0), (19, 0.35), (23, 0.0), (27, -0.65), (36, -0.40), (66, -0.25))      # of the collarbone, ahead or back and up, as a part of its length: it leads the arm by two frames
+TRAIL = ((20, None), (22, (-0.38, -0.05, 0.92)), (23.5, (-0.42, -0.55, 0.72)), (25, (-0.25, -0.95, -0.1)), (26.5, (0.35, -0.65, -0.68)), (29, (0.78, 0.16, -0.60)), (31, (0.80, 0.27, -0.54)), (42, None), (46, None))      # the cane's tip drags behind the hand and passes his legs on the outside, and flicks a little past level
+def thrown(P, ids, hits2):
+    """the cane's arm in Combo A's last blow (K): "a violent whipping and then settling", and not like jelly: one sweep in one plane. A short swing ahead as he winds up, down past the hip as the blow lands, up behind him,
+    a little past the pose, and into it. Collarbone, elbow, wrist and cane all go by the same angle, so the arm is one thing. Nero's free arm has the same way (v0.11.4), but each joint of it goes its own."""
+    n = len(P['Hip'][0]); fr = np.arange(n, dtype=float); bones = ids[5000].bones; unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True); tile = lambda v: np.tile(v, (n, 1)); start = SWEEP[0][0]
     pose_ = {**P, **{k: tuple(x[20:21].repeat(n, 0) for x in hits2[k]) for k in P if k[:2] == 'R_' and any(x in k for x in ARM)}}; raised(pose_, ids, np.ones(n))
-    for k in arm: P[k] = P[k][0], mix(mix(P[k], (P[k][0], G[k][1]), into), (P[k][0], pose_[k][1]), rest)[1] if k != 'R_Hand' else mix(P[k], pose_[k], smooth((fr - a) / 30))[1]
-    W = world(ids[5000].bones, P); arm_ = W['R_Hand'][0] - W['R_UpperArm'][0]; wide = np.exp(-((fr - 25) / 1.8) ** 2)[:, None] * np.linalg.norm(arm_, axis=1)[:, None]      # past the leg, not through it
-    aim('R_UpperArm', P, ids, arm_, arm_ + wide * [-0.38, 0, 0]); W = world(ids[5000].bones, P); lies = qrot(W['R_WeaponHand'][1], np.tile(LONG, (n, 1))); k = np.exp(-np.arange(-6, 7) ** 2 / (2 * 1.6 ** 2))
-    even = np.stack([np.convolve(np.pad(lies[:, c], 6, mode='edge'), k / k.sum(), 'valid') for c in range(3)], 1); on = smooth((fr - 14) / 4) * (1 - smooth((fr - 34) / 8))      # the cane is heavier than his wrist: without its spin
-    aim('R_Hand', P, ids, lies, lies * (1 - on[:, None]) + even * on[:, None])
+    at = lambda W, k: W['R_' + k][0]; W = world(bones, P); d = unit(at(W, 'Hand') - at(W, 'UpperArm')); elbow = np.degrees(np.arccos(np.clip((unit(at(W, 'Forearm') - at(W, 'UpperArm')) * unit(at(W, 'Hand') - at(W, 'Forearm'))).sum(1), -1, 1)))
+    here = float(np.degrees(np.arctan2(-d[start, 2], -d[start, 1]))); aside = float(d[start, 0]); end = float(unit(BEHIND)[0]); curve = lambda keys, first: PchipInterpolator(*zip(*[(f, first if v is None else v) for f, v in keys]))(np.clip(fr, start, keys[-1][0]))
+    angle = curve(SWEEP, here); bend = curve(BEND, float(elbow[start])); far = np.clip((angle - SWEEP[1][1]) / (SWEEP[-3][1] - SWEEP[1][1]), 0, 1.08) * (fr >= SWEEP[1][0]); on = smooth((fr - start) / 6)
+    side = curve(((start, None), (20, -0.08), (22, -0.40), (24, -0.44), (30, end), (66, end)), aside); a = np.radians(angle); flat = np.sqrt(1 - side ** 2); way = np.stack([side, -np.cos(a) * flat, -np.sin(a) * flat], 1); way = unit(d * (1 - on[:, None]) + way * on[:, None])
+    turn = np.clip((angle - 50) / (SWEEP[-3][1] - 50), 0, 1) * (fr >= 20); turn = turn * turn * (3 - 2 * turn)      # wrist and cane stay as they are beside the leg and turn behind him: level
+    elbow_ = lambda V: unit(at(V, 'Forearm') - at(V, 'UpperArm')); swing_ = np.radians(angle - np.degrees(np.arctan2(-d[:, 2], -d[:, 1]))); about = np.stack([np.sin(swing_ / 2), 0 * a, 0 * a, np.cos(swing_ / 2)], 1)
+    if abs(((qrot(about, d) * [0, 1, 1])[26] - np.array([0, -np.cos(a[26]), -np.sin(a[26])]) * np.linalg.norm(d[26, 1:])).sum()) > 0.05: about = about * [-1, 1, 1, 1]
+    pole = [qrot(about, elbow_(W)), elbow_(world(bones, pose_))]
+    for k in [k for k in P if k[:2] == 'R_' and any(x in k for x in ARM)]: P[k] = mix(P[k], pose_[k], np.clip(far, 0, 1) if k == 'R_Shoulder' else turn)
+    W = world(bones, P); c = at(W, 'UpperArm') - at(W, 'Shoulder'); aim('R_Shoulder', P, ids, c, c + curve(PULL, 0.0)[:, None] * np.linalg.norm(c, axis=1)[:, None] * unit(np.array([0, -0.5, 1.0])))
+    W = world(bones, P); s0, e0, h0 = (at(W, k) for k in ('UpperArm', 'Forearm', 'Hand')); up, low = np.linalg.norm(e0 - s0, axis=1), np.linalg.norm(h0 - e0, axis=1); reach = np.sqrt(up ** 2 + low ** 2 + 2 * up * low * np.cos(np.radians(bend)))
+    pole = pole[0] * (1 - turn)[:, None] + pole[1] * turn[:, None]; pole = unit(pole - way * (pole * way).sum(1)[:, None])
+    x = (reach ** 2 + up ** 2 - low ** 2) / (2 * reach); e = s0 + way * x[:, None] + pole * np.sqrt(np.maximum(up ** 2 - x ** 2, 0))[:, None]; h = s0 + way * reach[:, None]
+    k = smooth((fr - start) / 4)[:, None]; aim('R_UpperArm', P, ids, e0 - s0, (e0 - s0) * (1 - k) + (e - s0) * k)
+    W = world(bones, P); aim('R_Forearm', P, ids, at(W, 'Hand') - at(W, 'Forearm'), (at(W, 'Hand') - at(W, 'Forearm')) * (1 - k) + (h - at(W, 'Forearm')) * k)
+    lies = qrot(world(bones, P)['R_WeaponHand'][1], tile(LONG)); t, v = zip(*[(f, lies[int(f)] if v is None else unit(np.array(v))) for f, v in TRAIL]); path = unit(PchipInterpolator(t, np.array(v))(np.clip(fr, t[0], t[-1]))); between = ((fr > t[0]) & (fr < t[-1]))[:, None]
+    aim('R_Hand', P, ids, lies, np.where(between, path, lies))
 
 def red(hit, ids, gids, nids, hits2):
     """a swing of Nero's on the ground, with V's cane arm, then the end of one of ours"""
@@ -203,10 +234,13 @@ def red(hit, ids, gids, nids, hits2):
         out[name] = mix(v, (tail[name][0][g], tail[name][1][g]), w)
     step = lambda z: np.diff(z, axis=0, prepend=z[:1]); own, his = step((G['root'][0] - G['root'][0][0]) * [scale, 0, scale]), step(tail['root'][0][g])      # so many metres per frame
     out['root'] = np.cumsum(own * (1 - w)[:, None] + his * w[:, None], axis=0), np.tile([0., 0, 0, 1], (n, 1))
-    if 'thrown' in hit: thrown(out, ids, G, hits2, hit['thrown'], w)
-    return sheathed(out, ids, 1 - smooth(fr / hit['draw'])) if 'draw' in hit else out
+    if 'thrown' in hit: keep = {k: out[k] for k in out}; thrown(out, ids, hits2); out.update({k: mix(out[k], keep[k], w) for k in arm})
+    return out
 
-def made(hit, ids, gids, nids, hits2): P = red(hit, ids, gids, nids, hits2) if hit in GROUND else swing(hit, ids, gids); return settled(P, ids, hit['rest']) if 'rest' in hit else P
+def made(hit, ids, gids, nids, hits2):
+    P = red(hit, ids, gids, nids, hits2) if hit in GROUND else swing(hit, ids, gids)
+    if 'draw' in hit: a, b = hit['draw']; fr = np.arange(len(P['Hip'][0]), dtype=float); drawn(P, ids, gids, 1 - smooth((fr - a) / (b - a)), np.maximum(1 - smooth((fr - a) / 2), 0) * (fr < 20))
+    return settled(P, ids, hit['rest']) if 'rest' in hit else P
 def settled(P, ids, rest):
     """V comes to his own rest, while only the blade's arm is still busy: Vergil's has the cane hanging by his thigh and his neck straight, and V went there first and from there to his own with a jerk (K).
     rest: the frames in which the cane's arm and the neck, and then the rest of him, go over to his idle"""
@@ -475,7 +509,7 @@ def build(natives, out):
     _, _, nids = motlist(os.path.join(natives, NERO)); hits2 = pose(CANE[1], ids, yids)
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
     files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
-        [motion(h, ids, sheathed(pose(h, ids, yids), ids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
+        [motion(h, ids, cane(h, ids, gids, yids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

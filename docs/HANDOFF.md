@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.14.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.14.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,7 +14,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - The cut-off behind the wave's edge is much smaller now, a little at its foot early in the flight; K lets it lie (cause unknown).
 
 ## Next
-0. **Waiting for K's run of v0.14.2** (installed; full restart): only the light under the flying wave, which should be violet. Then the round of questions for Over Drive (item 1).
+0. **Waiting for K's run of v0.14.3** (installed; full restart): the light under the wave is violet (v0.14.2, K: fixed), but the impact's sparks lost their white core: coloured twice. Back to grey in the file for the custom colour. Then the round of questions for Over Drive (item 1).
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.

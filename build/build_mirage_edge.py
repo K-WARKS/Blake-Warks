@@ -276,8 +276,8 @@ if __name__ == '__main__':
                     was = read(fx, '.1769672'); rest = plain(was) if fx.endswith('_004_02.efx') else ()
                     if fx.endswith('_003_10.efx'): was, rest = lamps(was), list(WAVE_LAMPS)    # in one piece, tinted whole (K's pick of v0.14.1: taken apart, its back was cut off)
                     inner, x = INNER in paths(was, '.efx'), None
-                    if inner:                                         # what it plays at the hit is a file of its own: sparks, flash, light. The script's tint isn't known to reach it, so violet is in the file, as for V's lights
-                        mine = INNER.replace('EFD_wp08_001', 'UBW_colour_' + key); write(out, mine, '.1769672', recolour(read(INNER, '.1769672'), hue or VIOLET)[0]); was = swap(was, INNER, mine)
+                    if inner:                                         # what it plays at the hit is a file of its own: sparks, flash, light. The tint reaches it (K, v0.14.1), so for the custom colour it is grey, as the rest: violet in the file and the tint on it made the sparks' white core violet (K)
+                        mine = INNER.replace('EFD_wp08_001', 'UBW_colour_' + key); write(out, mine, '.1769672', recolour(read(INNER, '.1769672'), hue)[0]); was = swap(was, INNER, mine)
                     if rest: x = recolour(was, hue, leave=rest)[0]; x = x if fx.endswith('_003_10.efx') else apart(x, rest); folder, name = fx.rsplit('/', 1); last = folder.rsplit('/', 1)[1]; new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', x)
                     elif any(b for b in plain(was)) and len(plain(was)) == len(layers(was)): new = fx      # dust
                     else: new = effect(fx)

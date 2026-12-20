@@ -952,7 +952,7 @@ return function()                                        -- the menu
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end
     end
     if changed then save() end
-    imgui.text("For testing:"); shared.drive.menu()
+    imgui.text("For testing:")
     for _, name in ipairs({ "griffon", "shadow" }) do
         local label = name:gsub("^.", string.upper)
         if imgui.button("Kill " .. label) then doomed[name] = true end

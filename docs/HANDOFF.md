@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.14.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.14.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,13 +9,12 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.14.0-alpha, 2026-12-20)
-- Drive accepted: input, Stinger after High Time, cost, aim, body, line, colour of the waves. Million Stab out of Combo B (six presses) and the softer Round Trip lines, too.
-- Two faults: the sparks and the light on the floor at the wave's impact were blue (changed in v0.14.1, to be checked); the wave is cut off behind its front edge, Vergil's isn't (cause not known).
+## K's last run (v0.14.1-alpha, 2026-12-20)
+- Drive's impact in V's colour: good. The wave in one piece and tinted (version 2) looks the same as in two pieces; K left the pick to what is cleaner, so one piece. Violet in the file was too pink. The light under the flying wave stayed blue in all three (fixed in v0.14.2).
+- The cut-off behind the wave's edge is much smaller now, a little at its foot early in the flight; K lets it lie (cause unknown).
 
 ## Next
-0. **Waiting for K's run of v0.14.1** (installed; full restart). The wave in four versions, menu "Mirage Edge", "For testing", "Drive's wave": 1 in two pieces (coloured and not, as always), 2 one piece with the script's tint, 3 one piece with violet in the file, 4 Vergil's own. If 2 to 4 are whole, the two pieces are the cause; if only 3 and 4, the tint; if only 4, the colour; if none, it isn't the files.
-   In 2 the sparks at the impact are grey in the file: violet there means that the tint reaches an effect called by another. Afterwards: the right one stays, the others go (`TEST` in `build_mirage_edge.py` and `src/drive.lua`, the call in `mirage_edge.lua`).
+0. **Waiting for K's run of v0.14.2** (installed; full restart): only the light under the flying wave, which should be violet. Then the round of questions for Over Drive (item 1).
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.

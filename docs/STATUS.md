@@ -476,3 +476,4 @@ per page, then a page flip, repeating while unread blocks remain.
   Log of v0.13.1: one exception in `app.Shell.setAction`, none of our own log lines beside it; of our calls only the "Delete" in `trip.reset` (the blade out while V goes, leaving a level) fails without one. Caught, does no harm; not seen directly.
 - **v0.14.0-alpha:** Drive (K's answers to the round of questions: all yes; the clash with Stinger as Vergil solves it; his line "To hell with you"). `src/drive.lua`, swing 38. With less than a bar there is no blade, so no red flash of its own.
 - **v0.14.1-alpha:** the impact of Drive's wave in V's colour; the wave in four versions to find out why it is cut off.
+- K's run of v0.14.1: impact good; one piece of the wave chosen; light under it still blue. **v0.14.2-alpha:** that light violet, the test versions gone.

@@ -6,7 +6,7 @@
 local CANE_BUTTON, COST = 0x1000, 1000.0                 -- app.PadInput.Special0; a bar of DT, when the first wave leaves the blade
 local ANGLE, WINDOW, TRIGGER = 70.0, 10.0, 1             -- degrees, frames: Vergil's; LeverStatus.Trigger
 local ROLL, PITCH = { -20.0, 20.0 }, 15.0                -- Vergil's 20 and -20, mirrored; how far it is aimed up or down
-local FLIES, REST = 0, 2                                 -- its effects, in its container 1; REST: what isn't blue for Vergil (build_mirage_edge.py)
+local FLIES = 0                                          -- its effect, in its container 1
 local CREATE = "createShell(via.Prefab, via.vec3, via.Quaternion, app.GameModel, System.Int32, System.Int32, app.ShellManager.DelayParameter)"
 
 local time = 0.0
@@ -40,10 +40,8 @@ function drive.take() asked = false end
 
 -- 2) the waves
 local prefabs = {}
-local version, VERSIONS = 1, { "1: as before, in two pieces", "2: one piece, tinted", "3: one piece, violet in the file", "4: Vergil's own, blue" }      -- TEST (v0.14.1): which wave is whole? build_mirage_edge.py
-function drive.menu() local c, x = imgui.combo("Drive's wave", version, VERSIONS); if c then version = x end end
 local function load(look)
-    local path = string.format("Prefab/Character/Player/Shell/ubw_trip%d_drive.pfb", version > 1 and version + 4 or look[1]); local f = prefabs[path]
+    local path = string.format("Prefab/Character/Player/Shell/ubw_trip%d_drive.pfb", look[1]); local f = prefabs[path]
     if not f then f = sdk.create_instance("via.Prefab"):add_ref(); f:call(".ctor"); f:call("set_Path", path); f:call("set_Standby", true); prefabs[path] = f end
     return f:call("get_Ready") and f or nil
 end
@@ -58,8 +56,7 @@ end
 local function dress(w)
     if w.dressed then return end
     local e = edge.blade(); local rgb = e and e.hue and e.glow.EmissiveColor_High
-    if w.version > 1 then w.dressed = shown(w, FLIES, w.version == 2 and rgb or nil); return end
-    if shown(w, FLIES, rgb) then w.dressed = true; if not e or e.look[1] ~= 0 then shown(w, REST) end end      -- Vergil's own blue isn't taken apart
+    w.dressed = shown(w, FLIES, rgb)                     -- in one piece: its lights and its impact have V's colour in the file
 end
 function drive.wave(v, n)                                -- the frame in which a slash throws it
     guarded("wave", function()
@@ -73,10 +70,10 @@ function drive.wave(v, n)                                -- the frame in which a
         local _, at = shared.lockTarget(v); if at then local x, y = at.x - p.x, at.z - p.z; pitch = math.atan(at.y - p.y, math.max(0.1, math.sqrt(x * x + y * y))) end
         pitch = math.max(-math.rad(PITCH), math.min(math.rad(PITCH), pitch)); local roll = math.rad(ROLL[n])
         local q = times(times({ math.cos(yaw / 2), 0, math.sin(yaw / 2), 0 }, { math.cos(pitch / 2), -math.sin(pitch / 2), 0, 0 }), { math.cos(roll / 2), 0, 0, math.sin(roll / 2) })      -- about x, up is negative
-        shared.making = version < 3 and e.hue and e.glow.EmissiveColor_High
+        shared.making = e.hue and e.glow.EmissiveColor_High
         local ok, s = pcall(function() return sdk.get_managed_singleton("app.ShellManager"):call(CREATE, prefab, p, Quaternion.new(q[1], q[2], q[3], q[4]), v, n - 1, 0, nil) end); shared.making = nil
         if not ok or not s then error("no shell: " .. tostring(s)) end
-        local w = { shell = s:add_ref(), go = s:call("get_GameObject"):add_ref(), version = version }; waves[s:get_address()] = w
+        local w = { shell = s:add_ref(), go = s:call("get_GameObject"):add_ref() }; waves[s:get_address()] = w
         try(dress, w)                                    -- at once if it can: it lives for 10 frames
     end)
 end

@@ -51,3 +51,11 @@ Examples in `build/build_motions.py`: `thrown()` (the stoic arm, Combo A's last 
 K has seen and accepted these moves; have a look when one of them is worked on anyway. Centimetres are the worst frame.
 - 15: cane in the left thigh at 24-33 (7). 16: thigh at 0-1 (6) and 53-56 (6). 17: left hand at the thigh at 24-26 and 61-68 (6).
 - 32 (Helm Breaker's landing): left hand at the trunk at 1-32 (9). 33, 36 (High Time): cane at the head at 29-32 and 8-11 (8). 61: blade at the head at 41-42 (6).
+
+## Motions from outside: the viewer
+
+K was given 35 `.fbx` of V and the familiars (90 takes; a 3ds Max Biped in metres, Y up, 60 frames a second, V's size; `<scratch>/DMC5/anims`). `python3 tools/viewer/bake.py <folder with the .fbx> <out>` (needs the kit and V's model, as `tools/model`)
+puts every take on V's model (52) or keeps it as a skeleton (38: Griffon, Shadow, Nightmare) and writes `model.js` and `clips.js` for `viewer.html`. K has it in `<scratch>/DMC5/V Animation Viewer`, with `three.js` beside it; game data, never in the repo.
+- `fbxanim.py` reads the `.fbx` itself (curves, axes, parents), without Blender. `retarget()` in `bake.py`: each bone turns as the clip's does from its rest pose; the two rests are laid over each other by two directions of the limb. Hands within 5 to 8 cm, feet within 2 to 5 of the clip's (V's arms are shorter).
+- The cane and the book have tracks of their own (`WEAPON1_RIGHTHAND`, along its x; `WEAPON2_LEFTHAND`).
+- **For a move in the mod** the same result can go into a motion list through `build/build_motions.py` (V's own bones, local turns): the step from one to the other isn't written yet.

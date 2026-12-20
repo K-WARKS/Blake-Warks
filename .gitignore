@@ -7,3 +7,7 @@
 *.ogg
 *.efx*
 __pycache__/
+*.mesh*
+*.zst
+out5*/
+*.so

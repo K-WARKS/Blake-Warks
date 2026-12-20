@@ -225,10 +225,19 @@ def red(hit, ids, gids, nids, hits2):
     if 'thrown' in hit: keep = {k: out[k] for k in out}; thrown(out, ids, hits2); out.update({k: mix(out[k], keep[k], w) for k in arm})
     return out
 
+# Combo B's second swing, if he stops after it: at his left hip the cane changes hands with its tip behind him, and then the hand goes across in front, so the cane went through him. Frame, where the tip points:
+# along his left side, round the front, down on the right. It turns in the fingers, not with the wrist.
+ROUND = ((56, None), (61, (0.18, -0.15, -0.97)), (64, (0.50, -0.55, -0.67)), (67, (0.62, -0.78, -0.10)), (71, (0.28, -0.95, 0.05)), (75, (-0.12, -0.98, -0.02)), (79, (-0.22, -0.85, -0.48)), (83, (-0.05, -0.50, -0.86)), (94, None), (97, None))
+def rounded(P, ids, keys):
+    n = len(P['Hip'][0]); fr = np.arange(n, dtype=float); W = world(ids[5000].bones, P); unit = lambda v: v / np.linalg.norm(v, axis=-1, keepdims=True); at, q = W['R_WeaponHand']; lies = qrot(q, np.tile(LONG, (n, 1)))
+    t, v = zip(*[(f, lies[f] if k is None else unit(np.array(k))) for f, k in keys]); way = np.where(((fr > t[0]) & (fr < t[-1]))[:, None], unit(PchipInterpolator(t, np.array(v))(np.clip(fr, t[0], t[-1]))), lies)
+    palm = W['R_Hand'][0] + (W['R_Palm'][0] - W['R_Hand'][0] if 'R_Palm' in W else 0); hold = at + lies * ((palm - at) * lies).sum(1)[:, None]; turn = turned(lies, way)      # about the place where he holds it
+    P['R_WeaponHand'] = mul(inv(W['R_Hand']), (hold + qrot(turn, at - hold), qmul(turn, q))); return P
+
 def made(hit, ids, gids, nids, hits2):
     P = red(hit, ids, gids, nids, hits2) if hit in GROUND else swing(hit, ids, gids)
     if 'draw' in hit: a, b = hit['draw']; fr = np.arange(len(P['Hip'][0]), dtype=float); drawn(P, ids, gids, 1 - smooth((fr - a) / (b - a)), np.maximum(1 - smooth((fr - a) / 2), 0) * (fr < 20))
-    return settled(P, ids, hit['rest']) if 'rest' in hit else P
+    P = settled(P, ids, hit['rest']) if 'rest' in hit else P; return rounded(P, ids, ROUND) if hit['id'] == 11 else P
 def settled(P, ids, rest):
     """V comes to his own rest, while only the blade's arm is still busy: Vergil's has the cane hanging by his thigh and his neck straight, and V went there first and from there to his own with a jerk (K).
     rest: the frames in which the cane's arm and the neck, and then the rest of him, go over to his idle"""

@@ -1,0 +1,4 @@
+natives/x64/character/player/pl0200_v/pl0200_01_head/pl0200_01.mesh.1808282334
+natives/x64/character/player/pl0200_v/pl0200_03_hair/pl0200_03.mesh.1808282334
+natives/x64/character/player/pl0200_v/pl0200_body/pl0200.mesh.1808282334
+natives/x64/character/weapon/wp02_000/wp02_000.mesh.1808282334

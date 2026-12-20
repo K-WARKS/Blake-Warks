@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-19, v0.11.6-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.11.7-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,7 +14,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
 
 ## Next
-1. **New Combo A and B, built; K likes them (v0.11.0). To be confirmed in v0.11.6: the cane's arm in A's last blow, no jump into it when pressed late. New animation is checked on V's model (`tools/model`), not on stick figures.** two cane hits, then Nero's swings, or after a pause the old Combo A (bought, 6000). Then, a test after each: **Million Stab, Drive and Over Drive, Round Trip.** All of it is settled with K: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's and Nero's numbers under Facts.
+1. **Million Stab** is next, in a new chat; then **Drive and Over Drive**, then **Round Trip**, a test after each. Everything about them is settled with K, so no new round of questions: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
+   Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. Only new in v0.11.7, not seen by K yet: after Combo B's second swing the cane goes round him instead of through him.
    Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.
 2. Small tests for the native button menu ("Change Weapon"). The shop is done.
 3. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
@@ -76,6 +77,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 ## Setup for a chat
 1. Clone this repo (push access; GitHub's "moved" notice is harmless). Work goes straight to `main`.
 2. K's PC through the device bridge: the game folder and the scratch folder. If one isn't connected, ask K to add it; don't work blind.
+   Looking at motions needs only two files and no kit: `docs/ANIMATION.md`.
 3. **Research kit**, only for looking into the game or building natives: `<scratch>/_blake_work/kit` (`README.txt` lists every tool). Stage its files with `../exe.bin` and
    `../funcs.tsv`, run `bash setup.sh`: disassembler, type dump, readers for prefabs, effects, colliders, motions and state machines, all files extracted so far, and the inputs of
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.

@@ -3,9 +3,15 @@
 -- is aimed up or down at who is locked on, its effect, its hits. The swing itself is 38 of src/mirage_edge.lua.
 -- The input is the game's own command (CommandManger, LeverBackFrontWS in PlayerVergilPL.initCommand), which is asked before the one for Stinger: the stick has to be pushed back anew (from the middle), forward within 10 frames, the
 -- button within 10 more. So who holds back for High Time and then goes forward gets Stinger.
+-- Over Drive, after it (3): B pressed anew in 45 to 75 of Drive, acted on from 55 (Vergil's AttackReserve02 and AttackStart02): his start, then his loop as long as B is held, then the release, whose wave leaves at 27.
+-- The charge counts from the loop on, as his OverDriveCharge: level 1 at once, 2 after 120 frames, 3 after 240, each with its glow on the blade (container 1, element 1 to 3). The wave is told the level (DriveShell.setChargeLevel,
+-- as his weapon does through setup): slower, longer and with more hits the higher it is (120, 180, 270 frames; 10 every 12 frames, 5 every 8, 5 every 5), and its explosion 50, 75, 100. A bar when it leaves; without one at the press
+-- the bars flash and Drive goes on (K).
 local CANE_BUTTON, COST = 0x1000, 1000.0                 -- app.PadInput.Special0; a bar of DT, when the first wave leaves the blade
 local ANGLE, WINDOW, TRIGGER = 70.0, 10.0, 1             -- degrees, frames: Vergil's; LeverStatus.Trigger
 local ROLL, PITCH = { -20.0, 20.0 }, 15.0                -- Vergil's 20 and -20, mirrored; how far it is aimed up or down
+local OVER = { drive = 38, press = 45, from = 55, till = 75, start = 45, loop = 46, release = 47, ends = { [45] = 80.0, [46] = 79.0 }, levels = { 120.0, 240.0 }, roll = -90.0 }      -- Vergil's 90, mirrored
+local HAND = "L_WeaponHand"                             -- where the waves leave: his weapon hand (the track's PassJointName), V's left
 local FLIES = 0                                          -- its effect, in its container 1
 local CREATE = "createShell(via.Prefab, via.vec3, via.Quaternion, app.GameModel, System.Int32, System.Int32, app.ShellManager.DelayParameter)"
 
@@ -40,8 +46,8 @@ function drive.take() asked = false end
 
 -- 2) the waves
 local prefabs = {}
-local function load(look)
-    local path = string.format("Prefab/Character/Player/Shell/ubw_trip%d_drive.pfb", look[1]); local f = prefabs[path]
+local function load(look, what)
+    local path = string.format("Prefab/Character/Player/Shell/ubw_trip%d_%s.pfb", look[1], what or "drive"); local f = prefabs[path]
     if not f then f = sdk.create_instance("via.Prefab"):add_ref(); f:call(".ctor"); f:call("set_Path", path); f:call("set_Standby", true); prefabs[path] = f end
     return f:call("get_Ready") and f or nil
 end
@@ -56,27 +62,59 @@ end
 local function dress(w)
     if w.dressed then return end
     local e = edge.blade(); local rgb = e and e.hue and e.glow.EmissiveColor_High
-    w.dressed = shown(w, FLIES, rgb)                     -- in one piece: its lights and its impact have V's colour in the file
+    w.dressed = shown(w, w.fx or FLIES, rgb)             -- in one piece: its lights and its impact have V's colour in the file
 end
-function drive.wave(v, n)                                -- the frame in which a slash throws it
+local od, pressed, glow = nil, false, nil               -- Over Drive: { time, level } from the press on; B held at the last look; the blade's glow of its level
+local function glowing(level)
+    if glow then try(glow.call, glow, "finishAll"); glow = nil end
+    if level then glow = edge.effect(level) end
+end
+function drive.over(v, id, f)                            -- in mirage_edge.lua's start(): the motion to go on with, and its blend
+    local on = v:call("get_padInput"):call("isButtonOn", CANE_BUTTON); local fresh = on and not pressed; pressed = on
+    if id == OVER.drive then
+        if fresh and f >= OVER.press and f < OVER.till then od = { want = true } end
+        if not (od and od.want and f >= OVER.from) then return end
+        od = nil; if not shared.skill("overdrive") then return end
+        local dt = v:call("get_devilTriggerGauge"); if dt < COST then shared.refuse(dt, 1); return end
+        od = { time = 0.0, level = 0 }; return OVER.start, 4.0
+    end
+    if not od then return end
+    if id == OVER.start and f >= OVER.ends[id] then return OVER.loop, 0.0 end
+    if id == OVER.loop then
+        if not on then guarded("glow", glowing, nil); return OVER.release, 2.0 end
+        if f >= OVER.ends[id] then return OVER.loop, 0.0 end      -- held on: the loop again
+    end
+end
+function drive.wave(v, n, swing)                         -- the frame in which a slash throws it
     guarded("wave", function()
         local e = edge.blade(); if not e then return end
-        if n == 1 then
+        local big = swing == OVER.release
+        if big then
+            paid = v:call("get_devilTriggerGauge") >= COST; if paid then v:call("addDevilTriggerGauge", -COST, 1, false) else shared.refuse(v:call("get_devilTriggerGauge"), 1) end
+        elseif n == 1 then
             paid = v:call("get_devilTriggerGauge") >= COST; if paid then v:call("addDevilTriggerGauge", -COST, 1, false) end
         end
         if not paid then return end
-        local prefab = load(e.look); if not prefab then error("its prefab is not loaded") end
-        local tr = v:call("get_GameObject"):call("get_Transform"); local p, z = tr:call("getJointByName", "Chest"):call("get_Position"), tr:call("get_AxisZ"); local yaw, pitch = math.atan(z.x, z.z), 0.0
+        local prefab = load(e.look, big and "overdrive"); if not prefab then error("its prefab is not loaded") end
+        local tr = v:call("get_GameObject"):call("get_Transform"); local p, z = tr:call("getJointByName", HAND):call("get_Position"), tr:call("get_AxisZ"); local yaw, pitch = math.atan(z.x, z.z), 0.0
         local _, at = shared.lockTarget(v); if at then local x, y = at.x - p.x, at.z - p.z; pitch = math.atan(at.y - p.y, math.max(0.1, math.sqrt(x * x + y * y))) end
-        pitch = math.max(-math.rad(PITCH), math.min(math.rad(PITCH), pitch)); local roll = math.rad(ROLL[n])
+        pitch = math.max(-math.rad(PITCH), math.min(math.rad(PITCH), pitch)); local roll = math.rad(big and OVER.roll or ROLL[n])
         local q = times(times({ math.cos(yaw / 2), 0, math.sin(yaw / 2), 0 }, { math.cos(pitch / 2), -math.sin(pitch / 2), 0, 0 }), { math.cos(roll / 2), 0, 0, math.sin(roll / 2) })      -- about x, up is negative
         shared.making = e.hue and e.glow.EmissiveColor_High
         local ok, s = pcall(function() return sdk.get_managed_singleton("app.ShellManager"):call(CREATE, prefab, p, Quaternion.new(q[1], q[2], q[3], q[4]), v, n - 1, 0, nil) end); shared.making = nil
         if not ok or not s then error("no shell: " .. tostring(s)) end
         local w = { shell = s:add_ref(), go = s:call("get_GameObject"):add_ref() }; waves[s:get_address()] = w
+        if big then local level = od and math.max(1, od.level) or 1; s:call("setChargeLevel", false, level); w.fx = 3 * level end      -- its effect: concentration 0 at that level (epvs_shl08_001_drive_prg: 3, 6, 9)
         try(dress, w)                                    -- at once if it can: it lives for 10 frames
     end)
 end
+-- the explosion at the end of Over Drive's wave: the wave makes it (DriveShell.createShell), with the wave's level. It is taken in with the waves for its hits
+local bang = false
+sdk.hook(sdk.find_type_definition("app.player.pl0800.wp08_003.shell.DriveShell"):get_method("createShell"), function(args) bang = next(waves) ~= nil and waves[sdk.to_managed_object(args[2]):get_address()] ~= nil end, function(r) bang = false; return r end)
+sdk.hook(sdk.find_type_definition("app.ShellManager"):get_method(CREATE), function() end, function(r)
+    if not bang then return r end
+    guarded("explosion", function() local s = sdk.to_managed_object(r); if s then waves[s:get_address()] = { shell = s:add_ref(), dressed = true } end end); return r
+end)
 -- its hits: the state machine asks for them by Vergil's concentration, and for nobody else at all. So the same list for the lowest one is asked for here, at the same moment
 sdk.hook(sdk.find_type_definition("app.fsm2.shell.SetRequestColliderConcentRateSwitch"):get_method("update"), function(args) thread.get_hook_storage().wave = next(waves) and args[2] or nil end, function(r)
     local act = thread.get_hook_storage().wave; if not act then return r end
@@ -97,11 +135,19 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
 end, function(r) return r end)
 
 re.on_application_entry("UpdateBehavior", function()
-    local v = try(getV); if not v then waves, step, asked = {}, 0, false; return end
+    local v = try(getV); if not v then waves, step, asked, od = {}, 0, false, nil; return end
     if try(function() return sdk.get_managed_singleton("app.GameManager"):call("get_isPause") end) == true or try(function() return v:call("get_GameObject"):call("get_UpdateSelf") end) == false then step = 0; return end
     local dt = math.min(try(function() return v:call("get_deltaSec") end) or 0.0, 0.05); time = time + dt
     for key, w in pairs(waves) do
         if not try(function() return w.shell:call("get_Valid") end) or try(function() return w.shell:call("get_isDelete") end) ~= false then waves[key] = nil else guarded("dress", dress, w) end
+    end
+    if od then                                           -- Over Drive: its charge, or it was left (a jump, a hit)
+        local p = edge.playing(); local id = p and p.id
+        if id ~= OVER.drive and id ~= OVER.start and id ~= OVER.loop and id ~= OVER.release then od = nil; guarded("glow", glowing, nil)
+        elseif id == OVER.loop then
+            od.time = od.time + dt * 60.0; local level = 1; for _, t in ipairs(OVER.levels) do if od.time >= t then level = level + 1 end end
+            if level ~= od.level then od.level = level; guarded("glow", glowing, level) end
+        end
     end
     if not shared.mirage or not shared.skill("drive") then step, asked = 0, false; return end
     local e = edge.blade(); if e then guarded("load", load, e.look) end

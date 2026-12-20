@@ -92,6 +92,12 @@ AIRTRIP = [dict(id=2, src=450, base=6000, name='UBW_Mirage_Air_Trip', ready=40, 
 # with which he turns again before the second wave (35 to 44). Two shakes each: camera and pad.
 DRIVE = [dict(id=38, src=700, start=4, back=(121, 151), name='UBW_Mirage_Drive', ready=45, go=75, jump=(45, 55), all=118, rest=((80, 110), (90, 126)), turn=20, spin=27.5, spin2=5.0, shakes=((21, 32, 42, 53, 2), (22, 26, 44, 48, 5)))]
 
+# Over Drive (701, 702, 703): Vergil's start, his loop while B is held, and the release, whose wave leaves at 27 (src/drive.lua). Jump at any time until the release, as his; his windows in the release.
+# The start turns as his first track (30 a frame until 11); his second, slower one (6 to 12, 6 to 25) is left out. The release shakes all through, his eight short shakes as one.
+OVER = [dict(id=45, src=701, start=0, back=NEVER, name='UBW_Mirage_OverDrive_Start', jumps=((0, 9999),), turn=11, spin=30.0, spin2=0.0),
+        dict(id=46, src=702, start=0, back=NEVER, name='UBW_Mirage_OverDrive_Loop', jumps=((0, 9999),), turn=1, spin=0.0, spin2=0.0),
+        dict(id=47, src=703, start=0, back=(102, 132), name='UBW_Mirage_OverDrive_End', ready=52, go=62, jump=(35, 45), all=102, rest=((61, 91), (71, 107)), shake=((18, 61, 2), (16, 61, 3)))]
+
 # Combo A and B with the blade out (K): the two cane hits again, with Vergil's times for what follows them (25 after the second, not V's own long one: the combo goes on), the blade on the back.
 # Then, for Combo A, the second, third and fourth swing of Nero's Combo A (120, 130, 140; the third cane hit, so to speak, is his first one left out); for Combo B the three of SWINGS.
 CANE = [dict(HITS[0], id=13, name='UBW_Mirage_Cane_1'), dict(HITS[1], id=14, name='UBW_Mirage_Cane_2', ready=12, go=25)]
@@ -105,7 +111,7 @@ GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
 # own motion for one arm.
-AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger').replace('Million', 'Away_Million').replace('Drive', 'Away_Drive'), base=21) for hit in SWINGS + GROUND + HELM[2:] + HIGH + STAB + DRIVE]
+AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger').replace('Million', 'Away_Million').replace('Drive', 'Away_Drive'), base=21) for hit in SWINGS + GROUND + HELM[2:] + HIGH + STAB + DRIVE + OVER[2:]]
 # Round Trip's blade comes back: Vergil's 3010 after all, the flourish and onto the back. It is his for that (PutAwayForceedge, asked for by onRoundTripDeleted), and it begins with the arm hanging down, not out of a swing.
 AWAY.append(dict(id=41, of=dict(id=41, src=3010, start=0, back=(44, 74)), name='UBW_Mirage_Away_Trip', base=21))
 # where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
@@ -543,8 +549,8 @@ def build(natives, out):
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
     _, _, nids = motlist(os.path.join(natives, NERO)); hits2 = pose(CANE[1], ids, yids)
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + TRIP + DRIVE + FLURRY + AIRTRIP + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
-        [motion(h, ids, cane(h, ids, gids, yids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB + TRIP + DRIVE] + [motion(h, ids, million(ids, gids)) for h in FLURRY] + [motion(h, ids, airtrip(h, ids, gids, basic)) for h in AIRTRIP] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + TRIP + DRIVE + OVER + FLURRY + AIRTRIP + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
+        [motion(h, ids, cane(h, ids, gids, yids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB + TRIP + DRIVE + OVER] + [motion(h, ids, million(ids, gids)) for h in FLURRY] + [motion(h, ids, airtrip(h, ids, gids, basic)) for h in AIRTRIP] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

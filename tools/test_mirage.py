@@ -32,7 +32,7 @@ oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffec
 local wc = obj{trigger=function(id) SOUND[#SOUND+1]=id end}
 go = obj{get_Transform=btr, get_Valid=true, getComponent=function(t) return ({["via.render.Mesh"]=mesh, ["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 GROUNDED=true; LOCK, BACKWARD, FLOWN, Y = false, false, {}, 0
-vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,Z) end, get_AxisZ=function() return AX end, get_Rotation=function() return 'turn' end, getJointByName=function(n) assert(n=='R_Hand' or n=='Chest'); return obj{get_Position=function() return vec(0.2,Y+1.4,Z+0.8) end} end}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
+vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,Z) end, get_AxisZ=function() return AX end, get_Rotation=function() return 'turn' end, getJointByName=function(n) assert(n=='R_Hand' or n=='Chest' or n=='L_WeaponHand'); return obj{get_Position=function() return vec(0.2,Y+1.4,Z+0.8) end} end}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 COUNT, OFF, STICK_L, KEEPS = 0, 0, 0, nil; SUP=obj{}; SUP.f.Griffon=obj{}; TRK=obj{}; TRK.f.Support=SUP
 HAD=vec(0,0,0); V = obj{get_inertiaVectorReserved=function() return HAD end, get_playerTrack=function() return TRK end, set_inertiaVectorReserved=function(p) KEEPS=p.x+p.z; HAD=p end, get_inputAngleDiff=function() return OFF end, get_jumpAttackCount=function() return COUNT end, set_jumpAttackCount=function(x) COUNT=x end, get_address=function() return 'V' end, set_position=function(p) Z=p.z; Y=p.y end, get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
   get_GameObject=vgo, _=0, get_devilTriggerGauge=function() return DT end, get_maxDevilTriggerGauge=6000, addDevilTriggerGauge=function(x) DT=DT+x end, get_griffon=function() return griffon end, get_shadow=function() return shadow end, get_nightmare=function() return nightmare end, get_isDevilTrigger=false, summonsServant=function(a,b,c) CALLED[#CALLED+1]='summon'..a..':'..c end,
@@ -58,7 +58,7 @@ sdk = {PreHookResult={SKIP_ORIGINAL='skip'}, create_managed_string=function(x) r
 log = {info=function(s) LOG[#LOG+1]=s end}
 local function chain(n,f) local was=CB[n]; CB[n]=was and function() was(); f() end or f end       -- the engine runs them all, in order
 re = {on_pre_application_entry=function(n,f) chain("pre"..n,f) end, on_application_entry=function(n,f) chain(n,f) end, on_script_reset=function(f) chain("reset",f) end}
-CANE={}; NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, skill=function(k) return TWO and k=='stinger2' or AERIAL and k=='aerial' or SECOND and k=='comboB' or ROULETTE and k=='roulette' or MILLION and k=='millionstab' or DRIVES and k=='drive' or TRIPS and k=='roundtrip' or false end, cane=function(_,hit) CANE[#CANE+1]=hit end, ready=function() return true end, weakenedNear=function() return NEAR end, clearHeight=function() return ROOM end}; ROOM=5.0
+CANE={}; NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, skill=function(k) return TWO and k=='stinger2' or AERIAL and k=='aerial' or SECOND and k=='comboB' or ROULETTE and k=='roulette' or MILLION and k=='millionstab' or OVERS and k=='overdrive' or DRIVES and k=='drive' or TRIPS and k=='roundtrip' or false end, cane=function(_,hit) CANE[#CANE+1]=hit end, ready=function() return true end, weakenedNear=function() return NEAR end, clearHeight=function() return ROOM end}; ROOM=5.0
 function tick(n) pad.f['<axisMagnitudeL>k__BackingField']=STICK_L; V.f['<inputAngle>k__BackingField']=OFF; for i=1,n or 1 do CB.preUpdateBehavior(); SHOWN=L0.id==2420; CB.UpdateBehavior(); CB.preUpdateMotion(); L0.frame=L0.frame+1; L2.frame=L2.frame+1; CB.UpdateMotion()
   HOOK["app.ui1016GUI:doUpdate"][1]{nil,gui}; CB.preLateUpdateBehavior() end end
 function play(b,i) L0={bank=b,id=i,frame=0}; tick(1) end
@@ -333,7 +333,7 @@ L.execute('''WAVES, MADE, PAID_AT = {}, 0, nil; AIM=nil; shared.lockTarget=funct
   sdk.get_managed_singleton=function(t) if t~='app.ShellManager' then return single(t) end
     return obj{createShell=function(p,pos,rot,v,n) local W={valid=true, pos=pos, rot=rot, n=n, fx={}, hc=obj{}}; MADE=MADE+1; WAVES[MADE]=W
       local go=obj{getComponent=function(c) return obj{requestEffectFromFsm=function(c,id) assert(c==1); if LATE then LATE=false; return nil end W.fx[#W.fx+1]=id..(shared.tinted[W.key] and '*' or ''); return obj{} end} end}; W.key=go:get_address()
-      W.o=obj{get_GameObject=go, get_Valid=function() return W.valid end, get_isDelete=function() return not W.valid end, get_cachedHitController=W.hc, registRequestCollider=function(id) REQ[#REQ+1]='W'..id end}; return W.o end} end
+      W.o=obj{get_GameObject=go, get_Valid=function() return W.valid end, get_isDelete=function() return not W.valid end, get_cachedHitController=W.hc, registRequestCollider=function(id) REQ[#REQ+1]='W'..id end, setChargeLevel=function(m,l) assert(m==false); W.level=l end}; return W.o end} end
   function ahead(q) local x,y,z=0,0,1; local w,a,b,c=q.w,q.x,q.y,q.z; local tx,ty,tz=2*(b*z-c*y),2*(c*x-a*z),2*(a*y-b*x); return x+w*tx+b*tz-c*ty, y+w*ty+c*tx-a*tz, z+w*tz+a*ty-b*tx end
   function over(q) local x,y,z=0,1,0; local w,a,b,c=q.w,q.x,q.y,q.z; local tx,ty,tz=2*(b*z-c*y),2*(c*x-a*z),2*(a*y-b*x); return x+w*tx+b*tz-c*ty, y+w*ty+c*tx-a*tz, z+w*tz+a*ty-b*tx end''')
 LEVER_ = '<leverStatusL>k__BackingField'
@@ -357,4 +357,36 @@ expect('the second, also when he changes to the cane meanwhile', (g.MADE, g.DT, 
 expect('its effect a frame later, if not at once', list(g.WAVES[2].fx.values()), ['0*']); s_ = take('SOUND'); expect('sounds', s_.count(1678330133), 2); g.tick(3); expect('then the blade goes', g.shared.mirage, False); g.play(0, 0); g.tick(100)
 fresh(); flick(); g.tick(60); g.LOCK = g.FORWARD = False; g.play(0, 0); g.RAWB = True; g.tick(2); g.RAWB = False; g.tick(3); expect('the next press is none', now(), (191, 13))
 fresh(); g.DT = 1400; flick(); g.tick(50); expect('the last bar', g.DT, 400); expect('the blade is still there', g.shared.mirage, True); g.LOCK = g.FORWARD = False; g.play(0, 0); g.tick(90); expect('and goes after the move', g.shared.mirage, False)
+# --- Over Drive ---
+print('hooks', sorted(k for k in L.eval('HOOKD').keys() if 'createShell' in k or 'Shell' in k))
+def overdrive(at=50, hold=0, dt=5000, bought=True):      # Drive, then B pressed anew at that frame of it and held so many frames after the loop began; the swings seen
+    fresh(); g.OVERS = bought; g.DT = dt; flick(); g.LOCK = g.FORWARD = False; g.TAKES = False; seen = []
+    while g.L0.frame < at and now()[1] == 38: g.tick(1)
+    g.RAWB = True; loop = None; n = 0
+    while n < 900:
+        g.tick(1); n += 1; i = now()[1]
+        if not seen or seen[-1] != i: seen.append(i)
+        if i == 46 and loop is None: loop = n
+        if loop is not None and n - loop >= hold: g.RAWB = False
+        if i not in (38, 45, 46, 47): break
+        if i == 47 and g.L0.frame > 40: break
+    g.RAWB = False; g.TAKES = True; return seen
+g.MADE = 0; L.execute('WAVES={}'); seen = overdrive(hold=250); W = g.WAVES[g.MADE]
+expect('Drive, start, loop, release', [x for x in seen if x in (38, 45, 46, 47)], [38, 45, 46, 47]); expect('the third level: its effect, its glows on the blade', (W.level, list(W.fx.values())), (3, ['9*']))
+fx = take('FX'); expect('glows 1, 2, 3, each ended', [x for x in fx if x in (1, 2, 3, -1, -2, -3)], [1, -1, 2, -2, 3, -3])
+x, y, z = L.eval('{over(WAVES[MADE].rot)}').values(); expect('rolled 90, mirrored (as Drive: -20 measures 20)', round(math.degrees(math.atan2(x, y)), 1), 90.0); expect('two bars: Drive and Over Drive', g.DT, 3000.0)
+expect('the line', 1527027396 in take('SAID') + take('SOUND'), True)
+g.MADE = 0; seen = overdrive(hold=0); expect('tapped: level 1', (g.WAVES[g.MADE].level, list(g.WAVES[g.MADE].fx.values())), (1, ['3*']))
+seen = overdrive(hold=130); expect('held 130 frames: level 2', g.WAVES[g.MADE].level, 2)
+seen = overdrive(at=40); expect('pressed before 45: no Over Drive', 45 in seen, False)
+seen = overdrive(at=60); expect('pressed at 60: at once', 45 in seen, True)
+seen = overdrive(bought=False); expect('not bought', 45 in seen, False)
+g.MADE = 0; seen = overdrive(dt=1500); expect('no second bar: no Over Drive, Drive goes on', (45 in seen, g.DT), (False, 500.0))
+fresh(); g.OVERS = True; flick(); g.LOCK = g.FORWARD = False; g.TAKES = False
+while g.L0.frame < 50: g.tick(1)
+g.RAWB = True
+while now()[1] != 46: g.tick(1)
+g.tick(30); take('FX'); g.MADE = 0; g.play(0, 0); g.tick(3); g.RAWB = False; g.TAKES = True; g.tick(100); expect('jumped out of the charge: no wave, the bar kept, the glow ended', (g.MADE, g.DT, take('FX').count(-1)), (0, 4000.0, 1))
+L.execute('''EXPL=nil; local single=sdk.get_managed_singleton; local w=WAVES[1].o; HOOKD['app.player.pl0800.wp08_003.shell.DriveShell:createShell'][1]{nil, w}; EXPL=obj{get_GameObject=obj{}, get_Valid=true, get_isDelete=false, get_cachedHitController=obj{}, registRequestCollider=function(id) REQ[#REQ+1]='E'..id end}
+  for k, h in pairs(HOOKD) do if k:find('ShellManager:createShell') then h[2](EXPL) end end; HOOKD['app.player.pl0800.wp08_003.shell.DriveShell:createShell'][2](0)''')
 expect('no errors in it', [x for x in g.LOG.values() if 'error' in x], [])

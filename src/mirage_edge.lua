@@ -97,6 +97,11 @@ SWINGS[4] = { air = true, hand = 999, back = 0, trail = {}, hits = {}, sounds = 
 -- Drive (src/drive.lua). waves: the frames in which a slash throws one. Everything Vergil's; his voice is at 1, too ("Go to hell"). His arcs of light on the right and on the left change places, as he does.
 SWINGS[38] = { pace = { { 0, 1.0 }, { 20, 1.8 }, { 52, 1.0 } }, hand = 4, back = 121, all = 118, stop = 136, trail = { { 18, 26 }, { 42, 50 } }, hits = { { 22, 25, 489 } }, waves = { 25, 47 }, sounds = { { 23, 1678330133 }, { 41, 1678330133 }, { 104, SND.back } },
                fx = { { 16, "slash" }, { 38, "slash2" } }, voice = { 1, 2968520537 } }
+-- Over Drive (src/drive.lua): left in the charge (a jump), the blade goes straight to his back. His start, his loop while B is held, his release with its wave at 27, his blade's safety hit before him (12093, 60) and his line ("This is the end") at 8. Speeds his.
+SWINGS[45] = { charge = true, pace = { { 0, 1.0 }, { 3, 2.3 }, { 76, 1.0 } }, hand = 0, back = 999, trail = {}, hits = {}, sounds = { { 44, 391654599 } } }
+SWINGS[46] = { charge = true, pace = { { 0, 1.5 } }, hand = 0, back = 999, trail = {}, hits = {}, sounds = {} }
+SWINGS[47] = { pace = { { 0, 1.35 }, { 36, 1.0 }, { 50, 0.6 }, { 63, 1.0 } }, hand = 0, back = 102, all = 102, stop = 117, trail = { { 12, 25 } }, hits = { { 19, 23.9, 12093 } }, waves = { 27 },
+               sounds = { { 17, 1678330133 }, { 90, SND.back } }, fx = { { 16, "slash3" } }, voice = { 8, 1527027396 } }
 -- In the air. Vergil's level 2 from the start (K: it comes with Stinger 2). Hits as on the ground; no dust, stones or leap there, and effects of its own (docs/MIRAGE_EDGE.md).
 SWINGS[50] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 841, 12045 } }, sounds = { { 3, SND.rush } }, fx = { { 10, "air" }, { 18, "air" } }, voice = SWINGS[37].voice }
 SWINGS[52] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 3, SND.rush } }, voice = SWINGS[37].voice }
@@ -164,7 +169,8 @@ local AURA, APPEAR, PLAIN, LEVEL0 = 0, 11, 4, 11     -- effects in container 1 o
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } }, rush = { id = 907, file = "24", at = { 0.2, 0.0, 0.0 } },
                  air = { id = 931, file = "101", at = { 0.2, 0.0, 0.0 }, group = "人_集中0_空中", rest = "人_集中2_空中" }, flurry = { id = 933, file = "40", at = { 0.0, 0.0, 0.0 }, root = true }, pierce = { id = 932, file = "20", at = { 0.0, 1.4, 2.4 }, relation = 1 },
-                 slash = { id = 934, file = "62", at = { 0.0, 1.0, 0.0 }, turn = { -8.0, 0.0, 60.0 }, scale = 1.2, life = 0.5 }, slash2 = { id = 935, file = "62", at = { 0.0, 1.0, 0.0 }, turn = { -8.0, 0.0, 120.0 }, scale = 1.2, life = 0.5 } }      -- in the air: Vergil's 4-208 and 4-203
+                 slash = { id = 934, file = "62", at = { 0.0, 1.0, 0.0 }, turn = { -8.0, 0.0, 60.0 }, scale = 1.2, life = 0.5 }, slash2 = { id = 935, file = "62", at = { 0.0, 1.0, 0.0 }, turn = { -8.0, 0.0, 120.0 }, scale = 1.2, life = 0.5 },
+                 slash3 = { id = 936, file = "63", at = { 0.0, 1.0, 0.0 }, life = 0.5 } }      -- in the air: Vergil's 4-208 and 4-203
 local PLAINLY, LEVEL2 = 20, 13                           -- in our files, what isn't blue for Vergil is a group of its own (build_mirage_edge.py): asked for by id + this, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
                  dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 },
@@ -563,6 +569,7 @@ do
 end
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
     local was = last; local new, blend, frame = next(v, was, b, id, f)
+    if not new and playing and blade and b == BANK and id == playing.id then new, blend = shared.drive.over(v, id, f) end      -- Over Drive, out of Drive and on
     if new == 12 and MILLION.tapped(v) then new, blend = MILLION.id, 4.0 end
     if not new and playing and blade and b == BANK and id == playing.id then
         local thrust = arrived(v, id, f); local many, wait = million(v, id, f, thrust)
@@ -750,7 +757,7 @@ local function follow(v)                                 -- after it: everything
         local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed; if SWINGS[old.id].pace then l:call("set_Speed", 1.0) end
         if speed and math.abs(l:call("get_Speed") - speed) < 0.01 then l:call("set_Speed", 1.0) end
         if caught then                                       -- the arm goes on putting it away
-        elseif blade and (air or SWINGS[old.id].cane or v:call("get_isDamage") or last == "swing" or b == 0 and (id == THROW or id == THROW + 100)) then
+        elseif blade and (air or SWINGS[old.id].cane or SWINGS[old.id].charge or v:call("get_isDamage") or last == "swing" or b == 0 and (id == THROW or id == THROW + 100)) then
             if blade.away then guarded("arm", letGo, v, 4.0) end
             place("back")
         elseif blade and blade.place == "hand" and not blade.away then
@@ -775,7 +782,7 @@ local function follow(v)                                 -- after it: everything
             if id == HOP then climb.top = math.max(climb.top, height(v)) elseif id == LIFT then guarded("lift", lift, v, f) end
         end
         if s.air then guarded("fly", fly, v, id, f, speed) end
-        if s.waves then for i, w in ipairs(s.waves) do if from < w and f >= w then shared.drive.wave(v, i) end end end
+        if s.waves then for i, w in ipairs(s.waves) do if from < w and f >= w then shared.drive.wave(v, i, id) end end end
         if s.throws and from < s.throws and f >= s.throws then shared.trip.throw(v) end
         if id >= AIRRUSH or s.hover then guarded("ahead", ahead, v, id, from, f, speed) end
         if blade.away == 41 then

@@ -12,9 +12,9 @@ from pcmwem import pcm_wem
 LINES = {'slam_it_down': 1066378109}                 # WEM id; the game's event 983906814 plays it or silence
 # Million Stab's last blow, two in turn: without the silence between the words, so that the last one is 0.6 s in, in both. Round Trip, two in turn, as Vergil has. Helm Breaker, in turn with "Slam it down". Drive. The numbers: what is kept, in seconds
 RECORDED = {'get_thee_gone': ((0.15, 0.365), (0.415, 0.735), (0.775, 9)), 'get_thee_hence': ((0.15, 0.35), (0.41, 9)),
-            'dance_for_me': ((0.04, 9),), 'tie_you_down': ((0.0, 9),), 'on_your_knees': ((0.075, 9),), 'to_hell_with_you': ((0.115, 9),)}
+            'dance_for_me': ((0.04, 9),), 'tie_you_down': ((0.0, 9),), 'on_your_knees': ((0.075, 9),), 'to_hell_with_you': ((0.115, 9),), 'this_is_the_end': ((0.0, 9),)}
 LOUD = -23.5                                         # dB, where he speaks; his strongest grunts have -22.8 to -25.4
-SOFTER = {'dance_for_me': -3.9, 'tie_you_down': -2.6}   # dB on top: Vergil's four Round Trip lines have -23.9 LUFS on average in their loudest 0.4 s (tools/levels.py), these -19.1 and -20.4 without it, -23.0 with it (K: too loud)
+SOFTER = {'dance_for_me': -3.9, 'tie_you_down': -2.6, 'this_is_the_end': -1.3}   # dB on top: Vergil's four Round Trip lines have -23.9 LUFS on average in their loudest 0.4 s (tools/levels.py), these -19.1 and -20.4 without it, -23.0 with it (K: too loud). "This is the end" -19.5, Vergil's two for Over Drive -21.8 on average
 TEMPLATE_REQUEST = 1415886990                        # the entry of V's strongest grunt: those of the lines that may be silent have a flag set, and a copy of one was not heard
 request = lambda name: fnv1_32('blake_warks_line_%s_request' % name)
 

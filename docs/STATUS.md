@@ -478,3 +478,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - **v0.14.1-alpha:** the impact of Drive's wave in V's colour; the wave in four versions to find out why it is cut off.
 - K's run of v0.14.1: impact good; one piece of the wave chosen; light under it still blue. **v0.14.2-alpha:** that light violet, the test versions gone.
 - K's run of v0.14.2: light fixed; the sparks violet all through. **v0.14.3-alpha:** impact grey in the file for the custom colour, as the tint colours it.
+- K's run of v0.14.3: sparks good. Over Drive answers all yes (Vergil's B rule, bars flash red and Drive finishes, paid at release, tap weak/hold strong, never kills, "This is the end" where he speaks, one piece tinted). **v0.15.0-alpha:** Over Drive; Drive's waves from the weapon hand, not the chest; charge swings put the blade away when cancelled.

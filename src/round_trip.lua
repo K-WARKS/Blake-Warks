@@ -9,9 +9,9 @@ local CANE_BUTTON, TAP, CHARGE = 0x1000, 3, 45.0         -- frames: how long the
 local COST, LOADED, SPEED = 1000.0, 0.5, 60.0            -- a bar of DT, when it leaves the hand; seconds a press that was let go waits for the game to take it; frames in a second
 local THROW, AIRTHROW, CALL, AIRCALL = 1, 2, 3, 4
 local AGAIN = { [CALL] = 35, [AIRCALL] = 40 }            -- out of the call he can hold it for the next one from here on (Vergil's)
-local FROM = { [CALL] = 35, [AIRCALL] = 40, [10] = 20, [11] = 20, [12] = 20, [13] = 15, [14] = 12, [15] = 20, [16] = 20, [17] = 20, [19] = 50, [38] = 35, [30] = 15, [32] = 5, [33] = 10, [34] = 0, [35] = 0, [36] = 0, [39] = 10, [51] = 10,
+local FROM = { [CALL] = 35, [AIRCALL] = 40, [10] = 20, [11] = 20, [12] = 20, [13] = 15, [14] = 12, [15] = 20, [16] = 20, [17] = 20, [19] = 50, [38] = 35, [47] = 50, [30] = 15, [32] = 5, [33] = 10, [34] = 0, [35] = 0, [36] = 0, [39] = 10, [51] = 10,
                [60] = 20, [61] = 16, [62] = 17, [63] = 27 }      -- Vergil's where the swing is his; V's and Nero's: once the first hit is over
-local THROWS = { [CALL] = 20, [AIRCALL] = 20, [10] = 29, [11] = 43, [12] = 63, [13] = 15, [14] = 12, [15] = 20, [16] = 20, [17] = 27, [19] = 38, [38] = 45, [33] = 33, [39] = 30, [51] = 25, [60] = 20, [61] = 16, [62] = 17, [63] = 27 }
+local THROWS = { [CALL] = 20, [AIRCALL] = 20, [10] = 29, [11] = 43, [12] = 63, [13] = 15, [14] = 12, [15] = 20, [16] = 20, [17] = 27, [19] = 38, [38] = 45, [47] = 52, [33] = 33, [39] = 30, [51] = 25, [60] = 20, [61] = 16, [62] = 17, [63] = 27 }
 local PRESS = { [32] = 9, [34] = 0, [35] = 0, [36] = 0 } -- here V isn't in an attack of his for the game: it is told of a press, as from neutral
 local IDLE = 0.25                                        -- seconds without a swing after which B, held on, loads: not in the moment between a press and its swing
 local TAKEN = 20.0                                       -- frames: a press waits for its swing for 15 at most

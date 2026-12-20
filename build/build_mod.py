@@ -20,12 +20,13 @@ PCM_TEMPLATE = 345184297                            # sound object cloned for K'
 TARGET_RMS_DB = -28.2
 PLUGIN_VORBIS = 0x00040001
 
-POEMS = [  # (key, title, slot, stanzas); slot: neutral | dt_empty | forward | back (lock-on + direction)
+POEMS = [  # (key, title, slot, stanzas); slot: neutral | dt_empty | forward | back (lock-on + direction) | circle
     ("auguries", "Auguries of Innocence", "neutral", [
         ("v", 1053620301, 345184297),               # stanza 1 is V: "To see a World in a Grain of Sand..."
         ("k*", "auguries_of_innocence_")]),         # then K's stanzas: auguries_of_innocence_<n>, n = 2, 3, ...
     ("angel", "The Angel that presided o'er my birth", "dt_empty", [("v", 438040676, 326481841)]),
     ("tyger", "The Tyger", "forward", [("k*", "tyger_")]),
+    ("trish_pasta", "Trish Pasta", "circle", [("k*", "trish_pasta_")]),       # an easter egg; the last part ends with V's own "So it is written" (cutscene cut_m04_200, joined outside the repo)
     ("folly", "Proverbs of Hell", "back", [("req", 1947678887, 4.8)]),   # placeholder: V's "The hours of folly..."
 ]
 

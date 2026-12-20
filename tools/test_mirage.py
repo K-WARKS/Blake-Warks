@@ -231,7 +231,7 @@ thrust(False); g.tick(30); expect('a short press: the thrust, with the strong gr
 thrust(mill=False); g.tick(30); expect('not bought: the thrust', (now(), g.DT), ((191, 12), 5000))
 thrust(); g.tick(16); expect('held: not before', now(), (191, 12)); g.tick(2); expect('held: Million Stab, one bar', (now(), g.DT, 902 in take('FX')), ((191, 18), 4000, False)); take('REQ'); g.B_HELD = False
 stabs(); hits = [x for x in take('REQ') if ':482:' in x]; expect('three rounds', len({int(x.split(':')[2]) for x in hits}), 16); expect('then the last blow', (now(), g.L0.speed), ((191, 19), 1.8)); fx = take('FX')
-expect('flurry: one at a time, coloured and plain, ended', (fx.count(934), fx.count(-934), fx.count(954), fx.count(-954)), (4, 4, 4, 4)); g.tick(40); r = take('REQ'); expect('its hits', ('1:483:32' in r, sum(':482:' in x for x in r)), (True, 6))
+expect('flurry: one at a time, coloured and plain, ended', (fx.count(933), fx.count(-933), fx.count(953), fx.count(-953)), (4, 4, 4, 4)); g.tick(40); r = take('REQ'); expect('its hits', ('1:483:32' in r, sum(':482:' in x for x in r)), (True, 6))
 expect('voice and thrust', (32037752 in take('SOUND'), {901, 921, 902, 922, 904, 949, 950} <= set(take('FX'))), (True, True)); g.tick(50); g.play(0, 5); g.tick(12); expect('sheathed', (g.PLACE, arm()[1]), ('Chest', 29)); g.tick(40); expect('arm let go', arm(), EMPTY)
 thrust(); g.tick(18); n = stabs(True); expect('tapping in Combo B: seven rounds', (round((n + 2) / 16), now()), (round((24 + 7 * 16) / 16), (191, 19)))
 thrust(dt=1000); g.tick(18); expect('the last bar may go', (now(), g.DT), ((191, 18), 0)); stabs(); expect('the blade stays until it is over', g.shared.mirage, True); g.tick(90); g.play(0, 0); g.tick(60); expect('then it goes', g.shared.mirage, False)
@@ -246,6 +246,6 @@ def sting(hold, tap=False, near=False, shadow=True):
     return now()[1], n
 expect('Stinger, let go: the stab', sting(8)[0], 39); far = sting(99); expect('held: Million Stab, bar paid, light ended', (far[0], g.DT, take('FX').count(-907) > 0), (18, 4000, True)); n = stabs(True); expect('fourteen rounds', (round((n - 24) / 16), now()), (14, (191, 19)))
 a, b = sting(7, near=True), sting(99, near=True); expect('right before him: a tap is the stab, a little later than at once', (a[0], b[0], b[1] - a[1] <= 4), (39, 18, True)); expect('on the spot as well', sting(99, shadow=False)[0], 18)
-g.tick(15); g.DAMAGE = True; take('FX'); g.play(50, 1); expect('hit out of it: on his back, the flurry over', (g.PLACE, -934 in take('FX')), ('Chest', True)); g.DAMAGE = False; g.play(0, 0)
-thrust(); g.tick(18); g.tick(15); take('FX'); g.play(0, 1000); expect('jumps out of it', (g.PLACE, -934 in take('FX')), ('Chest', True))
-thrust(); g.tick(18); stabs(); g.tick(3); one = take('SOUND'); thrust(); g.tick(18); stabs(); g.tick(3); two = take('SOUND'); expect('its two lines in turn', [sorted(x for x in (a) if x in (32037752, 3841313966)) for a in (one, two)] in ([[32037752], [3841313966]], [[3841313966], [32037752]]), True)
+g.tick(15); g.DAMAGE = True; take('FX'); g.play(50, 1); expect('hit out of it: on his back, the flurry over', (g.PLACE, -933 in take('FX')), ('Chest', True)); g.DAMAGE = False; g.play(0, 0)
+thrust(); g.tick(18); g.tick(15); take('FX'); g.play(0, 1000); expect('jumps out of it', (g.PLACE, -933 in take('FX')), ('Chest', True))
+thrust(); g.tick(18); stabs(); one = take('SOUND'); thrust(); g.tick(18); stabs(); two = take('SOUND'); expect('its two lines in turn', [sorted(x for x in (a) if x in (32037752, 3841313966)) for a in (one, two)] in ([[32037752], [3841313966]], [[3841313966], [32037752]]), True)

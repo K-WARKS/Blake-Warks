@@ -1,11 +1,12 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.12.1-alpha
+-- v0.12.2-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
 --   DT under one bar      "The Angel that presided o'er my birth" (whatever the stick says)
 --   lock-on + forward / back   other poems (slots for later; empty slots read Auguries)
+--   lock-on + forward     The Tyger
 --   keep holding          V turns the page and reads on until Auguries ends or you let go; after another poem he goes on with Auguries
 -- Controls (V's cane attack, B by default; a tap is his own attack):
 --   hold                  Spiral Canes; hold again and let go to fire them
@@ -116,7 +117,24 @@ local function poemFor(slot)
     for i, p in ipairs(POEMS) do if p.slot == slot then return i end end
 end
 
+-- The easter egg: lock-on, a full circle of the left stick and read, while V's cane is powered up by his taunt from Bloody Palace
+local CIRCLE = { within = 1.5, degrees = 330.0, turns = {} }     -- seconds, the press included; small steps back count against it
+local function turnStick(pad)
+    local c = CIRCLE; local s, far = pad:get_field("<axisRaw_L>k__BackingField"), pad:get_field("<axisMagnitudeL>k__BackingField")
+    while c.turns[1] and clock() - c.turns[1][1] > c.within do table.remove(c.turns, 1) end
+    if not s or not far or far < 0.5 then c.last = nil; return end
+    local a = math.deg(math.atan(s.x, s.y))
+    if c.last then local d = (a - c.last + 180.0) % 360.0 - 180.0; if math.abs(d) < 150.0 then c.turns[#c.turns + 1] = { clock(), d } end end      -- farther in one frame: no way of telling which way round
+    c.last = a
+end
+local function circled(v)
+    local sum = 0.0; for _, t in ipairs(CIRCLE.turns) do sum = sum + t[2] end
+    if math.abs(sum) < CIRCLE.degrees then return false end
+    local p = v:get_field("PhotonSword"); return v:call("get_isLockOn") == true and p ~= nil and p:call("get_enable") == true
+end
+
 local function chooseAtPress(v, pad, after)               -- after: the button is still held and this poem has ended
+    if not after and poemFor("circle") then local ok, yes = pcall(circled, v); if ok and yes then CIRCLE.turns = {}; return poemFor("circle") end end
     local okg, gauge = pcall(function() return v:call("get_devilTriggerGauge") end)
     if not after and okg and gauge and gauge < 1000.0 and poemFor("dt_empty") then return poemFor("dt_empty") end
     if after and after.slot ~= "dt_empty" then return poemFor("neutral") or 1 end
@@ -186,7 +204,7 @@ end
 -- Angel and the poems with a direction are short: held on, the reading goes over to the next poem once their last line has been said
 -- (or surely runs). Auguries closes the book at its end.
 local function goOn(v, pad)
-    if not held or not pad or not reading or queued or reading.next <= #reading.poem.stanzas or reading.poem.slot == "neutral" then return end
+    if not held or not pad or not reading or queued or reading.next <= #reading.poem.stanzas or reading.poem.slot == "neutral" or reading.poem.slot == "circle" then return end
     if not voice or voice.poem ~= reading.poem or not (voice.over or voice.id and clock() - voice.at > 1.0) then return end
     local p = POEMS[chooseAtPress(v, pad, reading.poem)]; if p == reading.poem then return end
     reading.poem, reading.next = p, poemNext(p)
@@ -213,6 +231,7 @@ re.on_frame(function()
     if pad then
         local bits = bindBits(pad, DTR)
         local h = bits ~= 0 and ((pad:get_field("<padButton>k__BackingField") or 0) & bits) ~= 0
+        pcall(turnStick, pad)
         if h and not held and not reading then
             chosen = chooseAtPress(v, pad)
             pcall(function()     -- tap to read: fill the press timer (only with no book out, or it re-opens the book)
@@ -364,9 +383,9 @@ re.on_draw_ui(function()
     if c then state.turnLead = d; save() end
     c, d = imgui.checkbox("DT Rhyme Downtime (reading away from enemies fills up to three DT bars)", state.downtime)
     if c then state.downtime = d; save() end
-    for _, p in ipairs(POEMS) do
+    for _, p in ipairs(POEMS) do if p.slot ~= "circle" or state.bookmarks[p.key] then      -- a secret until he has read it
         imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))
-    end
+    end end
     if imgui.button("Reset bookmarks") then state.bookmarks = {}; save() end
     canesMenu()
     comboMenu()

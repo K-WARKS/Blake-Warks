@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.12.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.12.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,8 +14,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
 
 ## Next
-0. **Waiting for K's run of v0.12.1** (installed; needs a restart). Million Stab is accepted but for its looks: three brightnesses of the stabs on a slider (Mirage Edge), K picks, then the other two files and the slider go; the light on the floor in V's own colour. Two lines in turn at the last blow. The Tyger on lock-on + forward + read.
-   The new lines are PCM; once K likes them he converts `wwise_input/ubw_tyger_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: The Tyger's `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
+0. **Waiting for K's run of v0.12.2** (installed; needs a restart): the last word of Million Stab's two lines on the hit; the easter egg poem. With that Million Stab is done (brightness picked, light on the floor accepted).
+   The Tyger, the easter egg and the two lines are PCM; once K likes them he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.
 1. **Drive and Over Drive** are next, then **Round Trip**, a test after each. Everything about them is settled with K, so no new round of questions: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
    Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. New in v0.11.7, not commented on by K yet: after Combo B's second swing the cane goes round him instead of through him.

@@ -85,3 +85,17 @@ run(0.05,HELD=True); opened(); run(0.2,HELD=False); run(20)
 g.NODE='None'; leave(); run(5); m=g.SAVED.bookmarks.auguries; run(0.05,HELD=True); opened()
 while g.FRAME<551 or g.PHASE==1: run(1/60)
 run(0.1); r=g.REQ; g.NODE='DTRecovery.End'; g.ENDT=g.T+3; run(0.2,HELD=False); run(8); print('  lines after it',g.REQ-r); assert g.REQ==r
+say('the easter egg: lock-on, a full circle and read, with the cane powered up')
+L.execute("""pad._m.isBackInput=false; STICK={x=0,y=0}; MAG=0; POWER=true
+local old=getmetatable(pad._f).__index
+getmetatable(pad._f).__index=function(t,k) if k=="<axisRaw_L>k__BackingField" then return STICK elseif k=="<axisMagnitudeL>k__BackingField" then return MAG end; return old(t,k) end
+v._f.PhotonSword={call=function() return POWER end}""")
+import math
+def circle(deg, lock=True, power=True, secs=0.8):
+    run(40,HELD=False); g.NODE='None'; g.PHASE=0; g.DT=0; g.LOCK=lock; g.POWER=power; n=int(secs*60); r=g.REQ; g.MAG=1.0
+    for i in range(n+1): a=math.radians(deg*i/n); g.STICK.x=math.sin(a); g.STICK.y=math.cos(a); run(1/60)
+    run(0.05,HELD=True); g.MAG=0.0; opened(); run(0.1,HELD=False); run(3); line=[int(x) for x in g.PLAY.values()]; leave(); return line
+eggs={int(x) for x in re.findall(r'\{ (\d+), [\d.]+ \}',next(l for l in code.split('\n') if 'key = "trish_pasta"' in l))}
+for what,a,want in (('full circle',(360,),True),('the other way',(-360,),True),('half a circle',(180,),False),('too slow',(360,True,True,4.0),False),('no lock-on',(360,False),False),('cane not powered up',(360,True,False),False)):
+    got=circle(*a); print('  ',what,got); assert bool(eggs&set(got))==want,what
+

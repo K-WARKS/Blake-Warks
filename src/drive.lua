@@ -102,7 +102,7 @@ function drive.wave(v, n, swing)                         -- the frame in which a
         end
         if not paid then return end
         local tr = v:call("get_GameObject"):call("get_Transform"); local p, z = tr:call("getJointByName", HAND):call("get_Position"), tr:call("get_AxisZ"); local yaw, pitch = math.atan(z.x, z.z), 0.0
-        local _, at = shared.lockTarget(v); if at then local x, y = at.x - p.x, at.z - p.z; pitch = math.atan(at.y - p.y, math.max(0.1, math.sqrt(x * x + y * y))) end
+        local _, at = shared.lockTarget(v); if at then local c = tr:call("getJointByName", "Chest"):call("get_Position"); local x, y = at.x - c.x, at.z - c.z; pitch = math.atan(at.y - c.y, math.max(0.1, math.sqrt(x * x + y * y))) end      -- aimed from the chest, as before (K: from the hand it tilted)
         if big then pitch = 0.0 end                      -- Over Drive's goes level, whoever is locked on (K)
         pitch = math.max(-math.rad(PITCH), math.min(math.rad(PITCH), pitch)); local roll = math.rad(big and OVER.roll or ROLL[n])
         local q = times(times({ math.cos(yaw / 2), 0, math.sin(yaw / 2), 0 }, { math.cos(pitch / 2), -math.sin(pitch / 2), 0, 0 }), { math.cos(roll / 2), 0, 0, math.sin(roll / 2) })      -- about x, up is negative

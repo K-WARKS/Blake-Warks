@@ -83,6 +83,7 @@ def lamps(d):
         for o in range(a, b - 3):
             if d[o:o + 4] in (bytes((0, 165, 255, 255)), bytes((0, 121, 255, 255))): d[o:o + 3] = OF_V; n += 1
     print('  lamps of the wave:', n); assert n; return bytes(d)
+INNER = 'VFX/EffectEditer/EFD_Player/EFD_Weapon/EFD_wp08_001/efd_wp08_001_003_02.efx'      # the impact of Drive's wave, called by the wave's own effect
 def brighter(d, key):
     d = bytearray(ghosts(d, GHOSTS[key]))
     for nm, a, b in layers(d):
@@ -274,9 +275,21 @@ if __name__ == '__main__':
                 for fx in paths(s, '.efx'):
                     was = read(fx, '.1769672'); rest = plain(was) if fx.endswith(('_004_02.efx', '_003_10.efx')) else ()
                     if fx.endswith('_003_10.efx'): was, rest = lamps(was), [*rest, *WAVE_LAMPS]
+                    inner, x = INNER in paths(was, '.efx'), None
+                    if inner:                                         # what it plays at the hit is a file of its own: sparks, flash, light. The script's tint isn't known to reach it, so violet is in the file, as for V's lights
+                        mine = INNER.replace('EFD_wp08_001', 'UBW_colour_' + key); write(out, mine, '.1769672', recolour(read(INNER, '.1769672'), hue or VIOLET)[0]); was = swap(was, INNER, mine)
                     if rest: x = apart(recolour(was, hue, leave=rest)[0], rest); folder, name = fx.rsplit('/', 1); last = folder.rsplit('/', 1)[1]; new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', x)
                     elif any(b for b in plain(was)) and len(plain(was)) == len(layers(was)): new = fx      # dust
                     else: new = effect(fx)
                     s = swap(s, fx, new)
                 write(out, sub.replace(EPV, epv), '.16', s); d = swap(d, sub, sub.replace(EPV, epv))
             write(out, around.replace(EPV, epv), '.16', d); write(out, SHELLS['prefab'] % own % key, '.16', swap(prefab, around, around.replace(EPV, epv)))
+    # TEST (v0.14.1): the wave is cut off behind its edge (K). The same wave in one piece: 6 grey and tinted by the script, 7 violet in the file, 8 Vergil's own
+    WAVE = INNER.replace('003_02', '003_10'); prefab, around = next((d, a) for own, d, a in thrown if own == WAVES_)
+    for key, hue in (('6', None), ('7', VIOLET), ('8', False)):
+        if hue is not False:
+            mine = {p: p.replace('EFD_wp08_001', 'UBW_colour_' + key) for p in (INNER, WAVE)}; write(out, mine[INNER], '.1769672', recolour(read(INNER, '.1769672'), hue)[0])
+            write(out, mine[WAVE], '.1769672', swap(recolour(lamps(read(WAVE, '.1769672')), hue, leave=WAVE_LAMPS)[0], INNER, mine[INNER]))
+        epv = EPV.replace('EPV_wp08_001', 'EPV_UBW_mir' + key); d = read(around, '.16'); sub, = [p for p in paths(d, '.pfb') if 'drive_prg' in p]; s = read(sub, '.16')
+        write(out, sub.replace(EPV, epv), '.16', swap(s, WAVE, mine[WAVE]) if hue is not False else s); write(out, around.replace(EPV, epv), '.16', swap(d, sub, sub.replace(EPV, epv)))
+        write(out, SHELLS['prefab'] % WAVES_ % key, '.16', swap(prefab, around, around.replace(EPV, epv)))

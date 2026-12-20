@@ -87,7 +87,7 @@ expect('sounds', take('SOUND'), [3438663417, 3664727337]); expect('less red than
 g.play(20, 5000); expect('second swing', now(), (191, 11)); expect('hit', g.dmg(), 7.5); g.DYING = True; expect('weakened: no damage', g.dmg(), 0.0)
 g.tick(45); g.play(20, 5000); expect('third swing', now(), (191, 12)); take('FX'); g.tick(30); expect('thrust', take('FX'), [902, 922, 100, 901, 921, -922, -902]); g.tick(40); g.play(20, 5000); expect('from the top', now(), (191, 13)); ten(); g.tick(2); expect('drawn again', g.PLACE, 'L_WeaponHand')
 arm = lambda: (g.L2.bank, g.L2.id); EMPTY = (0, 0xFFFFFFFF)
-g.tick(62); expect('arm layer free until shortly before he can walk', arm(), EMPTY); g.tick(4); expect('then on both layers', (now(), arm()), ((191, 10), (191, 20))); expect('in step', g.L2.frame, g.L0.frame)
+g.tick(60); expect('arm layer free until shortly before he can walk', arm(), EMPTY); g.tick(4); expect('then on both layers', (now(), arm()), ((191, 10), (191, 20))); expect('in step', g.L2.frame, g.L0.frame)
 g.tick(4); f = g.L2.frame; g.play(0, 5); expect('walks out: the arm goes on', (arm(), g.L2.frame, g.PLACE), ((191, 20), f + 1, 'L_WeaponHand')); g.tick(50); expect('sheathed', g.PLACE, 'Chest'); g.tick(15); expect('arm let go', arm(), EMPTY)
 ten(); g.tick(140); g.play(0, 0); g.tick(3); expect('standing: on the back, arm let go', (g.PLACE, arm()), ('Chest', EMPTY))
 ten(); g.tick(50); g.play(0, 7); expect('jumps out early: the arm alone', (arm(), g.L2.frame), ((191, 20), 64)); g.tick(5); g.DAMAGE = True; g.tick(1); expect('hit meanwhile: let go', (g.PLACE, arm()), ('Chest', EMPTY)); g.DAMAGE = False

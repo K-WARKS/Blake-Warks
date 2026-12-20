@@ -69,7 +69,8 @@ local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodg
 -- his loop (two each, `round` frames) over and over; left for 19, the last blow, when a round is over. Vergil plays three rounds after his combo, and after Stinger as many as he taps for (a press within 15 frames, at
 -- most 17 rounds). V: three, then as long as he taps, at most 14 and 7 (K). sure: frame of Stinger from which on a held button is no longer a tap, when the enemy is right before him; decide: frame of Combo B's
 -- thrust, 6 before it strikes and before its effects; skip: the beginning of 18 that is left out then, as he has the blade back already.
-local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [12] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 12, decide = 17, skip = 2 }
+local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [12] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 12, decide = 17, skip = 2,
+                  turn = 1, bright = { "flurry", "flurryb", "flurryc" } }                  -- which of the last blow's two lines is next; how bright the stabs are, for K to pick from
 SWINGS[18] = { million = true, air = true, hand = 0, back = 999, trail = {}, hits = { { 10, 11.9, 482, 12081 }, { 21, 22.9, 482, 12081 } }, sounds = { { 9, SND.flurry }, { 17, SND.flurry2 } },
                fx = { { 0, "stones" }, { 0, "stones2" }, { 11, "stones" }, { 11, "stones2" }, { 12, "flurry" } } }
 for i = 0, 14 do
@@ -80,7 +81,8 @@ for i = 0, 14 do
     s.fx[#s.fx + 1] = { f, "flurry" }
 end
 SWINGS[19] = { pace = { { 0, 1.8 }, { 12, 1.0 } }, hand = 0, back = 93, all = 85, stop = 123, trail = { { 67, 72 } }, hits = { { 3, 8.9, 482, 12081 }, { 32, 35, 483, 12082 } }, sounds = { { 0, SND.flurry2 }, { 36, SND.stab }, { 73, SND.back } },
-               fx = { { 32, "wind" }, { 33, "thrust" }, { 34, "dust" }, { 40, "stones" }, { 40, "stones2" } }, voice = { 11, 1415886990 } }
+               fx = { { 32, "wind" }, { 33, "thrust" }, { 34, "dust" }, { 40, "stones" }, { 40, "stones2" } },
+               voice = { 0, { 32037752, 3841313966 } } }      -- "Get thee gone", "Get thee hence": K's lines (add_lines.py), in turn, as Vergil has two. He says his at 11; these are longer, so that the last word is nearer the blow
 -- In the air. Vergil's level 2 from the start (K: it comes with Stinger 2). Hits as on the ground; no dust, stones or leap there, and effects of its own (docs/MIRAGE_EDGE.md).
 SWINGS[50] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 841, 12045 } }, sounds = { { 3, SND.rush } }, fx = { { 10, "air" }, { 18, "air" } }, voice = SWINGS[37].voice }
 SWINGS[52] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 3, SND.rush } }, voice = SWINGS[37].voice }
@@ -145,7 +147,7 @@ local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
 local AURA, APPEAR, PLAIN, LEVEL0 = 0, 11, 4, 11     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL0 asks for that of concentration 0
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } }, rush = { id = 907, file = "24", at = { 0.2, 0.0, 0.0 } },
-                 air = { id = 931, file = "101", at = { 0.2, 0.0, 0.0 }, group = "人_集中0_空中", rest = "人_集中2_空中" }, flurry = { id = 933, file = "40", at = { 0.0, 0.0, 0.0 }, root = true }, pierce = { id = 932, file = "20", at = { 0.0, 1.4, 2.4 }, relation = 1 } }      -- in the air: Vergil's 4-208 and 4-203
+                 air = { id = 931, file = "101", at = { 0.2, 0.0, 0.0 }, group = "人_集中0_空中", rest = "人_集中2_空中" }, flurry = { id = 933, file = "40", at = { 0.0, 0.0, 0.0 }, root = true }, flurryb = { id = 934, file = "40b", at = { 0.0, 0.0, 0.0 }, root = true }, flurryc = { id = 935, file = "40c", at = { 0.0, 0.0, 0.0 }, root = true }, pierce = { id = 932, file = "20", at = { 0.0, 1.4, 2.4 }, relation = 1 } }      -- in the air: Vergil's 4-208 and 4-203
 local PLAINLY, LEVEL2 = 20, 13                           -- in our files, what isn't blue for Vergil is a group of its own (build_mirage_edge.py): asked for by id + this, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
                  dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 },
@@ -168,7 +170,7 @@ local CUSTOM = 5
 
 local tune = state.mirage or {}; state.mirage = tune
 for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0, bright = 2 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -485,8 +487,9 @@ local lights = {}
 local function rush(on, what)                             -- what: "rush", "air" or Million Stab's "flurry", which also begins anew with each round
     for _, c in ipairs(lights) do try(c.call, c, "finishAll") end; lights = {}
     if not on then return end
-    lights[1] = request(blade.body, blade.vgo, THRUST[what].id, blade.hue and blade.glow.EmissiveColor_High)
-    if what == "flurry" or not dash.shadow then lights[2] = request(blade.body, blade.vgo, THRUST[what].id + PLAINLY) end
+    local which = what; if what == "flurry" then which = MILLION.bright[math.floor(tune.bright + 0.5)] or what end
+    lights[1] = request(blade.body, blade.vgo, THRUST[which].id, blade.hue and blade.glow.EmissiveColor_High)
+    if what == "flurry" or not dash.shadow then lights[2] = request(blade.body, blade.vgo, THRUST[which].id + PLAINLY) end
 end
 local function arrived(v, id, f)                         -- is it time for the stab?
     if id == SPOT or id == AIRSPOT then return f >= READY elseif id ~= RUSH and id ~= AIRRUSH or not dash then return false end
@@ -747,7 +750,10 @@ local function follow(v)                                 -- after it: everything
             elseif x[2] == "leap" then if dash and dash.alone then guarded("leap", onV, GROUND.leap.id, 10.0) end
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
-        if s.voice and from < s.voice[1] and f >= s.voice[1] then guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or s.voice[2], true) end
+        if s.voice and from < s.voice[1] and f >= s.voice[1] then
+            local line = s.voice[2]; if type(line) == "table" then line = line[MILLION.turn]; MILLION.turn = MILLION.turn % 2 + 1 end
+            guarded("voice", sound, s.full and v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 and s.full or line, true)
+        end
         for _, x in ipairs(s.sounds) do if from < x[1] and f >= x[1] then guarded("sound", sound, x[2]) end end
         for _, h in ipairs(playing.high and s.high or s.better and shared.skill("stinger2") and s.better or s.hits) do if f >= h[1] and f <= h[2] then guarded("strike", strike, v, h, s.nero) end end
         if s.all and f >= s.all - EARLY and f < s.back and not blade.away and not blade.going then guarded("arm", away, v, id, f) end      -- the same pose on both layers: nothing to see when he walks
@@ -889,6 +895,7 @@ return function()                                        -- the menu
         if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end
     end
     if changed then save() end
+    c, x = imgui.slider_int("Million Stab: brightness of the stabs", math.floor(tune.bright + 0.5), 1, #MILLION.bright); if c then tune.bright = x; changed = true end
     imgui.text("For testing:")
     for _, name in ipairs({ "griffon", "shadow" }) do
         local label = name:gsub("^.", string.upper)

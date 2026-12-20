@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.12.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.12.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,7 +14,9 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - v0.9.11: the flicker when drawing and putting away quickly is gone (K). Nothing is broken that is known.
 
 ## Next
-0. **Waiting for K's run of v0.12.0** (installed; needs a restart): Million Stab (4500 in Customize; hold B in Stinger or Combo B's thrust), a grunt on Combo A's first swing of the blade (Nero has none there, so it had none), the strong one on Combo B's thrust at frame 8 as Vergil's, a small camera shake on Stinger's stab. To look at: the colour of the flurry, above all the ghosts of the blade.
+0. **Waiting for K's run of v0.12.1** (installed; needs a restart). Million Stab is accepted but for its looks: three brightnesses of the stabs on a slider (Mirage Edge), K picks, then the other two files and the slider go; the light on the floor in V's own colour. Two lines in turn at the last blow. The Tyger on lock-on + forward + read.
+   The new lines are PCM; once K likes them he converts `wwise_input/ubw_tyger_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: The Tyger's `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
+   All texts in the menus are placeholders: K audits them once the moves are in.
 1. **Drive and Over Drive** are next, then **Round Trip**, a test after each. Everything about them is settled with K, so no new round of questions: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
    Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. New in v0.11.7, not commented on by K yet: after Combo B's second swing the cane goes round him instead of through him.
    Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.
@@ -73,6 +75,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - A layout can hide or change parts of a layout it includes (`ui3110.gui` hides the row's `t_movie`). Where the same row works in one menu and not in the other, compare those overrides.
 - The stand-ins must behave like the engine where it counts: all callbacks of an event run, and a motion that can't be found must fail the test.
 - In Lua, `tostring(try(...))` fails when the call returns nothing; write `tostring((try(...)))`.
+- **`src/mirage_edge.lua` has 199 of the 200 local variables Lua allows.** New values go into a table of their move (`MILLION`), not into new locals.
+- **A layer of an `.efx` can have a second colour, over time (`PtColor`),** which wins over the first and isn't reached by the script's tint; a mesh has its colour in its material's values. `efxa.py` shows both: look for blue there too when something stays blue.
 - `pakx.py` says MISSING for files that a Fluffy mod has replaced (K has Vergil motion mods). Take those from the patch archive by entry.
 
 ## Setup for a chat

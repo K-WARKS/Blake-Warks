@@ -25,6 +25,7 @@ POEMS = [  # (key, title, slot, stanzas); slot: neutral | dt_empty | forward | b
         ("v", 1053620301, 345184297),               # stanza 1 is V: "To see a World in a Grain of Sand..."
         ("k*", "auguries_of_innocence_")]),         # then K's stanzas: auguries_of_innocence_<n>, n = 2, 3, ...
     ("angel", "The Angel that presided o'er my birth", "dt_empty", [("v", 438040676, 326481841)]),
+    ("tyger", "The Tyger", "forward", [("k*", "tyger_")]),
     ("folly", "Proverbs of Hell", "back", [("req", 1947678887, 4.8)]),   # placeholder: V's "The hours of folly..."
 ]
 

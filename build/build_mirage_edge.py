@@ -65,8 +65,22 @@ def mirrored(d):
         struct.pack_into('<f', d, a + PLACE, 0.0 - x)
     return swap(bytes(d), 'R_WeaponHand', 'L_WeaponHand')
 # In it are copies of the blade as ghosts: a mesh whose colour is not in the layer but in two values of its material (EmissiveColor_Low and _High, named by their hash; four numbers each), which the script's tint does not reach.
-# As the glow of the blade in src/mirage_edge.lua; 4 (violet, and a colour of the player's own) with less red, as everything bright
-GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.2, 0.06, 1.0)}
+# 4: violet, and a colour of the player's own. (0.2, 0.06, 1.0), as dark as the blade, was too dark (K): three to pick from, with the light of the streaks; the file names' ends are in the script's MILLION.bright and THRUST
+GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.32, 0.14, 1.0)}
+STEPS = (('', 0.0, 1.4), ('b', 0.16, 1.8), ('c', 0.4, 2.3))                     # end of the name, how far to white, streaks
+# Its light on the floor has a colour of the layer and one over time (PtColor), which the script's tint doesn't reach: both as all of V's own lights have it
+LAMP, OF_V = 'ライト', bytes((177, 120, 255))
+def lamp(d):
+    d = bytearray(d); a, b = next((a, b) for nm, a, b in layers(d) if nm == LAMP)
+    for blue in (bytes((0, 165, 255, 255)), bytes((0, 121, 255, 255))): assert d.count(blue, a, b) == 1, blue; o = d.find(blue, a, b); d[o:o + 3] = OF_V
+    return bytes(d)
+def brighter(d, key, white, light):
+    d = bytearray(ghosts(d, [c + (1 - c) * white for c in GHOSTS[key]]))
+    for nm, a, b in layers(d):
+        if nm != '指向性 放射': continue
+        for _, offs in colours(d, a, b):
+            for o in offs[:2]: top = max(d[o:o + 3]); d[o:o + 3] = bytes(round(c * min(light, 255 / top)) for c in d[o:o + 3])
+    return bytes(d)
 def ghosts(d, rgb):
     d = bytearray(d)
     for name in ('EmissiveColor_Low', 'EmissiveColor_High'):
@@ -193,15 +207,17 @@ if __name__ == '__main__':
     folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; 
     for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
     for path in SLASH:                                       # Vergil's own blue
-        d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; d = apart(d, plain(d)); write(out, path.replace('EFD_pl0800', 'UBW_colou0'), '.1769672', lighter(d) if path == SLASH[0] else d)
+        d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; d = apart(d, plain(d)); [write(out, path.replace('EFD_pl0800', 'UBW_colou0').replace('.efx', end + '.efx'), '.1769672', lighter(d) if path == SLASH[0] else d) for end in (('', 'b', 'c') if path == FLURRY else ('',))]
     ours = lambda path, key: 'VFX/EffectEditer/EFD_Player/UBW_colou%s/%s' % (key, path.rsplit('/', 1)[1])
     for path in NERO_FX: write(out, ours(path, '0'), '.1769672', read(path, '.1769672'))
     for key, hue in COLOURS.items():
         for path in NERO_FX: write(out, ours(path, key), '.1769672', recolour(read(path, '.1769672'), hue)[0])
         def effect(path):
-            d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; rest = plain(d) if path in SLASH else (); was = d; d, n = recolour(d, hue, leave=rest)
+            d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; rest = plain(d) if path in SLASH else (); d, rest = (lamp(d), [*rest, LAMP]) if path == FLURRY else (d, rest); was = d; d, n = recolour(d, hue, leave=rest)
             if path in SLASH[1:]: d, flames = unfire(was, d); d = dim(d, LIGHT, flames, FLAME)
-            if path == FLURRY: d = ghosts(d, GHOSTS[key])
+            if path == FLURRY:
+                for end, *how in STEPS: write(out, ours(path, key).replace('.efx', end + '.efx'), '.1769672', apart(brighter(d, key, *how), rest))
+                return path
             d = apart(d, rest) if path in SLASH else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
             new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', lighter(d) if path == SLASH[0] else d); return new

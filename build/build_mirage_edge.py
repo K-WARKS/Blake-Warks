@@ -16,7 +16,7 @@ NERO_FX = ['VFX/EffectEditer/EFD_Player/EFD_pl0000/efd_03_pl0000_000_00.efx', 'V
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
-SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24', '101', '40')]     # trail, thrust, thrust's wind-up, Stinger's dash, that in the air, and Million Stab's flurry
+SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24', '101', '40', '62')]     # trail, thrust, thrust's wind-up, Stinger's dash, that in the air, Million Stab's flurry, and Drive's arcs
 # what is seen when the blade appears and goes; in grey for the script to colour
 COME = ['EFD_pl0200/efd_03_pl0200_600_00']
 LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
@@ -74,6 +74,15 @@ def lamp(d):
     d = bytearray(d); a, b = next((a, b) for nm, a, b in layers(d) if nm == LAMP)
     for blue in (bytes((0, 165, 255, 255)), bytes((0, 121, 255, 255))): assert d.count(blue, a, b) == 1, blue; o = d.find(blue, a, b); d[o:o + 3] = OF_V
     return bytes(d)
+# Drive's wave has two: the same two blues, one as the colour of a layer, one over time
+WAVE_LAMPS = 'ライト', 'ライト0'
+def lamps(d):
+    d = bytearray(d); n = 0
+    for nm, a, b in layers(d):
+        if nm not in WAVE_LAMPS: continue
+        for o in range(a, b - 3):
+            if d[o:o + 4] in (bytes((0, 165, 255, 255)), bytes((0, 121, 255, 255))): d[o:o + 3] = OF_V; n += 1
+    print('  lamps of the wave:', n); assert n; return bytes(d)
 def brighter(d, key):
     d = bytearray(ghosts(d, GHOSTS[key]))
     for nm, a, b in layers(d):
@@ -192,6 +201,7 @@ def nero(d, R):
 # The thrown blade of Round Trip is a thing of its own (a shell) with its own prefab, state machine, hits and effects. Ours is a copy, one per colour: half of his DT and no killing, as everywhere; RoundTripDeleteEffect switched off
 # in the state machine, as it asks for Vergil (the script shows the end); his hits by concentration (SetRequestColliderConcentRateSwitch) do nothing without Vergil, so the script asks for those of level 0.
 TRIP = 'shl08_002_roundtrip'; OWN = 'ubw_trip%s_roundtrip'
+DRIVE, WAVES_ = 'shl08_003_drive', 'ubw_trip%s_drive'      # Drive's wave the same way; nothing in its state machine has to be switched off, so that stays the game's own file
 SHELLS = dict(prefab='Prefab/Character/Player/Shell/%s.pfb', rcol='Collision/CharacterCollider/Shell/%s.rcol', fsm='Animation/Shell/%s.fsmv2')
 def shell_hits(d, R):
     d = bytearray(d); do, = struct.unpack_from('<Q', d, 40); n = 0
@@ -221,11 +231,11 @@ if __name__ == '__main__':
     src, out = sys.argv[1:3]; R = json.load(open(sys.argv[3])); read = lambda p, v: open(native(src, p, v), 'rb').read()
     write(out, RCOL.replace('pl0800', 'pl0200_UBW_Mirage'), '.10', colliders(read(RCOL, '.10'), R))
     write(out, NERO.replace('pl0000', 'pl0200_UBW_Nero'), '.10', nero(read(NERO, '.10'), R))
-    write(out, SHELLS['rcol'] % OWN % 0, '.10', shell_hits(read(SHELLS['rcol'] % TRIP, '.10'), R))
-    write(out, SHELLS['fsm'] % OWN % 0, '.30', switched_off(read(SHELLS['fsm'] % TRIP, '.30'), R, 'app.fsm2.shell.RoundTripDeleteEffect'))
-    thrown = read(SHELLS['prefab'] % TRIP, '.16')
-    for kind in ('rcol', 'fsm'): thrown = swap(thrown, SHELLS[kind] % TRIP, SHELLS[kind] % OWN % 0)
-    around, = [p for p in paths(thrown, '.pfb') if p.startswith(EPV)]; write(out, SHELLS['prefab'] % OWN % 0, '.16', thrown)
+    write(out, SHELLS['fsm'] % OWN % 0, '.30', switched_off(read(SHELLS['fsm'] % TRIP, '.30'), R, 'app.fsm2.shell.RoundTripDeleteEffect')); thrown = []
+    for his, own, kinds in ((TRIP, OWN, ('rcol', 'fsm')), (DRIVE, WAVES_, ('rcol',))):
+        write(out, SHELLS['rcol'] % own % 0, '.10', shell_hits(read(SHELLS['rcol'] % his, '.10'), R)); d = read(SHELLS['prefab'] % his, '.16')
+        for kind in kinds: d = swap(d, SHELLS[kind] % his, SHELLS[kind] % own % 0)
+        around, = [p for p in paths(d, '.pfb') if p.startswith(EPV)]; write(out, SHELLS['prefab'] % own % 0, '.16', d); thrown.append((own, d, around))
     blade = read(PREFAB, '.16'); b, = struct.unpack_from('<Q', blade, 0x20); objects, inst = fields(R, blade, b); assert inst[objects[-1]][0] == 'app.WeaponForceEdge'
     blade = without_last_component(blade); top, = [p for p in paths(blade, '.pfb') if p.startswith(EPV)]
     write(out, PREFAB.replace('wp08_001', 'ubw_mir0'), '.16', blade)
@@ -256,15 +266,17 @@ if __name__ == '__main__':
             write(out, sub.replace(EPV, epv), '.16', s); d = swap(d, sub, sub.replace(EPV, epv))
         write(out, top.replace(EPV, epv), '.16', d); print('  colour', key, *(effect(p).rsplit('/', 2)[1:] for p in SLASH))
         write(out, PREFAB.replace('wp08_001', 'ubw_mir' + key), '.16', swap(blade, top, top.replace(EPV, epv)))
-        d = read(around, '.16')                                  # the thrown one's effects: what isn't blue goes to group 2 there, too, which the script asks for uncoloured
-        for sub in paths(d, '.pfb'):
-            if not sub.startswith(EPV) or 'CharacterHit' in sub: continue      # the common hits, Nero's: as they are
-            s = read(sub, '.16')
-            for fx in paths(s, '.efx'):
-                was = read(fx, '.1769672'); rest = plain(was) if fx.endswith('_004_02.efx') else ()
-                if rest: x = apart(recolour(was, hue, leave=rest)[0], rest); folder, name = fx.rsplit('/', 1); last = folder.rsplit('/', 1)[1]; new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', x)
-                elif any(b for b in plain(was)) and len(plain(was)) == len(layers(was)): new = fx      # dust
-                else: new = effect(fx)
-                s = swap(s, fx, new)
-            write(out, sub.replace(EPV, epv), '.16', s); d = swap(d, sub, sub.replace(EPV, epv))
-        write(out, around.replace(EPV, epv), '.16', d); write(out, SHELLS['prefab'] % OWN % key, '.16', swap(thrown, around, around.replace(EPV, epv)))
+        for own, prefab, around in thrown:
+            d = read(around, '.16')                                  # the thrown one's effects: what isn't blue goes to group 2 there, too, which the script asks for uncoloured
+            for sub in paths(d, '.pfb'):
+                if not sub.startswith(EPV) or 'CharacterHit' in sub: continue      # the common hits, Nero's: as they are
+                s = read(sub, '.16')
+                for fx in paths(s, '.efx'):
+                    was = read(fx, '.1769672'); rest = plain(was) if fx.endswith(('_004_02.efx', '_003_10.efx')) else ()
+                    if fx.endswith('_003_10.efx'): was, rest = lamps(was), [*rest, *WAVE_LAMPS]
+                    if rest: x = apart(recolour(was, hue, leave=rest)[0], rest); folder, name = fx.rsplit('/', 1); last = folder.rsplit('/', 1)[1]; new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', x)
+                    elif any(b for b in plain(was)) and len(plain(was)) == len(layers(was)): new = fx      # dust
+                    else: new = effect(fx)
+                    s = swap(s, fx, new)
+                write(out, sub.replace(EPV, epv), '.16', s); d = swap(d, sub, sub.replace(EPV, epv))
+            write(out, around.replace(EPV, epv), '.16', d); write(out, SHELLS['prefab'] % own % key, '.16', swap(prefab, around, around.replace(EPV, epv)))

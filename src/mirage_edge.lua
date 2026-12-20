@@ -94,6 +94,9 @@ SWINGS[2].voice[2] = SWINGS[1].voice[2]                   -- "Dance for me" and 
 SWINGS[41] = { hand = 0, back = 44, stop = 58, puts = 15, trail = {}, hits = {}, sounds = {} }
 SWINGS[3] = { air = true, hand = 999, back = 0, trail = {}, hits = {}, sounds = {} }
 SWINGS[4] = { air = true, hand = 999, back = 0, trail = {}, hits = {}, sounds = {}, hover = 50, drops = { 30, 55, 0.35 } }
+-- Drive (src/drive.lua). waves: the frames in which a slash throws one. Everything Vergil's; his voice is at 1, too ("Go to hell"). His arcs of light on the right and on the left change places, as he does.
+SWINGS[38] = { pace = { { 0, 1.0 }, { 20, 1.8 }, { 52, 1.0 } }, hand = 4, back = 121, all = 118, stop = 136, trail = { { 18, 26 }, { 42, 50 } }, hits = { { 22, 25, 489 } }, waves = { 25, 47 }, sounds = { { 23, 1678330133 }, { 41, 1678330133 }, { 104, SND.back } },
+               fx = { { 16, "slash" }, { 38, "slash2" } }, voice = { 1, 2968520537 } }
 -- In the air. Vergil's level 2 from the start (K: it comes with Stinger 2). Hits as on the ground; no dust, stones or leap there, and effects of its own (docs/MIRAGE_EDGE.md).
 SWINGS[50] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 841, 12045 } }, sounds = { { 3, SND.rush } }, fx = { { 10, "air" }, { 18, "air" } }, voice = SWINGS[37].voice }
 SWINGS[52] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 3, SND.rush } }, voice = SWINGS[37].voice }
@@ -160,7 +163,8 @@ local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
 local AURA, APPEAR, PLAIN, LEVEL0 = 0, 11, 4, 11     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL0 asks for that of concentration 0
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } }, rush = { id = 907, file = "24", at = { 0.2, 0.0, 0.0 } },
-                 air = { id = 931, file = "101", at = { 0.2, 0.0, 0.0 }, group = "人_集中0_空中", rest = "人_集中2_空中" }, flurry = { id = 933, file = "40", at = { 0.0, 0.0, 0.0 }, root = true }, pierce = { id = 932, file = "20", at = { 0.0, 1.4, 2.4 }, relation = 1 } }      -- in the air: Vergil's 4-208 and 4-203
+                 air = { id = 931, file = "101", at = { 0.2, 0.0, 0.0 }, group = "人_集中0_空中", rest = "人_集中2_空中" }, flurry = { id = 933, file = "40", at = { 0.0, 0.0, 0.0 }, root = true }, pierce = { id = 932, file = "20", at = { 0.0, 1.4, 2.4 }, relation = 1 },
+                 slash = { id = 934, file = "62", at = { 0.0, 1.0, 0.0 }, turn = { -8.0, 0.0, 60.0 }, scale = 1.2, life = 0.5 }, slash2 = { id = 935, file = "62", at = { 0.0, 1.0, 0.0 }, turn = { -8.0, 0.0, 120.0 }, scale = 1.2, life = 0.5 } }      -- in the air: Vergil's 4-208 and 4-203
 local PLAINLY, LEVEL2 = 20, 13                           -- in our files, what isn't blue for Vergil is a group of its own (build_mirage_edge.py): asked for by id + this, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
                  dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 },
@@ -274,7 +278,7 @@ local function addEffects()                              -- Vergil's attack moti
     add(blade.oem, LEVEL0, TRAIL, string.format(SLASH, blade.look[2], "10"), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } })
     for _, e in pairs(THRUST) do
         local path = string.format(SLASH, blade.look[2], e.file)
-        local function where(group) return { joint = not e.root and "Null_Offset" or nil, at = e.at, relation = e.relation, group = group } end
+        local function where(group) return { joint = not e.root and "Null_Offset" or nil, at = e.at, relation = e.relation, turn = e.turn, scale = e.scale, group = group } end
         add(blade.body, LEVEL0, e.id, path, where(e.group)); add(blade.body, LEVEL2, e.id + PLAINLY, path, where(e.rest))
     end
     for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash, GROUND.path, GROUND.scrape, GROUND.stones, GROUND.stones2, GROUND.leap }) do add(blade.body, PLAIN, e.id, e.path, e) end
@@ -487,6 +491,7 @@ local function next(v, was, b, id, f)                    -- the motion to put in
         if f_ >= NERO.pause and shared.skill("roulette") and not NERO.spun then if full(v) then return NERO.roulette, 5.0 end; NERO.no = true end
         return NERO.third, 0.0
     end
+    if shared.drive.asked() then shared.drive.take(); return 38, 4.0 end                                      -- asked before the others, as Vergil's. He has the bar for it: with less there is no blade (KEEP)
     if v:call("get_isLockOn") and v:call("get_padInput"):call("isBackInput", 45.0) then return UPWARD, 4.0 end
     if v:call("get_isLockOn") and v:call("get_padInput"):call("isFrontInput", 45.0) then return helper(v) and RUSH or SPOT, 4.0 end
     if shared.weakenedNear(v) then return end
@@ -770,6 +775,7 @@ local function follow(v)                                 -- after it: everything
             if id == HOP then climb.top = math.max(climb.top, height(v)) elseif id == LIFT then guarded("lift", lift, v, f) end
         end
         if s.air then guarded("fly", fly, v, id, f, speed) end
+        if s.waves then for i, w in ipairs(s.waves) do if from < w and f >= w then shared.drive.wave(v, i) end end end
         if s.throws and from < s.throws and f >= s.throws then shared.trip.throw(v) end
         if id >= AIRRUSH or s.hover then guarded("ahead", ahead, v, id, from, f, speed) end
         if blade.away == 41 then
@@ -821,7 +827,8 @@ end
 
 local function struck()                                   -- has the swing made its last hit?
     if climb or dash and playing.id ~= STAB and playing.id ~= AIRSTAB then return false end
-    local h = SWINGS[playing.id].hits; return SWINGS[playing.id].cane ~= nil or #h > 0 and h[#h][2] < 99 and playing.at > h[#h][2]
+    local h, w = SWINGS[playing.id].hits, SWINGS[playing.id].waves; if w then return playing.at > w[#w] end
+    return SWINGS[playing.id].cane ~= nil or #h > 0 and h[#h][2] < 99 and playing.at > h[#h][2]
 end
 
 -- V's own moves that need DT: without enough the game does nothing at all. The bars and the sound say so now, at the same buttons and under the same conditions.

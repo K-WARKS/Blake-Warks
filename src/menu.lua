@@ -26,6 +26,8 @@ local SKILLS = {
       "Farther, and now also in mid-air, once\r\nper jump: Griffon pulls V along.\r\nWith a full DT Gauge he needs no help." },
     { id = 907, key = "millionstab", page = EDGE, sold = 31, name = "72f11b32-1fc7-4027-9877-d5fc4ca7ee47", nil,
       "A storm of stabs, longer the more\r\n<ICON ACT_BtnR> is tapped, most after Stinger." .. DT, "Hold <ICON ACT_BtnR> in Stinger, or tap it quickly\r\nduring Combo B's second blade swing" },
+    { id = 915, key = "drive", page = EDGE, sold = 32, name = "2b95f114-1c60-49e2-a28e-83ba8c43d312", nil,
+      "Two slashes, and each sends a wave of\r\ndemonic power ahead." .. DT, "While locked on, press <ICON ACT_LS> back,\r\nthen forward+<ICON ACT_BtnR>" },
     { id = 908, key = "roundtrip", page = EDGE, sold = 28, name = "2b7ebac6-f546-4232-b3a1-1343421cf83a", nil,
       "Throws Mirage Edge. It turns on the spot,\r\npulls enemies in, and returns when\r\n<ICON ACT_BtnR> is pressed." .. DT, "Hold <ICON ACT_BtnR>, then release when\r\nMirage Edge glows" },
     { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,
@@ -50,6 +52,7 @@ local TEXTS = {
     stinger = { "928cc101-221b-493b-9df4-737331d15d8a", "08805405-d5b5-4a9c-8229-8d6d1e358fd7" },
     stinger2 = { "8d7ff686-772c-4f22-b46d-5a02d4772d0d", "35d66a11-e25f-4d1d-bc6d-8f499e54e0f2" },
     millionstab = { "e1e3c9f2-da13-40f9-b638-0341e74275b1", "87f7a829-2325-4b4b-a710-bf2112d5a095" },
+    drive = { "ce854c01-2485-49ee-9563-f62c31bdecfa", "887eab99-3245-4c56-8e75-a8f1cd64a641" },
     roundtrip = { "11dc8c5b-8342-4969-92e7-4afd7f99283d", "44a85427-fbce-46e5-8256-8823d6348c6b" },
     aerial = { "6ed5b450-3f53-47ba-bc4a-243688966fed", "a0c216b9-8212-4f8f-ad85-55e26aeded85" },
     roulette = { "8a048c5e-caf1-41c4-94c9-e9c9ddb2b801", "2378b82c-5ebe-4d82-be0f-484984371a9e" },
@@ -112,7 +115,7 @@ local function offer(ui)                                 -- Customize
         local goods = to:get_field("PriceList"); if not goods then error("no list of goods") end
         if not each(goods, function(p) if p:get_field("SkillID") == s.id then return true end end) then
             local from = each(s.nero and neros or his, function(c) return each(c:get_field("PriceList"), function(p) if p:get_field("SkillID") == s.sold then return p end end) end); if not from then error("nobody sells " .. s.sold) end
-            local p = copy("app.SkillPriceParameter", from, 0x60); p:set_field("SkillID", s.id); p:set_field("IsCanTry", false)
+            local p = copy("app.SkillPriceParameter", from, 0x60); p:set_field("SkillID", s.id); p:set_field("IsCanTry", false); p:set_field("IsLevelize", false); p:set_field("SuperiorID", -1)
             if s.nero then p:set_field("Price", s.price); p:set_field("UnlockID", s.needs or -1); for k, t in ipairs({ s.name, TEXTS[s.key][1], TEXTS[s.key][2] }) do put(p, 0x20 + 0x10 * k, t) end end
             goods:call("Add", p)
         end

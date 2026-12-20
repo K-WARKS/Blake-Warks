@@ -317,6 +317,7 @@ local function lockTarget(v)                             -- the enemy V is locke
     if x * x + y * y + z * z > MAX_RANGE * MAX_RANGE then return nil end
     return o, b
 end
+shared.lockTarget = lockTarget
 local function stormStart(v)
     local lock, centre = lockTarget(v); if not lock then return end
     storm = { t = 0.0, turn = 0.0, rate = 1.0, state = "turn", lock = lock:add_ref(), centre = centre }

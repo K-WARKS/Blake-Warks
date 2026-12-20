@@ -580,6 +580,7 @@ local function start(v, l, b, id, f)                     -- before the motion up
             if not new then new, blend = shared.trip.now(id, f) end                                          -- let go while it glows: thrown out of the swing
         end
     end
+    if playing and playing.id >= 45 and playing.id <= 47 and new ~= 46 and new ~= 47 and (new or b ~= BANK or id ~= playing.id) then shared.drive.note(b, id, f, new, playing.id) end      -- TEMPORARY (v0.15.1): what follows Over Drive, and who asked
     if (new == STAB or new == MILLION.id) and dash and dash.shadow then leap = time + 1.5 end
     if new == STAB or new == AIRSTAB or new == MILLION.id or new == MILLION.last then rush(false) end
     if new then

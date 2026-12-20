@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.15.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.15.1-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,7 +14,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - The cut-off behind the wave's edge is much smaller now, a little at its foot early in the flight; K lets it lie (cause unknown).
 
 ## Next
-0. **Waiting for K's run of v0.15.0** (installed; full restart): Over Drive, built to K's seven answers (`docs/MIRAGE_EDGE.md`, *Over Drive*). Drive's waves now leave from the weapon hand, not the chest. Once accepted: list what is still open in the whole mod for K to pick from (his request), and update this file.
+0. **Waiting for K's run of v0.15.1** (installed; full restart). K's run of v0.15.0: 1, 3, 4, 5, 9 good; a swing follows the wave and cuts the line (cause not found: the stand-ins don't show it; v0.15.1 logs what follows OD, `drive.note`, TEMPORARY, remove once found); the wave pink (fixed: `dim`); the wave aimed at the target (fixed: level); no charge sounds (added). Read the log for `[UBW drive] after`. Once accepted: list what is still open in the whole mod for K to pick from (his request), and update this file.
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.

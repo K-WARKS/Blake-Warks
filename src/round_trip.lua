@@ -171,6 +171,8 @@ function trip.now(id, f)                                 -- out of a swing
     if out or not THROWS[id] or f < THROWS[id] or time - b.loaded >= LOADED then return end
     b.loaded, b.pending = -10.0, false; return (id == AIRCALL or id > 50) and AIRTHROW or THROW, 8.0
 end
+function trip.held() return b.held end                 -- B as the player holds it, whatever the game is told of it
+function trip.drop() dark(); b.mode, b.ready, b.loads, b.pending, b.loaded, b.tap = "off", false, false, false, -10.0, 0 end      -- the press held now is another move's (Over Drive): nothing more from it
 function trip.throw(v) guarded("throw", throw, v) end
 function trip.reset()
     forget(); b.loaded = -10.0; local o = out; out = nil

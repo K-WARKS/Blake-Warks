@@ -283,7 +283,11 @@ if __name__ == '__main__':
                     inner, x = INNER in paths(was, '.efx'), None
                     if inner:                                         # what it plays at the hit is a file of its own: sparks, flash, light. The tint reaches it (K, v0.14.1), so for the custom colour it is grey, as the rest: violet in the file and the tint on it made the sparks' white core violet (K)
                         mine = INNER.replace('EFD_wp08_001', 'UBW_colour_' + key); write(out, mine, '.1769672', recolour(read(INNER, '.1769672'), hue)[0]); was = swap(was, INNER, mine)
-                    if rest: x = recolour(was, hue, leave=rest)[0]; x = x if fx.endswith(('_003_10.efx', '_003_11.efx')) else apart(x, rest); folder, name = fx.rsplit('/', 1); last = folder.rsplit('/', 1)[1]; new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', x)
+                    if rest:
+                        x = recolour(was, hue, leave=rest)[0]
+                        if fx.endswith('_003_11.efx'): x, flames = unfire(was, x); x = dim(x, LIGHT, flames, FLAME)      # its smoke and dust have light 50-100: violet that bright loses its blue at the top and is pink (K, v0.15.0)
+                        elif not fx.endswith('_003_10.efx'): x = apart(x, rest)
+                        folder, name = fx.rsplit('/', 1); last = folder.rsplit('/', 1)[1]; new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', x)
                     elif any(b for b in plain(was)) and len(plain(was)) == len(layers(was)): new = fx      # dust
                     else: new = effect(fx)
                     s = swap(s, fx, new)

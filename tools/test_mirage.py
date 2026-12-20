@@ -358,24 +358,29 @@ expect('its effect a frame later, if not at once', list(g.WAVES[2].fx.values()),
 fresh(); flick(); g.tick(60); g.LOCK = g.FORWARD = False; g.play(0, 0); g.RAWB = True; g.tick(2); g.RAWB = False; g.tick(3); expect('the next press is none', now(), (191, 13))
 fresh(); g.DT = 1400; flick(); g.tick(50); expect('the last bar', g.DT, 400); expect('the blade is still there', g.shared.mirage, True); g.LOCK = g.FORWARD = False; g.play(0, 0); g.tick(90); expect('and goes after the move', g.shared.mirage, False)
 # --- Over Drive ---
-print('hooks', sorted(k for k in L.eval('HOOKD').keys() if 'createShell' in k or 'Shell' in k))
-def overdrive(at=50, hold=0, dt=5000, bought=True):      # Drive, then B pressed anew at that frame of it and held so many frames after the loop began; the swings seen
-    fresh(); g.OVERS = bought; g.DT = dt; flick(); g.LOCK = g.FORWARD = False; g.TAKES = False; seen = []
+def overdrive(at=50, hold=0, dt=5000, bought=True, takes=False, after=0):      # Drive, then B pressed anew at that frame of it and held so many frames after the loop began; the swings seen
+    fresh(); g.OVERS = bought; g.DT = dt; flick(); g.LOCK = g.FORWARD = False; g.TAKES = False; seen = []      # takes: the game starts V's attack on any press it is told of, once Over Drive is on
     while g.L0.frame < at and now()[1] == 38: g.tick(1)
     g.RAWB = True; loop = None; n = 0
     while n < 900:
         g.tick(1); n += 1; i = now()[1]
         if not seen or seen[-1] != i: seen.append(i)
+        if takes and i == 45: g.TAKES = True
         if i == 46 and loop is None: loop = n
         if loop is not None and n - loop >= hold: g.RAWB = False
         if i not in (38, 45, 46, 47): break
-        if i == 47 and g.L0.frame > 40: break
+        if i == 47 and g.L0.frame > 40 + after: break
     g.RAWB = False; g.TAKES = True; return seen
-g.MADE = 0; L.execute('WAVES={}'); seen = overdrive(hold=250); W = g.WAVES[g.MADE]
+g.MADE = 0; L.execute('WAVES={}'); take('SOUND'); seen = overdrive(hold=250); W = g.WAVES[g.MADE]; snd = take('SOUND')
+expect("his charge's sounds: begun once, ended once", (snd.count(1535384810), snd.count(407841494), snd.index(1535384810) < snd.index(407841494)), (1, 1, True))
 expect('Drive, start, loop, release', [x for x in seen if x in (38, 45, 46, 47)], [38, 45, 46, 47]); expect('the third level: its effect, its glows on the blade', (W.level, list(W.fx.values())), (3, ['9*']))
 fx = take('FX'); expect('glows 1, 2, 3, each ended', [x for x in fx if x in (1, 2, 3, -1, -2, -3)], [1, -1, 2, -2, 3, -3])
 x, y, z = L.eval('{over(WAVES[MADE].rot)}').values(); expect('rolled 90, mirrored (as Drive: -20 measures 20)', round(math.degrees(math.atan2(x, y)), 1), 90.0); expect('two bars: Drive and Over Drive', g.DT, 3000.0)
-expect('the line', 1527027396 in take('SAID') + take('SOUND'), True)
+expect('the line', 1527027396 in take('SAID') + snd, True)
+g.Y = -3.0; g.LOCK = True; seen = overdrive(hold=10); x, y, z = L.eval('{ahead(WAVES[MADE].rot)}').values(); g.LOCK = False; g.Y = 0
+expect('level, though who is locked on is higher', round(y, 3), 0.0)
+expect('Round Trip neither loads nor glows from Over Drive\'s press', [x for x in snd if x in (4001776391, 1444191021)], [])
+g.PRESSES = 0; seen = overdrive(hold=60, takes=True, after=80); expect('nothing after it, and the game told of no press but Drive\'s and its own', (seen[-1], g.PRESSES), (47, 2))
 g.MADE = 0; seen = overdrive(hold=0); expect('tapped: level 1', (g.WAVES[g.MADE].level, list(g.WAVES[g.MADE].fx.values())), (1, ['3*']))
 seen = overdrive(hold=130); expect('held 130 frames: level 2', g.WAVES[g.MADE].level, 2)
 seen = overdrive(at=40); expect('pressed before 45: no Over Drive', 45 in seen, False)
@@ -386,7 +391,7 @@ fresh(); g.OVERS = True; flick(); g.LOCK = g.FORWARD = False; g.TAKES = False
 while g.L0.frame < 50: g.tick(1)
 g.RAWB = True
 while now()[1] != 46: g.tick(1)
-g.tick(30); take('FX'); g.MADE = 0; g.play(0, 0); g.tick(3); g.RAWB = False; g.TAKES = True; g.tick(100); expect('jumped out of the charge: no wave, the bar kept, the glow ended', (g.MADE, g.DT, take('FX').count(-1)), (0, 4000.0, 1))
+g.tick(30); take('FX'); take('SOUND'); g.MADE = 0; g.play(0, 0); g.tick(3); g.RAWB = False; g.TAKES = True; g.tick(100); expect('jumped out of the charge: no wave, the bar kept, the glow and its sound ended', (g.MADE, g.DT, take('FX').count(-1), take('SOUND').count(407841494)), (0, 4000.0, 1, 1))
 L.execute('''EXPL=nil; local single=sdk.get_managed_singleton; local w=WAVES[1].o; HOOKD['app.player.pl0800.wp08_003.shell.DriveShell:createShell'][1]{nil, w}; EXPL=obj{get_GameObject=obj{}, get_Valid=true, get_isDelete=false, get_cachedHitController=obj{}, registRequestCollider=function(id) REQ[#REQ+1]='E'..id end}
   for k, h in pairs(HOOKD) do if k:find('ShellManager:createShell') then h[2](EXPL) end end; HOOKD['app.player.pl0800.wp08_003.shell.DriveShell:createShell'][2](0)''')
 expect('no errors in it', [x for x in g.LOG.values() if 'error' in x], [])

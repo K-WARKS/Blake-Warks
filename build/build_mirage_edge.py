@@ -16,7 +16,7 @@ NERO_FX = ['VFX/EffectEditer/EFD_Player/EFD_pl0000/efd_03_pl0000_000_00.efx', 'V
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
 PREFAB = 'Prefab/Character/Player/Weapon/wp08_001_forceedge.pfb'
 EPV = 'VFX/EffectProvider/EPV_Player/EPV_Weapon/EPV_wp08_001/'
-SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24', '101')]     # trail, thrust, thrust's wind-up, Stinger's dash, and that in the air
+SLASH = ['VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_004_%s.efx' % n for n in ('10', '20', '102', '24', '101', '40')]     # trail, thrust, thrust's wind-up, Stinger's dash, that in the air, and Million Stab's flurry
 # what is seen when the blade appears and goes; in grey for the script to colour
 COME = ['EFD_pl0200/efd_03_pl0200_600_00']
 LIGHT = 12.0                                             # as bright as a layer of those may be; some have 100 and more
@@ -56,6 +56,23 @@ def lighter(d, k=TRAIL):
         if nm not in ('剣軌跡_グロー', '剣軌跡_オーラ集中0.1'): continue
         for kind, offs in colours(d, a, b): o = offs[1] + 4; assert kind == 33; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] * k); done += 1
     assert done == 2, done; return bytes(d)
+# Million Stab's flurry stands a little to the side where the blade is: there for Vergil's right hand, here for V's left
+FLURRY = SLASH[5]
+def mirrored(d):
+    d = bytearray(d); PLACE = 64
+    for nm, a, b in layers(d):
+        x, y, z, u, v, w, *size = struct.unpack_from('<9f', d, a + PLACE); assert size == [1, 1, 1] and v == w == 0, nm
+        struct.pack_into('<f', d, a + PLACE, 0.0 - x)
+    return swap(bytes(d), 'R_WeaponHand', 'L_WeaponHand')
+# In it are copies of the blade as ghosts: a mesh whose colour is not in the layer but in two values of its material (EmissiveColor_Low and _High, named by their hash; four numbers each), which the script's tint does not reach.
+# As the glow of the blade in src/mirage_edge.lua; 4 (violet, and a colour of the player's own) with less red, as everything bright
+GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.2, 0.06, 1.0)}
+def ghosts(d, rgb):
+    d = bytearray(d)
+    for name in ('EmissiveColor_Low', 'EmissiveColor_High'):
+        key = struct.pack('<I', murmur(name.encode())); assert d.count(key) == 1, name; o = d.find(key)
+        assert struct.unpack_from('<I', d, o + 4)[0] == 0x10004 and struct.unpack_from('<f', d, o + 24)[0] == 1.0, name; struct.pack_into('<3f', d, o + 12, *rgb)
+    return bytes(d)
 def apart(d, rest):
     names, which, table = groups(d); t = dict(zip(which, table)); OURS_, NONE_, REST_ = (x + (AIR if OURS + AIR in t else '') for x in (OURS, NONE, REST)); rest = [names.index(x) for x in rest]; assert len(set(names)) == len(names); low = t[OURS_][1]
     new = {OURS_: [i for i in low if i not in rest], REST_: [i for i in low if i in rest], NONE_: sorted({*t[NONE_][1], *t[REST_][1]} - {*low})}
@@ -82,7 +99,7 @@ def wave(d, end):
         x, y, z, a, b, c, *size = struct.unpack_from('<9f', d, at[nm] + PLACE); assert size == [1, 1, 1] and a == c == 0, (nm, a, c, size)
         struct.pack_into('<6f', d, at[nm] + PLACE, z + 0.0, y, 0.0 - x, a, round((b + math.pi / 2 + math.pi) % (2 * math.pi) - math.pi, 4) + 0.0, c)
     return bytes(d)
-BLADE = [range(400, 480), range(800, 870), range(12000, 12100), range(13000, 13100)]     # Force Edge; the 12000s and 13000s are boxes before him that help near hits
+BLADE = [range(400, 490), range(800, 870), range(12000, 12100), range(13000, 13100)]     # Force Edge; the 12000s and 13000s are boxes before him that help near hits
 # Combo A uses the sets of Vergil's level 1: one hit per slash. At level 2 every slash hits twice, which makes the enemy twitch; a slash
 # gets the damage and DT of those two hits together.
 COMBO = {402: 18, 403: 20, 404: 14, 405: 16, 406: 18, 12001: 18, 12002: 20, 12003: 14, 12004: 16, 12005: 18}; COMBO_DAMAGE = 20
@@ -176,14 +193,15 @@ if __name__ == '__main__':
     folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; 
     for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
     for path in SLASH:                                       # Vergil's own blue
-        d = read(path, '.1769672'); d = apart(d, plain(d)); write(out, path.replace('EFD_pl0800', 'UBW_colou0'), '.1769672', lighter(d) if path == SLASH[0] else d)
+        d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; d = apart(d, plain(d)); write(out, path.replace('EFD_pl0800', 'UBW_colou0'), '.1769672', lighter(d) if path == SLASH[0] else d)
     ours = lambda path, key: 'VFX/EffectEditer/EFD_Player/UBW_colou%s/%s' % (key, path.rsplit('/', 1)[1])
     for path in NERO_FX: write(out, ours(path, '0'), '.1769672', read(path, '.1769672'))
     for key, hue in COLOURS.items():
         for path in NERO_FX: write(out, ours(path, key), '.1769672', recolour(read(path, '.1769672'), hue)[0])
         def effect(path):
-            d = read(path, '.1769672'); rest = plain(d) if path in SLASH else (); was = d; d, n = recolour(d, hue, leave=rest)
+            d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; rest = plain(d) if path in SLASH else (); was = d; d, n = recolour(d, hue, leave=rest)
             if path in SLASH[1:]: d, flames = unfire(was, d); d = dim(d, LIGHT, flames, FLAME)
+            if path == FLURRY: d = ghosts(d, GHOSTS[key])
             d = apart(d, rest) if path in SLASH else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
             new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', lighter(d) if path == SLASH[0] else d); return new

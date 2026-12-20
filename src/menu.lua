@@ -24,6 +24,8 @@ local SKILLS = {
       "Shadow carries V forward as a wave,\r\nand he runs the enemy through.\r\nWith a full DT Gauge he needs no help." },
     { id = 904, key = "stinger2", page = EDGE, sold = 30, name = "31799167-b850-481d-9968-5943372e564b", nil,
       "Farther, and now also in mid-air, once\r\nper jump: Griffon pulls V along.\r\nWith a full DT Gauge he needs no help." },
+    { id = 907, key = "millionstab", page = EDGE, sold = 31, name = "72f11b32-1fc7-4027-9877-d5fc4ca7ee47", nil,
+      "The thrust becomes a storm of stabs,\r\nlonger after Stinger than in Combo B." .. DT, "Hold <ICON ACT_BtnR> in Stinger or in Combo B's\r\nlast thrust, then tap it for more" },
     { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,
       "Launches an enemy skyward. Hold <ICON ACT_BtnR>\r\nto follow: Griffon lifts V up.\r\nWith a full DT Gauge he needs no help." },
 }
@@ -45,6 +47,7 @@ local TEXTS = {
     helm = { "3d069633-30b1-4ac5-aa43-ed57312fa5f3", "acddde9d-2020-44b4-aee7-96c6e16d00a2" },
     stinger = { "928cc101-221b-493b-9df4-737331d15d8a", "08805405-d5b5-4a9c-8229-8d6d1e358fd7" },
     stinger2 = { "8d7ff686-772c-4f22-b46d-5a02d4772d0d", "35d66a11-e25f-4d1d-bc6d-8f499e54e0f2" },
+    millionstab = { "e1e3c9f2-da13-40f9-b638-0341e74275b1", "87f7a829-2325-4b4b-a710-bf2112d5a095" },
     aerial = { "6ed5b450-3f53-47ba-bc4a-243688966fed", "a0c216b9-8212-4f8f-ad85-55e26aeded85" },
     roulette = { "8a048c5e-caf1-41c4-94c9-e9c9ddb2b801", "2378b82c-5ebe-4d82-be0f-484984371a9e" },
     hightime = { "048273b3-8a29-46d4-b196-a6d759890313", "a6fd374e-4091-474f-8067-cdaa0d6fa917" },

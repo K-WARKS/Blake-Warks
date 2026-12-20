@@ -35,7 +35,7 @@ GROUNDED=true; LOCK, BACKWARD, FLOWN, Y = false, false, {}, 0
 vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,Z) end, get_AxisZ=function() return AX end, get_Rotation=function() return 'turn' end, getJointByName=function(n) assert(n=='R_Hand'); return obj{get_Position=function() return vec(0.2,Y+1.4,Z+0.8) end} end}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 COUNT, OFF, STICK_L, KEEPS = 0, 0, 0, nil; SUP=obj{}; SUP.f.Griffon=obj{}; TRK=obj{}; TRK.f.Support=SUP
 HAD=vec(0,0,0); V = obj{get_inertiaVectorReserved=function() return HAD end, get_playerTrack=function() return TRK end, set_inertiaVectorReserved=function(p) KEEPS=p.x+p.z; HAD=p end, get_inputAngleDiff=function() return OFF end, get_jumpAttackCount=function() return COUNT end, set_jumpAttackCount=function(x) COUNT=x end, get_address=function() return 'V' end, set_position=function(p) Z=p.z; Y=p.y end, get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
-  get_GameObject=vgo, _=0, get_devilTriggerGauge=function() return DT end, get_maxDevilTriggerGauge=6000, get_griffon=function() return griffon end, get_shadow=function() return shadow end, get_nightmare=function() return nightmare end, get_isDevilTrigger=false, summonsServant=function(a,b,c) CALLED[#CALLED+1]='summon'..a..':'..c end,
+  get_GameObject=vgo, _=0, get_devilTriggerGauge=function() return DT end, get_maxDevilTriggerGauge=6000, addDevilTriggerGauge=function(x) DT=DT+x end, get_griffon=function() return griffon end, get_shadow=function() return shadow end, get_nightmare=function() return nightmare end, get_isDevilTrigger=false, summonsServant=function(a,b,c) CALLED[#CALLED+1]='summon'..a..':'..c end,
   setAction=function(a) CALLED[#CALLED+1]='action'..a; L0={bank=0,id=a==20 and 2420 or 1070,frame=0} end, set_jumpCount=function(n) CALLED[#CALLED+1]='jumps'..n end, get_cachedHairObj=function() return hairObj end, get_isDamage=function() return DAMAGE end,
   isGround=function() return GROUNDED end, get_isLockOn=function() return LOCK end, set_speedY=function(x) SPEED=x; FLOWN[#FLOWN+1]=x end, set_inertiaVector=nop}
 local function control(state) local p; p=obj{get_ColorScale=function() return p.s end, set_ColorScale=function(c) p.s=c end, get_ColorOffset=function() return p.o end, set_ColorOffset=function(c) p.o=c end,
@@ -58,7 +58,7 @@ sdk = {PreHookResult={SKIP_ORIGINAL='skip'}, create_managed_string=function(x) r
 log = {info=function(s) LOG[#LOG+1]=s end}
 local function chain(n,f) local was=CB[n]; CB[n]=was and function() was(); f() end or f end       -- the engine runs them all, in order
 re = {on_pre_application_entry=function(n,f) chain("pre"..n,f) end, on_application_entry=function(n,f) chain(n,f) end, on_script_reset=function(f) CB.reset=f end}
-CANE={}; NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, skill=function(k) return TWO and k=='stinger2' or AERIAL and k=='aerial' or SECOND and k=='comboB' or ROULETTE and k=='roulette' or false end, cane=function(_,hit) CANE[#CANE+1]=hit end, ready=function() return true end, weakenedNear=function() return NEAR end, clearHeight=function() return ROOM end}; ROOM=5.0
+CANE={}; NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, skill=function(k) return TWO and k=='stinger2' or AERIAL and k=='aerial' or SECOND and k=='comboB' or ROULETTE and k=='roulette' or MILLION and k=='millionstab' or false end, cane=function(_,hit) CANE[#CANE+1]=hit end, ready=function() return true end, weakenedNear=function() return NEAR end, clearHeight=function() return ROOM end}; ROOM=5.0
 function tick(n) pad.f['<axisMagnitudeL>k__BackingField']=STICK_L; V.f['<inputAngle>k__BackingField']=OFF; for i=1,n or 1 do CB.preUpdateBehavior(); SHOWN=L0.id==2420; CB.UpdateBehavior(); CB.preUpdateMotion(); L0.frame=L0.frame+1; L2.frame=L2.frame+1; CB.UpdateMotion()
   HOOK["app.ui1016GUI:doUpdate"][1]{nil,gui}; CB.preLateUpdateBehavior() end end
 function play(b,i) L0={bank=b,id=i,frame=0}; tick(1) end
@@ -218,3 +218,33 @@ def late(*steps):                                        # attacks at these fram
     return now()[1]
 expect('too late after the cane', (late(16, 53), late(16, 56)), (10, 13)); expect('after Nero\'s', (late(16, 27, 58), late(16, 27, 61), late(16, 27, 28, 61)), (16, 13, 13)); expect('after Vergil\'s: until the blade is on his back', (late(16, 40, 117), late(16, 40, 121), late(16, 40, 47, 115)), (11, 13, 13))
 g.CB.reset(); g.play(0, 0); g.tick(100); g.press(8); g.tick(5); late(16, 40); expect('Combo B: on the back', (now(), g.PLACE), ((191, 10), 'Chest')); to(3); expect('then drawn', g.PLACE, 'L_WeaponHand'); to(47); g.play(20, 5000); expect('and kept', (now(), g.PLACE), ((191, 11), 'L_WeaponHand'))
+# Million Stab
+def fresh(dt=5000, mill=True):
+    g.CB.reset(); g.DT = 5000; g.MILLION = mill; g.TWO = False; g.GROUNDED = True; g.B_HELD = False; g.LOCK = g.FORWARD = g.BACKWARD = False; g.play(0, 0); g.tick(100); g.press(8); g.tick(5); g.DT = dt; [take(x) for x in ('FX', 'SOUND', 'REQ', 'CALLED')]
+def thrust(held=True, dt=5000, mill=True):               # Combo B to its thrust
+    fresh(dt, mill); L.execute('L0={bank=191,id=11,frame=58}'); g.tick(1); g.B_HELD = held; g.play(20, 5000)
+def stabs(tap=False, most=400):                          # until the last blow: frames of 18, with or without tapping
+    n = 0
+    while now()[1] == 18 and n < most: g.B_HELD = tap and n % 10 < 3; g.tick(1); n += 1
+    return n
+thrust(False); g.tick(30); expect('a short press: the thrust, with the strong grunt', (now(), 1415886990 in take('SOUND'), g.DT), ((191, 12), True, 5000))
+thrust(mill=False); g.tick(30); expect('not bought: the thrust', (now(), g.DT), ((191, 12), 5000))
+thrust(); g.tick(16); expect('held: not before', now(), (191, 12)); g.tick(2); expect('held: Million Stab, one bar', (now(), g.DT, 902 in take('FX')), ((191, 18), 4000, False)); take('REQ'); g.B_HELD = False
+stabs(); hits = [x for x in take('REQ') if ':482:' in x]; expect('three rounds', len({int(x.split(':')[2]) for x in hits}), 16); expect('then the last blow', (now(), g.L0.speed), ((191, 19), 1.8)); fx = take('FX')
+expect('flurry: one at a time, coloured and plain, ended', (fx.count(933), fx.count(-933), fx.count(953), fx.count(-953)), (4, 4, 4, 4)); g.tick(40); r = take('REQ'); expect('its hits', ('1:483:32' in r, sum(':482:' in x for x in r)), (True, 6))
+expect('voice and thrust', (1415886990 in take('SOUND'), {901, 921, 902, 922, 904, 949, 950} <= set(take('FX'))), (True, True)); g.tick(50); g.play(0, 5); g.tick(12); expect('sheathed', (g.PLACE, arm()[1]), ('Chest', 29)); g.tick(40); expect('arm let go', arm(), EMPTY)
+thrust(); g.tick(18); n = stabs(True); expect('tapping in Combo B: seven rounds', (round((n + 2) / 16), now()), (round((24 + 7 * 16) / 16), (191, 19)))
+thrust(dt=1000); g.tick(18); expect('the last bar may go', (now(), g.DT), ((191, 18), 0)); stabs(); expect('the blade stays until it is over', g.shared.mirage, True); g.tick(90); g.play(0, 0); g.tick(60); expect('then it goes', g.shared.mirage, False)
+thrust(); L.execute('DT=900'); g.tick(30); expect('less than one: the thrust, and the bars say no', (now(), g.DT, no()), ((191, 12), 900, True))
+def sting(hold, tap=False, near=False, shadow=True):
+    fresh(); g.SHADOW_HELPS = shadow; g.sh.f['<status>k__BackingField'] = 1; g.LOCK = g.FORWARD = True; g.Z = 0; g.B_HELD = True; g.play(20, 5000); n = 0
+    while now()[1] in (37, 40, 2420) and n < 60:
+        n += 1; g.B_HELD = n < hold
+        if now()[1] == 37: g.L0.frame += (g.L0.speed or 1) - 1
+        if near and g.L0.frame > 10: g.check()
+        g.Z += 0.48 if g.L0.frame > 10 else 0; g.tick(1)
+    return now()[1], n
+expect('Stinger, let go: the stab', sting(8)[0], 39); far = sting(99); expect('held: Million Stab, bar paid, light ended', (far[0], g.DT, take('FX').count(-907) > 0), (18, 4000, True)); n = stabs(True); expect('fourteen rounds', (round((n - 24) / 16), now()), (14, (191, 19)))
+a, b = sting(7, near=True), sting(99, near=True); expect('right before him: a tap is the stab, a little later than at once', (a[0], b[0], b[1] - a[1] <= 4), (39, 18, True)); expect('on the spot as well', sting(99, shadow=False)[0], 18)
+g.tick(15); g.DAMAGE = True; take('FX'); g.play(50, 1); expect('hit out of it: on his back, the flurry over', (g.PLACE, -933 in take('FX')), ('Chest', True)); g.DAMAGE = False; g.play(0, 0)
+thrust(); g.tick(18); g.tick(15); take('FX'); g.play(0, 1000); expect('jumps out of it', (g.PLACE, -933 in take('FX')), ('Chest', True))

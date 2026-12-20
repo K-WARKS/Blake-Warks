@@ -1,4 +1,4 @@
--- Mirage Edge: a second weapon for V, made from Vergil's Force Edge form. So far: the blade, switching, Combo A, Helm Breaker, High Time, Stinger, on the ground and in the air.
+-- Mirage Edge: a second weapon for V, made from Vergil's Force Edge form. So far: the blade, switching, Combo A, Helm Breaker, High Time, Stinger, on the ground and in the air, Million Stab.
 -- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state, save and shared from there and returns its menu.
 -- Needs the output of build/build_motions.py (bank 191) and build/build_mirage_edge.py (colliders, one prefab per colour).
 --
@@ -13,6 +13,7 @@
 -- jump and carries him, in the two motions of that jump; with full DT he goes up alone instead, with white hair. Neither: he stays, and the bars say no.
 -- Stinger (lock-on + forward + B on the ground): wind-up, dash, stab. The dash needs Shadow, who is the wave under his feet as in V's side dodge (he is in that state then, with our
 -- motion), or full DT (white hair). Neither: the stab on the spot, and the bars say no. It ends at an enemy, at a wall, or after 4.2 m.
+-- Million Stab, once bought: B still held when Stinger or the thrust of Combo B is about to strike. One bar of DT. Three rounds of two stabs, more as long as he taps B, then the last blow; see MILLION.
 -- Aerial Combo and Roulette Spin: plain B in the air, once bought, from Nero's motions, hits and effects; see NERO.
 -- Stinger in the air (the same input there, once Stinger 2 is bought; once per jump, landing and an enemy step give it back): Griffon tows him by the cane for 4 m and lets go at the stab; with full DT he
 -- goes alone. Neither: the stab on the spot. It stays in the state of V's cane attack in the air; the script moves him and Griffon.
@@ -23,7 +24,7 @@ local FALL, LANDING = 1010, 1020                         -- in bank 0
 local DRAW, KEEP = 3000.0, 1000.0                        -- DT: to draw it, to keep it
 local LEFT, RIGHT = 4, 8                                 -- via.hid.GamePadButton LLeft, LRight
 local SND = { low = 3438663417, low2 = 3664727337, short = 3913863968, short2 = 4167079872, long = 4294718180, thrust = 3217489169, back = 3569142403,
-              helm = 3596298276, ground = 270035326, high = 3076249663, rush = 3316306376, stab = 2434065436 }  -- his SND_WHS_*, HOLD_TO_BACK
+              helm = 3596298276, ground = 270035326, high = 3076249663, rush = 3316306376, stab = 2434065436, flurry = 455029363, flurry2 = 1827720080 }  -- his SND_WHS_*, HOLD_TO_BACK
 local SND_NO = "SND_DF_UI_CMN_ERROR"                     -- the menus' "not enough"
 -- Frames of Vergil's motions at his level 1, where every slash hits once: the blade's way to the hand and back, the request sets with their
 -- windows (the 12000s are boxes before him that help near hits), the trail, the sounds. all: from here on he can walk out.
@@ -33,7 +34,7 @@ local SWINGS = {
     [11] = { next = 12, till = 112, hand = 0, back = 112, all = 85, stop = 131, trail = { { 4, 9 }, { 17, 28 }, { 37, 42 } },
              hits = { { 5, 12, 404 }, { 7, 11, 12003 }, { 18, 25, 405 }, { 37, 45, 406 }, { 39, 45, 12005 } },
              sounds = { { 8, SND.short }, { 21, SND.short2 }, { 32, SND.long }, { 93, SND.back } } },
-    [12] = { next = 13, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
+    [12] = { next = 13, holds = true, voice = { 8, 1415886990 }, hand = 0, back = 86, all = 76, stop = 106, trail = { { 21, 34 }, { 59, 65 } }, hits = { { 23, 25, 407, 12006 } },
              sounds = { { 9, SND.thrust }, { 59, SND.back } }, fx = { { 18, "wind" }, { 25, "thrust" } } },
     -- Helm Breaker: full = what he says with full DT, "Slam it down" (build/add_lines.py); speed = of the motion; air = nothing to put away. high: the stronger landing after HIGH metres.
     [30] = { air = true, speed = 1.3, voice = { 2, 1415886990 }, full = 459941015, hand = 1, back = 999, trail = { { 7, 99 } }, hits = { { 12, 99, 454 }, { 13, 99, 12061 } }, sounds = { { 1, SND.helm } } },
@@ -58,12 +59,28 @@ SWINGS[17] = { nero = 3, next = 13, hand = 0, back = 99, all = 66, stop = 118, t
 -- The second hit ends with the free hand at the hilt; 15 and 10 begin there, and the blade is on the back until the hand has it (hand).
 local PAUSE = 34                                         -- frames of the second hit of the cane, from which on it is Combo B: 27 after the strike, as in Mirage Edge's own pause; Nero's are 24 and 28 after it, the Yamato's 32 (K: felt too long)
 -- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
-SWINGS[37] = { air = true, pace = { { 0, 1.8 }, { 10, 1.0 } }, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 441, 12042 } }, better = { { 10, 99, 440, 841, 12045 } }, sounds = { { 5, SND.rush }, { 11, SND.rush } },
+SWINGS[37] = { holds = true, air = true, pace = { { 0, 1.8 }, { 10, 1.0 } }, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 441, 12042 } }, better = { { 10, 99, 440, 841, 12045 } }, sounds = { { 5, SND.rush }, { 11, SND.rush } },
                fx = { { 0, "wave" }, { 10, "leap" }, { 10, "rush" }, { 10, "path" }, { 14, "path" }, { 18, "rush" }, { 18, "path" }, { 22, "path" } }, voice = { 1, 1715987554 } }
-SWINGS[40] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 5, SND.rush } }, voice = SWINGS[37].voice }
+SWINGS[40] = { holds = true, air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 5, SND.rush } }, voice = SWINGS[37].voice }
 SWINGS[39] = { pace = { { 0, 1.55 }, { 8, 1.0 }, { 17, 1.55 }, { 27, 1.0 } }, hand = 0, back = 60, all = 55, stop = 90, trail = { { 0, 8 } }, hits = { { 3, 8, 442, 12043 } }, better = { { 3, 8, 842, 12046 } },
                sounds = { { 0, SND.stab }, { 39, SND.back } }, fx = { { 4, "thrust" }, { 7, "dust" } } }
 local RUSH, STAB, SPOT, SIDE = 37, 39, 40, 2420           -- SIDE: V's side dodge with Shadow, in bank 0
+-- Million Stab: in the place of the thrust that Stinger and Combo B end with, if B is held until just before it strikes (both throw the enemy away). Motion 18 is Vergil's beginning (two stabs, `begins` frames) and then
+-- his loop (two each, `round` frames) over and over; left for 19, the last blow, when a round is over. Vergil plays three rounds after his combo, and after Stinger as many as he taps for (a press within 15 frames, at
+-- most 17 rounds). V: three, then as long as he taps, at most 14 and 7 (K). sure: frame of Stinger from which on a held button is no longer a tap, when the enemy is right before him; decide: frame of Combo B's
+-- thrust, 6 before it strikes and before its effects; skip: the beginning of 18 that is left out then, as he has the blade back already.
+local MILLION = { id = 18, last = 19, begins = 24, round = 16, few = 3, most = { [37] = 14, [40] = 14, [12] = 7 }, tap = 17, cost = 1000.0, sure = 13.5, combo = 12, decide = 17, skip = 2 }
+SWINGS[18] = { million = true, air = true, hand = 0, back = 999, trail = {}, hits = { { 10, 11.9, 482, 12081 }, { 21, 22.9, 482, 12081 } }, sounds = { { 9, SND.flurry }, { 17, SND.flurry2 } },
+               fx = { { 0, "stones" }, { 0, "stones2" }, { 11, "stones" }, { 11, "stones2" }, { 12, "flurry" } } }
+for i = 0, 14 do
+    local s, f = SWINGS[18], MILLION.begins + MILLION.round * i
+    for _, a in ipairs({ 3, 12 }) do s.hits[#s.hits + 1] = { f + a, f + a + 1.9, 482, 12081 } end
+    for _, a in ipairs({ 0, 8 }) do s.sounds[#s.sounds + 1] = { f + a, SND.flurry2 } end
+    for _, a in ipairs({ 0, 10 }) do s.fx[#s.fx + 1] = { f + a, "stones" }; s.fx[#s.fx + 1] = { f + a, "stones2" } end
+    s.fx[#s.fx + 1] = { f, "flurry" }
+end
+SWINGS[19] = { pace = { { 0, 1.8 }, { 12, 1.0 } }, hand = 0, back = 93, all = 85, stop = 123, trail = { { 67, 72 } }, hits = { { 3, 8.9, 482, 12081 }, { 32, 35, 483, 12082 } }, sounds = { { 0, SND.flurry2 }, { 36, SND.stab }, { 73, SND.back } },
+               fx = { { 32, "wind" }, { 33, "thrust" }, { 34, "dust" }, { 40, "stones" }, { 40, "stones2" } }, voice = { 11, 1415886990 } }
 -- In the air. Vergil's level 2 from the start (K: it comes with Stinger 2). Hits as on the ground; no dust, stones or leap there, and effects of its own (docs/MIRAGE_EDGE.md).
 SWINGS[50] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 841, 12045 } }, sounds = { { 3, SND.rush } }, fx = { { 10, "air" }, { 18, "air" } }, voice = SWINGS[37].voice }
 SWINGS[52] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 3, SND.rush } }, voice = SWINGS[37].voice }
@@ -128,13 +145,15 @@ local SLASH = "VFX/EffectEditer/EFD_Player/%s/efd_03_pl0800_004_%s.efx"
 local AURA, APPEAR, PLAIN, LEVEL0 = 0, 11, 4, 11     -- effects in container 1 of the weapon; PLAIN has no emitter groups, LEVEL0 asks for that of concentration 0
 local TRAIL = 100                                        -- ours, added to the weapon's; the others are added to V's own
 local THRUST = { thrust = { id = 901, file = "20", at = { 0.0, 0.9, 2.4 } }, wind = { id = 902, file = "102", at = { 0.2, 0.2, 1.2 } }, rush = { id = 907, file = "24", at = { 0.2, 0.0, 0.0 } },
-                 air = { id = 931, file = "101", at = { 0.2, 0.0, 0.0 }, group = "人_集中0_空中", rest = "人_集中2_空中" }, pierce = { id = 932, file = "20", at = { 0.0, 1.4, 2.4 }, relation = 1 } }      -- in the air: Vergil's 4-208 and 4-203
+                 air = { id = 931, file = "101", at = { 0.2, 0.0, 0.0 }, group = "人_集中0_空中", rest = "人_集中2_空中" }, flurry = { id = 933, file = "40", at = { 0.0, 0.0, 0.0 }, root = true }, pierce = { id = 932, file = "20", at = { 0.0, 1.4, 2.4 }, relation = 1 } }      -- in the air: Vergil's 4-208 and 4-203
 local PLAINLY, LEVEL2 = 20, 13                           -- in our files, what isn't blue for Vergil is a group of its own (build_mirage_edge.py): asked for by id + this, not coloured
 local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_06.efx", joint = "Null_Offset", at = { 0.18, 0.0, 1.35 }, relation = 1, floor = 1.5 },      -- as they are: no blue in them
                  dust = { id = 904, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_01.efx", at = { 0.0, 0.0, 0.0 }, floor = 1.5 },
                  gash = { id = 906, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx", joint = "Null_Offset", at = { 0.8, 0.0, 1.1 }, turn = { 0.0, -8.0, 0.0 }, relation = 1, floor = 1.5 },
                  path = { id = 911, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_003_01.efx", at = { 0.0, 0.0, 0.0 }, relation = 1, floor = 1.5 },      -- dust and little stones, again and again along Vergil's dash
                  scrape = { id = 948, path = "VFX/EffectEditer/EFD_Common/EFD_Hit/efd_03_hit_000_00.efx", joint = "Null_Offset", at = { -0.2, 0.0, 1.7 }, relation = 1, floor = 0.5 },      -- Nero's, where the last swing of his Combo A meets the ground
+                 stones = { id = 949, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_10.efx", at = { 0.6, 0.0, 1.5 }, relation = 1, floor = 0.5, scale = { 0.7, 0.8, 0.7 } },      -- Million Stab's, two at a time
+                 stones2 = { id = 950, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_10.efx", at = { 0.0, 0.0, 1.5 }, turn = { 0.0, 180.0, 0.0 }, relation = 1, floor = 0.5, scale = { 0.7, 0.8, 0.7 } },
                  leap = { id = 910, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_001_01.efx", at = { 0.0, 0.0, 0.0 }, relation = 1, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
 -- Shadow as a wave: hers of V's dodge to the right, turned ahead and made as long as the dash of level 1 and 2 (build_mirage_edge.py)
 local WAVES, SHADOW_SOUND = {}, 1071587432                -- SND_MOT_PL0200_SHADOW_SUPPORT_DODGE
@@ -230,7 +249,7 @@ local function add(to, like, id, path, e)                -- one more entry in an
     el:set_field("JointName", text(e.joint or "")); el:set_field("Offset", Vector3f.new(table.unpack(e.at)))
     if e.relation then el:set_field("RelationType", e.relation) end
     if e.floor then el:set_field("IsLanding", true); el:set_field("SearchTerrainDistance", e.floor) end
-    if e.scale then el:set_field("Scale", Vector3f.new(e.scale, e.scale, e.scale)) end
+    if e.scale then local x = type(e.scale) == "table" and e.scale or { e.scale, e.scale, e.scale }; el:set_field("Scale", Vector3f.new(table.unpack(x))) end
     if e.turn then el:set_field("Rotation", Vector3f.new(table.unpack(e.turn))); el:set_field("RotationOrder", 2) end
     if not old then data:get_field("Elements"):call("Add", el) end
 end
@@ -239,10 +258,10 @@ local function addEffects()                              -- Vergil's attack moti
     add(blade.oem, LEVEL0, TRAIL, string.format(SLASH, blade.look[2], "10"), { at = { -0.04, 0.0, 0.0 }, turn = { 0.0, 3.7, 0.0 } })
     for _, e in pairs(THRUST) do
         local path = string.format(SLASH, blade.look[2], e.file)
-        local function where(group) return { joint = "Null_Offset", at = e.at, relation = e.relation, group = group } end
+        local function where(group) return { joint = not e.root and "Null_Offset" or nil, at = e.at, relation = e.relation, group = group } end
         add(blade.body, LEVEL0, e.id, path, where(e.group)); add(blade.body, LEVEL2, e.id + PLAINLY, path, where(e.rest))
     end
-    for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash, GROUND.path, GROUND.scrape, GROUND.leap }) do add(blade.body, PLAIN, e.id, e.path, e) end
+    for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash, GROUND.path, GROUND.scrape, GROUND.stones, GROUND.stones2, GROUND.leap }) do add(blade.body, PLAIN, e.id, e.path, e) end
     for _, e in ipairs(WAVES) do add(blade.body, PLAIN, e.id, e.path, e) end
     for _, e in pairs(NERO.fx) do add(blade.body, PLAIN, e.id, string.format("VFX/EffectEditer/EFD_Player/%s/%s.efx", blade.look[2], e.file), e) end
     grey(COME, "pl0200_600_00", true)
@@ -411,7 +430,7 @@ local last, at = nil, 0.0                                -- V's motion and its f
 local function height(v) return v:call("get_GameObject"):call("get_Transform"):call("get_Position").y end
 local lift
 local dash = nil                                         -- Stinger's dash: { shadow, griffon or alone, ask = the familiar has to be called yet, two = level 2, air, x, z, f, stuck }
-local DASHING = { [37] = true, [39] = true, [50] = true, [51] = true }
+local DASHING = { [18] = true, [37] = true, [39] = true, [50] = true, [51] = true }
 local spent = false                                      -- the one in the air, until he lands or steps on an enemy (K)
 local tow = nil                                          -- Griffon with him in it: { on, at, joint, told }
 -- V's dodge runs for one frame before ours takes its place, and that is enough for its motion to start its own wave, beside him. The game's switch for the effects in motions
@@ -463,11 +482,11 @@ end
 local function dashEnd() return READY + (dash.air and GOES.reach or dash.two and FARTHER or REACH) / STEP end
 -- Vergil's light and black smoke of the dash: in his motion they begin anew every 8 frames, and end with it. With Shadow only the light: her wave is dark enough (K)
 local lights = {}
-local function rush(on, what)                             -- what: "rush" or "air"
+local function rush(on, what)                             -- what: "rush", "air" or Million Stab's "flurry", which also begins anew with each round
     for _, c in ipairs(lights) do try(c.call, c, "finishAll") end; lights = {}
     if not on then return end
     lights[1] = request(blade.body, blade.vgo, THRUST[what].id, blade.hue and blade.glow.EmissiveColor_High)
-    if not dash.shadow then lights[2] = request(blade.body, blade.vgo, THRUST[what].id + PLAINLY) end
+    if what == "flurry" or not dash.shadow then lights[2] = request(blade.body, blade.vgo, THRUST[what].id + PLAINLY) end
 end
 local function arrived(v, id, f)                         -- is it time for the stab?
     if id == SPOT or id == AIRSPOT then return f >= READY elseif id ~= RUSH and id ~= AIRRUSH or not dash then return false end
@@ -478,6 +497,21 @@ local function arrived(v, id, f)                         -- is it time for the s
     d.x, d.z, d.f = p.x, p.z, f
     local why = f >= dashEnd() and "all the way" or playing.met and f >= READY and "someone" or (d.stuck or 0) >= 2 and "stuck" or nil
     return why ~= nil
+end
+-- is it time for Million Stab, or for its end? The motion to go on with, or nil. wait: the dash goes on for a moment, as it isn't known yet whether B is only tapped
+local function million(v, id, f, thrust)
+    local m = MILLION
+    if id == m.id then
+        if not playing.ends then playing.ends = m.begins + m.round * m.few end
+        if f < playing.ends - 1.0 then return end        -- one before it, where the next round would begin; its last frame is the first of the last blow
+        local rounds = (playing.ends - m.begins) / m.round
+        if rounds < playing.most and playing.tapped and playing.tapped >= playing.ends - m.tap then playing.ends = playing.ends + m.round; return end
+        return m.last
+    end
+    if not m.most[id] or not playing.held or playing.asked or not shared.skill("millionstab") then return end
+    if thrust then if f < m.sure then return nil, true end elseif id ~= m.combo or f < m.decide then return end
+    playing.asked = true; local dt = v:call("get_devilTriggerGauge"); if dt < m.cost then refuse(dt, 1); return end
+    v:call("addDevilTriggerGauge", -m.cost, 1, false); return m.id
 end
 -- Her way out with the stab is that of the dodge: she melts up out of a puddle and leaps. The puddle (her part MeltJump) is 3 m wide, too much here (K): for our Stinger it begins smaller and has its own
 -- size again by the time it has drawn together into her body. It is one baked animation of 48 pictures; the game's value for how far it is runs from 0 to 1.
@@ -500,13 +534,18 @@ do
 end
 local function start(v, l, b, id, f)                     -- before the motion update: is V starting one of the motions that ours replace?
     local was = last; local new, blend, frame = next(v, was, b, id, f)
-    if not new and playing and blade and b == BANK and arrived(v, id, f) then new, blend = (id == AIRRUSH or id == AIRSPOT) and AIRSTAB or STAB, 0.0 end
-    if new == STAB and dash and dash.shadow then leap = time + 1.5 end
-    if new == STAB or new == AIRSTAB then rush(false) end
+    local skip = 0.0
+    if not new and playing and blade and b == BANK and id == playing.id then
+        local thrust = arrived(v, id, f); local many, wait = million(v, id, f, thrust)
+        if many then new, blend = many, many == MILLION.id and 4.0 or 2.0; skip = id == MILLION.combo and MILLION.skip or 0.0
+        elseif thrust and not wait then new, blend = (id == AIRRUSH or id == AIRSPOT) and AIRSTAB or STAB, 0.0 end
+    end
+    if (new == STAB or new == MILLION.id) and dash and dash.shadow then leap = time + 1.5 end
+    if new == STAB or new == AIRSTAB or new == MILLION.id or new == MILLION.last then rush(false) end
     if new then
-        l:call("changeMotion", BANK, new, frame or 0.0, blend, 2, 1)
-        b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
-        if not frame then playing = { id = new, at = -1.0, held = true, rises = new == AIRRUSH or new == AIRSTAB and playing ~= nil and playing.id == AIRRUSH } end
+        l:call("changeMotion", BANK, new, frame or skip, blend, 2, 1)
+        local id_ = id; b, id = l:call("get_MotionBankID"), l:call("get_MotionID")
+        if not frame then playing = { id = new, at = -1.0, held = true, rises = new == AIRRUSH or new == AIRSTAB and playing ~= nil and playing.id == AIRRUSH, most = MILLION.most[id_] } end
         if new >= NERO.first then
             climb = nil; playing.lifts = was == NERO.roulette and NERO.lift; NERO.count = NERO.count + 1; local up = full(v); playing.sinks = not up and NERO.count > 1; white = white or up; NERO.spun = NERO.spun or new == NERO.roulette
             v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0))                -- Nero's count as one each, too; the game takes care of their sinking
@@ -667,7 +706,7 @@ local function follow(v)                                 -- after it: everything
     if dash and b == 0 and id == SIDE and playing and playing.id == RUSH then return end      -- his dodge has just begun; ours takes its place in the next frame
     if playing and (b ~= BANK or id ~= playing.id) then  -- cancelled, or over
         local old = playing; playing = nil;
-        guarded("trail", trail, false)
+        guarded("trail", trail, false); if SWINGS[old.id].million then rush(false) end
         local air, speed = SWINGS[old.id].air, SWINGS[old.id].speed; if SWINGS[old.id].pace then l:call("set_Speed", 1.0) end
         if speed and math.abs(l:call("get_Speed") - speed) < 0.01 then l:call("set_Speed", 1.0) end
         if blade and (air or SWINGS[old.id].cane or v:call("get_isDamage") or last == "swing" or b == 0 and (id == THROW or id == THROW + 100)) then
@@ -685,8 +724,10 @@ local function follow(v)                                 -- after it: everything
             dash.ask = nil; if dash.air then local _, status = familiar(v, TOW); if guarded("griffon", callFor, v, TOW) then tow = { on = true, at = time, poof = status ~= 0 } end else dash.call = true end
         end
         if s.speed then l:call("set_Speed", s.quick and f >= s.quick and 1.0 or s.speed) end
+        if s.rise or s.holds or s.million then
+            local on = v:call("get_padInput"):call("isButtonOn", CANE_BUTTON); if not on then playing.held = false elseif playing.up then playing.tapped = f end; playing.up = not on
+        end
         if s.rise then
-            if not v:call("get_padInput"):call("isButtonOn", CANE_BUTTON) then playing.held = false end
             if playing.held and f >= s.rise then playing.held = false; guarded("up", goUp, v) end
         end
         if climb and not climb.alone then
@@ -698,6 +739,7 @@ local function follow(v)                                 -- after it: everything
         local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then
             if x[2] == "rush" or x[2] == "air" then if dash and f + 3 < dashEnd() then guarded("rush", rush, true, x[2]) end
+            elseif x[2] == "flurry" then guarded("flurry", rush, true, x[2])
             elseif THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, THRUST[x[2]].life or 0.2, blade.hue and blade.glow.EmissiveColor_High)
                 guarded(x[2] .. ", plain", onV, THRUST[x[2]].id + PLAINLY, THRUST[x[2]].life or 0.2)
             elseif NERO.fx[x[2]] then guarded(x[2], onV, NERO.fx[x[2]].id, 1.0, blade.hue and blade.glow.EmissiveColor_High)

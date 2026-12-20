@@ -45,6 +45,8 @@ To *build* motions (`build/build_motions.py`) the research kit is needed: HANDOF
 
 Examples in `build/build_motions.py`: `thrown()` (the stoic arm, Combo A's last blow), `drawn()` (the blade drawn from the back), `rounded()` (the cane carried round him), `settled()`.
 
+**Long motions:** over 255 frames a track's frame numbers take two bytes (4 in the top bits of its flags, as in the game's own long motions); `track()` does that. A loop of the game's is built as one motion with its rounds in it (RUSH, FLURRY) and left by the script, because V's states end with their motion.
+
 ## Known contact, not fixed (audit of v0.11.7)
 K has seen and accepted these moves; have a look when one of them is worked on anyway. Centimetres are the worst frame.
 - 15: cane in the left thigh at 24-33 (7). 16: thigh at 0-1 (6) and 53-56 (6). 17: left hand at the thigh at 24-26 and 61-68 (6).

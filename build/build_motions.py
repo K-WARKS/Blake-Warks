@@ -35,7 +35,7 @@ HITS = [dict(id=1, src=100, start=5, back=(44, 82), name='UBW_Cane_A_1', hit=(10
 # back: from the frame in which the blade is on the back; only then V's idle may come in, or the arm leaves the blade's way to the back.
 SWINGS = [dict(id=10, src=100, start=4, back=(119, 149), name='UBW_Mirage_A_1', ready=29, go=46, jump=(29, 46), all=66, turn=9, voice=1, rest=((66, 94), (74, 110)), draw=(2, 6)),
           dict(id=11, src=101, start=0, back=(112, 142), name='UBW_Mirage_A_2', ready=43, go=58, jump=(38, 53), all=85, turn=11, voice=2, swap=(14, 63), rest=((69, 93), (74, 106))),
-          dict(id=12, src=102, start=0, back=(86, 116), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, voice=2, rest=((53, 79), (58, 90)))]
+          dict(id=12, src=102, start=0, back=(86, 116), name='UBW_Mirage_A_3', ready=63, go=69, jump=(45, 51), all=76, turn=9, rest=((53, 79), (58, 90)))]
 
 # Helm Breaker: wind-up, drop, landing. The wind-up takes the place of V's cane attack in the air (6000), whose action moves him as Vergil's does, and the drop that of
 # his fall: from frame 0 on he falls freely (free), so the script has his speed. The drop is one frame of Vergil's; hold = so many frames of it. Nothing cancels these two.
@@ -55,7 +55,18 @@ RISE = [dict(id=34, base=1070, name='UBW_Mirage_High_Hop'), dict(id=35, base=106
 # wind-up on the spot, when neither she nor full DT helps.
 REACH, DASH = 8.5, 0.48                              # metres: more than any level of it needs (the script ends the dash; Vergil's are 3 and 6, Dante's 5 and 8), metres per frame (Vergil's)
 RUSH = [dict(id=37, base=2420, name='UBW_Mirage_Stinger_Rush', loops=3), dict(id=40, base=2420, name='UBW_Mirage_Stinger_Spot', loops=1)]
-STAB = [dict(id=39, src=502, start=0, back=(60, 90), name='UBW_Mirage_Stinger_Stab', ready=30, go=40, jump=(30, 40), all=55, rest=((25, 51), (34, 70)), shake=((0, 15, 101), (4, 10, 4)))]
+STAB = [dict(id=39, src=502, start=0, back=(60, 90), name='UBW_Mirage_Stinger_Stab', ready=30, go=40, jump=(30, 40), all=55, rest=((25, 51), (34, 70)), shake=((0, 15, 1), (4, 10, 4)))]
+
+# Million Stab, out of Stinger or of Combo B's thrust. 18: Vergil's beginning (550, two stabs) and then his loop (551, two each) again and again in one motion, as V's states end with their motion; the script
+# leaves it for the end (19) where a round is over. One round more than it ever plays (14). The last frame of each piece is left out: the next one begins there. Vergil may jump at any time, but for the last blow.
+# His camera shake 102 is "medium" of his own list, 2 in V's.
+ROUNDS = 15
+FLURRY = [dict(id=18, name='UBW_Mirage_Million', turn=9, spin2=0.0, jumps=((0, 9999),), shake=(None, (15, 9999, 3)))]
+STAB.append(dict(id=19, src=552, start=0, back=(93, 123), name='UBW_Mirage_Million_End', ready=38, go=48, jump=(38, 48), jumps=((0, 29), (48, 9999)), all=85, rest=((61, 87), (66, 98)), shake=((32, 38, 2), (32, 38, 4))))
+def million(ids, gids):
+    parts = [swing(dict(src=550, start=0, back=NEVER), ids, gids)] + [swing(dict(src=551, start=0, back=NEVER), ids, gids)] * ROUNDS; out = {}; at = parts[0]['root'][0][-1:]
+    for k in parts[0]: out[k] = tuple(np.concatenate([P[k][j][:-1] for P in parts] + [parts[1][k][j][:1]]) for j in (0, 1))
+    n = len(parts[0]['root'][0]) - 1; out['root'][0][n:] = at; return out
 
 # Stinger in the air (600-602), all of it in the state of V's cane attack in the air (6000): its mover is the same as Vergil's there. Like Vergil's it ignores how far a motion goes by itself (NullTransOff),
 # so the roots stay where they are, and the script moves him: up, ahead, and from frame 9 of the stab he falls. 52 is the wind-up on the spot.
@@ -75,7 +86,7 @@ for hit in AERIAL: hit['base'] = 6000
 CANE = [dict(HITS[0], id=13, name='UBW_Mirage_Cane_1'), dict(HITS[1], id=14, name='UBW_Mirage_Cane_2', ready=12, go=25)]
 # The cane's arm is not Nero's, who swings his free arm about, but that of our own first swing (10), where it holds the cane by the body (K). cane: frame here, frame there.
 # then: where he has finished, the rest comes from one of ours, whose pose is the nearest (8 to 20 cm on average): from frame a on, that one's frame b; so he puts the blade away as ever.
-GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=(12, 22), all=65, turn=16, spin=10.0, spin2=15.0, then=(66, 11, 68), cane=((0, 8), (12, 14), (16, 19), (27, 23), (200, 23)), draw=(2, 9), rest=((56, 84), (62, 96))),
+GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=(12, 22), all=65, turn=16, spin=10.0, spin2=15.0, voice=6, then=(66, 11, 68), cane=((0, 8), (12, 14), (16, 19), (27, 23), (200, 23)), draw=(2, 9), rest=((56, 84), (62, 96))),
           dict(id=16, src=130, name='UBW_Mirage_Red_A_2', ready=19, go=34, jump=(19, 29), all=60, turn=14, spin=10.0, spin2=10.0, then=(62, 10, 104), cane=((0, 23), (16, 30), (20, 34), (34, 45), (62, 104), (100, 142)), voice=6, rest=((46, 74), (54, 88))),
           dict(id=17, src=140, name='UBW_Mirage_Red_A_3', ready=27, go=37, jump=(22, 32), all=66, turn=24, spin=12.0, spin2=12.0, then=(75, 11, 88), cane=((0, 45), (12, 55), (200, 55)), thrown=True, voice=13, rest=((60, 86), (66, 100)),
                shake=((23, 25, 1), (24, 26, 6)))]
@@ -83,7 +94,7 @@ GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
 # own motion for one arm.
-AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger'), base=21) for hit in SWINGS + GROUND + HELM[2:] + HIGH + STAB]
+AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger').replace('Million', 'Away_Million'), base=21) for hit in SWINGS + GROUND + HELM[2:] + HIGH + STAB]
 # where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
 BACK = np.array([[0.145, 0.229, -0.125]]), np.array([[-0.096, -0.731, 0.67, 0.088]]); LAND = 14
 
@@ -334,7 +345,7 @@ def track(buf, kind, v, frames):
     const = np.abs(v - v[0]).max() < 1e-6
     if const: v = v[:1]
     n = len(v); pad = lambda a: buf.extend(b'\0' * (-len(buf) % a))
-    pad(4); fi = len(buf); buf.extend(struct.pack('<%dB' % n, *range(n))); pad(4); fd = len(buf); up = 0
+    pad(4); fi = len(buf); wide = frames > 255; buf.extend(struct.pack('<%d%s' % (n, 'H' if wide else 'B'), *range(n))); pad(4); fd = len(buf); up = 0
     if kind == 't': flags = 0x2000F2; buf.extend(v.astype('<f4').tobytes())
     elif const: flags = 0x2B0112; buf.extend(positive(v)[:, :3].astype('<f4').tobytes())
     else:
@@ -342,6 +353,7 @@ def track(buf, kind, v, frames):
         k = np.round((q - lo) / ext * 0x1FFFFF).astype(np.uint64)
         buf.extend((k[:, 0] | k[:, 1] << np.uint64(21) | k[:, 2] << np.uint64(42)).astype('<u8').tobytes())
         up = len(buf); buf.extend(struct.pack('<8f', *ext, 0, *lo, 0))
+    if wide: flags += 0x200000                           # frame numbers of two bytes (2 in the top bits: one, 4: two), as the game's own long motions
     return struct.pack('<IIIfQQQ', flags, n, 60, frames, fi, fd, up)
 
 def edit_clips(buf, m, hit, frames):
@@ -377,14 +389,17 @@ def edit_clips(buf, m, hit, frames):
                 else: p('reqId5', []); p('reqId6', [])                                          # the script asks for the blade's hits
                 p('reqId7', []); p('reqId8', [])
                 if ti == 1: struct.pack_into('<iIII', buf, td + 16 * (ti - 1), -1, 0, 0, 0)     # one track for V's normal and powered-up state
-                if ti == 2: [p('reqId' + r, []) for r in '123456']
+                if ti == 2: [p('reqId' + r, []) for r in '123456']; free = at['reqId1'], at['reqId2']
             elif t['name'] == 'app.PlayerGilverTrack':
                 for what, a, b in (('Command', hit['ready'], hit['go']), ('Jump', *hit['jump']), ('Provoke', hit['all'] - 10, hit['all'])) if 'all' in hit else ():
                     p(what + 'Reserve', [(a, 1), (b, 0)]); p(what + 'Start', [(b, 1), (end, 1)])
                 if 'all' in hit: p('AllStart', [(hit['all'], 1), (end, 1)])
                 else: [p(x, []) for x in ('CommandReserve', 'CommandStart', 'JumpReserve', 'JumpStart', 'ProvokeReserve', 'ProvokeStart', 'AllStart', 'JumpTrigger')]
+                if 'jumps' in hit:                                                              # more than one time for it: four keys, those of two others that lie side by side
+                    (a,), (b,) = (struct.unpack_from('<Q', buf, H[1] + 112 * i + 72) for i in free); assert b == a + 2
+                    lend(H, at['JumpStart'], free[0], [(min(f, end), v) for a, b in hit['jumps'] for f, v in ((a, 1), (b, 0 if b < end else 1))])
                 p('ConstShortWeapon', [(0, None), (end, None)])
-                if 'shake' in hit: [lend(H, at[x], d, [(a, v), (b, -1)]) for x, d, (a, b, v) in zip(('CameraShake', 'PadShake'), spare, hit['shake'])]
+                if 'shake' in hit: [lend(H, at[x], d, [(a, v), (min(b, end), -1)]) for x, d, (a, b, v) in ((x, d, k) for x, d, k in zip(('CameraShake', 'PadShake'), spare, hit['shake']) if k)]
             elif t['name'] == 'app.SequenceTrackObject.AnimationMoveTrack': p('FreeFallStart', [(0, 1)]); p('JumpTrigger', [])
             elif t['name'] == 'app.player.RotationSpeedTrack':
                 if 'turn' in hit: p('RotationSpeed', [(0, hit.get('spin', 20.0)), (hit['turn'], hit.get('spin2', 20.0))], 'd'); full = hit['turn']
@@ -505,8 +520,8 @@ def build(natives, out):
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
     _, _, nids = motlist(os.path.join(natives, NERO)); hits2 = pose(CANE[1], ids, yids)
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
-        [motion(h, ids, cane(h, ids, gids, yids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + FLURRY + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
+        [motion(h, ids, cane(h, ids, gids, yids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB] + [motion(h, ids, million(ids, gids)) for h in FLURRY] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

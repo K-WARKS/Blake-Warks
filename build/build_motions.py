@@ -81,6 +81,13 @@ AERIAL = [dict(id=60, src=1010, name='UBW_Mirage_Aerial_1', ready=11, go=26, jum
           dict(id=63, src=1100, name='UBW_Mirage_Roulette', ready=25, go=35, jump=(20, 30), all=41, spin=12.0, spin2=13.0, turn=10, sheathed=51, shake=((11, 14, 2),))]
 for hit in AERIAL: hit['base'] = 6000
 
+# Round Trip (400, 450) and calling the blade back (410, 451): Vergil's frames. 1 and 2 throw it, 3 and 4 call it; in the air (2, 4) in the state of V's cane attack there, over into his own fall at `fall`. The blade has
+# left the hand at 54 (19) and comes back onto the back, so nothing is sheathed. His camera shake 3 is the same one in V's list.
+TRIP = [dict(id=1, src=400, start=4, back=(105, 137), name='UBW_Mirage_Trip', ready=80, go=101, jump=(80, 101), all=107, turn=20, spin2=0.0, rest=((72, 104), (84, 120)), shake=((50, 54, 3), (50, 54, 3))),
+        dict(id=3, src=410, start=0, back=(50, 80), name='UBW_Mirage_Trip_Call', ready=20, go=30, jump=(0, 5), all=50, rest=((32, 54), (38, 62)), shake=((17, 19, 3), (17, 19, 7)))]
+AIRTRIP = [dict(id=2, src=450, base=6000, name='UBW_Mirage_Air_Trip', ready=40, go=49, jump=(40, 49), all=49, turn=20, spin2=0.0, fall=42, shake=((26, 30, 3), (26, 30, 3))),
+           dict(id=4, src=451, base=6000, name='UBW_Mirage_Air_Trip_Call', ready=20, go=30, jump=(0, 5), all=50, fall=40, shake=((18, 20, 3), (18, 20, 7)))]
+
 # Combo A and B with the blade out (K): the two cane hits again, with Vergil's times for what follows them (25 after the second, not V's own long one: the combo goes on), the blade on the back.
 # Then, for Combo A, the second, third and fourth swing of Nero's Combo A (120, 130, 140; the third cane hit, so to speak, is his first one left out); for Combo B the three of SWINGS.
 CANE = [dict(HITS[0], id=13, name='UBW_Mirage_Cane_1'), dict(HITS[1], id=14, name='UBW_Mirage_Cane_2', ready=12, go=25)]
@@ -314,6 +321,13 @@ def airstab(hit, ids, gids, basic):
     blade = mix(W['L_WeaponHand'], mul(W['Chest'], tuple(x.repeat(n, 0) for x in BACK)), smooth((fr - hit['sheathed'] + LAND) / LAND)); out['L_WeaponHand'] = mul(inv(W['L_Hand']), blade)
     return out
 
+def airtrip(hit, ids, gids, basic):
+    """in the air he stays where he is (the script moves him); over into V's own fall. The blade is out of sight from the throw on, and on the back while it is called"""
+    P = swing(dict(src=hit['src'], start=0, back=NEVER), ids, gids); n = len(P['Hip'][0]); fr = np.arange(n, dtype=float); fall = local(basic[1010], np.zeros(1)); over = smooth((fr - hit['fall']) / (n - 1 - hit['fall']))
+    for k in P:
+        if k in fall and 'WeaponHand' not in k and not any(f in k for f in FINGER): P[k] = mix(P[k], tuple(x.repeat(n, 0) for x in fall[k]), over)
+    P['root'] = np.zeros((n, 3)), np.tile([0., 0, 0, 1], (n, 1)); return sheathed(P, ids, 1.0 if hit['id'] == 4 else over)
+
 def aerial(hit, ids, nids, basic):
     """Nero's swing as it is; the cane in V's grip in the other hand. From where he sheathes the sword over into V's own fall"""
     src = nids[hit['src']]; n = int(src.frames) + 1; fr = np.arange(n, dtype=float); G = local(src, fr); idle = local(ids[0], np.zeros(1)); cut = local(ids[5000], np.array([float(GRIP)])); fall = local(basic[1010], np.zeros(1))
@@ -520,8 +534,8 @@ def build(natives, out):
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
     _, _, nids = motlist(os.path.join(natives, NERO)); hits2 = pose(CANE[1], ids, yids)
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))
-    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + FLURRY + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
-        [motion(h, ids, cane(h, ids, gids, yids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB] + [motion(h, ids, million(ids, gids)) for h in FLURRY] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
+    files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + TRIP + FLURRY + AIRTRIP + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
+        [motion(h, ids, cane(h, ids, gids, yids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB + TRIP] + [motion(h, ids, million(ids, gids)) for h in FLURRY] + [motion(h, ids, airtrip(h, ids, gids, basic)) for h in AIRTRIP] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
     files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
     for rel, data in files.items():

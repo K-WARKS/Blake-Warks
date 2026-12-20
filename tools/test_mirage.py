@@ -32,7 +32,7 @@ oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffec
 local wc = obj{trigger=function(id) SOUND[#SOUND+1]=id end}
 go = obj{get_Transform=btr, get_Valid=true, getComponent=function(t) return ({["via.render.Mesh"]=mesh, ["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 GROUNDED=true; LOCK, BACKWARD, FLOWN, Y = false, false, {}, 0
-vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,Z) end, get_AxisZ=function() return AX end, get_Rotation=function() return 'turn' end, getJointByName=function(n) assert(n=='R_Hand'); return obj{get_Position=function() return vec(0.2,Y+1.4,Z+0.8) end} end}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
+vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,Z) end, get_AxisZ=function() return AX end, get_Rotation=function() return 'turn' end, getJointByName=function(n) assert(n=='R_Hand' or n=='Chest'); return obj{get_Position=function() return vec(0.2,Y+1.4,Z+0.8) end} end}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 COUNT, OFF, STICK_L, KEEPS = 0, 0, 0, nil; SUP=obj{}; SUP.f.Griffon=obj{}; TRK=obj{}; TRK.f.Support=SUP
 HAD=vec(0,0,0); V = obj{get_inertiaVectorReserved=function() return HAD end, get_playerTrack=function() return TRK end, set_inertiaVectorReserved=function(p) KEEPS=p.x+p.z; HAD=p end, get_inputAngleDiff=function() return OFF end, get_jumpAttackCount=function() return COUNT end, set_jumpAttackCount=function(x) COUNT=x end, get_address=function() return 'V' end, set_position=function(p) Z=p.z; Y=p.y end, get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
   get_GameObject=vgo, _=0, get_devilTriggerGauge=function() return DT end, get_maxDevilTriggerGauge=6000, addDevilTriggerGauge=function(x) DT=DT+x end, get_griffon=function() return griffon end, get_shadow=function() return shadow end, get_nightmare=function() return nightmare end, get_isDevilTrigger=false, summonsServant=function(a,b,c) CALLED[#CALLED+1]='summon'..a..':'..c end,
@@ -57,8 +57,8 @@ sdk = {PreHookResult={SKIP_ORIGINAL='skip'}, create_managed_string=function(x) r
   find_type_definition=function(t) return {get_method=function(_,m) return {t..":"..m, call=function(_,_,x) if t=="app.MenuSound" then SOUND[#SOUND+1]=x else DESTROYED=DESTROYED+1 end end} end} end, hook=function(m,a,b) HOOK[m[1]]={a,b} end, to_managed_object=function(x) return x end, to_int64=function(x) return tostring(x) end, to_ptr=function(x) return "ptr"..x end}
 log = {info=function(s) LOG[#LOG+1]=s end}
 local function chain(n,f) local was=CB[n]; CB[n]=was and function() was(); f() end or f end       -- the engine runs them all, in order
-re = {on_pre_application_entry=function(n,f) chain("pre"..n,f) end, on_application_entry=function(n,f) chain(n,f) end, on_script_reset=function(f) CB.reset=f end}
-CANE={}; NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, skill=function(k) return TWO and k=='stinger2' or AERIAL and k=='aerial' or SECOND and k=='comboB' or ROULETTE and k=='roulette' or MILLION and k=='millionstab' or false end, cane=function(_,hit) CANE[#CANE+1]=hit end, ready=function() return true end, weakenedNear=function() return NEAR end, clearHeight=function() return ROOM end}; ROOM=5.0
+re = {on_pre_application_entry=function(n,f) chain("pre"..n,f) end, on_application_entry=function(n,f) chain(n,f) end, on_script_reset=function(f) chain("reset",f) end}
+CANE={}; NEAR=false; state, save, getV, shared = {canes={colour=1}}, nop, function() return V end, {mirage=false, tinted={}, skill=function(k) return TWO and k=='stinger2' or AERIAL and k=='aerial' or SECOND and k=='comboB' or ROULETTE and k=='roulette' or MILLION and k=='millionstab' or TRIPS and k=='roundtrip' or false end, cane=function(_,hit) CANE[#CANE+1]=hit end, ready=function() return true end, weakenedNear=function() return NEAR end, clearHeight=function() return ROOM end}; ROOM=5.0
 function tick(n) pad.f['<axisMagnitudeL>k__BackingField']=STICK_L; V.f['<inputAngle>k__BackingField']=OFF; for i=1,n or 1 do CB.preUpdateBehavior(); SHOWN=L0.id==2420; CB.UpdateBehavior(); CB.preUpdateMotion(); L0.frame=L0.frame+1; L2.frame=L2.frame+1; CB.UpdateMotion()
   HOOK["app.ui1016GUI:doUpdate"][1]{nil,gui}; CB.preLateUpdateBehavior() end end
 function play(b,i) L0={bank=b,id=i,frame=0}; tick(1) end
@@ -67,6 +67,17 @@ function dmg() local d=obj{get_AttackHitController=hc}; d.f.Damage=7.5; HOOK["ap
 function check() HOOK["app.HitController:callbackAttackCheckHit"][1]{nil, hc} end
 ''')
 L.execute('MENU = (function()\n' + code + '\nend)()'); g = L.globals()
+# Round Trip is a file of its own: its hooks are kept apart, as the engine runs all of them
+L.execute("""HOOKM, HOOK = HOOK, {}; local num = sdk.to_int64; sdk.to_int64=function(x) return type(x)=='number' and x or x:get_address() end
+  local def, single = sdk.find_type_definition, sdk.get_managed_singleton; SHELL, SAID = nil, {}; local function nop() end
+  sdk.find_type_definition=function(t) if t=='app.VariableHubAccessor' then return {get_method=function() return {call=function(_,_,_,h,x) assert(h==0xEA3E3F76); SHELL.air=x end} end} end return def(t) end
+  sdk.get_managed_singleton=function(t) if t~='app.ShellManager' then return single(t) end
+    return obj{createShell=function(p,pos,rot,v) assert(v==V); SHELL={node='Move.Update', valid=true, drawn=true, pos=pos}; local S=SHELL
+      local go=obj{getComponent=function(c) return ({['via.render.Mesh']=obj{set_DrawDefault=function(x) S.drawn=x end, get_MaterialNum=0}, ['via.wwise.WwiseContainer']=obj{trigger=function(x) SOUND[#SOUND+1]=x end},
+        ['via.effect.script.ObjectEffectManager']=obj{requestEffectFromFsm=function(c,id) assert(c==0); FX[#FX+1]='T'..id..(next(shared.tinted) and SHELL.key and shared.tinted[SHELL.key] and '*' or '') end}})[c] end}; S.key=go:get_address()
+      S.hc=obj{}; S.o=obj{get_GameObject=go, set_initVector=nop, get_Valid=function() return S.valid end, get_isDelete=function() return not S.valid end, setAction=function(n) S.node='Move.'..n; SAID[#SAID+1]=n end, get_cachedHitController=S.hc,
+        registRequestCollider=function(id) REQ[#REQ+1]='T'..id end, get_cachedFSM2=obj{findUserVariable='hub', getCurrentNodeName=function() return S.node end}}; return S.o end} end""")
+L.execute('(function()\n' + open(sys.argv[1].replace('mirage_edge', 'round_trip'), encoding='utf8').read() + '\nend)()'); L.execute("HOOKT, HOOK = HOOK, HOOKM")
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, got); assert got == want, (what, got, want)
 now = lambda: (g.L0.bank, g.L0.id)
 def ten(): g.SECOND = True; L.execute('L0={bank=191,id=14,frame=50}'); g.tick(1); g.play(20, 5000); g.SECOND = False      # the first swing of Combo B
@@ -258,3 +269,45 @@ def early(down, up, dt=5000, mill=True, first=False):    # B down and up at thes
     return [x for x in seen], g.DT
 expect('held from 20 of the second swing on: Million Stab', early(20, 999), ([11, 12, 18], 4000)); expect('from 50', early(50, 999)[0], [11, 12, 18]); expect('let go before its end: nothing, as before', early(20, 45), ([11], 5000))
 expect('never pressed', early(999, 999)[0], [11]); expect('held on since the press before', early(999, 999, first=True)[0], [11]); expect('not bought: the thrust', early(20, 999, mill=False), ([11, 12], 5000)); expect('under one bar: no thrust either', early(20, 999, dt=900)[0], [11])
+
+# --- Round Trip ---
+L.execute("""RAWB = false      -- what the player does; the pad's own fields, as PadInput.update sees them, and what the game gets for the cane's button
+  local was = tick; local prev = false
+  function tick(n) for i=1,n or 1 do
+    pad.f['<padButton>k__BackingField']=RAWB and 64 or 0; pad.f['<padButtonDown>k__BackingField']=RAWB and not prev and 64 or 0; pad.f['<padButtonUp>k__BackingField']=prev and not RAWB and 64 or 0; prev=RAWB
+    local h=HOOKT['app.PadInput:checkButton']; h[1]{nil, pad, 64, 4096}; GOT=pad.f['<padButton>k__BackingField']~=0; EDGE=pad.f['<padButtonDown>k__BackingField']~=0; h[2]('r'); assert(pad.f['<padButton>k__BackingField']==(RAWB and 64 or 0))
+    B_HELD=GOT; pad.f['<padButton>k__BackingField']=DPAD; if EDGE then PRESSES=PRESSES+1; if TAKES then L0={bank=20,id=GROUNDED and 5000 or 6000,frame=0} end end; was(1) end end
+  function press(x) DPAD=x; tick(1); DPAD=0; tick(2) end
+  PRESSES, TAKES, DPAD = 0, true, 0""")
+def fresh(**k):
+    g.Y = 0; g.RAWB = False; g.LOCK = g.FORWARD = g.BACKWARD = g.NEAR = g.DAMAGE = False; g.MILLION = g.SECOND = g.AERIAL = False; g.TRIPS = True; g.GROUNDED = True; g.tick(5); g.play(0, 0); g.tick(80); g.DT = 5000
+    for a, x in k.items(): setattr(g, a, x)
+    if not g.shared.mirage: g.press(8); g.play(0, 0); g.tick(120)
+    g.tick(5); g.PRESSES = 0; [take(x) for x in ('FX', 'SOUND', 'SAID', 'REQ')]
+def hold(n): g.RAWB = True; g.tick(n); g.RAWB = False
+g.press(4); g.tick(200); fresh(); g.TRIPS = False; hold(10); expect('not bought: on the press, as before', (g.PRESSES, now()), (1, (191, 13)))
+fresh(); g.RAWB = True; g.tick(10); expect('held: nothing yet', (g.PRESSES, now()[0]), (0, 0)); g.RAWB = False; g.tick(2); expect('let go early: the first swing', (g.PRESSES, now()), (1, (191, 13)))
+g.tick(40); g.RAWB = True; g.tick(1); expect('in the combo: on the press', g.PRESSES, 2); g.RAWB = False; g.tick(1)
+fresh(LOCK=True, FORWARD=True); g.RAWB = True; g.tick(3); expect('lock-on with a direction: at once', (g.PRESSES, now()[1] in (37, 40)), (1, True))
+fresh(NEAR=True); g.RAWB = True; g.tick(3); expect("a weakened enemy near: V's finish, at once", (g.PRESSES, now()), (1, (20, 5000)))
+fresh(); g.RAWB = True; g.tick(44); expect('not yet', take('FX'), []); g.tick(3); expect('it glows', (take('FX'), take('SOUND')), ([4], [4001776391, 1444191021])); g.tick(60); expect('and waits', g.PRESSES, 0)
+g.RAWB = False; g.tick(2); expect('let go: the throw', now(), (191, 1)); expect('glow off', (take('FX'), take('SOUND')), ([-4], [1152089220])); dt = g.DT; g.tick(40); expect('still in the hand', (g.SHELL, g.DT, g.PLACE), (None, dt, 'L_WeaponHand'))
+L.execute('L0.frame=52'); g.tick(5); S = g.SHELL; expect('gone, for a bar', (S is not None, g.DT, g.SEEN[len(g.SEEN)]), (True, dt - 1000, False)); expect('from the chest, on the ground', (S.air, S.pos.y > 1), (None, True))
+fx = take('FX'); expect('turning: blue coloured, the rest not', [x for x in fx if str(x)[0] == 'T'], ['T0*', 'T2']); expect('seen once coloured', S.drawn, True); expect('no colour left on it', g.shared.tinted[S.key], None)
+H = L.eval('''function(list) local act=obj{get_cachedShell=SHELL.o}; act.f.colIndexListLevel0=obj{get_Count=#list, get_Item=function(i) return list[i+1] end}; local h=HOOKT['app.fsm2.shell.SetRequestColliderConcentRateSwitch:update']; h[1]{nil,act}; h[2](0) end'''); H(L.table(0, 10)); expect('its hits, by the lowest concentration', take('REQ'), ['T0', 'T10'])
+dmg = L.eval('''function(dying) local d=obj{get_AttackHitController=SHELL.hc}; d.f.Damage=7; HOOKT['app.HitController:damageProc'][1]{nil, obj{isStateDying=dying}, d}; return d.f.Damage end'''); expect('hits, and spares the weakened', (dmg(False), dmg(True)), (7, 0.0))
+g.play(0, 0); g.tick(30); expect('it stays out, he walks', (g.shared.mirage, g.SEEN[len(g.SEEN)]), (True, False)); g.PRESSES = 0; g.RAWB = True; g.tick(2); expect('B calls it, on the press', (g.PRESSES, now(), take('SAID')), (1, (191, 3), ['Return'])); g.RAWB = False; take('SOUND')
+S.node = 'Move.new state 4FD5A640'; g.tick(1); S.valid = False; g.tick(2); fx = take('FX'); expect('back on his back', (g.PLACE, g.SEEN[len(g.SEEN)], 'T3*' in fx, 11 in fx, 0 in fx), ('Chest', True, True, True, True)); expect('its sound', 3569142403 in take('SOUND'), True)
+L.execute('L0.frame=36'); g.tick(3); g.RAWB = True; g.tick(20); expect('out of the call: held again', (g.PRESSES, g.L0.id), (1, 3)); g.RAWB = False
+def thrown(**k):
+    fresh(**k); hold(50); g.tick(2); L.execute('L0.frame=%d' % (52 if g.GROUNDED else 17)); g.tick(6); g.play(0, 0); g.tick(3); return g.SHELL
+S = thrown(); expect('thrown', (S.valid, g.SEEN[len(g.SEEN)]), (True, False)); g.press(4); expect('changed to the cane meanwhile: it stays out', (g.shared.mirage, S.valid, g.DESTROYED), (False, True, g.DESTROYED)); d = g.DESTROYED; g.tick(30)
+g.L0.bank, g.L0.id = 20, 5000; g.tick(1); expect('B is the cane then', (now(), take('SAID')), ((20, 5000), [])); S.valid = False; g.tick(2); expect('back too late: it vanishes', (g.DESTROYED, g.shared.mirage), (d + 1, False))
+S = thrown(); g.press(4); g.tick(5); g.press(8); S.valid = False; g.tick(2); expect('changed back in time: it is there', (g.shared.mirage, g.SEEN[len(g.SEEN)]), (True, True))
+S = thrown(DT=1000); expect('the last bar', g.DT, 0); g.tick(50); expect('still out', S.valid, True); g.play(20, 5000); expect('and B calls it', now(), (191, 3)); d = g.DESTROYED; S.valid = False; g.tick(2); expect('no bar left: it vanishes', g.DESTROYED, d + 1)
+fresh(GROUNDED=False); g.Y = 3; hold(50); g.tick(2); expect('in the air', now(), (191, 2)); take('FLOWN'); g.tick(15); L.execute('L0.frame=17'); g.tick(6); expect('stops after 2 m there', g.SHELL.air, True); expect('he hovers', set(round(x, 4) for x in take('FLOWN')), {0.008})
+L.execute('L0.frame=50'); g.tick(1); take('FLOWN'); g.tick(5); expect('then falls', take('FLOWN'), []); g.play(0, 1010); g.tick(5); g.RAWB = True; g.tick(1); g.RAWB = False; g.tick(1); expect('called in the air', now(), (191, 4)); g.SHELL.valid = False; g.tick(3)
+fresh(); hold(50); g.TAKES = False; g.tick(40); g.TAKES = True; g.RAWB = True; g.tick(3); g.RAWB = False; g.tick(3); expect('a throw the game did not take is forgotten', now(), (191, 13))
+fresh(); g.RAWB = True; g.tick(50); g.DAMAGE = True; g.tick(1); take('FX'); g.DAMAGE = False; g.RAWB = False; g.tick(5); expect('hit meanwhile: nothing', (g.PRESSES, now()[0]), (0, 0))
+S = thrown(); g.CB.reset(); expect('script reset: it is deleted', 'Delete' in take('SAID'), True)
+expect('no errors', [x for x in g.LOG.values() if 'UBW trip' in x and 'error' in x], [])

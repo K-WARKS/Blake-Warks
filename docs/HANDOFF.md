@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-20, v0.12.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-20, v0.13.0-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,16 +9,14 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
 
-## K's last run (v0.12.2-alpha, 2026-12-20)
-- Million Stab: the lines at the end "perfect", tapping fine, brightness and light on the floor accepted. Only its start out of Combo B was "inconsistent": see 0.
-- The easter egg's end is a little uneven; leave it (K). The animation viewer held nothing useful for V this time; K keeps it for other characters.
-- Nothing is broken that is known.
+## K's last run (v0.12.3-alpha, 2026-12-20)
+- Million Stab out of Combo B "works well now": Million Stab is done. Nothing is broken that is known.
 
 ## Next
-0. **Waiting for K's run of v0.12.3** (installed; Reset Scripts is enough, if v0.12.2 has been running): B pressed early in Combo B's second swing and held now leads to Million Stab (`docs/MIRAGE_EDGE.md`, "Its start out of Combo B"). With that Million Stab is done.
+0. **Waiting for K's run of v0.13.0: Round Trip** (installed; needs a full restart: new natives; to be bought in Customize, 15000). `src/round_trip.lua`, and `docs/MIRAGE_EDGE.md`, "Round Trip". It still logs the thrown blade's states (`[UBW trip]`): to be removed once it works. Its voice is V's strongest grunt; K may want a line.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.
-1. **Drive and Over Drive** are next, then **Round Trip**, a test after each. Everything about them is settled with K, so no new round of questions: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
+1. **Drive, then Over Drive** are next (K, 2026-12-20: after Round Trip), a test after each. Everything about them is settled with K, so no new round of questions: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
    Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. New in v0.11.7, not commented on by K yet: after Combo B's second swing the cane goes round him instead of through him.
    Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.
 2. Small tests for the native button menu ("Change Weapon"). The shop is done.
@@ -99,5 +97,5 @@ Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframew
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
-`src/` six Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
+`src/` seven Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
 MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.

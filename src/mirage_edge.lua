@@ -86,6 +86,12 @@ for i = 0, 14 do
 end
 SWINGS[19] = { pace = { { 0, 1.8 }, { 12, 1.0 } }, hand = 0, back = 93, all = 85, stop = 123, trail = { { 67, 72 } }, hits = { { 3, 8.9, 482, 12081 }, { 32, 35, 483, 12082 } }, sounds = { { 0, SND.flurry2 }, { 36, SND.stab }, { 73, SND.back } },
                fx = { { 32, "wind" }, { 33, "thrust" }, { 34, "dust" }, { 40, "stones" }, { 40, "stones2" } } }
+-- Round Trip (src/round_trip.lua): thrown and called back, on the ground and in the air. throws: the frame in which the blade leaves the hand. hover: he stays up until this frame, then he falls; drops: less by so many
+-- metres from one frame to another; recoil: so many metres back. All Vergil's. The called blade comes onto the back, as his.
+SWINGS[1] = { air = true, pace = { { 0, 1.5 }, { 31, 1.0 } }, hand = 11, back = 999, trail = {}, hits = {}, throws = 54, sounds = { { 16, 391654599 } }, fx = { { 6, "gather" }, { 51, "gust" } }, voice = { 10, 1415886990 } }
+SWINGS[2] = { air = true, pace = { { 0, 1.5 }, { 9, 1.0 } }, hand = 3, back = 999, trail = {}, hits = {}, throws = 19, sounds = { { 15, 391654599 } }, voice = { 10, 1415886990 }, hover = 49, recoil = { 22, 36, 0.6 } }
+SWINGS[3] = { air = true, hand = 999, back = 0, trail = {}, hits = {}, sounds = {} }
+SWINGS[4] = { air = true, hand = 999, back = 0, trail = {}, hits = {}, sounds = {}, hover = 50, drops = { 30, 55, 0.35 } }
 -- In the air. Vergil's level 2 from the start (K: it comes with Stinger 2). Hits as on the ground; no dust, stones or leap there, and effects of its own (docs/MIRAGE_EDGE.md).
 SWINGS[50] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = { { 10, 99, 440, 841, 12045 } }, sounds = { { 3, SND.rush } }, fx = { { 10, "air" }, { 18, "air" } }, voice = SWINGS[37].voice }
 SWINGS[52] = { air = true, pace = SWINGS[37].pace, hand = 3, back = 999, trail = { { 4, 99 } }, hits = {}, sounds = { { 3, SND.rush } }, voice = SWINGS[37].voice }
@@ -119,6 +125,8 @@ do
     SWINGS[63] = { air = true, nero = 4, hand = 0, back = 51, trail = { { 8, 34 } }, hits = { { 10, 12, 69 }, { 17, 19, 70 }, { 24, 26, 71 } }, sounds = { { 1, SND.helm }, { 45, SND.back } }, fx = { { 8, "whirl" } }, voice = { 2, 1415886990 } }
     STICK[60], STICK[61], STICK[62], STICK[63] = { 0.02, 0.0, 0.2, 0.2, 0.0 }, { 0.0175, 0.0, 0.2088, 0.194, 0.0 }, { 0.015, 0.0, 0.1088, 0.198, 0.0 }, { 0.0125, 0.0, 1.0, 1.0, 1.0 }
 end
+NERO.kept[2], NERO.kept[4], STICK[2], STICK[4] = 0.3, 0.3, { 0.045, 0.0, 0.2, 0.2, 0.0 }, { 0.03, 0.0, 0.2, 0.2, 0.0 }      -- Round Trip's: his jump data 300 and 611
+NERO.fx.gather = { id = 961, file = "efd_03_pl0800_004_100", joint = "L_WeaponHand", at = { 0.0, 0.0, 0.0 }, life = 0.5 }
 -- Out of Roulette he is on his way down and the enemy whom its last hit threw is above him: the next swing carries him up a little, before it strikes
 function NERO.eased(f) local x = math.max(0.0, math.min(1.0, f / 14)); return x * x * (3 - 2 * x) end
 function NERO.height(id, f)                              -- a smooth curve through his keys that nowhere goes beyond them
@@ -159,6 +167,7 @@ local GROUND = { cut = { id = 903, path = "VFX/EffectEditer/EFD_Player/EFD_pl080
                  scrape = { id = 948, path = "VFX/EffectEditer/EFD_Common/EFD_Hit/efd_03_hit_000_00.efx", joint = "Null_Offset", at = { -0.2, 0.0, 1.7 }, relation = 1, floor = 0.5 },      -- Nero's, where the last swing of his Combo A meets the ground
                  stones = { id = 949, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_10.efx", at = { 0.6, 0.0, 1.5 }, relation = 1, floor = 0.5, scale = { 0.7, 0.8, 0.7 } },      -- Million Stab's, two at a time
                  stones2 = { id = 950, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_004_10.efx", at = { 0.0, 0.0, 1.5 }, turn = { 0.0, 180.0, 0.0 }, relation = 1, floor = 0.5, scale = { 0.7, 0.8, 0.7 } },
+                 gust = { id = 962, path = "", at = { 0.0, 0.0, 0.0 }, relation = 1 },      -- Round Trip's; coloured in the file, so it depends on the blade's
                  leap = { id = 910, path = "VFX/EffectEditer/EFD_Common/EFD_Move/efd_03_move_001_01.efx", at = { 0.0, 0.0, 0.0 }, relation = 1, floor = 1.5 } }     -- floor: put on the ground, sought this far up and down
 -- Shadow as a wave: hers of V's dodge to the right, turned ahead and made as long as the dash of level 1 and 2 (build_mirage_edge.py)
 local WAVES, SHADOW_SOUND = {}, 1071587432                -- SND_MOT_PL0200_SHADOW_SUPPORT_DODGE
@@ -213,8 +222,8 @@ local function place(where)                              -- "back" or "hand"
         t:call("set_LocalRotation", Quaternion.new(table.unpack(BACK.q)))
     end
 end
-local function material(values)                          -- by variable name: a number or { r, g, b }
-    local m = blade.mesh
+local function material(values, of)                      -- by variable name: a number or { r, g, b }; of: another mesh than the blade's
+    local m = of or blade.mesh
     for i = 0, m:call("get_MaterialNum") - 1 do
         for k = 0, m:call("getMaterialVariableNum", i) - 1 do
             local x = values[tostring(m:call("getMaterialVariableName", i, k))]
@@ -267,6 +276,7 @@ local function addEffects()                              -- Vergil's attack moti
         add(blade.body, LEVEL0, e.id, path, where(e.group)); add(blade.body, LEVEL2, e.id + PLAINLY, path, where(e.rest))
     end
     for _, e in ipairs({ GROUND.cut, GROUND.dust, GROUND.gash, GROUND.path, GROUND.scrape, GROUND.stones, GROUND.stones2, GROUND.leap }) do add(blade.body, PLAIN, e.id, e.path, e) end
+    add(blade.body, PLAIN, GROUND.gust.id, string.format("VFX/EffectEditer/EFD_Player/%s/efd_03_pl800_300_00.efx", blade.look[2]), GROUND.gust)
     for _, e in ipairs(WAVES) do add(blade.body, PLAIN, e.id, e.path, e) end
     for _, e in pairs(NERO.fx) do add(blade.body, PLAIN, e.id, string.format("VFX/EffectEditer/EFD_Player/%s/%s.efx", blade.look[2], e.file), e) end
     grey(COME, "pl0200_600_00", true)
@@ -461,6 +471,7 @@ local function next(v, was, b, id, f)                    -- the motion to put in
         if b == 0 and id == FALL then return DROP, 2.0 elseif b == 0 and id == LANDING then return LAND, 2.0 end
     end
     if b ~= SWING_BANK or not (id == SWING and (was ~= "swing" or f < at) or id == AIR and (was ~= "air" or f < at)) then return end
+    if not blade.leave and shared.ready(v) then local new, blend = shared.trip.next(v, id == AIR); if new then return new, blend end end      -- Round Trip: thrown or called, whatever else B could be
     if blade.leave or v:call("get_devilTriggerGauge") < KEEP or not shared.ready(v) then return end
     if id == AIR then
         if v:call("get_isLockOn") then
@@ -559,6 +570,7 @@ local function start(v, l, b, id, f)                     -- before the motion up
             v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0))                -- Nero's count as one each, too; the game takes care of their sinking
             if NERO.no then NERO.no = nil; refuse(v:call("get_devilTriggerGauge"), math.floor(v:call("get_maxDevilTriggerGauge") / 1000)) end
         end
+        if new == 2 or new == 4 then climb = nil; v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0)) end      -- one attack, as Vergil's
         if new == AIRRUSH or new == AIRSPOT then
             spent = true; climb = nil                    -- V's own attack there counts as four (every later one sinks faster), Vergil's Stinger as one
             v:call("set_jumpAttackCount", math.max(1.0, v:call("get_jumpAttackCount") - 3.0))
@@ -582,6 +594,11 @@ local function rise(f)                                   -- his height at a fram
 end
 local function climbed(id, f) local c = CLIMBS[id]; local x = math.max(0.0, math.min(1.0, f / c[2])); return c[1] * x * x * (3 - 2 * x) end
 local function fly(v, id, f, speed)                      -- his speed in metres per frame, up is positive
+    local s = SWINGS[id]
+    if s.hover then                                      -- level, or down by a little, until he falls
+        local function down(x) local d = s.drops; if not d then return 0.0 end; x = math.max(0.0, math.min(1.0, (x - d[1]) / (d[2] - d[1]))); return d[3] * x * x end
+        if f < s.hover then v:call("set_speedY", down(f) - down(f + speed) + GRAVITY) end; return
+    end
     if id >= NERO.first then
         if f < NERO.up[id][1] then v:call("set_speedY", NERO.height(id, f + speed) - NERO.height(id, f) + (playing.lifts and playing.lifts * (NERO.eased(f + speed) - NERO.eased(f)) or 0.0) - (playing.sinks and NERO.sink or 0.0) + GRAVITY) end; return
     end
@@ -620,6 +637,7 @@ local function ahead(v, id, from, f, speed)              -- both, for the frames
     local way = 0.0
     if id == AIRRUSH and dash then way = STEP * math.max(0.0, math.min(f, dashEnd()) - math.max(from, READY))
     elseif id == AIRSTAB then playing.ahead = playing.ahead or z; z = playing.ahead; way = (playing.rises and GOES.kept or GOES.nudge) * frames end
+    local back = SWINGS[id].recoil; if back then local function gone(x) x = math.max(0.0, math.min(1.0, (x - back[1]) / (back[2] - back[1]))); return back[3] * x * x * (3 - 2 * x) end; way = gone(from) - gone(f) end
     local x, y = z.x * way, z.z * way; local s = STICK[id]
     if s and (playing.rises or on) and v:call("get_padInput"):get_field("<axisMagnitudeL>k__BackingField") >= 0.5 then
         local off, a = math.abs(v:call("get_inputAngleDiff")) / math.pi, v:get_field("<inputAngle>k__BackingField")
@@ -742,7 +760,8 @@ local function follow(v)                                 -- after it: everything
             if id == HOP then climb.top = math.max(climb.top, height(v)) elseif id == LIFT then guarded("lift", lift, v, f) end
         end
         if s.air then guarded("fly", fly, v, id, f, speed) end
-        if id >= AIRRUSH then guarded("ahead", ahead, v, id, from, f, speed) end
+        if s.throws and from < s.throws and f >= s.throws then shared.trip.throw(v) end
+        if id >= AIRRUSH or s.hover then guarded("ahead", ahead, v, id, from, f, speed) end
         if f >= s.back then if blade.place == "hand" then place("back") end elseif f >= s.hand and blade.place == "back" then place("hand") end
         local on = false; for _, t in ipairs(s.trail) do on = on or f >= t[1] and f <= t[2] end; guarded("trail", trail, on)
         for _, x in ipairs(s.fx or {}) do if from < x[1] and f >= x[1] then
@@ -750,7 +769,7 @@ local function follow(v)                                 -- after it: everything
             elseif x[2] == "flurry" then guarded("flurry", rush, true, x[2])
             elseif THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, THRUST[x[2]].life or 0.2, blade.hue and blade.glow.EmissiveColor_High)
                 guarded(x[2] .. ", plain", onV, THRUST[x[2]].id + PLAINLY, THRUST[x[2]].life or 0.2)
-            elseif NERO.fx[x[2]] then guarded(x[2], onV, NERO.fx[x[2]].id, 1.0, blade.hue and blade.glow.EmissiveColor_High)
+            elseif NERO.fx[x[2]] then guarded(x[2], onV, NERO.fx[x[2]].id, NERO.fx[x[2]].life or 1.0, blade.hue and blade.glow.EmissiveColor_High)
             elseif x[2] == "wave" then if dash and dash.shadow then guarded("wave", onV, WAVES[dash.two and 2 or 1].id, 10.0); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
             elseif x[2] == "leap" then if dash and dash.alone then guarded("leap", onV, GROUND.leap.id, 10.0) end
             else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
@@ -771,7 +790,7 @@ local function follow(v)                                 -- after it: everything
 end
 
 -- 5) V's own that has to wait: in the wind-up of Helm Breaker the finish that his cane attack in the air goes over to near a weakened enemy.
-sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.VFinishAttackCondition"):get_method("evaluate"), function() end, function(r) return playing and (playing.id == HELM or playing.id >= AIRRUSH) and sdk.to_ptr(0) or r end)
+sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.VFinishAttackCondition"):get_method("evaluate"), function() end, function(r) return playing and (playing.id == HELM or playing.id >= AIRRUSH or SWINGS[playing.id].hover) and sdk.to_ptr(0) or r end)
 
 -- for testing: a familiar dies as the game kills one itself (Enemy.setForceDie), and comes back as always
 local STATUS = { [0] = "in V's tattoos", "with V", "on his own", "going back", "dead", "taunting" }
@@ -841,6 +860,7 @@ re.on_application_entry("UpdateBehavior", function()
         local age = time - blade.going
         if age < FADE then local now_ = {}; for k, x in pairs(blade.solid) do now_[k] = x * (1 - age / FADE) end; guarded("fade", material, now_) else blade.mesh:call("set_DrawDefault", false) end
         if age > LINGER then remove() end
+    elseif shared.trip.out() then return                 -- it is away: what becomes of it is settled when it is back
     elseif blade.leave and (not playing or struck()) or dt < KEEP and not playing and not blade.away then vanish() end
 end)
 -- Shadow is called before the next update, not at once: her state, which hides her, only begins with the motions. Called after them, as it was, she was drawn for one frame as she stands, next to V.
@@ -885,6 +905,13 @@ re.on_application_entry("UpdateMotion", function()
     guarded("hair", whiten, v, white or dash ~= nil and dash.alone and (playing.id == RUSH or playing.id == AIRRUSH or playing.at < 27))
 end)
 re.on_script_reset(function() pcall(remove); mute(nil); grown() end)
+
+-- for src/round_trip.lua
+shared.edge = { blade = function() return blade end, playing = function() return playing end, effect = function(id) return effect(id) end, sound = sound, material = material, place = place, remove = remove,
+    hide = function(on)                                  -- while it is away there is none on him, nor its aura
+        blade.mesh:call("set_DrawDefault", not on)
+        if on and blade.aura then try(blade.aura.call, blade.aura, "finishAll"); blade.aura = nil elseif not on and not blade.aura then blade.aura = guarded("aura", effect, AURA) or nil end
+    end }
 
 return function()                                        -- the menu
     if not imgui.tree_node("Mirage Edge") then return end

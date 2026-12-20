@@ -166,7 +166,7 @@ end
 sdk.hook(sdk.find_type_definition("via.effect.script.CreatedEffectContainer"):get_method(".ctor"), function(args)
     local st = thread.get_hook_storage(); st.c = nil
     if ownLook then return end
-    local go = sdk.to_int64(args[3]); st.rgb = shared.tinted[go] or (making or tinted[go]) and hue()
+    local go = sdk.to_int64(args[3]); st.rgb = shared.tinted[go] or shared.making or (making or tinted[go]) and hue()
     if st.rgb then st.c = args[2] end
 end, function(r)
     local st = thread.get_hook_storage()

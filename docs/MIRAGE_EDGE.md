@@ -217,7 +217,9 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
     icons came from K's list in our order. Logged (v0.17.1): when the screen opens, its `KeyAssignList` / `KeyboardAssignList` hold copies of their own with the game's defaults
     (V: 10 and 19 links), made without our `init` hook taking effect (why: open, v0.17.2 logs it); the save's objects replace them only when a tab is changed in the title menu.
     The pause menu has one tab, so it keeps counting 10. v0.17.2 puts those copies in order in a pre-hook on `setupKeyConfigList` / `setupKeyboardConfigList`.
-  - Names in v0.17.1: no call of the `(text, id, offset)` form came for V's first text; `updateOptionList` also calls `(control, path, id, offset)`. v0.17.2 takes both and logs what comes.
+  - Names (v0.17.2 log): `setMessageId(control, path, id, offset)` calls `(text, id, offset)`; both came, offsets 0-20. The id arrives (`sdk.to_valuetype(args[4], "System.Guid")`),
+    but `Guid.ToString` on it gives nil: compare its fields `mData1/2/3`. Past V's last text the file goes on with "Order Shadow to attack." (the keyboard's rows 20-21 in v0.17.2).
+  - In v0.17.2 the menu's own copies in order gave 12 rows in the pause menu and 21 on the keyboard. Our `init` hook works (logged n12 / n21).
   - V's pause screen shows no Taunt row; the keyboard screen has a scroll bar (15 rows shown).
   - V's `initCommand` asks button bits 0x10, 0x1000, 0x10000, 2, 4 (one 0x200 nearby, not checked).
   - Keyboard: `GameData.KeyBoardAssignArray`, `app.config.KeyboardAssign{TargetID, LinkList<KeyLink{ID: KeyLink.ActionID (its own numbering), GameAction, Default, Key}>}`,

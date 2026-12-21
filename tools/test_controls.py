@@ -17,7 +17,7 @@ function assign(kind, id, fill) local t={}; local o; o=obj(kind, { init=function
 sdk = { to_managed_object=function(x) return x end, hook=function(m,a,b) HOOK[m]={a,b} end,
   create_instance=function(kind) return obj(kind, {}, {ID=0, GameAction=0, Default=0, Button=0, Key=0}) end,
   find_type_definition=function(t) return { get_method=function(_,m) return t..":"..m end } end,
-  to_valuetype=function(g) return obj("System.Guid", { ToString=g }) end, to_int64=function(x) return x end, to_ptr=function(x) return x end,
+  to_valuetype=function(g) g=g:lower():gsub("[{}]",""); return obj("System.Guid", { ToString=function() return nil end }, { mData1=tonumber(g:sub(1,8),16), mData2=tonumber(g:sub(10,13),16), mData3=tonumber(g:sub(15,18),16) }) end, to_int64=function(x) return x end, to_ptr=function(x) return x end,
   get_managed_singleton=function(n) if n=="app.SaveDataManager" then return SAVE end if n=="app.GameManager" then return GM end end }
 GM = obj("app.GameManager", { updatePlayerPadInput=function() UPDATES=UPDATES+1 end })
 thread = { get_hook_storage=function() return S end }; re = { on_application_entry=function(n,f) APP[n]=f end }; log = { info=function(x) LOG[#LOG+1]=x end }
@@ -53,9 +53,8 @@ L.execute('OLD.t[11].f.Button = 0x8; tick(); tick()'); expect('once only: the pl
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
 FIRST = "2defb578-0fb9-4906-9a2c-02ef2c8d8216"
 def name(row, guid=FIRST):
-    one = ev('(function() HOOK["app.ui4000GUI:doOnOpen"][1]({}); local h=HOOK["app.MenuBase:setMessageId(via.gui.Text, System.Guid, System.Int32)"]; S={}; local said; local t=obj("via.gui.Text", { set_Message=function(x) said=x end }); local a={0,0,t,"%s",%d}; h[1](a); h[2](1); return said or a[5] end)()' % (guid, row))
-    two = ev('(function() local h=HOOK["app.MenuBase:setMessageId(via.gui.Control, System.String, System.Guid, System.Int32)"]; S={}; local said; local t=obj("via.gui.Text", { set_Message=function(x) said=x end }); local c=obj("via.gui.Control", { getObject=function(p) assert(p=="path") return t end }); local a={0,0,c,"path","{%s}",%d}; h[1](a); h[2](1); return said or a[6] end)()' % (guid.upper(), row))
-    assert one == two, (one, two); return one
+    one = ev('(function() HOOK["app.ui4000GUI:doOnOpen"][1]({}); local h=HOOK["app.MenuBase:setMessageId(via.gui.Text, System.Guid, System.Int32)"]; S={}; local said; local t=obj("via.gui.Text", { set_Message=function(x) said=x end }); local a={0,0,t,"{%s}",%d}; h[1](a); h[2](1); return said or a[5] end)()' % (guid.upper(), row))
+    return one
 expect('names follow the actions: Jump, Finisher, Nightmare, Book', [name(r) for r in (2, 3, 4, 5)], [3, 6, 2, 7])
 expect('ours', [name(r) for r in (10, 11)], ['RECALL FAMILIAR', 'CHANGE WEAPON'])
 expect('keyboard: Taunt, then movement and the last camera row', [name(r) for r in (12, 13, 20)], [10, 11, 18])

@@ -70,7 +70,16 @@ GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.32, 0.
 STREAKS = 1.4
 # Its light on the floor has a colour of the layer and one over time (PtColor), which the script's tint doesn't reach: both as all of V's own lights have it
 LAMP, OF_V = 'ライト', bytes((177, 120, 255))
-LIGHTS = {'5': bytes((201, 160, 245))}      # v0.16.5: as V_LIGHT                   # V's set: on screen his lit cane lights the floor near white (glow / floor 1.90, 1.94, 1.96; ours with b178ff 1.87, 1.56, 1.97: K's screenshots), so his pale lavender cac1f8 (a hit spark of his)
+LIGHTS = {'5': bytes((201, 160, 245))}      # v0.16.5: as V_LIGHT
+TRIP_LIGHT = bytes((189, 140, 250))                      # v0.16.6, V's set: Round Trip's two lights (its blade's, 004_100; its swing's, 004_40) a step deeper: with c9a0f5 its floor stayed a little white where the waves' is right (K)
+def relight(d, key):
+    if key not in LIGHTS: return d
+    d = bytearray(d)
+    for nm, a, b in layers(d):
+        if b'EffectLight5000' not in d[a:b]: continue
+        for o in range(a, b - 2):
+            if bytes(d[o:o + 3]) == LIGHTS[key]: d[o:o + 3] = TRIP_LIGHT
+    return bytes(d)                   # V's set: on screen his lit cane lights the floor near white (glow / floor 1.90, 1.94, 1.96; ours with b178ff 1.87, 1.56, 1.97: K's screenshots), so his pale lavender cac1f8 (a hit spark of his)
 def lamp(d, to=OF_V):
     d = bytearray(d); a, b = next((a, b) for nm, a, b in layers(d) if nm == LAMP)
     for blue in (bytes((0, 165, 255, 255)), bytes((0, 121, 255, 255))): assert d.count(blue, a, b) == 1, blue; o = d.find(blue, a, b); d[o:o + 3] = to
@@ -259,11 +268,11 @@ if __name__ == '__main__':
     for path in (*NERO_FX, GUST, GATHER): write(out, ours(path, '0'), '.1769672', read(path, '.1769672'))
     for key, hue in COLOURS.items():
         for path in NERO_FX: write(out, ours(path, key), '.1769672', recolour(read(path, '.1769672'), hue)[0])
-        write(out, ours(GATHER, key), '.1769672', recolour(read(GATHER, '.1769672'), hue)[0]); d = read(GUST, '.1769672'); write(out, ours(GUST, key), '.1769672', recolour(d, hue or VIOLET, leave=plain(d))[0])
+        write(out, ours(GATHER, key), '.1769672', relight(recolour(read(GATHER, '.1769672'), hue)[0], key)); d = read(GUST, '.1769672'); write(out, ours(GUST, key), '.1769672', recolour(d, hue or VIOLET, leave=plain(d))[0])
         def effect(path):
             d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; rest = plain(d) if path in SLASH else (); d, rest = (lamp(d, LIGHTS.get(key, OF_V)), [*rest, LAMP]) if path == FLURRY else (d, rest); was = d; d, n = recolour(d, hue, leave=rest)
             if path in SLASH[1:]: d, flames = unfire(was, d); d = dim(d, LIGHT, flames, FLAME)
-            if path == FLURRY: d = brighter(d, key)
+            if path == FLURRY: d = relight(brighter(d, key), key)
             d = apart(d, rest) if path in SLASH else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
             if not n: return path
             new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', lighter(d) if path == SLASH[0] else d); return new

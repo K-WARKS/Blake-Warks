@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.16.5-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.16.6-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -13,9 +13,11 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-0. **Colour audit (K, 2026-12-21): waiting for K's run of v0.16.5** (installed; full restart). Only the floor glow is open: every light of V's set is c9a0f5 now, the waves' at full strength again. If it is still off, give K a slider or a few colours to pick from (his rule for looks), not another guess. Accepted so far: V's set (5, white core) as default; slashes; Round Trip's wave; the canes; Drive's and Over Drive's waves (a little pale, accepted); the sparks and their blue fizzle; Million Stab's hits; the blade.
-   How the colours are made and checked: `docs/MIRAGE_EDGE.md`, *V's own colours*, with every round of K's. Measure K's screenshots with `tools/bands.py` (effects, by brightness) and the glow-over-floor ratio (lights). The textures and materials of our effects and V's references are in the kit, `colour_refs.tar`.
-   Next after the colours: the blade's look (variants for K, like his lit cane: deep purple outer, 4212ff inner, a near-white core), the text audit, the videos. Never tested: High Time under a low ceiling (K tests later). K finds no "Change Weapon" in the Controls screen: find out what item 2 below meant before asking for a test.
+0. **Colour audit, last item: waiting for K's run of v0.16.6** (installed; full restart). K's run of v0.16.5: Drive's and Over Drive's floor glow "damn-near perfect" (c9a0f5 at 2e5); Round Trip's still a little white. v0.16.6 gives Round Trip's two lights (004_100 its blade's, 004_40 its swing's) bd8cfa, a step deeper, at the same strength (`TRIP_LIGHT`, `relight` in `build_mirage_edge.py`). If still off: a few colours for K to pick, not another guess. Everything else of the colours is accepted (`docs/MIRAGE_EDGE.md`, *V's own colours*, has the method and every round). The blade is done (K: it looks good; no blade variants).
+1. **Next: V's Controls screen with our actions (K, 2026-12-21).** The menu is by action, so every action can be rebound. K's list, in this order, originals included:
+   Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack (new default D-pad Up); **Recall Familiar** (new, default D-pad Down: unsummons the chosen familiar with the same logic as Auto Attack: hold it and tap Griffon or Shadow to call them to V's side, hold Griffon or Shadow to put them back in the tattoos); **Change Weapon** (default LT, where Auto Attack was). D-pad Left and Right stay unbound for now, free to assign.
+   What we know: `docs/MIRAGE_EDGE.md` Facts, *Button menu* (`app.ui4000GUI`, `app.config.KeyAssign.LinkList`, `GameData.KeyAssignArray` in the save; adding links untested). Today Change Weapon is D-pad Left/Right in `mirage_edge.lua` (setting "Mirage Edge and cane on D-pad left / right"). Grill K on the open choices (e.g. how Recall Familiar sits with Auto Attack, what happens with old saves) before building.
+   After that: the text audit and the videos. Never tested: High Time under a low ceiling (K tests later).
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.
@@ -23,7 +25,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    Design: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
    Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. New in v0.11.7, not commented on by K yet: after Combo B's second swing the cane goes round him instead of through him.
    Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.
-2. Small tests for the native button menu ("Change Weapon"). The shop is done.
+2. The shop is done. (The native button menu: see item 1.)
 3. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
 4. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.
 5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.

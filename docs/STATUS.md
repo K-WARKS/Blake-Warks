@@ -495,3 +495,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.17.1: names unchanged, pause 10 rows, keyboard 19. The screen counts from its own default copies; the names hook saw nothing. **v0.17.2-alpha:** those copies put in order; both forms of setMessageId taken; logs (temporary).
 - K's run of v0.17.2: 12 rows (pause and title), 21 on the keyboard; names still by position (Guid.ToString gives nil for the argument). **v0.17.3-alpha:** the id compared by its fields; only the inner form of setMessageId hooked.
 - K's run of v0.17.3: names right everywhere. **v0.17.4-alpha:** Finishing Blow's row renamed MELEE / FINISHER (K); the CHECK logging removed. Step 1 of V's Controls screen done.
+- **v0.18.0-alpha:** Recall Familiar (step 2): Recall + tap warps Shadow / Griffon to V after its attack, out of the tattoos without one; Recall + hold (20 frames) sends it in with V's Come Back or Order (menu). Temporary log catches the Auto Attack end line.

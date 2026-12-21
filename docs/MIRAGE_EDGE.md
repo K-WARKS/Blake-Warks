@@ -230,7 +230,20 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
 - **Sending a familiar back** (state machines `gr_fsm.txt`, `sh_fsm.txt`; `app.ServantController.Actions`): `Retreat` (9) is the way into V (warp hole at the chest,
   `SND_DF_EM5800_GRIFFIN_RETURN`, `ServantRetreatAction`); `WarpReturn` (10) warps it to his side (`ServantWarpReturnAction`, warp in / out sounds). On V: `PlayerV.retreatServant`
   / `retreatAllServant` (same code), `homeServant(EnemyID)`, `summonsServant`, `AutoMode.update/reset`, `ServantController.resetAutoMode(isForce)`. V's own states `ComeBack`
-  (motion 20/4010 ground, 20/4110 air) and `Order` (20/8050). Who calls which: not yet read.
+  (motion 20/4010 ground, 20/4110 air) and `Order` (20/8050), plain motion states (`PlayerV.Actions` ComeBack 26, Order 24; Order has no air state).
+  - *Auto Attack's end* (`ServantController.resetAutoMode(isForce)`, read 2026-12-21): only while auto mode is on (field 0x198), gives back DT for the time left; unless `isForce`:
+    a familiar on a Support order (`OrderInfo.Type` 4) or with tag `0xfca25e62` (carrying V: JumpSupport, GlideSupport, AvoidanceSupport, DashSupport) or `0x10f76a19` (WarpReturn)
+    only becomes Active, any other gets `warpAction()` at once (it does not wait for an attack). Then `GameModel.triggerSE(String)` on V: the line, a string literal that the
+    exe alone doesn't name (v0.18.0 logs it).
+  - `warpAction()`: if status is Active or AutoMode, or `isAutomaticAttack`: the familiar's action `WarpReturn` (Actions 10), blend 10, then `OrderInfo.reset`.
+  - `PlayerV.retreatServant` = `retreatAllServant`: each familiar whose status isn't None gets `setOrder(<action>, 0, 10.0, 1, 0, Retreat (5))`; both have a root state `Retreat`.
+  - Status (`ServantController.Status`): 0 None = in the tattoos, 1 Active, 2 AutoMode, 3 Retreat, 4 Dead, 5 Provoke. `isAction()`: has an order and carries tag `0x40b51c10` (every attack state).
+  - `PlayerV.summonAllServant` brings them out with `summonsServant(servant, false, -2, false)` (Shadow 0, Griffon 1, Nightmare 2); appearType −2 lets
+    `GilverParameter.ServantAppearParameter` choose the appear motion: no attack.
+- **Held buttons in the game** (read 2026-12-21): `ButtonCommand.Type` On 0, Release 1, Trigger 2, Charge 3, MultiTrigger 4; Charge counts its `charge` down while the button is held.
+  Of all characters' commands only one is a Charge: Vergil's `ProvokeShop`, 20 frames. V has none (his commands: bits 1, 2, 4, 0x10, 0x1000, 0x10000; nothing reads 0x200).
+  The familiars' charge attacks are `ChargeChecker`s that start on the press itself (Griffon: `ThunderPiller` levels at 60 / 90 / 90 frames).
+  `PadInput.checkButton(button, flag)` writes `buttonOnFlags` / `buttonTriggerFlags` / `buttonReleaseFlags`, which commands and ChargeCheckers read: hiding a press there hides it from all of them.
 - **Shop:** `app.ui2020GUI` sells `app.SkillPriceParameter{SkillID, NameID, MemoID, CommandID, Price, UnlockID, Mission, ...}` from `SkillPriceData` lists. The
   categories Cane (27) and MirageEdge (30) exist. Owned skills are bits in `app.menu.SkillMemory` (offset 300 for V, 301-342 used). Vergil's own
   list for Mirage Edge: Combo B, Round Trip, Helm Breaker Lv2, Stinger Lv2, Million Stab, Drive, Overdrive, Deep Stinger. Texts are message ids.

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.16.6-alpha (colours finished). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.18.0-alpha (Recall Familiar built, not yet tested by K). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,7 +14,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,
-   title and keyboard menus). **Next: step 2, Recall Familiar** (below). The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. Then remove the CHECK. How the game builds the list and saves it:
+   title and keyboard menus). **Step 2 built** (v0.18.0, `src/recall.lua`, `tools/test_recall.py`), waiting for K's run. Hold = 20 frames (the game's one held button, Vergil's `ProvokeShop`). The Auto Attack end line is
+   caught by a TEMPORARY log at `resetAutoMode` (K ends Auto Attack once); write its name into `recall.lua`, drop the catching and the `resetAutoMode` log. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. Then remove the CHECK. How the game builds the list and saves it:
    `docs/MIRAGE_EDGE.md` Facts, *Button menu*, *Sending a familiar back*.
    - Rows, pad and keyboard: Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack; Recall Familiar;
      Change Weapon (keyboard then Taunt, movement, camera as the game has them). Auto Attack stays GameAction 14; Change Weapon and Recall take GameActions 8 and 9 (flags 0x100, 0x200).
@@ -27,7 +28,9 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
      without attacking. Held + hold: `Retreat` into the tattoos (the game's effect and sound) and a motion of V's: variants Come Back (20/4010, air 20/4110) and Order (20/8050,
      air falls back to 4110) for K to pick. Hold length: as the game's other hold inputs. A line for the hold: candidates from V's lines for K, or K records some. A downed familiar,
      or a hold on one in the tattoos: nothing. No motion plays when Auto Attack runs out (K), only the line.
-   - Steps: (1) both lists and Change Weapon, with a short check of the row cap and where row names come from (script only); (2) Recall, tap and hold, motion variants; (3) the line.
+   - Steps: (1) both lists and Change Weapon, with a short check of the row cap and where row names come from (script only); (2) Recall, tap and hold, motion variants; (3) candidate lines for the hold.
+   - My calls in step 2, for K to judge: the tap's line also when it comes out of the tattoos; V's motion only when he is free (ground: waiting or moving; air: not attacking), never over his attack or a hit;
+     Recall pressed in the same frame as the familiar counts. Untested: Recall on a familiar in Auto Attack (status AutoMode).
    After that: the text audit and the videos. Never tested: High Time under a low ceiling (K tests later).
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
@@ -104,7 +107,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
    `docs/CANES.md`, Item 1.
-5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, the kit's `mock9.py <built script>`.
+5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.
@@ -114,5 +117,5 @@ Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframew
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
-`src/` eight Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
+`src/` nine Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
 MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.

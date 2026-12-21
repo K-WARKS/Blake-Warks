@@ -210,7 +210,14 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   - `GameData.load` checks only Vergil's list (empty or ID -1: defaults); nothing checks a list's length. Links added to V's list stay in the save, and the game without the mod
     reads them too.
   - V's `initCommand` asks button bits 0x10, 0x1000, 0x10000, 2, 4 (one 0x200 nearby, not checked).
-  - Keyboard: `GameData.KeyBoardAssignArray`, `app.config.KeyboardAssign{TargetID, LinkList<KeyLink>}`, same way.
+  - Keyboard: `GameData.KeyBoardAssignArray`, `app.config.KeyboardAssign{TargetID, LinkList<KeyLink{ID: KeyLink.ActionID (its own numbering), GameAction, Default, Key}>}`,
+    defaults in `KeyboardAssign.init` (0x1405550b0). Keys are Windows key codes; `ui4000GUI.isMouseKey` takes 1, 2, 4, 5, 6 (mouse left, right, middle, 4, 5).
+    V: Shadow mouse left, Griffon mouse right, Nightmare F, Jump Space, Change Target LCtrl, Lock-On LShift, Finisher mouse middle, Book E, Auto Q, Reset Camera LAlt,
+    Taunt R (GameAction 3), WASD, arrows for the camera. Dante's and Vergil's GameActions 8-11 (the D-pad): Z (8, up), C (9, down), V (10, left), X (11, right).
+- **Sending a familiar back** (state machines `gr_fsm.txt`, `sh_fsm.txt`; `app.ServantController.Actions`): `Retreat` (9) is the way into V (warp hole at the chest,
+  `SND_DF_EM5800_GRIFFIN_RETURN`, `ServantRetreatAction`); `WarpReturn` (10) warps it to his side (`ServantWarpReturnAction`, warp in / out sounds). On V: `PlayerV.retreatServant`
+  / `retreatAllServant` (same code), `homeServant(EnemyID)`, `summonsServant`, `AutoMode.update/reset`, `ServantController.resetAutoMode(isForce)`. V's own states `ComeBack`
+  (motion 20/4010 ground, 20/4110 air) and `Order` (20/8050). Who calls which: not yet read.
 - **Shop:** `app.ui2020GUI` sells `app.SkillPriceParameter{SkillID, NameID, MemoID, CommandID, Price, UnlockID, Mission, ...}` from `SkillPriceData` lists. The
   categories Cane (27) and MirageEdge (30) exist. Owned skills are bits in `app.menu.SkillMemory` (offset 300 for V, 301-342 used). Vergil's own
   list for Mirage Edge: Combo B, Round Trip, Helm Breaker Lv2, Stinger Lv2, Million Stab, Drive, Overdrive, Deep Stinger. Texts are message ids.

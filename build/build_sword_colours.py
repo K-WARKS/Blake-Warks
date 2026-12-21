@@ -86,7 +86,7 @@ def recolour(d, to, log=None, leave=()):
     assert groups(d) == groups(source), 'the emitter groups were changed'       # a wrong count there crashes the game
     return bytes(d), n
 
-V_LIGHT = bytes((202, 193, 248))                        # V's set: every light pale lavender (his hit spark cac1f8): on K's screenshots his cane lights the floor near white,
+V_LIGHT = bytes((201, 160, 245))                        # v0.16.5: c9a0f5, his lit cane's brightest on screen. b178ff left Round Trip's floor purple, cac1f8 white (K)
                                                          # glow over floor 1.90 / 1.94 / 1.96; Round Trip's blade light turned violet (8472fd) gave 2.61 / 1.97 / 2.76
 def v_lights(d):                                         # the layer's own colour (a light has no colour of its own in its script: EffectLight5000 has intensity, radius, range)
     d, n = bytearray(d), 0
@@ -97,12 +97,6 @@ def v_lights(d):                                         # the layer's own colou
                 h, sat, v = colorsys.rgb_to_hsv(*(c / 255 for c in d[o:o + 3]))
                 if sat > 0.04 and 165 <= h * 360 < 300 and bytes(d[o:o + 3]) != V_LIGHT: d[o:o + 3] = V_LIGHT; n += 1      # blue or violet; warm and orange lights (Nero's, the hit sparks') stay
     return d, n
-def light_cap(d, names, top):
-    d = bytearray(d)
-    for nm, a, b in layers(d):
-        i = d.find(b'Intensity\x00', a, b)
-        if nm in names and i > 0 and struct.unpack_from('<f', d, i - 4)[0] > top: struct.pack_into('<f', d, i - 4, top)
-    return bytes(d)
 def dim(d, most, others=(), theirs=0):
     """no layer's light over this: violet that is far too bright is cut off at the top and comes out pink; a second limit for some layers by name"""
     d = bytearray(d)

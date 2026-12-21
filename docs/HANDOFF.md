@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.16.4-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.16.5-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -13,7 +13,9 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-0. **Colour audit (K, 2026-12-21): waiting for K's run of v0.16.4** (installed; full restart): every blue light of V's set cac1f8 (Round Trip's purple floor was its blade's light), the waves' lights 5e4 (Over Drive's floor burnt white), the waves' dark meshes paler (the magenta core). Slashes accepted. Measure screenshots with `tools/bands.py` and the glow-over-floor ratio (`docs/MIRAGE_EDGE.md`). Then the blade's look, the text audit and the videos. Never tested: High Time under a low ceiling (K tests later). K finds no "Change Weapon" in the Controls screen: find out what item 2 below meant before asking for a test.
+0. **Colour audit (K, 2026-12-21): waiting for K's run of v0.16.5** (installed; full restart). Only the floor glow is open: every light of V's set is c9a0f5 now, the waves' at full strength again. If it is still off, give K a slider or a few colours to pick from (his rule for looks), not another guess. Accepted so far: V's set (5, white core) as default; slashes; Round Trip's wave; the canes; Drive's and Over Drive's waves (a little pale, accepted); the sparks and their blue fizzle; Million Stab's hits; the blade.
+   How the colours are made and checked: `docs/MIRAGE_EDGE.md`, *V's own colours*, with every round of K's. Measure K's screenshots with `tools/bands.py` (effects, by brightness) and the glow-over-floor ratio (lights). The textures and materials of our effects and V's references are in the kit, `colour_refs.tar`.
+   Next after the colours: the blade's look (variants for K, like his lit cane: deep purple outer, 4212ff inner, a near-white core), the text audit, the videos. Never tested: High Time under a low ceiling (K tests later). K finds no "Change Weapon" in the Controls screen: find out what item 2 below meant before asking for a test.
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.

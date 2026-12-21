@@ -487,3 +487,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.16.1 (248): Round Trip's wave and the canes right; Drive's wave too dark, saturated, hot; Round Trip's floor glow too violet. **v0.16.2-alpha:** test set 6 with V's pale bright colours (white core); sets 6/7 of 244/240 gone; `tools/bands.py` measures screenshots.
 - K's run of v0.16.2: white core picked; slash corner/blocks; floor glow violet. **v0.16.3-alpha:** white core is V's set; distortion layers untouched; V's lights cac1f8; test set gone.
 - K's run of v0.16.3: slashes right; floor glows purple (RT) / white (OD); waves' core a touch magenta. **v0.16.4-alpha:** all blue lights of V's set lavender, wave lights 5e4, waves' dark meshes paler.
+- K's run of v0.16.4: Round Trip's floor white, the waves' floor not lavender enough. **v0.16.5-alpha:** lights c9a0f5 (V's cane's brightest on screen), the waves' lights at full strength again.

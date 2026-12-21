@@ -240,6 +240,12 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   - *Retreat, in order:* state `Return` (motion 100, warp-hole shader at the chest, `SND_DF_EM5800_GRIFFIN_RETURN`, effect 3-1) until its work ends, then `End`, whose
     `ServantRetreatAction.start` calls the controller's `inactivate()` (vtable slot 0xe8, read in Shadow's table): `resetAutoMode(true)`, draw off, `OrderInfo.reset`, and last
     `PlayerV.homeServant(<enemyID>k__BackingField)`, which forms V's tattoos again (his material holders, an effect, sound `0x43f796cf`). So the tattoos come only after the dissolve.
+  - *WarpReturn, in order* (`gr_fsm.txt`, `sh_fsm.txt`): Griffon `Start` (motion 100, warp-hole shader curve 110: 0 to 5 in 45 frames, `..._GRIFFIN_WARP_IN`) until the shader ends, then `End`
+    (`ServantWarpReturnAction`: moves him beside V, shader curve 117 back in 45 frames, `..._WARP_OUT`). Shadow `Start` (motion 10/60) → `MeltOut` (melt curve 323, 40 frames) → `MeltIn`
+    (`ServantWarpReturnAction`, melt in) → `End`; her own `Skip` (a user variable) goes straight to `MeltIn`. Retreat: Griffon `Return` (shader curve 55, 60 frames) → `End`; Shadow `Start`
+    (motion 10/50) → `End` (`ForceRetreatTime` 60). A familiar's node: `<cachedMotionFSM2>k__BackingField:getCurrentNodeName(0)`; a state by name: `GameModel.setActionFullName`.
+- **V's upper layer** (`pl0200_override.motfsm2`, `vo_fsm.txt`, layer 2): `JumpLandingUpper` and `DamageWindU` play over walking with `Fsm2ActionPlayMotion` + `UpperBlendSetting`
+  (`TargetLayer` 2, blend curves, `MaxMoveBlendRate`). His `SummonGriffon` / `SummonShadow` are layer-0 states.
   - Status (`ServantController.Status`): 0 None = in the tattoos, 1 Active, 2 AutoMode, 3 Retreat, 4 Dead, 5 Provoke. `isAction()`: has an order and carries tag `0x40b51c10` (every attack state).
   - `PlayerV.summonAllServant` brings them out with `summonsServant(servant, false, -2, false)` (Shadow 0, Griffon 1, Nightmare 2); appearType −2 lets
     `GilverParameter.ServantAppearParameter` choose the appear motion: no attack.

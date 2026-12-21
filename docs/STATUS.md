@@ -497,3 +497,9 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.17.3: names right everywhere. **v0.17.4-alpha:** Finishing Blow's row renamed MELEE / FINISHER (K); the CHECK logging removed. Step 1 of V's Controls screen done.
 - **v0.18.0-alpha:** Recall Familiar (step 2): Recall + tap warps Shadow / Griffon to V after its attack, out of the tattoos without one; Recall + hold (20 frames) sends it in with V's Come Back or Order (menu). Temporary log catches the Auto Attack end line.
 - K's run of v0.18.0: tap, hold, Come Back, downed and Auto Attack all right; line logged (`SND_AUTO_PL0200_V_AUTOMODE_OUT`). **v0.18.1-alpha:** tap warps at once; from the tattoos the game's own summon; Come Back only; tattoos form as the familiar starts to dissolve.
+- K's run of v0.18.1: all right; asked for a quicker tap (dissolve cut short), tattoos in step with the dissolve, Come Back over his summoning (and later over walking, upper body only), his four hold lines.
+  **v0.19.0-alpha:** all of that but the upper body; the four lines in V's bank (PCM), and every unconverted line levelled again into K's `wwise_input`.
+- Enhanced V (by another author; K has leave to take ideas, no code), first pass from its `V changes.txt`, what may fit UBW: familiars that leave at once and always come out near V (our Recall
+  answers the same wish); jump / Gambit cancels out of most cane attacks; act sooner after summoning Nightmare; faster start-up and less end lag on Griffon's Bullet and Flank Attack and
+  Shadow's Combo A ender, a shorter Hedgehog charge; Bullet usable after most attacks; Somersault after Gambit; Cross-Check (a counter in place of being repelled); a down trick; taunts
+  gated by rank that pay style and DT. It also has its own Recall and Retreat (taunt + D-pad). Not for us: Nightmare's rework, healing on summon, renamed moves.

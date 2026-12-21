@@ -6,7 +6,12 @@ files stay as they are. The effects' textures are greyscale: all colour is in th
 One more copy is all grey, for the custom colour: the script multiplies it by the player's colour. The files with the orange sparks of a
 cane on armour or stone stay as they are there too."""
 import colorsys, os, struct, sys
-COLOURS = {'2': 282, '3': 308, '4': None}                # purple, pink, grey (violet and custom colours: coloured by the script)
+COLOURS = {'4': None, '5': 'V'}                          # grey (deep violet and custom colours: coloured by the script), V's own. Purple (282) and pink (308) left with v0.16 (K's four)
+# V's own energy, from his files: the taunt's lit cane (pl0200_500_00: outer 14054c, inner 4212ff), the finishers' cane glow (002_02: 4212ff, 4a84ff, 66a9ff),
+# trails 31165f; sparks blue (Royal Fork, finisher hits: 1341bd > 7478a4, 513fca, 7881ff, cac1f8); light b178ff. A blue of Vergil's keeps its saturation and value,
+# and its hue goes along V's ramp: dark to his purple (281), bright to his blue-violet (248). Sparks: his spark blue (230).
+V_DARK, V_BRIGHT, V_SPARK = 281, 248, 230
+SPARKLY = ('火花', 'spark', 'Spark', 'スパーク', '粒', '塵', '破片')
 SPARKS = ('efd_03_plcom_001_00.efx', 'efd_03_plcom_002_01.efx')
 BLUES, SPREAD = (165, 262), 0.35                         # the hues to move; how much of their differences is kept
 SHELL = 'Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb'
@@ -51,10 +56,11 @@ def colours(d, start, end):
         offs = TYPES[kind]; rate, strength = struct.unpack_from('<2f', d, p + 8 + offs[1] + 4)
         if kind == 34 and rate < 8 or kind == 17 and fine(rate) or kind not in (17, 34) and fine(rate) and fine(strength): yield kind, [p + 8 + o for o in offs if p + 12 + o <= end]
 
-def turn(rgb, to):
+def turn(rgb, to, nm=''):
     if to is None: return (max(rgb),) * 3                # grey, as bright as it was
     h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb)); h *= 360
     if s < 0.04 or not BLUES[0] <= h < BLUES[1]: return rgb
+    if to == 'V': return tuple(round(c * 255) for c in colorsys.hsv_to_rgb((V_SPARK if any(k in nm for k in SPARKLY) else V_DARK + (V_BRIGHT - V_DARK) * v) / 360, s, v))
     return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(((to + (h - 215) * SPREAD) % 360) / 360, s, v))
 
 def recolour(d, to, log=None, leave=()):
@@ -64,7 +70,7 @@ def recolour(d, to, log=None, leave=()):
         for kind, offs in colours(d, a, b):
             if d[offs[0] + 3] == 0 and d[offs[1] + 3] == 0: continue                # no alpha in either: numbers that look like it, not colours
             if any(o + k in text for o in offs for k in range(4)): offs = offs[:2]   # shorter than its type can be: what follows is the next path
-            old = [bytes(d[o:o + 3]) for o in offs]; new = [bytes(turn(c, to)) for c in old]
+            old = [bytes(d[o:o + 3]) for o in offs]; new = [bytes(turn(c, to, nm)) for c in old]
             for o, c in zip(offs, new): d[o:o + 3] = c
             n += old != new
             if log and old != new: print('    %-14s' % nm, ' '.join(x.hex() + '>' + y.hex() for x, y in zip(old, new) if x != y))
@@ -110,7 +116,7 @@ if __name__ == '__main__':
         print('colour', key, 'hue', hue); done = {}
         def effect(path):                                # the recoloured copy's path, or the same path if nothing in it is blue
             if path not in done:
-                d, n = (b'', 0) if hue is None and path.endswith(SPARKS) else recolour(read(path, '.1769672'), hue, key == '2'); folder, name = path.rsplit('/', 1); done[path] = path
+                d, n = (b'', 0) if hue is None and path.endswith(SPARKS) else recolour(read(path, '.1769672'), hue, key == '5'); folder, name = path.rsplit('/', 1); done[path] = path
                 if n:
                     last = folder.rsplit('/', 1)[1]; tag = ('UBW_colour' + '_' * 20)[:len(last) - 1] + key
                     done[path] = folder[:-len(last)] + tag + '/' + name; write(out, done[path], '.1769672', d)

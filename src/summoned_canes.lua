@@ -14,8 +14,8 @@
 -- steps of PlayerVergilPL.Spiral/Storm/Blistering/HeavyRainSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the finish.
 local VERGIL = "Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb"
 local VIOLET = { 0.2, 0.055, 0.682 }                     -- K's
-local COLOURS = { { "Violet", 4, VIOLET }, { "Purple", 2 }, { "Pink", 3 }, { "Vergil's blue" }, { "Custom", 4 } }     -- the set of recoloured files
-local CUSTOM = 5                                         -- set 4 is grey and gets its colour from the script
+local COLOURS = { { "V's violet", 5 }, { "Vergil's blue" }, { "Deep violet", 4, VIOLET }, { "Custom", 4 } }     -- the set of recoloured files; 5: V's own colours, in the files
+local CUSTOM = 4                                         -- set 4 is grey and gets its colour from the script
 local DIR = "VFX/EffectEditer/EFD_Player/EFD_pl0200/"
 local BODY = { id = 100, path = DIR .. "ubw_cane_body.efx", follow = true }
 local CUT = { id = 104, path = DIR .. "ubw_cane_cut.efx" }
@@ -44,6 +44,7 @@ for k, x in pairs({ enabled = true, size = 1.0, shadow = true, rumble = true, co
                     line = 3, rain = 12 }) do            -- canes per Blistering line and in Heavy Rain: Vergil's level 2
     if type(tune[k]) ~= type(x) then tune[k] = x end
 end
+if tune.palette ~= 2 then tune.palette, tune.colour = 2, 1 end      -- v0.16: the colours are V's own now, and his is the default (K)
 if not COLOURS[tune.colour] then tune.colour = 1 end
 
 local time, playing, paused = 0.0, false, false          -- V's own time (follows slow motion); is V the player?

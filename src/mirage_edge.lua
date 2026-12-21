@@ -187,10 +187,10 @@ for i = 1, 2 do WAVES[i] = { id = 912 + i, path = "VFX/EffectEditer/EFD_Player/U
 local COME, SHINE, RED = 908, 0.88, 0.48                          -- when it appears and when it goes: "Becoming Vergil: aura", that bright
 local CALLED, GONE = 3005048639, 160354771              -- in V's own sounds: two of those for calling a familiar, for appearing and going
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
-local LOOKS = { { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } }, { 2, "UBW_colou2", { 0.369, 0.0, 0.514 }, { 0.659, 0.196, 0.988 } },
-                { 3, "UBW_colou3", { 0.514, 0.0, 0.435 }, { 0.988, 0.196, 0.976 } }, { 0, "UBW_colou0", { 0.0, 0.188, 0.514 }, { 0.196, 0.792, 0.988 } },
-                { 4, "UBW_colou4" } }                    -- violet and custom: grey files, coloured here
-local CUSTOM = 5
+local LOOKS = { { 5, "UBW_colou5", { 0.133, 0.036, 0.514 }, { 0.42, 0.3, 1.0 } },      -- V's: his lit cane's 4212ff, the high end paler (to be K's pick)
+                { 0, "UBW_colou0", { 0.0, 0.188, 0.514 }, { 0.196, 0.792, 0.988 } }, { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } },
+                { 4, "UBW_colou4" } }                    -- deep violet and custom: grey files, coloured here
+local CUSTOM = 4
 
 local tune = state.mirage or {}; state.mirage = tune
 for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last", "bright" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now

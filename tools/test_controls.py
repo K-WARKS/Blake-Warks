@@ -53,14 +53,21 @@ L.execute('OLD.t[11].f.Button = 0x8; tick(); tick()'); expect('once only: the pl
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
 FIRST = "2defb578-0fb9-4906-9a2c-02ef2c8d8216"
 def name(row, guid=FIRST):
-    return ev('(function() local h=HOOK["app.MenuBase:setMessageId(via.gui.Text, System.Guid, System.Int32)"]; S={}; local said; local t=obj("via.gui.Text", { set_Message=function(x) said=x end }); local a={0,0,t,"%s",%d}; h[1](a); h[2](1); return said or a[5] end)()' % (guid, row))
+    one = ev('(function() HOOK["app.ui4000GUI:doOnOpen"][1]({}); local h=HOOK["app.MenuBase:setMessageId(via.gui.Text, System.Guid, System.Int32)"]; S={}; local said; local t=obj("via.gui.Text", { set_Message=function(x) said=x end }); local a={0,0,t,"%s",%d}; h[1](a); h[2](1); return said or a[5] end)()' % (guid, row))
+    two = ev('(function() local h=HOOK["app.MenuBase:setMessageId(via.gui.Control, System.String, System.Guid, System.Int32)"]; S={}; local said; local t=obj("via.gui.Text", { set_Message=function(x) said=x end }); local c=obj("via.gui.Control", { getObject=function(p) assert(p=="path") return t end }); local a={0,0,c,"path","{%s}",%d}; h[1](a); h[2](1); return said or a[6] end)()' % (guid.upper(), row))
+    assert one == two, (one, two); return one
 expect('names follow the actions: Jump, Finisher, Nightmare, Book', [name(r) for r in (2, 3, 4, 5)], [3, 6, 2, 7])
 expect('ours', [name(r) for r in (10, 11)], ['RECALL FAMILIAR', 'CHANGE WEAPON'])
 expect('keyboard: Taunt, then movement and the last camera row', [name(r) for r in (12, 13, 20)], [10, 11, 18])
 expect("other texts untouched (Dante's first)", name(2, '371287ae-5a3e-4aec-9025-5fa4dd2d24f0'), 2)
+L.execute('HOOK["app.ui4000GUI:doOnClose"][1]({})'); expect('menu closed: nothing looked at', ev('(function() local a={0,0,0,"%s",2}; S={}; HOOK["app.MenuBase:setMessageId(via.gui.Text, System.Guid, System.Int32)"][1](a); return a[5] end)()' % FIRST), 2)
 L.execute('imgui = { tree_node=function() return true end, tree_pop=function() end, text=function() end, button=function() return true end }; MENU()')
 expect('restore: the game\'s own lists, the pad told', (ga(ev('rows(OLD,"Button")')), ev('#OK.t'), ev('UPDATES')), ('0 1 16 2 5 4 12 13 14 15', 19, 2))
 L.execute('tick()'); expect('and left so until the scripts are reset', ev('#OLD.t'), 10)
 expect('names after restoring: the game\'s own', [name(r) for r in (2, 10)], [2, 10])
 L.execute('OLD:call("init")'); expect("the menu's default button afterwards: ours again", ev('#OLD.t'), 12)
+expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
+L.execute('FRESH = assign("app.config.KeyAssign", 2, padDefaults); padDefaults(FRESH.t); FK = assign("app.config.KeyboardAssign", 2, keyDefaults); keyDefaults(FK.t); DANTE = assign("app.config.KeyAssign", 1, padDefaults); padDefaults(DANTE.t)')
+L.execute('UI = obj("app.ui4000GUI", {}, { KeyAssignList=list({DANTE, FRESH}), KeyboardAssignList=list({FK}) }); S={}; HOOK["app.ui4000GUI:setupKeyConfigList"][1]({0,UI})')
+expect("the screen's own copies counted with our rows (pause menu)", (ev('#FRESH.t'), ev('#FK.t'), ev('#DANTE.t')), (12, 21, 10))
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

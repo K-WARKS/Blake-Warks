@@ -52,7 +52,9 @@ local vanilla = false                                    -- "Restore V's vanilla
 for _, s in ipairs({ PAD, KEYS }) do
     sdk.hook(sdk.find_type_definition(s.class):get_method("init"), function(args) thread.get_hook_storage().ka = args[2] end, function(r)
         local ka = sdk.to_managed_object(thread.get_hook_storage().ka)
-        if not vanilla and ka and ka:get_field("TargetID") == V then guarded("defaults", arrange, ka, s) end
+        if not vanilla and ka and ka:get_field("TargetID") == V then
+            local done = guarded("defaults", arrange, ka, s); log.info("[UBW controls] CHECK init " .. s.class .. " " .. tostring(done) .. " n" .. tostring(ka:get_field("LinkList"):call("get_Count")))      -- TEMPORARY
+        end
         return r
     end)
 end
@@ -85,21 +87,33 @@ local function rowAction(i)
     local _, k = lists(); local l = k and k:get_field("LinkList"); local x = l and i < l:call("get_Count") and l:call("get_Item", i)
     return x and x:get_field("GameAction") or ROWS[i + 1]
 end
+local open = 0                                           -- while the options menu is open (os.clock): only then are names looked at
+sdk.hook(sdk.find_type_definition("app.ui4000GUI"):get_method("doOnOpen"), function() open = math.huge end, function(r) return r end)
+sdk.hook(sdk.find_type_definition("app.ui4000GUI"):get_method("doOnClose"), function() open = 0 end, function(r) return r end)
 local seen = 0                                           -- TEMPORARY: what the screen asks for
-sdk.hook(sdk.find_type_definition("app.MenuBase"):get_method("setMessageId(via.gui.Text, System.Guid, System.Int32)"), function(args)
-    local st = thread.get_hook_storage(); st.say = nil
-    guarded("names", function()
-        local g = sdk.to_valuetype(args[4], "System.Guid"); if not g or g:call("ToString") ~= FIRST then return end
-        local i = sdk.to_int64(args[5]) & 0xFFFFFFFF; local ga = rowAction(i)
-        if seen < 60 then seen = seen + 1; log.info("[UBW controls] CHECK name row " .. i .. " action " .. tostring(ga)) end
-        if OURS[ga] then st.say, st.text = OURS[ga], args[3] elseif TEXT[ga] then args[5] = sdk.to_ptr(TEXT[ga]) end
+local function same(g) return g and (g:call("ToString"):lower():gsub("[{}]", "")) == FIRST end
+-- MenuBase.setMessageId has two forms: (text, id, offset) and (control, path, id, offset); args from 3 on
+for _, f in ipairs({ { "setMessageId(via.gui.Text, System.Guid, System.Int32)", 4, 5, function(a) return a[3] end },
+                     { "setMessageId(via.gui.Control, System.String, System.Guid, System.Int32)", 5, 6,
+                       function(a) return sdk.to_managed_object(a[3]):call("getObject(System.String)", sdk.to_managed_object(a[4])) end } }) do
+    local method, gi, oi, text = f[1], f[2], f[3], f[4]
+    sdk.hook(sdk.find_type_definition("app.MenuBase"):get_method(method), function(args)
+        local st = thread.get_hook_storage(); st.say = nil
+        if os.clock() > open then return end
+        guarded("names", function()
+            local g = sdk.to_valuetype(args[gi], "System.Guid"); local i = sdk.to_int64(args[oi]) & 0xFFFFFFFF
+            if seen < 80 then seen = seen + 1; log.info("[UBW controls] CHECK name " .. gi .. " " .. tostring(g and g:call("ToString")) .. " +" .. i) end
+            if not same(g) then return end
+            local ga = rowAction(i)
+            if OURS[ga] then st.say, st.args = OURS[ga], { [3] = args[3], [4] = args[4] } elseif TEXT[ga] then args[oi] = sdk.to_ptr(TEXT[ga]) end
+            st.text = text
+        end)
+    end, function(r)
+        local st = thread.get_hook_storage()
+        if st.say then guarded("our names", function() local t = st.text(st.args); if type(t) ~= "table" then t = sdk.to_managed_object(t) end; t:call("set_Message", st.say) end) end
+        return r
     end)
-end, function(r)
-    local st = thread.get_hook_storage()
-    if st.say then guarded("our names", function() sdk.to_managed_object(st.text):call("set_Message", st.say) end) end
-    return r
-end)
-
+end
 -- TEMPORARY (v0.17.1): which of V's lists the Controls screen counts its rows from (in the pause menu it showed 10 of 12)
 local function dump(label, list)
     local out = {}
@@ -110,7 +124,16 @@ local function dump(label, list)
     log.info("[UBW controls] CHECK " .. label .. " " .. table.concat(out, " "))
 end
 for _, name in ipairs({ "setupKeyConfigList", "setupKeyboardConfigList" }) do
-    sdk.hook(sdk.find_type_definition("app.ui4000GUI"):get_method(name), function(args) thread.get_hook_storage().ui = args[2] end, function(r)
+    sdk.hook(sdk.find_type_definition("app.ui4000GUI"):get_method(name), function(args)
+        thread.get_hook_storage().ui = args[2]; open = math.huge
+        guarded("menu lists", function()      -- the screen counts its rows from its own copy, made before the save's is put in (pause menu: only that one)
+            local ui = sdk.to_managed_object(args[2])
+            for _, x in ipairs({ { "KeyAssignList", PAD }, { "KeyboardAssignList", KEYS } }) do
+                local l = ui:get_field(x[1])
+                for i = 0, (l and l:call("get_Count") or 0) - 1 do local ka = l:call("get_Item", i); if ka and ka:get_field("TargetID") == V then arrange(ka, x[2]) end end
+            end
+        end)
+    end, function(r)
         guarded("check", function()
             local ui = sdk.to_managed_object(thread.get_hook_storage().ui); seen = 0
             local ids, t = ui:get_field("targetIDList"), {}

@@ -24,8 +24,8 @@ function familiar(name)
   return s, c
 end
 SH, SHC = familiar("Shadow"); GR, GRC = familiar("Griffon")
-V = { ground=true, wait=true, move=false, attack=false, damage=false }
-PAD = obj("app.PadInput", {}, { ["<padButton>k__BackingField"]=0, ["<padButtonDown>k__BackingField"]=0, ["<padButtonUp>k__BackingField"]=0, ["<buttonOnFlags>k__BackingField"]=0 }); PAD.addr = 0x5000
+V = { node={[0]="BaseMove.Wait.Battle", [2]="None"}, frame={[0]=0.0, [2]=0.0}, bank=0, stick=false, ground=true, wait=true, move=false, attack=false, damage=false }
+PAD = obj("app.PadInput", { isNoLeverInputL=function(f) assert(f == 5.0); return not V.stick end }, { ["<padButton>k__BackingField"]=0, ["<padButtonDown>k__BackingField"]=0, ["<padButtonUp>k__BackingField"]=0, ["<buttonOnFlags>k__BackingField"]=0 }); PAD.addr = 0x5000
 VO = obj("app.PlayerV", {
   get_shadow=function() return SH end, get_griffon=function() return GR end, get_padInput=function() return PAD end,
   get_isDamage=function() return V.damage end, get_isAttack=function() return V.attack end, ["isGround()"]=function() return V.ground end,
@@ -33,9 +33,13 @@ VO = obj("app.PlayerV", {
   ["setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"]=function(a, l, s, i, m, c) rec("V", "setAction", a, l, s, i, m, c) end,
   summonsServant=function(who, seq, kind, force) rec("V", "summonsServant", who, seq, kind, force) end,
   homeServant=function(id) local h = HOOK["app.PlayerV:homeServant"]; S = {}; if h[1]({0, VO, id}) ~= SKIP then rec("V", "homeServant", id) end; h[2](0) end,
-  ["triggerSE(System.String)"]=function(x) rec("V", "line", x.s) end,
-}, { ["<isEm5801Enable>k__BackingField"]=true, ["<isEm5800Enable>k__BackingField"]=true })
-function getV() return VO end
+  ["triggerSE(System.String)"]=function(x) say(x) end,
+  get_cachedMotion=function() return obj("via.motion.Motion", { getLayer=function(i) return obj("layer", { get_Frame=function() return V.frame[i] end, get_MotionBankID=function() return V.bank end }) end }) end,
+  ["setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"]=function(a, l, from, blend, m, c, now, pass)
+    assert(l == 2 and m == 1 and c == 0 and now and pass); rec("V", "upper", a.s, from, blend); if not BROKEN then V.node[2], V.frame[2] = a.s, from end end,
+}, { ["<cachedMotionFSM2>k__BackingField"]=obj("via.motion.MotionFsm2", { getCurrentNodeName=function(l) return V.node[l] end }), ["<isEm5801Enable>k__BackingField"]=true, ["<isEm5800Enable>k__BackingField"]=true })
+VO.addr = 0x7000; function getV() return VO end
+function say(x) local h = HOOK["app.GameModel:triggerSE(System.String)"]; if h[1]({0, VO, x}) ~= SKIP then rec("V", "line", x.s) end; h[2](0) end
 WC = obj("via.wwise.WwiseContainer", { ["trigger(System.UInt32)"]=function(id) rec("V", "says", id) end })
 function comp(o, t) assert(o == VO and t == "via.wwise.WwiseContainer"); return WC end
 SAVED = 0; state, shared = { recall = { motion='comeback' }, canes = {} }, {}; function save() SAVED = SAVED + 1 end
@@ -149,5 +153,62 @@ expect('downed: nothing', ev('calls()'), '')
 # Recall pressed after the familiar: that press stays the game's
 ex('GRC.f["<status>k__BackingField"] = 1; frame({[2]=true}); frames(25, {[0x200]=true, [2]=true}); SAW = SEEN[2]; frame({})')
 expect('Recall after the press: the game keeps it', (ev('SAW'), ev('calls()')), (True, ''))
-expect('no errors, no diagnostics', [x for x in ev('LOG').values() if 'error' in x or 'CHECK' in x], [])
+
+# --- Come Back over walking ---
+UP, COME = 'V upper ComeBackU 0.0 0.0', 'V setAction 26 0 0.0 10.0 2 0'
+ex('''function home0() V.node = {[0]="BaseMove.Wait.Battle", [2]="None"}; V.frame = {[0]=0.0, [2]=0.0}; V.bank, V.stick, V.attack = 0, false, false; ORD.Griffon.f.Enable = false; NODE.Griffon = "Wait.Loop"; frames(130, {}); calls() end
+function send() frames(20, {[0x200]=true, [2]=true}); frame({}); ORD.Griffon.f.Enable = false; local c = calls():gsub("Griffon setOrder Retreat 0 10.0 1 0 5 | ", ""); return c end
+function cancel(who) local a = obj("MoveCancel", {}, { ["<cachedPlayer>k__BackingField"]=who, Always=false }); S = {}; local h = HOOK["app.fsm2.player.MoveCancel:update"]; h[1]({0, a, 0}); local during = a.f.Always; h[2](0); return during, a.f.Always end
+function face(id) S = {}; local h = HOOK["app.WwiseFacialController:trigger(System.UInt32)"]; local x = h[1]({0, 0, id}); h[2](0); return x == SKIP end''')
+def says(x): return x.rsplit(' | ', 1)
+ex('home0(); V.node[0], V.stick = "BaseMove.Move.MoveLoop", true'); a = says(ev('send()'))
+expect('running: the arm alone, and a line', (a[0], a[1][:6]), (UP, 'V says'))
+ex('V.frame[2] = 13.0; frame({}); A = calls(); V.frame[2] = 14.0; frame({}); B = calls(); V.frame[2] = 20.0; frames(3, {})')
+expect('his coat rustles at 14, once', (ev('A'), ev('B'), ev('calls()')), ('', 'V line SND_MOT_PL_CMN_DODGE_CLOTH', ''))
+ex('V.node[0] = "BaseMove.Move.MoveStop"; frame({}); V.node[0] = "BaseMove.Wait.Battle"; frame({}); V.node[0] = "BaseMove.Move.Dash_loop"; frame({}); V.node[0] = "BaseMove.Strafe.Front"; frame({})')
+expect('stopping, dashing, strafing: the arm goes on', ev('calls()'), '')
+ex('V.node[0] = "BaseMove.Jump.JumpUp.JumpUp"; frame({}); A = calls(); frames(3, {})')
+expect('a jump takes it off, once', (ev('A'), ev('calls()')), ('V upper None 0.0 6.0', ''))
+for state in ('Attack.Ground.X', 'Damage.DamageBase', 'SummonShadow.Ground', 'Avoid.X', 'BaseMove.Fall', 'DTRecovery.Action', 'ComeBack.Ground'):
+    ex('home0(); V.node[0], V.stick = "BaseMove.Move.MoveLoop", true; send(); frame({}); V.node[0] = "%s"; frame({})' % state); expect(state + ' takes it off', ev('calls()'), 'V upper None 0.0 6.0')
+ex('home0(); V.node[0], V.stick = "BaseMove.Move.MoveLoop", true; send(); V.frame[2] = 101.0; frame({}); calls(); V.node[2] = "None"; frames(5, {})')
+expect('its end is its own', ev('calls()'), '')
+ex('home0(); V.node[0], V.stick = "BaseMove.Move.MoveLoop", true; send(); frame({}); calls(); V.node[2] = "DTRecovery.Start"; V.node[0] = "Attack"; frames(3, {})')
+expect('the book takes the layer: nothing of ours any more', ev('calls()'), '')
+
+# standing: the whole body; the stick takes him out of it at any time, the arm goes on from there
+ex('home0()'); a = says(ev('send()')); expect('standing: the whole body', a[0], COME)
+expect('before it has begun nothing is opened', ev('table.concat({tostring((cancel(VO))), tostring(select(2, cancel(VO)))}, " ")'), 'false false')
+ex('V.node[0], V.frame[0] = "ComeBack.Ground", 9.0; frame({})')
+expect('he may walk at any time; put back after', ev('table.concat({tostring((cancel(VO))), tostring(select(2, cancel(VO)))}, " ")'), 'true false')
+expect('not another player', ev('tostring((cancel(obj("p", {}))))'), 'false')
+ex('V.frame[0] = 10.0; frame({}); calls(); V.stick = true; V.node[0] = "BaseMove.Move.MoveStart.L"; frame({})')
+expect('he walks off: the arm from the next frame', ev('calls()'), 'V upper ComeBackU 11.0 0.0')
+expect('and the window is the game\'s again', ev('tostring((cancel(VO)))'), 'false')
+ex('home0(); send(); V.node[0], V.frame[0] = "ComeBack.Ground", 80.0; frame({}); calls(); V.node[0] = "BaseMove.Move.MoveLoop"; frames(2, {})')
+expect('walking off when the arm is done: nothing', ev('calls()'), '')
+ex('home0(); send(); V.node[0], V.frame[0] = "ComeBack.Ground", 20.0; frame({}); calls(); V.node[0] = "Attack.Ground.X"; frames(2, {}); V.node[0] = "BaseMove.Move.MoveLoop"; frames(2, {})')
+expect('an attack out of it: no arm, also not later', ev('calls()'), '')
+ex('home0(); V.node[0] = "BaseMove.Fall"; V.stick = true'); a = says(ev('send()')); expect('in the air: the whole body, stick or not', a[0], COME)
+ex('V.node[0] = "ComeBack.Air"; frames(5, {}); V.node[0] = "BaseMove.Move.MoveLoop"; frames(2, {})'); expect('and no arm after landing', ev('calls()'), '')
+ex('home0(); V.node[0], V.stick = "SummonShadow.Ground", true'); a = says(ev('send()')); expect('over his summoning: the whole body, stick or not', a[0], COME)
+
+# the blade being put away with that arm; the book
+ex('home0(); V.bank = 191; V.node[0], V.stick = "BaseMove.Move.MoveLoop", true'); expect('blade put away: only the line', ev('send()')[:6], 'V says')
+for n0, n2 in (('BaseMove.Move.MoveLoop', 'DTRecovery.Loop'), ('DTRecovery.Action', 'None')):
+    ex('home0(); V.node[0], V.node[2], V.stick = "%s", "%s", true' % (n0, n2)); expect('reading: he goes in, no gesture, no line', ev('send()'), 'Griffon setOrder Retreat 0 10.0 1 0 5')
+    ex('frames(2, {[0x200]=true, [2]=true}); frame({[0x200]=true})'); expect('reading, tap: he comes, no line', ev('calls()'), 'Griffon warpAction')
+
+# the game's two lines that cut ours off
+ex('home0(); send()')
+expect('what Come Back itself says is left out', (ev('face(377730114)'), ev('face(12345)')), (True, False))
+ex('VO:call("triggerSE(System.String)", sdk.create_managed_string("SND_AUTO_PL0200_V_AUTOMODE_OUT")); VO:call("triggerSE(System.String)", sdk.create_managed_string("OTHER"))')
+expect('the end line of Auto Attack too, others not', ev('calls()'), 'V line OTHER')
+ex('SHC.f["<status>k__BackingField"] = 1; frame({}); frames(2, {[0x200]=true, [1]=true}); frame({})')
+expect('a tap in that time still has its line', ev('calls()'), 'Shadow warpAction | V line SND_AUTO_PL0200_V_AUTOMODE_OUT')
+ex('frames(105, {}); calls(); VO:call("triggerSE(System.String)", sdk.create_managed_string("SND_AUTO_PL0200_V_AUTOMODE_OUT"))')
+expect('afterwards both are the game\'s', (ev('face(377730114)'), ev('calls()')), (False, 'V line SND_AUTO_PL0200_V_AUTOMODE_OUT'))
+ex('home0(); BROKEN = true; V.node[0], V.stick = "BaseMove.Move.MoveLoop", true; send(); frames(6, {})')
+expect('the state missing: said so, once', len([x for x in ev('LOG').values() if 'never began' in x]), 1)
+expect('no errors', [x for x in ev('LOG').values() if 'error' in x], [])
 print('all passed')

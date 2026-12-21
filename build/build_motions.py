@@ -114,6 +114,9 @@ GROUND = [dict(id=15, src=120, name='UBW_Mirage_Red_A_1', ready=12, go=27, jump=
 AWAY = [dict(id=hit['id'] + 10, of=hit, name=hit['name'].replace('_A_', '_Away_').replace('Helm', 'Away_Helm').replace('High', 'Away_High').replace('Stinger', 'Away_Stinger').replace('Million', 'Away_Million').replace('Drive', 'Away_Drive'), base=21) for hit in SWINGS + GROUND + HELM[2:] + HIGH + STAB + DRIVE + OVER[2:]]
 # Round Trip's blade comes back: Vergil's 3010 after all, the flourish and onto the back. It is his for that (PutAwayForceedge, asked for by onRoundTripDeleted), and it begins with the arm hanging down, not out of a swing.
 AWAY.append(dict(id=41, of=dict(id=41, src=3010, start=0, back=(44, 74)), name='UBW_Mirage_Away_Trip', base=21))
+# V's Come Back over walking (K: the arm alone; a layer over the body has no mask, a motion takes what it has tracks for: docs/STATE_MACHINES.md): the left arm of 20/4010, up to where it hangs again. Without its tracks: the
+# script says the line and the rustle of his coat. In the cane's bank: src/mirage_edge.lua takes the arm's motions of its own bank for blades being put away.
+COME_BACK = dict(id=90, src=4010, name='UBW_Come_Back_Arm', base=21, of=None, frames=102)
 # where the blade sits on the chest (src/mirage_edge.lua has the same), and the frames in which the hand takes it there
 BACK = np.array([[0.145, 0.229, -0.125]]), np.array([[-0.096, -0.731, 0.67, 0.088]]); LAND = 14
 
@@ -545,7 +548,7 @@ def motion_bank(entries):
 def build(natives, out):
     _, _, ids = motlist(os.path.join(natives, MOT, 'pl0200_battle.motlist.85')); category = ids[5000].col[3]; files = {}
     _, _, yids = motlist(os.path.join(natives, VERGIL % 'yamato'))
-    files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS, [motion(h, ids, pose(h, ids, yids)) for h in HITS], category)
+    files[MOT + 'pl0200_ubw_cane.motlist.85'] = motion_list('pl0200_UBW_Cane', HITS + [COME_BACK], [motion(h, ids, pose(h, ids, yids)) for h in HITS] + [motion(COME_BACK, ids, local(ids[4010], np.arange(103.)))], category)
     _, _, gids = motlist(os.path.join(natives, VERGIL % 'forceedge'))
     _, _, nids = motlist(os.path.join(natives, NERO)); hits2 = pose(CANE[1], ids, yids)
     _, _, basic = motlist(os.path.join(natives, MOT, 'pl0200_basic.motlist.85'))

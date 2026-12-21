@@ -506,3 +506,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.19.0: accepted (dissolve cut at 10 frames, tattoos in step, lines). Come Back over walking: K wants the game's way (an upper-layer state), documented for reuse.
 - **v0.19.1-alpha:** Recall's clean-up: the dissolve is cut at 10 frames for good, slider and CHECK log lines gone, the test versions' `recall` settings removed from K's file.
 - State machines can be written: `tools/motfsm.py`, method in `docs/STATE_MACHINES.md`. Come Back over walking: film of arm only / arm and back shown to K, choices asked.
+- K's answers to the grill round (HANDOFF, Next 1); K: his hold lines were never heard, only the stock ones. **v0.20.0-alpha:** Come Back over walking with the left arm (a state of ours on V's upper layer), walking out of the standing one at once, no gesture or line while he reads; the two stock lines that cut the hold lines off left out. Needs a Fluffy install.

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.19.1-alpha (Recall Familiar accepted by K and cleaned up; next Come Back over walking). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.20.0-alpha built, with K for a first test (Come Back over walking, his hold lines). It must be installed with Fluffy. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -21,7 +21,11 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    `JumpLandingUpper`'s, set from the script while he moves; standing still he keeps the whole-body Come Back. No tool of ours writes a motfsm2 yet: build one (add a state, its actions,
    transitions and curves, cloned from an existing state), test it on a copy first, and **write the method down in a doc of its own** (K: for later moves and other characters).
    _Done:_ `tools/motfsm.py` (writes motfsm2, clones states; proven on 13 files, `tools/test_motfsm.py`) and `docs/STATE_MACHINES.md`. Found: layer 2 has no mask, so 20/4010 needs a cut version (left arm: his spine alone wrenches over a run); clone `Damage.DamageWindU`.
-   _Asked K in a grill round:_ which joints, pace, end, cancels, air, start out of the standing one, while reading. Build after his answers.
+   _Built, v0.20.0, not tested yet._ K's answers: the arm only; full pace; in over 8 frames, whole until 72, gone by 102; the air stays whole-body; anything but walking, stopping, turning, dashing takes it off (6 frames); pushing the
+   stick during the standing one lets him walk at once (`MoveCancel.Always`) and the arm goes on from that frame; none while the blade is put away; **while he reads neither gesture nor line, the poem has priority.**
+   `build/build_come_back.py` (state `ComeBackU`), motion 190/90 (`build_motions.py`), `src/recall.lua`. Temporary `CHECK` lines in the log: remove after K's run.
+   _His four hold lines were never heard_ (K, 2026-12-21; "accepted" in v0.19.0 didn't cover them): Come Back's motion says `SND_AUTO_PL0200_V_ORDER_BACK` at frame 6 through `WwiseFacialController.trigger`, and cut ours off; the end of Auto Attack
+   (`resetAutoMode` at the Retreat's end) says another. Both are left out for 105 frames.
    Open choices for grill-me before building: which state to clone, blend curves, when it ends, the air case, what cancels it.
    **Then the Enhanced V survey** (K's, natives only, in his `Unlimited Blake Works\Enhanced V`; the author allows ideas, no code): first pass from its `V changes.txt` is in STATUS,
    2026-12-21; probe the natives of the picks K likes. Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. How the game builds the list and saves it:
@@ -52,6 +56,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **Replacing a file of the game's own path only works through Fluffy** (the archives win until it blanks the entry); new paths load loose. V's bank and event list were put in by Fluffy long ago, so copying them over works.
+- **A borrowed motion speaks for itself:** look at *all* clips of `mot.py`, also the facial trigger in clip 1, before playing a line over it. V has one voice at a time: the later line cuts the earlier.
 - **Calling a familiar after `UpdateMotion` shows it for one frame in its default pose:** its state, which hides it, begins with the next motions, and the frame is drawn before. Call it in the pre-entry of `UpdateBehavior`; for the states the order stays the same.
 - **How an air attack sinks:** `JumpSpeedController.init` takes the count *before* it adds the attack: the first two of a jump are free. It moves him directly, so it also works while the script has `speedY`.
 - A camera shake's number is an entry of the character's own list: compare the lists' names before taking a number over from another character.
@@ -113,7 +119,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    `../funcs.tsv`, run `bash setup.sh`: disassembler, type dump, readers for prefabs, effects, colliders, motions and state machines, all files extracted so far, and the inputs of
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
-   `docs/CANES.md`, Item 1.
+   `docs/CANES.md`, Item 1. After restoring the kit, copy into `src13`: out55, 59, 60, 61 and `sh/out14/…/pl0200_override.motfsm2.31`, then `tools/unzst.py ../w/src13`.
 5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.

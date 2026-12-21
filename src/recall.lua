@@ -4,6 +4,11 @@
 --   a hold (V says one of K's two lines for it, in turn: build/add_lines.py): it goes into the tattoos (Retreat, as PlayerV.retreatServant orders it: the game's warp hole and sound), V plays Come Back (over anything but an attack or a hit:
 --          K, it cuts his summoning), and his tattoos form as it starts to dissolve, not after (K): PlayerV.homeServant, which the game calls only at the end of Retreat
 --          (ServantController.inactivate), is called when the dissolving state begins (Griffon Retreat.Return, Shadow Retreat.Start), and the game's own call then left out.
+--   Come Back over walking (K): with the stick pushed only his left arm plays it, over his legs, at full pace: a state of ours on his upper layer (build/build_come_back.py, docs/STATE_MACHINES.md). Pushing the
+--          stick during the standing one lets him walk at once (the game's own MoveCancel, whose Always is switched on for it) and the arm goes on from the same frame. Anything but walking, stopping, turning and
+--          dashing takes it off. In the air the whole body plays it. No gesture while he puts the blade away with that arm.
+--   While he reads: the familiar goes in or comes, without gesture and line; the poem is not to be interrupted (K).
+--   His line: the game has two of its own that would cut ours off: Come Back's motion says one at frame 6, the end of Auto Attack one when the Retreat ends. They are left out while ours lasts.
 -- A familiar in the tattoos: Recall plays no part, the press is the game's own summon (K). Not for Nightmare. A downed one: nothing. Recall alone does nothing: none of V's
 -- commands reads its flag. A press of ours is hidden from the game for as long as it lasts, at PadInput.checkButton (as src/round_trip.lua does for B): no attack or charge from it.
 -- Facts: docs/MIRAGE_EDGE.md, Facts, "Sending a familiar back" and "Held buttons".
@@ -22,6 +27,12 @@ local RETREAT_ORDER, COME_BACK = 5, 26                   -- OrderInfo.OrderType 
 local ID = "<enemyID>k__BackingField"                    -- what inactivate gives homeServant
 local FSM = "<cachedMotionFSM2>k__BackingField"
 local JUMP = "setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
+local UPPER, REST, ARM, OUT = "ComeBackU", "None", 2, 72  -- the arm's state and the empty one on his upper layer; until this frame of Come Back the arm still has something to play (build_come_back.py)
+local WALK = { "BaseMove.Move.", "BaseMove.Strafe", "BaseMove.Wait", "BaseMove.FallEnd", "BaseMove.GroundCheckBranch", "ShadowDash" }     -- what his legs may do under the arm
+local GOES = { "BaseMove.Move.", "BaseMove.Strafe", "ShadowDash" }                 -- and where the stick takes him out of the standing one
+local AWAY = 191                                         -- bank of the arm's motions that put Mirage Edge away
+local ORDER_BACK, RUSTLE = 377730114, "SND_MOT_PL_CMN_DODGE_CLOTH"                 -- what Come Back's motion says (SND_AUTO_PL0200_V_ORDER_BACK, frame 6) and how his coat rustles (frame 14)
+local SPEAKS = 105                                       -- frames: the longest of the four lines, 1.7 s
 local DISSOLVE = { [0x1] = { "Start", "MeltOut" }, [0x2] = { "Start" } }            -- WarpReturn's dissolving states
 local APPEAR = { [0x1] = "WarpReturn.MeltIn", [0x2] = "WarpReturn.End" }           -- and where it moves beside V
 local GOING_IN = { [0x1] = "Start", [0x2] = "Return" }                             -- Retreat's dissolving state
@@ -31,6 +42,7 @@ local ON = "<buttonOnFlags>k__BackingField"
 local WARP = 10                                          -- frames of the dissolve before it moves beside V (K; the game's: Griffon 45, Shadow her Start motion and a 40-frame melt)
 if state.recall then state.recall = nil; save() end      -- settings of the test versions
 local failed = {}
+local standing, arm, quiet, mine = nil, nil, 0, false    -- Come Back with the whole body: { f, seen, age }; with the arm: { f, seen, age, rustled }; frames in which his own two lines are left out; a line of ours
 local function L(fmt, ...) log.info(string.format("[UBW recall] " .. fmt, ...)) end
 local function guarded(what, f, ...)
     local ok, e = pcall(f, ...)
@@ -90,20 +102,63 @@ local function retreating(c, status)                     -- going in, or still o
 end
 local function node(s) local f = s:get_field(FSM); return f and tostring(f:call("getCurrentNodeName", 0)) or "" end
 local function is(n, parent, child) return n:find(parent, 1, true) ~= nil and n:sub(-#child - 1) == "." .. child end
+local function on(v, layer) local f = v:get_field(FSM); return f and tostring(f:call("getCurrentNodeName", layer)) or "" end      -- V's state on a layer
+local function among(n, list) for _, x in ipairs(list) do if n:sub(1, #x) == x then return true end end return false end
+local function reading(v) return on(v, 0):find("DTRecovery", 1, true) ~= nil or on(v, ARM):find("DTRecovery", 1, true) ~= nil end
+local function layer(v, i) return v:call("get_cachedMotion"):call("getLayer", i) end
+local function upper(v, state, from, blend) v:call(JUMP, sdk.create_managed_string(state), ARM, from, blend, 1, 0, true, true, false, 0) end
+local function pushed(v) return not v:call("get_padInput"):call("isNoLeverInputL", 5.0) end      -- as MoveCancel asks
+local function free(v) return layer(v, ARM):call("get_MotionBankID") ~= AWAY end
+local function begin(v, from) upper(v, UPPER, from, 0.0); arm = { f = from, age = 0, rustled = from > 14 }; L("CHECK arm from %d (%s)", math.floor(from), on(v, 0)) end      -- its curve brings it in, no blend
 local function motion(v)                                 -- over anything but an attack of his or a hit (K)
-    if v:call("get_isDamage") or v:call("get_isAttack") then return end
-    v:call(ACTION, COME_BACK, 0, 0.0, 10.0, 2, 0, true, true)
+    if v:call("get_isDamage") or v:call("get_isAttack") or not free(v) then return end
+    if among(on(v, 0), WALK) and pushed(v) then standing = nil; begin(v, 0.0); return end
+    v:call(ACTION, COME_BACK, 0, 0.0, 10.0, 2, 0, true, true); standing = { f = 0, age = 0 }
 end
+local function follow(v)                                 -- both kinds, every frame
+    if quiet > 0 then quiet = quiet - 1 end
+    local n = on(v, 0)
+    if standing then
+        local s = standing; s.age = s.age + 1
+        if n == "ComeBack.Ground" then s.seen = true; s.f = layer(v, 0):call("get_Frame")
+        elseif s.seen or s.age > 3 then
+            standing = nil; if s.seen and s.f < OUT and among(n, GOES) and free(v) and not reading(v) then begin(v, s.f + 1.0) end
+        end
+    end
+    if arm then
+        local a = arm; a.age = a.age + 1
+        if on(v, ARM) == UPPER then
+            a.seen, a.f = true, layer(v, ARM):call("get_Frame")
+            if not a.rustled and a.f >= 14 then a.rustled = true; v:call("triggerSE(System.String)", sdk.create_managed_string(RUSTLE)) end
+            if not among(n, WALK) then upper(v, REST, 0.0, 6.0); arm = nil; L("CHECK arm let go at %d (%s)", math.floor(a.f), n) end
+        elseif a.seen or a.age > 3 then arm = nil; L(a.seen and "CHECK arm over at %d (%s)" or "CHECK the arm's state never began (%d, %s)", math.floor(a.f), on(v, ARM)) end
+    end
+end
+sdk.hook(sdk.find_type_definition("app.fsm2.player.MoveCancel"):get_method("update"), function(args)            -- out of the standing one at any time, not from frame 45
+    local st = thread.get_hook_storage(); st.cancel = nil
+    if standing and standing.seen then guarded("cancel", function()
+        local a, v = sdk.to_managed_object(args[2]), getV(); local p = a:get_field("<cachedPlayer>k__BackingField")
+        if p and v and p:get_address() == v:get_address() then st.cancel, st.always = a, a:get_field("Always"); a:set_field("Always", true) end
+    end) end
+end, function(r) local st = thread.get_hook_storage(); if st.cancel then st.cancel:set_field("Always", st.always); st.cancel = nil end; return r end)
+sdk.hook(sdk.find_type_definition("app.WwiseFacialController"):get_method("trigger(System.UInt32)"), function(args)
+    if quiet > 0 and sdk.to_int64(args[3]) & 0xFFFFFFFF == ORDER_BACK then L("CHECK his own line at Come Back left out"); return sdk.PreHookResult.SKIP_ORIGINAL end
+end, function(r) return r end)
+sdk.hook(sdk.find_type_definition("app.GameModel"):get_method("triggerSE(System.String)"), function(args)
+    if quiet <= 0 or mine then return end
+    if guarded("line", function() return sdk.to_managed_object(args[3]):call("ToString()") == LINE end) then L("CHECK the end line of Auto Attack left out"); return sdk.PreHookResult.SKIP_ORIGINAL end
+end, function(r) return r end)
 
 local function tap(v, flag)                              -- at once, as resetAutoMode: not while it carries V or warps already
     local who = WHO[flag]; local c, status, s = familiar(v, who); if not c or not out(status) then return end
     if tagged(s, SUPPORT) or tagged(s, WARPING) then return end
-    c:call("warpAction"); v:call("triggerSE(System.String)", sdk.create_managed_string(LINE)); warping[flag] = { f = 0 }; L("%s called back", who.name)
+    c:call("warpAction"); mine = true; if not reading(v) then v:call("triggerSE(System.String)", sdk.create_managed_string(LINE)) end; mine = false; warping[flag] = { f = 0 }; L("%s called back", who.name)
 end
 local function hold(v, flag)
     local who = WHO[flag]; local c, status, s = familiar(v, who); if not c or not out(status) then return end
     c:call(ORDER, sdk.create_managed_string("Retreat"), 0, 10.0, 1, 0, RETREAT_ORDER); warping[flag] = nil; going[flag] = true
-    guarded("motion", motion, v); L("%s sent into the tattoos", who.name)
+    L("%s sent into the tattoos", who.name); quiet = SPEAKS; if reading(v) then return end
+    guarded("motion", motion, v)
     who.turn = (who.turn or 0) % #who.lines + 1; local wc = comp(v, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", who.lines[who.turn]) end
 end
 local function tattoos(v, flag)                          -- when its dissolve begins: V's tattoos with it
@@ -123,7 +178,7 @@ local function shorten(v, flag)                          -- a tap's dissolve, cu
 end
 
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if not ok or not v then pad, recalling, asked, early, home, warping, going = nil, false, {}, {}, {}, {}, {}; return end
+    local ok, v = pcall(getV); if not ok or not v then pad, recalling, asked, early, home, warping, going, standing, arm, quiet = nil, false, {}, {}, {}, {}, {}, nil, nil, 0; return end
     guarded("update", function()
         local pi = v:call("get_padInput"); pad = pi and pi:get_address()
         recalling = pi ~= nil and (pi:get_field(ON) or 0) & RECALL ~= 0
@@ -132,6 +187,7 @@ re.on_application_entry("UpdateBehavior", function()
         for _, a in ipairs(now) do if a[2] == "tap" then guarded("tap", tap, v, a[1]) else guarded("hold", hold, v, a[1]) end end
         for flag in pairs(warping) do guarded("shorten", shorten, v, flag) end
         for flag in pairs(going) do guarded("tattoos", tattoos, v, flag) end
+        guarded("follow", follow, v)
         for id, e in pairs(early) do                     -- kept only while it retreats: going in, or still ordered to; else (taken back, a hit) the next homeServant is the game's
             local c, status = familiar(v, WHO[e.flag])
             if not (c and retreating(c, status)) then early[id] = nil end

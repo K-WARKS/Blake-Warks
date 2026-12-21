@@ -49,12 +49,16 @@ user variables → map → data.
    ```python
    f = Fsm(open(path, 'rb').read(), json.load(open('rszdmc5.json')))
    s = f.clone('Damage.DamageWindU', 'NameU', parent='root')
-   f.action(s, 'Fsm2ActionPlayMotion').set(v3_BankID=191, v4_MotionID=70, v5_Speed=1.0)
+   f.action(s, 'Fsm2ActionPlayMotion').set(v3_BankID=190, v4_MotionID=90, v5_Speed=1.0)
    f.action(s, 'UpperBlendSetting').set(MaxMoveBlendRate=1.0); f.curve(s, 'UpperBlendSetting', 'BlendCurve', [(0, 1), (0.7, 1), (1, 0)])
    f.blend(s, 0, 10.0); open(out, 'wb').write(f.save())
    ```
+   The blend into the state is the curve's job (it starts at 0), so start it without interpolation. `build/build_come_back.py` is the whole thing for V's Come Back.
    `DamageWindU` if it ends with its motion, `JumpLandingUpper` if something outside ends it. States with children can't be cloned yet.
 3. **Check** the result with `motfsm.py show` and `check`.
-4. **Start it:** `GameModel.setActionFullName("NameU", 2, 0, blend, mode, curve, ...)`; end it with `"None"`. The file is new or changed native data: the game has to be restarted.
+4. **Start it:** `GameModel.setActionFullName("NameU", 2, 0, blend, mode, curve, ...)`; end it with `"None"`. The game has to be restarted.
+   **It must go in through Fluffy:** the file is also in the game's archives (`patch_005`), and those win over a loose file until Fluffy has blanked the entry. Copied over by hand it is ignored. (Files with paths of our own load loose.)
+   Check afterwards: `pakx.py` says MISSING for its path.
+   A motion's sequence tracks speak and sound for it; a cut motion has none, so the script does what is wanted of them (Come Back: the coat's rustle at 14).
    _Not yet proven in the game: that it loads a file with a state more._
 5. Another mod that brings the same `_override.motfsm2` can't be used beside ours: a file is replaced as a whole.

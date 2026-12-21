@@ -219,6 +219,7 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
     The pause menu has one tab, so it keeps counting 10. v0.17.2 puts those copies in order in a pre-hook on `setupKeyConfigList` / `setupKeyboardConfigList`.
   - Names (v0.17.2 log): `setMessageId(control, path, id, offset)` calls `(text, id, offset)`; both came, offsets 0-20. The id arrives (`sdk.to_valuetype(args[4], "System.Guid")`),
     but `Guid.ToString` on it gives nil: compare its fields `mData1/2/3`. Past V's last text the file goes on with "Order Shadow to attack." (the keyboard's rows 20-21 in v0.17.2).
+  - v0.17.3: names right in the pause menu, the title menu and on the keyboard (K). V Attack's row is named "MELEE / FINISHER" (K, v0.17.4).
   - In v0.17.2 the menu's own copies in order gave 12 rows in the pause menu and 21 on the keyboard. Our `init` hook works (logged n12 / n21).
   - V's pause screen shows no Taunt row; the keyboard screen has a scroll bar (15 rows shown).
   - V's `initCommand` asks button bits 0x10, 0x1000, 0x10000, 2, 4 (one 0x200 nearby, not checked).

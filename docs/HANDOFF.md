@@ -13,9 +13,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** Step 1 is in v0.17.0/v0.17.1 (`src/controls.lua`, `tools/test_controls.py`; Change Weapon in
-   `mirage_edge.lua` reads flag 0x100). K's run of v0.17.0: the actions work; names were by position (fixed in v0.17.1), the pause screen showed 10 of 12 rows. v0.17.1: names still wrong, the screen counts from copies of its own (MIRAGE_EDGE Facts). v0.17.2: the count is right. Waiting for K's run of v0.17.3 (names); its
-   `[UBW controls] CHECK` lines (TEMPORARY: init, name, lists) show what the screen asks for. Then remove the CHECK. How the game builds the list and saves it:
+1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,
+   title and keyboard menus). **Next: step 2, Recall Familiar** (below). The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. Then remove the CHECK. How the game builds the list and saves it:
    `docs/MIRAGE_EDGE.md` Facts, *Button menu*, *Sending a familiar back*.
    - Rows, pad and keyboard: Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack; Recall Familiar;
      Change Weapon (keyboard then Taunt, movement, camera as the game has them). Auto Attack stays GameAction 14; Change Weapon and Recall take GameActions 8 and 9 (flags 0x100, 0x200).

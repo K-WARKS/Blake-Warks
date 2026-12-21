@@ -55,7 +55,7 @@ FIRST = "2defb578-0fb9-4906-9a2c-02ef2c8d8216"
 def name(row, guid=FIRST):
     one = ev('(function() HOOK["app.ui4000GUI:doOnOpen"][1]({}); local h=HOOK["app.MenuBase:setMessageId(via.gui.Text, System.Guid, System.Int32)"]; S={}; local said; local t=obj("via.gui.Text", { set_Message=function(x) said=x end }); local a={0,0,t,"{%s}",%d}; h[1](a); h[2](1); return said or a[5] end)()' % (guid.upper(), row))
     return one
-expect('names follow the actions: Jump, Finisher, Nightmare, Book', [name(r) for r in (2, 3, 4, 5)], [3, 6, 2, 7])
+expect('names follow the actions: Jump, Melee / Finisher, Nightmare, Book', [name(r) for r in (2, 3, 4, 5)], [3, 'MELEE / FINISHER', 2, 7])
 expect('ours', [name(r) for r in (10, 11)], ['RECALL FAMILIAR', 'CHANGE WEAPON'])
 expect('keyboard: Taunt, then movement and the last camera row', [name(r) for r in (12, 13, 20)], [10, 11, 18])
 expect("other texts untouched (Dante's first)", name(2, '371287ae-5a3e-4aec-9025-5fa4dd2d24f0'), 2)

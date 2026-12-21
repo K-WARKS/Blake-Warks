@@ -13,7 +13,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-0. **Colour audit (K, 2026-12-21): waiting for K's run of v0.16.0** (installed; full restart). V's own colours from his files as set 5, the new default (`docs/MIRAGE_EDGE.md`, *V's own colours*). Open after the run: the blade's look like his lit cane (variants for K), and K's answers on the suggestions. Then the text audit and the videos. Never tested: High Time under a low ceiling (K tests later). The "Change Weapon" item was a misnomer: there is no such native action.
+0. **Colour audit (K, 2026-12-21): waiting for K's run of v0.16.0** (installed; full restart). V's own colours from his files as set 5, the new default (`docs/MIRAGE_EDGE.md`, *V's own colours*). Open after the run: the blade's look like his lit cane (variants for K), and K's answers on the suggestions. Then the text audit and the videos. Never tested: High Time under a low ceiling (K tests later). K finds no "Change Weapon" in the Controls screen: find out what item 2 below meant before asking for a test.
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.

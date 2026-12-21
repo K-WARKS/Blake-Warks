@@ -233,10 +233,13 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
   (motion 20/4010 ground, 20/4110 air) and `Order` (20/8050), plain motion states (`PlayerV.Actions` ComeBack 26, Order 24; Order has no air state).
   - *Auto Attack's end* (`ServantController.resetAutoMode(isForce)`, read 2026-12-21): only while auto mode is on (field 0x198), gives back DT for the time left; unless `isForce`:
     a familiar on a Support order (`OrderInfo.Type` 4) or with tag `0xfca25e62` (carrying V: JumpSupport, GlideSupport, AvoidanceSupport, DashSupport) or `0x10f76a19` (WarpReturn)
-    only becomes Active, any other gets `warpAction()` at once (it does not wait for an attack). Then `GameModel.triggerSE(String)` on V: the line, a string literal that the
-    exe alone doesn't name (v0.18.0 logs it).
+    only becomes Active, any other gets `warpAction()` at once (it does not wait for an attack). Then `GameModel.triggerSE(String)` on V: `SND_AUTO_PL0200_V_AUTOMODE_OUT`
+    (a string literal the exe doesn't name; logged in v0.18.0). The end of a Retreat also calls `resetAutoMode(true)` (through `inactivate`), some 1.0-1.15 s after the order.
   - `warpAction()`: if status is Active or AutoMode, or `isAutomaticAttack`: the familiar's action `WarpReturn` (Actions 10), blend 10, then `OrderInfo.reset`.
   - `PlayerV.retreatServant` = `retreatAllServant`: each familiar whose status isn't None gets `setOrder(<action>, 0, 10.0, 1, 0, Retreat (5))`; both have a root state `Retreat`.
+  - *Retreat, in order:* state `Return` (motion 100, warp-hole shader at the chest, `SND_DF_EM5800_GRIFFIN_RETURN`, effect 3-1) until its work ends, then `End`, whose
+    `ServantRetreatAction.start` calls the controller's `inactivate()` (vtable slot 0xe8, read in Shadow's table): `resetAutoMode(true)`, draw off, `OrderInfo.reset`, and last
+    `PlayerV.homeServant(<enemyID>k__BackingField)`, which forms V's tattoos again (his material holders, an effect, sound `0x43f796cf`). So the tattoos come only after the dissolve.
   - Status (`ServantController.Status`): 0 None = in the tattoos, 1 Active, 2 AutoMode, 3 Retreat, 4 Dead, 5 Provoke. `isAction()`: has an order and carries tag `0x40b51c10` (every attack state).
   - `PlayerV.summonAllServant` brings them out with `summonsServant(servant, false, -2, false)` (Shadow 0, Griffon 1, Nightmare 2); appearType −2 lets
     `GilverParameter.ServantAppearParameter` choose the appear motion: no attack.

@@ -504,3 +504,4 @@ per page, then a page flip, repeating while unread blocks remain.
   Shadow's Combo A ender, a shorter Hedgehog charge; Bullet usable after most attacks; Somersault after Gambit; Cross-Check (a counter in place of being repelled); a down trick; taunts
   gated by rank that pay style and DT. It also has its own Recall and Retreat (taunt + D-pad). Not for us: Nightmare's rework, healing on summon, renamed moves.
 - K's run of v0.19.0: accepted (dissolve cut at 10 frames, tattoos in step, lines). Come Back over walking: K wants the game's way (an upper-layer state), documented for reuse.
+- **v0.19.1-alpha:** Recall's clean-up: the dissolve is cut at 10 frames for good, slider and CHECK log lines gone, the test versions' `recall` settings removed from K's file.

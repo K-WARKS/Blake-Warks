@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.19.0-alpha (Recall Familiar accepted by K; small clean-up left, then Come Back over walking). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.19.1-alpha (Recall Familiar accepted by K and cleaned up; next Come Back over walking). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -16,13 +16,13 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,
    title and keyboard menus). **Steps 2 and 3 done**, K accepted v0.19.0 (`src/recall.lua`, `tools/test_recall.py`). His run's log: every tap jumped at frame 10 (Griffon `WarpReturn.Start` → `End`, Shadow `Start` →
    `MeltIn` → `End`); every hold's tattoos 2 frames after the order, on the frame the dissolve state began (`Retreat.Return` / `Retreat.Start`); the game's late `homeServant` left out each time; no errors.
-   **First, small (no grill):** make 10 frames fixed (`tune.warp` → a constant), drop the slider and the `CHECK` log lines, drop the stale `recall.motion` key from K's settings; tests, bump, Reset Scripts.
-   **Then: Come Back over walking, the game's way (K):** a new state in V's upper layer `pl0200_override.motfsm2` (layer 2) that plays 20/4010 (air 20/4110) with an `UpperBlendSetting` like
+   The clean-up after it is in (v0.19.1).
+   **Now: Come Back over walking, the game's way (K):** a new state in V's upper layer `pl0200_override.motfsm2` (layer 2) that plays 20/4010 (air 20/4110) with an `UpperBlendSetting` like
    `JumpLandingUpper`'s, set from the script while he moves; standing still he keeps the whole-body Come Back. No tool of ours writes a motfsm2 yet: build one (add a state, its actions,
    transitions and curves, cloned from an existing state), test it on a copy first, and **write the method down in a doc of its own** (K: for later moves and other characters).
    Open choices for grill-me before building: which state to clone, blend curves, when it ends, the air case, what cancels it.
    **Then the Enhanced V survey** (K's, natives only, in his `Unlimited Blake Works\Enhanced V`; the author allows ideas, no code): first pass from its `V changes.txt` is in STATUS,
-   2026-12-21; probe the natives of the picks K likes. Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. Then remove the CHECK. How the game builds the list and saves it:
+   2026-12-21; probe the natives of the picks K likes. Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. How the game builds the list and saves it:
    `docs/MIRAGE_EDGE.md` Facts, *Button menu*, *Sending a familiar back*.
    - Rows, pad and keyboard: Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack; Recall Familiar;
      Change Weapon (keyboard then Taunt, movement, camera as the game has them). Auto Attack stays GameAction 14; Change Weapon and Recall take GameActions 8 and 9 (flags 0x100, 0x200).

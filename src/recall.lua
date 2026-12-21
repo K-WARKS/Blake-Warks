@@ -1,6 +1,6 @@
 -- Recall Familiar (K, 2026-12-21). Recall held, then Shadow's or Griffon's button:
 --   a tap: it warps to V's side at once (WarpReturn, as Auto Attack's end does it, also out of an attack) and V says the Auto Attack end line; its dissolve is cut short
---          after tune.warp frames (K: V's buttons must answer quickly): Griffon to WarpReturn.End, Shadow to WarpReturn.MeltIn (her own Skip goes there), where it moves beside V;
+--          after WARP frames (K: V's buttons must answer quickly): Griffon to WarpReturn.End, Shadow to WarpReturn.MeltIn (her own Skip goes there), where it moves beside V;
 --   a hold (V says one of K's two lines for it, in turn: build/add_lines.py): it goes into the tattoos (Retreat, as PlayerV.retreatServant orders it: the game's warp hole and sound), V plays Come Back (over anything but an attack or a hit:
 --          K, it cuts his summoning), and his tattoos form as it starts to dissolve, not after (K): PlayerV.homeServant, which the game calls only at the end of Retreat
 --          (ServantController.inactivate), is called when the dissolving state begins (Griffon Retreat.Return, Shadow Retreat.Start), and the game's own call then left out.
@@ -28,8 +28,8 @@ local GOING_IN = { [0x1] = "Start", [0x2] = "Return" }                          
 local PB, PBD, PBU = "<padButton>k__BackingField", "<padButtonDown>k__BackingField", "<padButtonUp>k__BackingField"
 local ON = "<buttonOnFlags>k__BackingField"
 
-local tune = state.recall or {}; state.recall = tune; tune.motion = nil
-tune.warp = tune.warp or 10                              -- frames of the dissolve before it moves beside V (K picks; the game's: Griffon 45, Shadow her Start motion and a 40-frame melt)
+local WARP = 10                                          -- frames of the dissolve before it moves beside V (K; the game's: Griffon 45, Shadow her Start motion and a 40-frame melt)
+if state.recall then state.recall = nil; save() end      -- settings of the test versions
 local failed = {}
 local function L(fmt, ...) log.info(string.format("[UBW recall] " .. fmt, ...)) end
 local function guarded(what, f, ...)
@@ -43,8 +43,7 @@ local press = { [0x1] = {}, [0x2] = {} }                 -- per button: down, ou
 local home = {}                                          -- flag: in the tattoos last frame
 local asked = {}                                         -- what the presses asked for, done in UpdateBehavior: { flag, "tap" | "hold" }
 local early = {}                                         -- enemyID: its tattoos formed already, so the game's homeServant at the end of this Retreat is left out
-local warping, going = {}, {}                            -- flag: frames since the tap; flag: the Retreat ordered, tattoos waiting for its dissolve
-local seen = {}                                          -- TEMPORARY: last node logged per flag
+local warping, going = {}, {}                            -- flag: the frames since a tap; flag: a Retreat ordered, tattoos waiting for its dissolve
 
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
     local st = thread.get_hook_storage(); st.pad = nil
@@ -75,7 +74,7 @@ end, function(r)
 end)
 sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("homeServant"), function(args)
     local id = sdk.to_int64(args[3]) & 0xFFFFFFFF; local e = early[id]
-    if e then early[id] = nil; L("CHECK the game's homeServant %d left out", id); return sdk.PreHookResult.SKIP_ORIGINAL end      -- the game's at the end of Retreat: done already
+    if e then early[id] = nil; return sdk.PreHookResult.SKIP_ORIGINAL end      -- the game's at the end of Retreat: done already
 end, function(r) return r end)
 
 local function familiar(v, who)                          -- its controller, status and GameModel, if V has it
@@ -103,24 +102,24 @@ local function tap(v, flag)                              -- at once, as resetAut
 end
 local function hold(v, flag)
     local who = WHO[flag]; local c, status, s = familiar(v, who); if not c or not out(status) then return end
-    c:call(ORDER, sdk.create_managed_string("Retreat"), 0, 10.0, 1, 0, RETREAT_ORDER); warping[flag] = nil; going[flag] = 0
+    c:call(ORDER, sdk.create_managed_string("Retreat"), 0, 10.0, 1, 0, RETREAT_ORDER); warping[flag] = nil; going[flag] = true
     guarded("motion", motion, v); L("%s sent into the tattoos", who.name)
     who.turn = (who.turn or 0) % #who.lines + 1; local wc = comp(v, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", who.lines[who.turn]) end
 end
 local function tattoos(v, flag)                          -- when its dissolve begins: V's tattoos with it
-    local who = WHO[flag]; local c, status, s = familiar(v, who); going[flag] = going[flag] + 1
-    if not c or not retreating(c, status) then going[flag] = nil; L("CHECK %s Retreat over before its dissolve was seen", who.name); return end      -- the game's own end stays
+    local who = WHO[flag]; local c, status, s = familiar(v, who)
+    if not c or not retreating(c, status) then going[flag] = nil; return end      -- the game's own end stays
     if not is(node(s), "Retreat", GOING_IN[flag]) then return end
     local id = s:get_field(ID); early[id] = nil; v:call("homeServant", id); early[id] = { flag = flag }      -- marked after our own call, so the hook passes it either way
-    L("CHECK %s tattoos %d frames after the order", who.name, going[flag]); going[flag] = nil
+    going[flag] = nil
 end
 local function shorten(v, flag)                          -- a tap's dissolve, cut short
     local who = WHO[flag]; local c, status, s = familiar(v, who); local w = warping[flag]; w.f = w.f + 1; local f = w.f
     local n = c and node(s) or ""
     if n:find("WarpReturn", 1, true) then w.inside = true
-    elseif not c or w.inside or f > 10 then warping[flag] = nil; if not w.inside then L("CHECK %s WarpReturn never began", who.name) end; return end     -- over, or never began
+    elseif not c or w.inside or f > 10 then warping[flag] = nil; return end     -- over, or never began
     local dissolving = false; for _, d in ipairs(DISSOLVE[flag]) do if is(n, "WarpReturn", d) then dissolving = true end end
-    if dissolving and f >= tune.warp then s:call(JUMP, sdk.create_managed_string(APPEAR[flag]), 0, 0.0, 0.0, 0, 0, false, false, false, 0); warping[flag] = nil; L("CHECK %s jumped at %d (%s)", who.name, f, n) end
+    if dissolving and f >= WARP then s:call(JUMP, sdk.create_managed_string(APPEAR[flag]), 0, 0.0, 0.0, 0, 0, false, false, false, 0); warping[flag] = nil end
 end
 
 re.on_application_entry("UpdateBehavior", function()
@@ -133,16 +132,13 @@ re.on_application_entry("UpdateBehavior", function()
         for _, a in ipairs(now) do if a[2] == "tap" then guarded("tap", tap, v, a[1]) else guarded("hold", hold, v, a[1]) end end
         for flag in pairs(warping) do guarded("shorten", shorten, v, flag) end
         for flag in pairs(going) do guarded("tattoos", tattoos, v, flag) end
-        for flag, who in pairs(WHO) do local _, _, s = familiar(v, who); local n = s and node(s) or ""; if n ~= seen[flag] then seen[flag] = n; if n:find("Warp") or n:find("Retreat") then L("CHECK %s node %s", who.name, n) end end end
         for id, e in pairs(early) do                     -- kept only while it retreats: going in, or still ordered to; else (taken back, a hit) the next homeServant is the game's
             local c, status = familiar(v, WHO[e.flag])
-            if not (c and retreating(c, status)) then early[id] = nil; L("CHECK mark of %d dropped (status %s)", id, tostring(status)) end
+            if not (c and retreating(c, status)) then early[id] = nil end
         end
     end)
 end)
 
 shared.recallMenu = function()
     imgui.text("Recall Familiar: hold it, then tap Shadow or Griffon to call it back, hold to send it into the tattoos.")
-    local changed, n = imgui.slider_int("Recall: frames of dissolve before it reappears", tune.warp, 0, 45)
-    if changed then tune.warp = n; save() end
 end

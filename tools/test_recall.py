@@ -38,12 +38,12 @@ VO = obj("app.PlayerV", {
 function getV() return VO end
 WC = obj("via.wwise.WwiseContainer", { ["trigger(System.UInt32)"]=function(id) rec("V", "says", id) end })
 function comp(o, t) assert(o == VO and t == "via.wwise.WwiseContainer"); return WC end
-state, shared = {}, {}; function save() end
+SAVED = 0; state, shared = { recall = { motion='comeback' }, canes = {} }, {}; function save() SAVED = SAVED + 1 end
 SKIP = "skip"
 sdk = { PreHookResult = { SKIP_ORIGINAL = SKIP }, to_managed_object=function(x) return x end, to_int64=function(x) if type(x)=="table" then return x.addr end return x end, hook=function(m,a,b) HOOK[m]={a,b} end,
   find_type_definition=function(t) return { get_method=function(_,m) return t..":"..m end } end, create_managed_string=function(s) return { s=s, call=function(_, m) assert(m == "ToString()", m); return s end } end }
 thread = { get_hook_storage=function() return S end }; re = { on_application_entry=function(n,f) APP[n]=f end }; log = { info=function(x) LOG[#LOG+1]=x end }
-imgui = { text=function() end, slider_int=function(label, x, lo, hi) assert(x >= lo and x <= hi); return SLIDE ~= nil, SLIDE or x end }
+imgui = { text=function() end }
 -- one frame: the pad's buttons, PadInput.update asking checkButton for Shadow (1), Griffon (2) and Recall (0x200), then UpdateBehavior
 BUTTON = { [1]=0x10, [2]=0x40, [0x200]=0x2 }          -- pad buttons on those actions
 SEEN = {}                                              -- flag: what the game saw of it this frame
@@ -67,12 +67,14 @@ function calls() local c = table.concat(CALLS, " | "); CALLS = {}; return c end
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, repr(got)); assert got == want, (what, got, want)
 L.execute('MENU = (function() ' + src + '\nend)()'); ev, ex = L.eval, L.execute
 
+expect('the test versions\' settings are gone, saved once, the rest kept', (ev('state.recall == nil and state.canes ~= nil'), ev('SAVED')), (True, 1))
+
 # without Recall the button is the game's
 ex('frames(3, {[2]=true}); SAW = SEEN[2]; frames(2, {})')
 expect('no Recall: Griffon reaches the game', ev('SAW'), True)
 expect('no Recall: nothing of ours', ev('calls()'), '')
 
-# Recall held, a tap: hidden from the game, the warp at once with the Auto Attack end line; its dissolve cut short after tune.warp frames
+# Recall held, a tap: hidden from the game, the warp at once with the Auto Attack end line; its dissolve cut short after 10 frames
 ex('frames(2, {[0x200]=true}); frames(3, {[0x200]=true, [2]=true}); SAW = SEEN[2]; frame({[0x200]=true})')
 expect('tap: hidden from the game', ev('SAW'), False)
 expect('tap: warps, with the line', ev('calls()'), 'Griffon warpAction | V line SND_AUTO_PL0200_V_AUTOMODE_OUT')
@@ -82,9 +84,11 @@ ex('frame({})')
 expect('tap: at the 10th frame Griffon goes to End', ev('calls()'), 'Griffon jump WarpReturn.End')
 ex('frames(3, {}); NODE.Griffon = "Wait.Loop"; frames(3, {})')
 expect('tap: once', ev('calls()'), '')
-ex('SLIDE = 3; shared.recallMenu(); SLIDE = nil; frames(2, {[0x200]=true, [1]=true}); frame({}); calls(); NODE.Shadow = "WarpReturn.Start"; frame({}); NODE.Shadow = "WarpReturn.MeltOut"; frame({})')
-expect('slider 3: Shadow from MeltOut to MeltIn', (ev('state.recall.warp'), ev('calls()')), (3, 'Shadow jump WarpReturn.MeltIn'))
-ex('NODE.Shadow = "Wait.Loop"; frames(12, {}); state.recall.warp = 10')
+ex('shared.recallMenu(); frames(2, {[0x200]=true, [1]=true}); frame({}); calls(); NODE.Shadow = "WarpReturn.Start"; frames(4, {}); NODE.Shadow = "WarpReturn.MeltOut"; frames(4, {})')
+expect('Shadow: dissolving, not yet', ev('calls()'), '')
+ex('frame({})')
+expect('Shadow from MeltOut to MeltIn at the 10th', ev('calls()'), 'Shadow jump WarpReturn.MeltIn')
+ex('NODE.Shadow = "Wait.Loop"; frames(12, {})')
 ex('frames(2, {[0x200]=true, [2]=true}); frames(12, {})')
 expect('a warp that never begins: nothing', ev('calls()'), 'Griffon warpAction | V line SND_AUTO_PL0200_V_AUTOMODE_OUT')
 
@@ -145,5 +149,5 @@ expect('downed: nothing', ev('calls()'), '')
 # Recall pressed after the familiar: that press stays the game's
 ex('GRC.f["<status>k__BackingField"] = 1; frame({[2]=true}); frames(25, {[0x200]=true, [2]=true}); SAW = SEEN[2]; frame({})')
 expect('Recall after the press: the game keeps it', (ev('SAW'), ev('calls()')), (True, ''))
-expect('no errors', [x for x in ev('LOG').values() if 'error' in x], [])
+expect('no errors, no diagnostics', [x for x in ev('LOG').values() if 'error' in x or 'CHECK' in x], [])
 print('all passed')

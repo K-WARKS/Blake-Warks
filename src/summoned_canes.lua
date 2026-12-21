@@ -14,7 +14,7 @@
 -- steps of PlayerVergilPL.Spiral/Storm/Blistering/HeavyRainSwordsController, rebuilt in section 5. What is ours: the owner (V), the look, the finish.
 local VERGIL = "Prefab/Character/Player/Shell/shl08_000_summonedsword.pfb"
 local VIOLET = { 0.2, 0.055, 0.682 }                     -- K's
-local COLOURS = { { "V's violet", 5 }, { "Vergil's blue" }, { "Deep violet", 4, VIOLET }, { "Custom", 4 }, { "V test: white core", 6 } }     -- the set of recoloured files; the test TEMPORARY (v0.16.2); 5: V's own colours, in the files
+local COLOURS = { { "V's violet", 5 }, { "Vergil's blue" }, { "Deep violet", 4, VIOLET }, { "Custom", 4 } }     -- the set of recoloured files; 5: V's own colours, in the files
 local CUSTOM = 4                                         -- set 4 is grey and gets its colour from the script
 local DIR = "VFX/EffectEditer/EFD_Player/EFD_pl0200/"
 local BODY = { id = 100, path = DIR .. "ubw_cane_body.efx", follow = true }

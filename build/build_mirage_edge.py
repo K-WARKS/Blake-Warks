@@ -66,24 +66,25 @@ def mirrored(d):
     return swap(bytes(d), 'R_WeaponHand', 'L_WeaponHand')
 # In it are copies of the blade as ghosts: a mesh whose colour is not in the layer but in two values of its material (EmissiveColor_Low and _High, named by their hash; four numbers each), which the script's tint does not reach.
 # 4: violet, and a colour of the player's own. (0.2, 0.06, 1.0), as dark as the blade, was too dark; this is K's pick of three, with the streaks' light
-GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.32, 0.14, 1.0), '5': (0.36, 0.2, 1.0), '6': (0.5, 0.42, 1.0)}      # 5: V's 4212ff, a step brighter
+GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.32, 0.14, 1.0), '5': (0.5, 0.42, 1.0)}      # 5: V's 4212ff, a step brighter
 STREAKS = 1.4
 # Its light on the floor has a colour of the layer and one over time (PtColor), which the script's tint doesn't reach: both as all of V's own lights have it
 LAMP, OF_V = 'ライト', bytes((177, 120, 255))
-def lamp(d):
+LIGHTS = {'5': bytes((202, 193, 248))}                   # V's set: on screen his lit cane lights the floor near white (glow / floor 1.90, 1.94, 1.96; ours with b178ff 1.87, 1.56, 1.97: K's screenshots), so his pale lavender cac1f8 (a hit spark of his)
+def lamp(d, to=OF_V):
     d = bytearray(d); a, b = next((a, b) for nm, a, b in layers(d) if nm == LAMP)
-    for blue in (bytes((0, 165, 255, 255)), bytes((0, 121, 255, 255))): assert d.count(blue, a, b) == 1, blue; o = d.find(blue, a, b); d[o:o + 3] = OF_V
+    for blue in (bytes((0, 165, 255, 255)), bytes((0, 121, 255, 255))): assert d.count(blue, a, b) == 1, blue; o = d.find(blue, a, b); d[o:o + 3] = to
     return bytes(d)
 # Over Drive's (003_11) has one, its light colour pale blue (163, 201, 214).
 # Drive's wave has two lights under it, each with three blues: its own colour as a light (51, 183, 255), the layer's and one over time. The script's tint reaches none of them (K saw the first stay blue)
 WAVE_LAMPS = 'ライト', 'ライト0'
-def lamps(d):                                             # a light's own colour (170) and its layer colour (447): Vergil's blue, whatever blue it is (003_11's layer colour is 10,78,134: missed in v0.15.1)
+def lamps(d, to=OF_V):                                             # a light's own colour (170) and its layer colour (447): Vergil's blue, whatever blue it is (003_11's layer colour is 10,78,134: missed in v0.15.1)
     d = bytearray(d); n = 0
     for nm, a, b in layers(d):
         if nm not in WAVE_LAMPS: continue
         for o in (a + 170, a + 447):
-            q = d[o:o + 4]; assert q[3] == 255 and q[2] > q[1] and q[2] - q[0] >= 40, (nm, o - a, bytes(q).hex()); d[o:o + 3] = OF_V; n += 1
-        left = [o - a for o in range(a, b - 3) if d[o:o + 3] != OF_V and d[o + 3] == 255 and d[o + 2] > d[o + 1] and d[o + 2] - d[o] >= 40 and d[o + 2] >= 120]
+            q = d[o:o + 4]; assert q[3] == 255 and q[2] > q[1] and q[2] - q[0] >= 40, (nm, o - a, bytes(q).hex()); d[o:o + 3] = to; n += 1
+        left = [o - a for o in range(a, b - 3) if not any(-4 < o - p < 4 for p in (a + 170, a + 447)) and d[o + 3] == 255 and d[o + 2] > d[o + 1] and d[o + 2] - d[o] >= 40 and d[o + 2] >= 120]
         assert not left, (nm, left)                       # no blue left in a light
     print('  lamps of the wave:', n); assert n; return bytes(d)
 INNER = 'VFX/EffectEditer/EFD_Player/EFD_Weapon/EFD_wp08_001/efd_wp08_001_003_02.efx'      # the impact of Drive's wave, called by the wave's own effect
@@ -260,7 +261,7 @@ if __name__ == '__main__':
         for path in NERO_FX: write(out, ours(path, key), '.1769672', recolour(read(path, '.1769672'), hue)[0])
         write(out, ours(GATHER, key), '.1769672', recolour(read(GATHER, '.1769672'), hue)[0]); d = read(GUST, '.1769672'); write(out, ours(GUST, key), '.1769672', recolour(d, hue or VIOLET, leave=plain(d))[0])
         def effect(path):
-            d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; rest = plain(d) if path in SLASH else (); d, rest = (lamp(d), [*rest, LAMP]) if path == FLURRY else (d, rest); was = d; d, n = recolour(d, hue, leave=rest)
+            d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; rest = plain(d) if path in SLASH else (); d, rest = (lamp(d, LIGHTS.get(key, OF_V)), [*rest, LAMP]) if path == FLURRY else (d, rest); was = d; d, n = recolour(d, hue, leave=rest)
             if path in SLASH[1:]: d, flames = unfire(was, d); d = dim(d, LIGHT, flames, FLAME)
             if path == FLURRY: d = brighter(d, key)
             d = apart(d, rest) if path in SLASH else d; folder, name = path.rsplit('/', 1); last = folder.rsplit('/', 1)[1]
@@ -281,7 +282,7 @@ if __name__ == '__main__':
                 s = read(sub, '.16')
                 for fx in paths(s, '.efx'):
                     was = read(fx, '.1769672'); rest = plain(was) if fx.endswith('_004_02.efx') else ()
-                    if fx.endswith(('_003_10.efx', '_003_11.efx')): was, rest = lamps(was), list(WAVE_LAMPS)    # in one piece, tinted whole (K's pick of v0.14.1: taken apart, its back was cut off)
+                    if fx.endswith(('_003_10.efx', '_003_11.efx')): was, rest = lamps(was, LIGHTS.get(key, OF_V)), list(WAVE_LAMPS)    # in one piece, tinted whole (K's pick of v0.14.1: taken apart, its back was cut off)
                     inner, x = INNER in paths(was, '.efx'), None
                     if inner:                                         # what it plays at the hit is a file of its own: sparks, flash, light. The tint reaches it (K, v0.14.1), so for the custom colour it is grey, as the rest: violet in the file and the tint on it made the sparks' white core violet (K)
                         mine = INNER.replace('EFD_wp08_001', 'UBW_colour_' + key); write(out, mine, '.1769672', recolour(read(INNER, '.1769672'), hue)[0]); was = swap(was, INNER, mine)

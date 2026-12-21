@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.16.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.16.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -13,7 +13,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-0. **Colour audit (K, 2026-12-21): waiting for K's run of v0.16.2** (installed; full restart): "V's violet" (set 5, hue 248, K's default) against "V test: white core" (set 6, TEMPORARY) on Drive's wave, slashes, Round Trip. Measure his screenshots with `tools/bands.py` against V's lit cane (`docs/MIRAGE_EDGE.md`). Open: Round Trip's floor glow (V's is near white). Then the blade's look, the text audit and the videos. Never tested: High Time under a low ceiling (K tests later). K finds no "Change Weapon" in the Controls screen: find out what item 2 below meant before asking for a test.
+0. **Colour audit (K, 2026-12-21): waiting for K's run of v0.16.3** (installed; full restart): V's set is the white core now; distortions left alone (the slash's corner and blocks); lights cac1f8 (the floor glow). Measure screenshots with `tools/bands.py` and the glow-over-floor ratio (`docs/MIRAGE_EDGE.md`). Then the blade's look, the text audit and the videos. Never tested: High Time under a low ceiling (K tests later). K finds no "Change Weapon" in the Controls screen: find out what item 2 below meant before asking for a test.
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.

@@ -490,3 +490,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.16.4: Round Trip's floor white, the waves' floor not lavender enough. **v0.16.5-alpha:** lights c9a0f5 (V's cane's brightest on screen), the waves' lights at full strength again.
 - K's run of v0.16.5: the waves' floor glow nearly perfect; Round Trip's a little white. **v0.16.6-alpha:** Round Trip's lights bd8cfa. K: the blade looks good, no variants; next the Controls screen.
 - K's run of v0.16.6: Round Trip's floor still a little white, better; K lets it lie. The colours are done. Next: V's Controls screen (design settled with K, HANDOFF Next 1).
+- **v0.17.0-alpha:** V's Controls screen, step 1: K's order on pad and keyboard, Auto Attack D-pad Up / mouse 5, Recall Familiar D-pad Down / mouse 4 (no move yet), Change Weapon LT / Q (replaces the D-pad); old saves put in order once; Restore V's vanilla controls; a check of the screen's rows (temporary).

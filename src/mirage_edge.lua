@@ -2,7 +2,7 @@
 -- The build puts this file into unlimited_blake_works.lua as one function; it uses getV, state, save and shared from there and returns its menu.
 -- Needs the output of build/build_motions.py (bank 191) and build/build_mirage_edge.py (colliders, one prefab per colour).
 --
--- D-pad left or right changes between it and the cane (three bars of DT needed to draw it, nothing is spent); the cane is ready at once, the blade goes as soon as the swing
+-- Change Weapon (V's Controls screen, LT by default; src/controls.lua) changes between it and the cane (three bars of DT needed to draw it, nothing is spent); the cane is ready at once, the blade goes as soon as the swing
 -- has no more hits. Below one bar it fades after the current move. Blade on V's back, in his left hand only during the attacks; the neutral poses are his own. While it is out there are no
 -- summoned canes and no cane combo (shared.mirage tells the two modules), and B swings on press.
 -- Like the cane combo, this leaves V's state machine alone: when it starts his cane attack (bank 20, motion 5000), the next swing goes in its
@@ -22,7 +22,7 @@ local ARM, EMPTY, EARLY = 2, 0xFFFFFFFF, 2               -- V's motion layer for
 local SWING_BANK, SWING, AIR = 20, 5000, 6000            -- his cane attack, on the ground and in the air
 local FALL, LANDING = 1010, 1020                         -- in bank 0
 local DRAW, KEEP = 3000.0, 1000.0                        -- DT: to draw it, to keep it
-local LEFT, RIGHT = 4, 8                                 -- via.hid.GamePadButton LLeft, LRight
+local CHANGE = 0x100                                    -- the flag of Change Weapon (GameAction 8 in V's list, src/controls.lua)
 local SND = { low = 3438663417, low2 = 3664727337, short = 3913863968, short2 = 4167079872, long = 4294718180, thrust = 3217489169, back = 3569142403,
               helm = 3596298276, ground = 270035326, high = 3076249663, rush = 3316306376, stab = 2434065436, flurry = 455029363, flurry2 = 1827720080 }  -- his SND_WHS_*, HOLD_TO_BACK
 local SND_NO = "SND_DF_UI_CMN_ERROR"                     -- the menus' "not enough"
@@ -216,7 +216,7 @@ local function holder(kind, path)                        -- resources, loaded on
 end
 
 -- 1) the blade
-local blade, asked = nil, nil                            -- the blade while it exists; "draw"/"cane" from the D-pad
+local blade, asked = nil, nil                            -- the blade while it exists; "draw"/"cane" from Change Weapon
 local prefabs = {}
 local function load(look)
     local path = string.format("Prefab/Character/Player/Weapon/ubw_mir%d_forceedge.pfb", look[1]); local f = prefabs[path]
@@ -875,11 +875,11 @@ re.on_application_entry("UpdateBehavior", function()
     for i = #running, 1, -1 do if time > running[i][2] then local c = table.remove(running, i)[1]; try(c.call, c, "finishAll") end end
     if not tune.enabled then if blade then remove() end; return end
     guarded("load", load, LOOKS[state.canes.colour] or LOOKS[1]); guarded("colliders", colliders, v); guarded("bank", shared.ready, v)
-    local pad = v:call("get_padInput"); local now = pad and pad:get_field("<padButton>k__BackingField") or 0; local new = now & ~pressed; pressed = now
+    local pad = v:call("get_padInput"); local now = pad and pad:get_field("<buttonOnFlags>k__BackingField") or 0; local new = now & ~pressed; pressed = now
     guarded("own moves", ownMoves, v, pad, v:call("get_devilTriggerGauge"))
     for name in pairs(doomed) do doomed[name] = nil; guarded("kill " .. name, kill, v, name) end
     local dt = v:call("get_devilTriggerGauge")
-    if new & (LEFT | RIGHT) ~= 0 then
+    if new & CHANGE ~= 0 then
         if blade and not blade.going then blade.leave = not blade.leave; shared.mirage = not blade.leave      -- the cane is ready at once, also in the middle of a swing
         elseif dt < DRAW then guarded("refuse", refuse, dt)
         else if blade then remove() end; guarded("draw", draw, v) end
@@ -952,7 +952,7 @@ shared.edge = { blade = function() return blade end, playing = function() return
 return function()                                        -- the menu
     if not imgui.tree_node("Mirage Edge") then return end
     local changed = false
-    local c, x = imgui.checkbox("Mirage Edge and cane on D-pad left / right (three bars of DT to draw it)", tune.enabled); if c then tune.enabled = x; changed = true end
+    local c, x = imgui.checkbox("Mirage Edge on (Change Weapon draws it with three bars of DT)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
     for _, k in ipairs({ "x", "y", "z" }) do

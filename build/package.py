@@ -8,14 +8,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..'
 FORK = 'natives/x64/vfx/effectediter/efd_player/efd_pl0200/'
 SOUND = {'pl0200_v.bnk.2.x64.en': 'natives/x64/sound/wwise/', 'snd_pl0200_v.wel.11': 'natives/x64/sound/resource/snd_eventlist/el_player/'}
 NAME = 'Unlimited Blake Works'
-ABOUT = 'V reads Auguries of Innocence from his book, and holding his cane attack summons canes in Vergil\'s sword formations; a tap is Vergil\'s scabbard combo. With three bars of DT he draws Mirage Edge (D-pad right). Needs REFramework.'
+ABOUT = 'V reads Auguries of Innocence from his book, and holding his cane attack summons canes in Vergil\'s sword formations; a tap is Vergil\'s scabbard combo. With three bars of DT he draws Mirage Edge (Change Weapon, LT by default). Needs REFramework.'
 
 def script(poems):
     text = lambda p: open(p, encoding='utf8').read()
-    main, canes, combo, mirage, drive, trip, gambit, menu = (text(os.path.join(SRC, f + '.lua')) for f in ('unlimited_blake_works', 'summoned_canes', 'cane_combo', 'mirage_edge', 'drive', 'round_trip', 'gambit', 'menu'))
+    main, canes, combo, mirage, drive, trip, gambit, menu, controls = (text(os.path.join(SRC, f + '.lua')) for f in ('unlimited_blake_works', 'summoned_canes', 'cane_combo', 'mirage_edge', 'drive', 'round_trip', 'gambit', 'menu', 'controls'))
     asFunction = lambda code: '(function()\n' + code.rstrip() + '\nend)()'
     table = text(poems); table = table[table.index('return ') + len('return '):].rstrip()
-    for mark, body in (('--@@POEMS@@', table), ('--@@CANES@@', asFunction(canes)), ('--@@COMBO@@', asFunction(combo)), ('--@@MIRAGE@@', asFunction(mirage)), ('--@@DRIVE@@', ';' + asFunction(drive)), ('--@@TRIP@@', ';' + asFunction(trip)), ('--@@GAMBIT@@', ';' + asFunction(gambit)), ('--@@MENU@@', ';' + asFunction(menu))):
+    for mark, body in (('--@@POEMS@@', table), ('--@@CANES@@', asFunction(canes)), ('--@@COMBO@@', asFunction(combo)), ('--@@MIRAGE@@', asFunction(mirage)), ('--@@DRIVE@@', ';' + asFunction(drive)), ('--@@TRIP@@', ';' + asFunction(trip)), ('--@@GAMBIT@@', ';' + asFunction(gambit)), ('--@@MENU@@', ';' + asFunction(menu)), ('--@@CONTROLS@@', asFunction(controls))):
         assert main.count(mark) == 1, mark; main = main.replace(mark, body)
     return main
 

@@ -62,7 +62,7 @@ CANE={}; NEAR=false; state, save, getV, shared = {canes={colour=3}}, nop, functi
 function tick(n) pad.f['<axisMagnitudeL>k__BackingField']=STICK_L; V.f['<inputAngle>k__BackingField']=OFF; for i=1,n or 1 do CB.preUpdateBehavior(); SHOWN=L0.id==2420; CB.UpdateBehavior(); CB.preUpdateMotion(); L0.frame=L0.frame+1; L2.frame=L2.frame+1; CB.UpdateMotion()
   HOOK["app.ui1016GUI:doUpdate"][1]{nil,gui}; CB.preLateUpdateBehavior() end end
 function play(b,i) L0={bank=b,id=i,frame=0}; tick(1) end
-function press(x) pad.f["<padButton>k__BackingField"]=x; tick(1); pad.f["<padButton>k__BackingField"]=0; tick(2) end
+function press(x) pad.f["<buttonOnFlags>k__BackingField"]=0x100; tick(1); pad.f["<buttonOnFlags>k__BackingField"]=0; tick(2) end
 function dmg() local d=obj{get_AttackHitController=hc}; d.f.Damage=7.5; HOOK["app.HitController:damageProc"][1]{nil, obj{isStateDying=DYING}, d}; return d.f.Damage end
 function check() HOOK["app.HitController:callbackAttackCheckHit"][1]{nil, hc} end
 ''')
@@ -280,8 +280,8 @@ L.execute("""RAWB = false      -- what the player does; the pad's own fields, as
   function tick(n) for i=1,n or 1 do
     pad.f['<padButton>k__BackingField']=RAWB and 64 or 0; pad.f['<padButtonDown>k__BackingField']=RAWB and not prev and 64 or 0; pad.f['<padButtonUp>k__BackingField']=prev and not RAWB and 64 or 0; prev=RAWB
     HOOKD['app.PadInput:checkButton'][1]{nil, pad, 64, 4096}; local h=HOOKT['app.PadInput:checkButton']; h[1]{nil, pad, 64, 4096}; GOT=pad.f['<padButton>k__BackingField']~=0; EDGE=pad.f['<padButtonDown>k__BackingField']~=0; h[2]('r'); assert(pad.f['<padButton>k__BackingField']==(RAWB and 64 or 0))
-    B_HELD=GOT; pad.f['<padButton>k__BackingField']=DPAD + (RAWB and 64 or 0); if EDGE then PRESSES=PRESSES+1; if TAKES then L0={bank=20,id=GROUNDED and 5000 or 6000,frame=0} end end; was(1) end end
-  function press(x) DPAD=x; tick(1); DPAD=0; tick(2) end
+    B_HELD=GOT; pad.f['<padButton>k__BackingField']=(RAWB and 64 or 0); pad.f['<buttonOnFlags>k__BackingField']=DPAD; if EDGE then PRESSES=PRESSES+1; if TAKES then L0={bank=20,id=GROUNDED and 5000 or 6000,frame=0} end end; was(1) end end
+  function press(x) DPAD=0x100; tick(1); DPAD=0; tick(2) end
   PRESSES, TAKES, DPAD = 0, true, 0""")
 def fresh(**k):
     g.Y = 0; g.RAWB = False; g.LOCK = g.FORWARD = g.BACKWARD = g.NEAR = g.DAMAGE = False; g.MILLION = g.SECOND = g.AERIAL = False; g.TRIPS = True; g.GROUNDED = True; g.tick(5); g.play(0, 0); g.tick(80); g.DT = 5000

@@ -42,7 +42,7 @@ local ON = "<buttonOnFlags>k__BackingField"
 local WARP = 10                                          -- frames of the dissolve before it moves beside V (K; the game's: Griffon 45, Shadow her Start motion and a 40-frame melt)
 if state.recall then state.recall = nil; save() end      -- settings of the test versions
 local failed = {}
-local standing, arm, quiet, mine = nil, nil, 0, false    -- Come Back with the whole body: { f, seen, age }; with the arm: { f, seen, age, rustled }; frames in which his own two lines are left out; a line of ours
+local standing, arm, quiet, mine = nil, nil, 0, false    -- Come Back with the whole body: { f, seen, age }; with the arm: { seen, age, rustled }; frames in which his own two lines are left out; a line of ours
 local function L(fmt, ...) log.info(string.format("[UBW recall] " .. fmt, ...)) end
 local function guarded(what, f, ...)
     local ok, e = pcall(f, ...)
@@ -109,7 +109,7 @@ local function layer(v, i) return v:call("get_cachedMotion"):call("getLayer", i)
 local function upper(v, state, from, blend) v:call(JUMP, sdk.create_managed_string(state), ARM, from, blend, 1, 0, true, true, false, 0) end
 local function pushed(v) return not v:call("get_padInput"):call("isNoLeverInputL", 5.0) end      -- as MoveCancel asks
 local function free(v) return layer(v, ARM):call("get_MotionBankID") ~= AWAY end
-local function begin(v, from) upper(v, UPPER, from, 0.0); arm = { f = from, age = 0, rustled = from > 14 }; L("CHECK arm from %d (%s)", math.floor(from), on(v, 0)) end      -- its curve brings it in, no blend
+local function begin(v, from) upper(v, UPPER, from, 0.0); arm = { age = 0, rustled = from > 14 } end      -- its curve brings it in, no blend
 local function motion(v)                                 -- over anything but an attack of his or a hit (K)
     if v:call("get_isDamage") or v:call("get_isAttack") or not free(v) then return end
     if among(on(v, 0), WALK) and pushed(v) then standing = nil; begin(v, 0.0); return end
@@ -128,10 +128,12 @@ local function follow(v)                                 -- both kinds, every fr
     if arm then
         local a = arm; a.age = a.age + 1
         if on(v, ARM) == UPPER then
-            a.seen, a.f = true, layer(v, ARM):call("get_Frame")
-            if not a.rustled and a.f >= 14 then a.rustled = true; v:call("triggerSE(System.String)", sdk.create_managed_string(RUSTLE)) end
-            if not among(n, WALK) then upper(v, REST, 0.0, 6.0); arm = nil; L("CHECK arm let go at %d (%s)", math.floor(a.f), n) end
-        elseif a.seen or a.age > 3 then arm = nil; L(a.seen and "CHECK arm over at %d (%s)" or "CHECK the arm's state never began (%d, %s)", math.floor(a.f), on(v, ARM)) end
+            a.seen = true
+            if not a.rustled and layer(v, ARM):call("get_Frame") >= 14 then a.rustled = true; v:call("triggerSE(System.String)", sdk.create_managed_string(RUSTLE)) end
+            if not among(n, WALK) then upper(v, REST, 0.0, 6.0); arm = nil end
+        elseif a.seen or a.age > 3 then
+            arm = nil; if not a.seen and not failed.state then failed.state = true; L("the arm's state is not there: is the mod installed with Fluffy?") end
+        end
     end
 end
 sdk.hook(sdk.find_type_definition("app.fsm2.player.MoveCancel"):get_method("update"), function(args)            -- out of the standing one at any time, not from frame 45
@@ -142,11 +144,11 @@ sdk.hook(sdk.find_type_definition("app.fsm2.player.MoveCancel"):get_method("upda
     end) end
 end, function(r) local st = thread.get_hook_storage(); if st.cancel then st.cancel:set_field("Always", st.always); st.cancel = nil end; return r end)
 sdk.hook(sdk.find_type_definition("app.WwiseFacialController"):get_method("trigger(System.UInt32)"), function(args)
-    if quiet > 0 and sdk.to_int64(args[3]) & 0xFFFFFFFF == ORDER_BACK then L("CHECK his own line at Come Back left out"); return sdk.PreHookResult.SKIP_ORIGINAL end
+    if quiet > 0 and sdk.to_int64(args[3]) & 0xFFFFFFFF == ORDER_BACK then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r) return r end)
 sdk.hook(sdk.find_type_definition("app.GameModel"):get_method("triggerSE(System.String)"), function(args)
     if quiet <= 0 or mine then return end
-    if guarded("line", function() return sdk.to_managed_object(args[3]):call("ToString()") == LINE end) then L("CHECK the end line of Auto Attack left out"); return sdk.PreHookResult.SKIP_ORIGINAL end
+    if guarded("line", function() return sdk.to_managed_object(args[3]):call("ToString()") == LINE end) then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r) return r end)
 
 local function tap(v, flag)                              -- at once, as resetAutoMode: not while it carries V or warps already

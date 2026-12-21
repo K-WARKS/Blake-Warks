@@ -209,6 +209,6 @@ expect('a tap in that time still has its line', ev('calls()'), 'Shadow warpActio
 ex('frames(105, {}); calls(); VO:call("triggerSE(System.String)", sdk.create_managed_string("SND_AUTO_PL0200_V_AUTOMODE_OUT"))')
 expect('afterwards both are the game\'s', (ev('face(377730114)'), ev('calls()')), (False, 'V line SND_AUTO_PL0200_V_AUTOMODE_OUT'))
 ex('home0(); BROKEN = true; V.node[0], V.stick = "BaseMove.Move.MoveLoop", true; send(); frames(6, {})')
-expect('the state missing: said so, once', len([x for x in ev('LOG').values() if 'never began' in x]), 1)
-expect('no errors', [x for x in ev('LOG').values() if 'error' in x], [])
+expect('the state missing: said so, once', len([x for x in ev('LOG').values() if 'installed with Fluffy' in x]), 1)
+expect('no errors, no diagnostics', [x for x in ev('LOG').values() if 'error' in x or 'CHECK' in x], [])
 print('all passed')

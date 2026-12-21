@@ -1,6 +1,6 @@
 # State machines: adding an upper-body state to a character
 
-How DMC5 plays something over walking, and how to add such a state with `tools/motfsm.py`. Read from the game's files and code (2026-12-21). What is not yet proven in the game says so.
+How DMC5 plays something over walking, and how to add such a state with `tools/motfsm.py`. Read from the game's files and code (2026-12-21). Proven in the game with V's Come Back over walking (v0.20.0).
 
 ## The four layers of a player
 `app.Player.MotionLayer*`: 0 Base (the whole body), 1 Add (added to it), 2 **Overwrite**, 3 OverwriteEx. Each has a state machine of its own: `plNNNN.motfsm2`, `_add`, `_override`, `_overwrite_ex`. Layer 2 lies over layer 0:

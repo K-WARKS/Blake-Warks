@@ -499,11 +499,8 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.18.0: tap, hold, Come Back, downed and Auto Attack all right; line logged (`SND_AUTO_PL0200_V_AUTOMODE_OUT`). **v0.18.1-alpha:** tap warps at once; from the tattoos the game's own summon; Come Back only; tattoos form as the familiar starts to dissolve.
 - K's run of v0.18.1: all right; asked for a quicker tap (dissolve cut short), tattoos in step with the dissolve, Come Back over his summoning (and later over walking, upper body only), his four hold lines.
   **v0.19.0-alpha:** all of that but the upper body; the four lines in V's bank (PCM), and every unconverted line levelled again into K's `wwise_input`.
-- Enhanced V (by another author; K has leave to take ideas, no code), first pass from its `V changes.txt`, what may fit UBW: familiars that leave at once and always come out near V (our Recall
-  answers the same wish); jump / Gambit cancels out of most cane attacks; act sooner after summoning Nightmare; faster start-up and less end lag on Griffon's Bullet and Flank Attack and
-  Shadow's Combo A ender, a shorter Hedgehog charge; Bullet usable after most attacks; Somersault after Gambit; Cross-Check (a counter in place of being repelled); a down trick; taunts
-  gated by rank that pay style and DT. It also has its own Recall and Retreat (taunt + D-pad). Not for us: Nightmare's rework, healing on summon, renamed moves.
 - K's run of v0.19.0: accepted (dissolve cut at 10 frames, tattoos in step, lines). Come Back over walking: K wants the game's way (an upper-layer state), documented for reuse.
 - **v0.19.1-alpha:** Recall's clean-up: the dissolve is cut at 10 frames for good, slider and CHECK log lines gone, the test versions' `recall` settings removed from K's file.
 - State machines can be written: `tools/motfsm.py`, method in `docs/STATE_MACHINES.md`. Come Back over walking: film of arm only / arm and back shown to K, choices asked.
 - K's answers to the grill round (HANDOFF, Next 1); K: his hold lines were never heard, only the stock ones. **v0.20.0-alpha:** Come Back over walking with the left arm (a state of ours on V's upper layer), walking out of the standing one at once, no gesture or line while he reads; the two stock lines that cut the hold lines off left out. Needs a Fluffy install.
+- K's run of v0.20.0: all right (arm over walking, hand-over at frame 21, his hold lines). **v0.20.1-alpha:** the CHECK lines out. A survey of what could still be better about V, measured in the game's files: `docs/IDEAS.md`, for K to pick from.

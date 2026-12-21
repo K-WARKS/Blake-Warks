@@ -114,7 +114,7 @@ class Fsm:
             k = I('i')[0]; N.tr = [I('%dI' % k) for _ in range(3)] if k > 0 else [[], [], []]
             if not N.attr & 4: k = I('i')[0]; N.all = [I('%dI' % k) for _ in range(5)] if k > 0 else [[] for _ in range(5)]
             N.ref = I('I')[0]; out.append(N)
-        s.exId = [I('%dI' % I('I')[0]) for _ in range(2)]; assert not d[p:].strip(b'\0'); return out      # after the last node: the second half of the id of each action and each static action
+        s.exId = [I('%dI' % I('I')[0]) for _ in range(2)]; s.extra = d[p:].strip(b'\0'); return out      # after the last node: the second half of the id of each action and each static action
     def writeNodes(s):
         o = bytearray(); W = lambda f, *v: o.extend(struct.pack('<' + f, *v))
         def L(rows): W('i', len(rows[0])); [W('%dI' % len(r), *r) for r in rows]
@@ -130,7 +130,7 @@ class Fsm:
             W('I', N.ref)
         for k, e in zip(('action', 'saction'), s.exId): n = len(s.rsz[k].objs); L([e + [0] * (n - len(e))])
         return bytes(o)
-    def name(s, N): z = e = 2 * N.nameAt; z = next(i for i in range(e, len(s.strings), 2) if s.strings[i:i + 2] == b'\0\0'); return s.strings[e:z].decode('utf-16le')
+    def name(s, N): z = e = 2 * N.nameAt; z = next(i for i in range(e, len(s.strings), 2) if s.strings[i:i + 2] == b'\0\0') if b'\0\0' in s.strings[e:] else len(s.strings); return s.strings[e:z].decode('utf-16le')
     def path(s, N): p = s.byId(*N.parent) if N.parent[0] != NONE else None; return s.name(N) if p is None or p is s.nodes[0] else s.path(p) + '.' + s.name(N)
     def byId(s, i, ex=0):                                # an id has two halves: a state copied by Capcom's editor keeps the first and counts the second (86 of Nero's)
         if len(s.__dict__.get('ids', ())) != len(s.nodes): s.ids = {tuple(N.id): N for N in s.nodes}; assert len(s.ids) == len(s.nodes), 'an id twice'
@@ -179,7 +179,7 @@ class Fsm:
         if frames is None: return struct.unpack_from('<f', e, 16)[0]
         s.data.append(e[:16] + struct.pack('<f', frames) + e[20:]); s.map[k] = (N.st[2][i], len(s.data) - 1)
     def save(s):
-        sec = dict(s.sec); sec['node'] = pad(s.writeNodes()); b = s.b
+        assert not s.extra, 'something unknown after the nodes: this file can only be read'; sec = dict(s.sec); sec['node'] = pad(s.writeNodes()); b = s.b
         for k, r in s.rsz.items(): sec[k] = pad(r.save())
         out = bytearray(b + 0x90); off = {}; order = sorted(HEAD, key=lambda k: s.O[k])
         for k in order[:order.index('string')]: off[k] = len(out) - b; out += sec[k]

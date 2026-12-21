@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.20.0-alpha built, with K for a first test (Come Back over walking, his hold lines). It must be installed with Fluffy. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.20.1-alpha (Come Back over walking and the hold lines accepted by K). Next: K picks from `docs/IDEAS.md`. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -17,18 +17,17 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    title and keyboard menus). **Steps 2 and 3 done**, K accepted v0.19.0 (`src/recall.lua`, `tools/test_recall.py`). His run's log: every tap jumped at frame 10 (Griffon `WarpReturn.Start` → `End`, Shadow `Start` →
    `MeltIn` → `End`); every hold's tattoos 2 frames after the order, on the frame the dissolve state began (`Retreat.Return` / `Retreat.Start`); the game's late `homeServant` left out each time; no errors.
    The clean-up after it is in (v0.19.1).
-   **Now: Come Back over walking, the game's way (K):** a new state in V's upper layer `pl0200_override.motfsm2` (layer 2) that plays 20/4010 (air 20/4110) with an `UpperBlendSetting` like
+   **Done: Come Back over walking, the game's way (K):** a new state in V's upper layer `pl0200_override.motfsm2` (layer 2) that plays 20/4010 (air 20/4110) with an `UpperBlendSetting` like
    `JumpLandingUpper`'s, set from the script while he moves; standing still he keeps the whole-body Come Back. No tool of ours writes a motfsm2 yet: build one (add a state, its actions,
    transitions and curves, cloned from an existing state), test it on a copy first, and **write the method down in a doc of its own** (K: for later moves and other characters).
    _Done:_ `tools/motfsm.py` (writes motfsm2, clones states; proven on 13 files, `tools/test_motfsm.py`) and `docs/STATE_MACHINES.md`. Found: layer 2 has no mask, so 20/4010 needs a cut version (left arm: his spine alone wrenches over a run); clone `Damage.DamageWindU`.
-   _Built, v0.20.0, not tested yet._ K's answers: the arm only; full pace; in over 8 frames, whole until 72, gone by 102; the air stays whole-body; anything but walking, stopping, turning, dashing takes it off (6 frames); pushing the
+   _Done, v0.20.0, accepted by K._ K's answers: the arm only; full pace; in over 8 frames, whole until 72, gone by 102; the air stays whole-body; anything but walking, stopping, turning, dashing takes it off (6 frames); pushing the
    stick during the standing one lets him walk at once (`MoveCancel.Always`) and the arm goes on from that frame; none while the blade is put away; **while he reads neither gesture nor line, the poem has priority.**
-   `build/build_come_back.py` (state `ComeBackU`), motion 190/90 (`build_motions.py`), `src/recall.lua`. Temporary `CHECK` lines in the log: remove after K's run.
+   `build/build_come_back.py` (state `ComeBackU`), motion 190/90 (`build_motions.py`), `src/recall.lua`.
    _His four hold lines were never heard_ (K, 2026-12-21; "accepted" in v0.19.0 didn't cover them): Come Back's motion says `SND_AUTO_PL0200_V_ORDER_BACK` at frame 6 through `WwiseFacialController.trigger`, and cut ours off; the end of Auto Attack
    (`resetAutoMode` at the Retreat's end) says another. Both are left out for 105 frames.
    Open choices for grill-me before building: which state to clone, blend curves, when it ends, the air case, what cancels it.
-   **Then the Enhanced V survey** (K's, natives only, in his `Unlimited Blake Works\Enhanced V`; the author allows ideas, no code): first pass from its `V changes.txt` is in STATUS,
-   2026-12-21; probe the natives of the picks K likes. Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. How the game builds the list and saves it:
+   **Next: `docs/IDEAS.md`,** a shortlist with the numbers of the game's own files; K picks, then grill-me per pick. Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. How the game builds the list and saves it:
    `docs/MIRAGE_EDGE.md` Facts, *Button menu*, *Sending a familiar back*.
    - Rows, pad and keyboard: Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack; Recall Familiar;
      Change Weapon (keyboard then Taunt, movement, camera as the game has them). Auto Attack stays GameAction 14; Change Weapon and Recall take GameActions 8 and 9 (flags 0x100, 0x200).

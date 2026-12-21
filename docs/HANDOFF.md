@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.16.6-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.16.6-alpha (colours finished). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -13,10 +13,20 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-0. **Colour audit, last item: waiting for K's run of v0.16.6** (installed; full restart). K's run of v0.16.5: Drive's and Over Drive's floor glow "damn-near perfect" (c9a0f5 at 2e5); Round Trip's still a little white. v0.16.6 gives Round Trip's two lights (004_100 its blade's, 004_40 its swing's) bd8cfa, a step deeper, at the same strength (`TRIP_LIGHT`, `relight` in `build_mirage_edge.py`). If still off: a few colours for K to pick, not another guess. Everything else of the colours is accepted (`docs/MIRAGE_EDGE.md`, *V's own colours*, has the method and every round). The blade is done (K: it looks good; no blade variants).
-1. **Next: V's Controls screen with our actions (K, 2026-12-21).** The menu is by action, so every action can be rebound. K's list, in this order, originals included:
-   Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack (new default D-pad Up); **Recall Familiar** (new, default D-pad Down: unsummons the chosen familiar with the same logic as Auto Attack: hold it and tap Griffon or Shadow to call them to V's side, hold Griffon or Shadow to put them back in the tattoos); **Change Weapon** (default LT, where Auto Attack was). D-pad Left and Right stay unbound for now, free to assign.
-   What we know: `docs/MIRAGE_EDGE.md` Facts, *Button menu* (`app.ui4000GUI`, `app.config.KeyAssign.LinkList`, `GameData.KeyAssignArray` in the save; adding links untested). Today Change Weapon is D-pad Left/Right in `mirage_edge.lua` (setting "Mirage Edge and cane on D-pad left / right"). Grill K on the open choices (e.g. how Recall Familiar sits with Auto Attack, what happens with old saves) before building.
+1. **Next: V's Controls screen and Recall Familiar (K, 2026-12-21; design settled with K, build once K says yes to the summary).** How the game builds the list and saves it:
+   `docs/MIRAGE_EDGE.md` Facts, *Button menu*, *Sending a familiar back*.
+   - Rows, pad and keyboard: Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack; Recall Familiar;
+     Change Weapon (keyboard then Taunt, movement, camera as the game has them). Auto Attack stays GameAction 14; Change Weapon and Recall take GameActions 8 and 9 (flags 0x100, 0x200).
+   - Defaults: pad Auto D-pad Up, Recall D-pad Down, Change Weapon LT (D-pad Left / Right free); keyboard Change Weapon Q, Auto mouse 5, Recall mouse 4. Built by a hook on
+     `KeyAssign.init` / `KeyboardAssign.init` for V, so the menu's default button gives them too.
+   - In the save, the game's way. Old saves once: K's own buttons stay; Auto moves only if still on its old default; new actions take their buttons only if free, else unbound.
+     Our menu: "Restore V's vanilla controls" (for uninstalling). Two actions on one button: the game's own warning.
+   - Change Weapon toggles cane / Mirage Edge as the D-pad does now; the raw D-pad code goes; the setting becomes "Mirage Edge on".
+   - Recall (free, not Nightmare): held + tap Griffon / Shadow: it finishes its hit, then `WarpReturn` beside V with the Auto Attack end line; from the tattoos it comes out beside him
+     without attacking. Held + hold: `Retreat` into the tattoos (the game's effect and sound) and a motion of V's: variants Come Back (20/4010, air 20/4110) and Order (20/8050,
+     air falls back to 4110) for K to pick. Hold length: as the game's other hold inputs. A line for the hold: candidates from V's lines for K, or K records some. A downed familiar,
+     or a hold on one in the tattoos: nothing. No motion plays when Auto Attack runs out (K), only the line.
+   - Steps: (1) both lists and Change Weapon, with a short check of the row cap and where row names come from (script only); (2) Recall, tap and hold, motion variants; (3) the line.
    After that: the text audit and the videos. Never tested: High Time under a low ceiling (K tests later).
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.

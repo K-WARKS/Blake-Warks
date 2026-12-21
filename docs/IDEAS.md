@@ -1,24 +1,31 @@
 # Ideas for V, with the game's own numbers
 
-Nothing here is decided until K picks it; then grill-me, then build. The numbers are vanilla V's and his familiars' (frames at which something may follow), read 2026-12-21 from their motions' tracks and state machines.
+K's answers of 2026-12-21. The numbers are vanilla V's and his familiars', read from their motions' tracks and state machines.
 
-## Moves
-- **Somersault after Gambit:** the cane button after the catch. V has the motions: his air finisher on a downed enemy (20/6200, 6210, 6220).
-- **Down trick:** out of the air to the ground at once, taken down by Shadow. He has no quick way down with the cane. Vergil has one.
-- **The bounce, answered:** under three bars the cane bounces off a healthy enemy (20/5020, 107 frames; jump from 30, orders from 60, all from 70; in the air 6020: 30, 45, 50). It is his weakness by design (`CANE_COMBO.md`); an idea is a follow-up
-  out of it, pressed in time, that costs him or needs a familiar, instead of a counter for free.
-- **Stinger jump:** over a ledge the dash goes on as a jump. The game has the condition (`StingerJump`) for Vergil's Rapid Slash and Dante's Cavaliere, not for Vergil's Mirage Edge Stinger: an addition, not something the port missed.
+## Built (v0.21.0, `src/quick.lua`)
+| | the game: command / jump / everything | ours |
+|---|---|---|
+| Griffon's back dodge (0/2510, 82 long) | 65 / 65 / 65 | 45: the fast pull ends at 44; his dodge on foot lets go at 50 |
+| Shadow's Combo B, second part (20/11, 172) | 140 / - / 172 | 116: last bite at 92, and Combo A's finisher lets go 24 frames after its last hit; the effect ends at 120 |
+| Summons in the air: Shadow (20/1100, 78), Griffon (20/2100, 83) | 40 / 30 / 45 | 24 and 30: when the tattoo has left him (they are out at 15 and 20) |
 
-## Waiting for nothing (command / jump / everything, frame)
-| | vanilla |
-|---|---|
-| Griffon's back dodge (0/2510, 82 long) | 65 / 65 |
-| Shadow's Combo B, second part (20/11, 172 long) | 140 / - / 172 |
-| Shadow's anti-air (20/30, 190) | 105 / 105 / 137 |
-| Griffon: Double Check 75, Blockade 45, Round Robin 70, Flank Attack 40 (next command) | |
-| Summons in the air (20/1100, 2100) | 40 / 30 / 45 |
-| Cane attack that meets nothing (20/5000, 174) | 55 / 50 / 65 |
-| Gambit's catch (0/9010, 84) | 15 / - / - |
+## Next: a familiar's directional moves out of the tattoos (K)
+Lock-on + direction + Shadow while she is in the tattoos should bring her straight into that move.
+- The game knows the command already: `PlayerV.updateShadowCommandCancel` / `updateGriffonCommandCancel` read `ServantController.commandType` (Shadow 1, 2, 0x10) and whether the skill is bought, and at status 0 only summon (V's action `SummonShadow`, or `summonsServant` straight away when he runs).
+- `summonsServant` sets status 1 at once and orders `Appear`. `ServantAppearAction` holds nothing up: it is only a time limit (300 frames).
+- Today: V's gesture brings Shadow at frame 15 (Griffon 20); near an enemy her appearing (10/100, 38 long) listens from 20, his (10/100) from 19; otherwise hers from 28 to 65, his from 60. So 35 to 80 frames until a move.
+- She has a melted appearing, too (10/20, 10/30), and an attack out of the ground (10/10, 90 long).
+
+## Next: a jump out of Mirage Edge's Stinger at a ledge (K: as Dante's)
+Dante's three swords and Vergil's Force Edge all have a state `ToLongJump` (action `LongJump`, motions 0/1320 to 1322, 72 frames of flight) in their Stinger, but no transition of the state machine leads to it. It is used, with the condition `StingerJump`, by Dante's
+Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJump` state is empty and he has no motions for it.
+
+## Open or dropped
+- **Down trick** (out of the air to the ground, taken down by Shadow): K: only with a good animation. She has none made for it: her fall (0/2000 to 2020), melting and appearing. V: his fall and landing (1010, 1020).
+- **Somersault after Gambit** (his air finisher, 20/6200 to 6220): only looks so far.
+- **The bounce, answered** (20/5020; air 6020): K not convinced; it would need a good animation and do something other than damage.
+- **Griffon's commands sooner** (Double Check 75, Blockade 45, Round Robin 70, Flank Attack 40): left out, no endless chains (K).
+- **Three familiars at once** (`Trinity`, 20/7000, 811 frames): a whole scene of its own in V's files, used when Vergil calls V. No way found yet by which V himself starts it.
 
 ## Not for him
 No tiredness when he runs without Shadow, healing on summoning, faster and bigger attacks all round, Nightmare rebuilt: they take his weaknesses away, or are only numbers.

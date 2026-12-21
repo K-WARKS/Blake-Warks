@@ -68,6 +68,7 @@ sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), fun
         local on, dn, up = pi:get_field(PB), pi:get_field(PBD), pi:get_field(PBU); local raw = bit ~= 0 and on & bit ~= 0
         if raw and not p.down then                       -- a new press: Recall decides now, also pressed in the same frame; from the tattoos it is the game's summon
             p.ours, p.frames, p.done = not home[flag] and (recalling or recallBit ~= 0 and on & recallBit ~= 0), 0, false
+            if shared.pressed then shared.pressed(flag, p.ours) end      -- CHECK
         end
         if p.ours then
             if raw then

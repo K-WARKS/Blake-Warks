@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.20.1-alpha (Come Back over walking and the hold lines accepted by K). Next: K picks from `docs/IDEAS.md`. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.21.0-alpha (on K's PC, not run yet: moves that let go sooner, and CHECK lines). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -13,21 +13,22 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
+0. **Now (K's answers of 2026-12-21, `docs/IDEAS.md`):**
+   - v0.21.0: Griffon's back dodge, the air summons and Shadow's Combo B, second part, let go sooner (`src/quick.lua`, `tools/test_quick.py`; script only). To be run by K.
+   - **CHECK lines in it (`[UBW quick] CHECK`, in `src/quick.lua` and one line in `src/recall.lua`; take them out afterwards)** for two open faults: a familiar that can't be summoned for a while after a load into the Void (K, twice), and
+     air summons that are cut off near the ground (K). Read, not solved: `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead). In the air it always goes through V's gesture (`get_isInstructionGesture`),
+     but only once the track says `AllStart` (a jump: from frame 15; before that the familiar comes without his gesture). The air gesture first sinks 0.22 m until frame 12, then rises.
+   - **Crash on starting Genesis: the game's own fixed memory pool was full,** see Lessons. `configs/runtime.args` is on K's PC; to be confirmed by K.
+   - **Next to build: directional moves of a familiar out of the tattoos** (K). Facts in IDEAS; the grill round has been asked.
+   - Then the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's). Facts in IDEAS.
 1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,
    title and keyboard menus). **Steps 2 and 3 done**, K accepted v0.19.0 (`src/recall.lua`, `tools/test_recall.py`). His run's log: every tap jumped at frame 10 (Griffon `WarpReturn.Start` → `End`, Shadow `Start` →
    `MeltIn` → `End`); every hold's tattoos 2 frames after the order, on the frame the dissolve state began (`Retreat.Return` / `Retreat.Start`); the game's late `homeServant` left out each time; no errors.
    The clean-up after it is in (v0.19.1).
-   **Done: Come Back over walking, the game's way (K):** a new state in V's upper layer `pl0200_override.motfsm2` (layer 2) that plays 20/4010 (air 20/4110) with an `UpperBlendSetting` like
-   `JumpLandingUpper`'s, set from the script while he moves; standing still he keeps the whole-body Come Back. No tool of ours writes a motfsm2 yet: build one (add a state, its actions,
-   transitions and curves, cloned from an existing state), test it on a copy first, and **write the method down in a doc of its own** (K: for later moves and other characters).
-   _Done:_ `tools/motfsm.py` (writes motfsm2, clones states; proven on 13 files, `tools/test_motfsm.py`) and `docs/STATE_MACHINES.md`. Found: layer 2 has no mask, so 20/4010 needs a cut version (left arm: his spine alone wrenches over a run); clone `Damage.DamageWindU`.
-   _Done, v0.20.0, accepted by K._ K's answers: the arm only; full pace; in over 8 frames, whole until 72, gone by 102; the air stays whole-body; anything but walking, stopping, turning, dashing takes it off (6 frames); pushing the
-   stick during the standing one lets him walk at once (`MoveCancel.Always`) and the arm goes on from that frame; none while the blade is put away; **while he reads neither gesture nor line, the poem has priority.**
-   `build/build_come_back.py` (state `ComeBackU`), motion 190/90 (`build_motions.py`), `src/recall.lua`.
+   **Come Back over walking: done, v0.20.0, accepted by K.** The arm only, a state of ours on his upper layer: `build/build_come_back.py` (`ComeBackU`), motion 190/90, `src/recall.lua`, method in `docs/STATE_MACHINES.md`. While he reads neither gesture nor line, the poem has priority.
    _His four hold lines were never heard_ (K, 2026-12-21; "accepted" in v0.19.0 didn't cover them): Come Back's motion says `SND_AUTO_PL0200_V_ORDER_BACK` at frame 6 through `WwiseFacialController.trigger`, and cut ours off; the end of Auto Attack
    (`resetAutoMode` at the Retreat's end) says another. Both are left out for 105 frames.
-   Open choices for grill-me before building: which state to clone, blend curves, when it ends, the air case, what cancels it.
-   **Next: `docs/IDEAS.md`,** a shortlist with the numbers of the game's own files; K picks, then grill-me per pick. Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. How the game builds the list and saves it:
+   Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. How the game builds the list and saves it:
    `docs/MIRAGE_EDGE.md` Facts, *Button menu*, *Sending a familiar back*.
    - Rows, pad and keyboard: Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack; Recall Familiar;
      Change Weapon (keyboard then Taunt, movement, camera as the game has them). Auto Attack stays GameAction 14; Change Weapon and Recall take GameActions 8 and 9 (flags 0x100, 0x200).
@@ -40,7 +41,6 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
      `Retreat` (the game's effect and sound), V's tattoos at once, V's Come Back (only when he is free). A familiar in the tattoos: the game's own summon. Downed: nothing.
      No motion plays when Auto Attack runs out (K), only the line. The hold says K's lines.
    - Steps: (1) both lists and Change Weapon, with a short check of the row cap and where row names come from (script only); (2) Recall, tap and hold; (3) lines for the hold, K's recordings.
-   - Shadow once couldn't be summoned right after a load and then could (K, v0.18.0; cause unknown, nothing in the log).
    After that: the text audit and the videos. Never tested: High Time under a low ceiling (K tests later).
    The ten single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input` (all current, 2026-12-21).
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
@@ -55,6 +55,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **A crash at `+2B71C91` (write to 0, loading a material) is the game's own resource memory being full,** not a broken file: a fixed pool of 820 MB, which big textures and models of other mods fill (our share is about 1 %). The game reads
+  `configs/runtime.args` in its folder (UTF-16 with BOM, one switch per line) and its launch options; `/ResourceMemorySize:1610612736` makes it 1.5 GB. Needs a full restart. Read a minidump with the kit's `dmp.py`.
 - **Replacing a file of the game's own path only works through Fluffy** (the archives win until it blanks the entry); new paths load loose. V's bank and event list were put in by Fluffy long ago, so copying them over works.
 - **A borrowed motion speaks for itself:** look at *all* clips of `mot.py`, also the facial trigger in clip 1, before playing a line over it. V has one voice at a time: the later line cuts the earlier.
 - **Calling a familiar after `UpdateMotion` shows it for one frame in its default pose:** its state, which hides it, begins with the next motions, and the frame is drawn before. Call it in the pre-entry of `UpdateBehavior`; for the states the order stays the same.
@@ -119,7 +121,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
    `docs/CANES.md`, Item 1. After restoring the kit, copy into `src13`: out55, 59, 60, 61 and `sh/out14/…/pl0200_override.motfsm2.31`, then `tools/unzst.py ../w/src13`.
-5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, the kit's `mock9.py <built script>`.
+5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.
@@ -129,5 +131,5 @@ Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframew
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
-`src/` nine Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
+`src/` eleven Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
 MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.

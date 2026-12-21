@@ -189,7 +189,7 @@ local CALLED, GONE = 3005048639, 160354771              -- in V's own sounds: tw
 -- by the colour setting of the canes: prefab, trail folder, the two colours of the glow in the blade's material
 local LOOKS = { { 5, "UBW_colou5", { 0.133, 0.036, 0.514 }, { 0.42, 0.3, 1.0 } },      -- V's: his lit cane's 4212ff, the high end paler (to be K's pick)
                 { 0, "UBW_colou0", { 0.0, 0.188, 0.514 }, { 0.196, 0.792, 0.988 } }, { 4, "UBW_colou4", rgb = { 0.2, 0.055, 0.682 } },
-                { 4, "UBW_colou4" } }                    -- deep violet and custom: grey files, coloured here
+                { 4, "UBW_colou4" }, { 6, "UBW_colou6", { 0.133, 0.036, 0.514 }, { 0.42, 0.3, 1.0 } }, { 7, "UBW_colou7", { 0.133, 0.036, 0.514 }, { 0.42, 0.3, 1.0 } } }      -- deep violet and custom; 6 and 7 TEMPORARY: grey files, coloured here
 local CUSTOM = 4
 
 local tune = state.mirage or {}; state.mirage = tune

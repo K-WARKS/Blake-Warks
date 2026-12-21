@@ -77,12 +77,14 @@ def lamp(d):
 # Over Drive's (003_11) has one, its light colour pale blue (163, 201, 214).
 # Drive's wave has two lights under it, each with three blues: its own colour as a light (51, 183, 255), the layer's and one over time. The script's tint reaches none of them (K saw the first stay blue)
 WAVE_LAMPS = 'ライト', 'ライト0'
-def lamps(d):
+def lamps(d):                                             # a light's own colour (170) and its layer colour (447): Vergil's blue, whatever blue it is (003_11's layer colour is 10,78,134: missed in v0.15.1)
     d = bytearray(d); n = 0
     for nm, a, b in layers(d):
         if nm not in WAVE_LAMPS: continue
-        for o in range(a, b - 3):
-            if d[o:o + 4] in (bytes((0, 165, 255, 255)), bytes((0, 121, 255, 255)), bytes((51, 183, 255, 255)), bytes((163, 201, 214, 255))): d[o:o + 3] = OF_V; n += 1
+        for o in (a + 170, a + 447):
+            q = d[o:o + 4]; assert q[3] == 255 and q[2] > q[1] and q[2] - q[0] >= 40, (nm, o - a, bytes(q).hex()); d[o:o + 3] = OF_V; n += 1
+        left = [o - a for o in range(a, b - 3) if d[o:o + 3] != OF_V and d[o + 3] == 255 and d[o + 2] > d[o + 1] and d[o + 2] - d[o] >= 40 and d[o + 2] >= 120]
+        assert not left, (nm, left)                       # no blue left in a light
     print('  lamps of the wave:', n); assert n; return bytes(d)
 INNER = 'VFX/EffectEditer/EFD_Player/EFD_Weapon/EFD_wp08_001/efd_wp08_001_003_02.efx'      # the impact of Drive's wave, called by the wave's own effect
 def brighter(d, key):

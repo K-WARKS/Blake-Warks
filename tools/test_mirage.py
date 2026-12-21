@@ -32,9 +32,9 @@ oem = obj{getStandardData=function(c) assert(c==1) return data end, requestEffec
 local wc = obj{trigger=function(id) SOUND[#SOUND+1]=id end}
 go = obj{get_Transform=btr, get_Valid=true, getComponent=function(t) return ({["via.render.Mesh"]=mesh, ["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 GROUNDED=true; LOCK, BACKWARD, FLOWN, Y = false, false, {}, 0
-vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,Z) end, get_AxisZ=function() return AX end, get_Rotation=function() return 'turn' end, getJointByName=function(n) assert(n=='R_Hand' or n=='Chest' or n=='L_WeaponHand'); return obj{get_Position=function() return vec(0.2,Y+1.4,Z+0.8) end} end}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
+vgo = obj{get_Transform=obj{get_Position=function() return vec(0,Y,Z) end, get_AxisZ=function() return AX end, get_Rotation=function() return 'turn' end, getJointByName=function(n) assert(n=='R_Hand' or n=='Chest' or n=='L_WeaponHand' or n=='L_Shoulder'); return obj{get_Position=function() return vec(0.2,Y+1.4,Z+0.8) end} end}, get_UpdateSelf=true, getComponent=function(t) return ({["via.effect.script.ObjectEffectManager"]=oem, ["via.wwise.WwiseContainer"]=wc})[t] end}
 COUNT, OFF, STICK_L, KEEPS = 0, 0, 0, nil; SUP=obj{}; SUP.f.Griffon=obj{}; TRK=obj{}; TRK.f.Support=SUP
-HAD=vec(0,0,0); V = obj{get_inertiaVectorReserved=function() return HAD end, get_playerTrack=function() return TRK end, set_inertiaVectorReserved=function(p) KEEPS=p.x+p.z; HAD=p end, get_inputAngleDiff=function() return OFF end, get_jumpAttackCount=function() return COUNT end, set_jumpAttackCount=function(x) COUNT=x end, get_address=function() return 'V' end, set_position=function(p) Z=p.z; Y=p.y end, get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
+HAD=vec(0,0,0); V = obj{get_LShoulder=false, get_inertiaVectorReserved=function() return HAD end, get_playerTrack=function() return TRK end, set_inertiaVectorReserved=function(p) KEEPS=p.x+p.z; HAD=p end, get_inputAngleDiff=function() return OFF end, get_jumpAttackCount=function() return COUNT end, set_jumpAttackCount=function(x) COUNT=x end, get_address=function() return 'V' end, set_position=function(p) Z=p.z; Y=p.y end, get_cachedMotion=obj{getLayerCount=3, getLayer=function(i) return layers[i] end}, get_cachedRequestSetCollider=rsc, get_cachedHitController=hc, get_padInput=pad, get_deltaSec=1/60,
   get_GameObject=vgo, _=0, get_devilTriggerGauge=function() return DT end, get_maxDevilTriggerGauge=6000, addDevilTriggerGauge=function(x) DT=DT+x end, get_griffon=function() return griffon end, get_shadow=function() return shadow end, get_nightmare=function() return nightmare end, get_isDevilTrigger=false, summonsServant=function(a,b,c) CALLED[#CALLED+1]='summon'..a..':'..c end,
   setAction=function(a) CALLED[#CALLED+1]='action'..a; L0={bank=0,id=a==20 and 2420 or 1070,frame=0} end, set_jumpCount=function(n) CALLED[#CALLED+1]='jumps'..n end, get_cachedHairObj=function() return hairObj end, get_isDamage=function() return DAMAGE end,
   isGround=function() return GROUNDED end, get_isLockOn=function() return LOCK end, set_speedY=function(x) SPEED=x; FLOWN[#FLOWN+1]=x end, set_inertiaVector=nop}
@@ -387,6 +387,14 @@ seen = overdrive(at=40); expect('pressed before 45: no Over Drive', 45 in seen, 
 seen = overdrive(at=60); expect('pressed at 60: at once', 45 in seen, True)
 seen = overdrive(bought=False); expect('not bought', 45 in seen, False)
 g.MADE = 0; seen = overdrive(dt=1500); expect('no second bar: no Over Drive, Drive goes on', (45 in seen, g.DT), (False, 500.0))
+def kept(press):                                          # the game starts V's attack at the release's window (62) from the press Drive's window kept
+    seen = overdrive(hold=0); g.TAKES = False
+    while g.L0.frame < 55: g.tick(1)
+    if press: g.RAWB = True; g.tick(2); g.RAWB = False; g.tick(1)
+    while g.L0.frame < 62: g.tick(1)
+    L.execute('L0.bank, L0.id, L0.frame = 20, 5000, 0'); g.tick(2); g.TAKES = True; return now()[1], g.L0.frame
+id_, f_ = kept(False); expect('no new press: the game\'s attack is not his, the release plays on', (id_, f_ > 60), (47, True))
+id_, f_ = kept(True); expect('pressed after the release: on to the attack', id_ != 47, True)
 fresh(); g.OVERS = True; flick(); g.LOCK = g.FORWARD = False; g.TAKES = False
 while g.L0.frame < 50: g.tick(1)
 g.RAWB = True

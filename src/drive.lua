@@ -86,9 +86,14 @@ function drive.over(v, id, f)                            -- in mirage_edge.lua's
         if f >= OVER.ends[id] then return OVER.loop, 0.0 end      -- held on: the loop again
     end
 end
-local noted = 0
-function drive.note(b, id, f, new, from)               -- TEMPORARY (v0.15.1): K saw a swing after Over Drive's wave
-    if noted < 40 then noted = noted + 1; local p = edge.playing(); L("after %d at %.1f: the game wants %d/%d, we play %s; B %s", from, p and p.at or -1, b, id, tostring(new), tostring(shared.trip.held())) end
+local function charge(id)                              -- TEMPORARY (v0.15.2): K hears no charge; what the blade's container answers
+    local e = edge.blade(); local wc = e and e.go:call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer"))
+    local r = wc and wc:call("trigger(System.UInt32)", id); L("charge sound %d: container %s, answer %s", id, tostring(wc ~= nil), tostring(r))
+end
+function drive.keep(new, blend, frame)                 -- the press that starts Over Drive falls in Drive's attack window (45-75): the game keeps it and starts V's attack at the release's next window (62). Not without a new press
+    local p = edge.playing()
+    if od and p and p.id == OVER.release and not od.again then return OVER.release, 0.0, p.at end
+    return new, blend, frame
 end
 function drive.wave(v, n, swing)                         -- the frame in which a slash throws it
     guarded("wave", function()
@@ -102,7 +107,7 @@ function drive.wave(v, n, swing)                         -- the frame in which a
         end
         if not paid then return end
         local tr = v:call("get_GameObject"):call("get_Transform"); local p, z = tr:call("getJointByName", HAND):call("get_Position"), tr:call("get_AxisZ"); local yaw, pitch = math.atan(z.x, z.z), 0.0
-        local _, at = shared.lockTarget(v); if at then local c = tr:call("getJointByName", "Chest"):call("get_Position"); local x, y = at.x - c.x, at.z - c.z; pitch = math.atan(at.y - c.y, math.max(0.1, math.sqrt(x * x + y * y))) end      -- aimed from the chest, as before (K: from the hand it tilted)
+        local _, at = shared.lockTarget(v); if at then local j = v:call("get_LShoulder") or tr:call("getJointByName", "L_Shoulder"); local c = j:call("get_Position"); local x, y = at.x - c.x, at.z - c.z; pitch = math.atan(at.y - c.y, math.max(0.1, math.sqrt(x * x + y * y))) end      -- as his: the angle from the player's LShoulder joint to the lock-on point (Player.get_targetAngleV), within VerticalAngle (WeaponForceEdge.createShell); Over Drive's is never aimed
         if big then pitch = 0.0 end                      -- Over Drive's goes level, whoever is locked on (K)
         pitch = math.max(-math.rad(PITCH), math.min(math.rad(PITCH), pitch)); local roll = math.rad(big and OVER.roll or ROLL[n])
         local q = times(times({ math.cos(yaw / 2), 0, math.sin(yaw / 2), 0 }, { math.cos(pitch / 2), -math.sin(pitch / 2), 0, 0 }), { math.cos(roll / 2), 0, 0, math.sin(roll / 2) })      -- about x, up is negative
@@ -149,10 +154,11 @@ re.on_application_entry("UpdateBehavior", function()
     end
     if od then                                           -- Over Drive: its charge, or it was left (a jump, a hit)
         local p = edge.playing(); local id = p and p.id
-        if od.sound and id ~= OVER.loop then od.sound = false; guarded("sound", edge.sound, CHARGED) end
+        if od.sound and id ~= OVER.loop then od.sound = false; guarded("sound", charge, CHARGED) end
         if id ~= OVER.drive and id ~= OVER.start and id ~= OVER.loop and id ~= OVER.release then od = nil; guarded("glow", glowing, nil)
+        elseif id == OVER.release then local h = shared.trip.held(); if h and od.h == false then od.again = true end; od.h = h      -- a new press after the release may lead on, as his
         elseif id == OVER.loop then
-            if not od.sound and od.level == 0 then od.sound = true; guarded("sound", edge.sound, CHARGING) end
+            if not od.sound and od.level == 0 then od.sound = true; guarded("sound", charge, CHARGING) end
             od.time = od.time + dt * 60.0; local level = 1; for _, t in ipairs(OVER.levels) do if od.time >= t then level = level + 1 end end
             if level ~= od.level then od.level = level; guarded("glow", glowing, level) end
         end

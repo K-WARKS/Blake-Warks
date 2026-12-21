@@ -66,7 +66,7 @@ def mirrored(d):
     return swap(bytes(d), 'R_WeaponHand', 'L_WeaponHand')
 # In it are copies of the blade as ghosts: a mesh whose colour is not in the layer but in two values of its material (EmissiveColor_Low and _High, named by their hash; four numbers each), which the script's tint does not reach.
 # 4: violet, and a colour of the player's own. (0.2, 0.06, 1.0), as dark as the blade, was too dark; this is K's pick of three, with the streaks' light
-GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.32, 0.14, 1.0), '5': (0.36, 0.2, 1.0), '6': (0.3, 0.2, 1.0), '7': (0.25, 0.2, 1.0)}      # 5: V's 4212ff, a step brighter
+GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.32, 0.14, 1.0), '5': (0.36, 0.2, 1.0), '6': (0.5, 0.42, 1.0)}      # 5: V's 4212ff, a step brighter
 STREAKS = 1.4
 # Its light on the floor has a colour of the layer and one over time (PtColor), which the script's tint doesn't reach: both as all of V's own lights have it
 LAMP, OF_V = 'ライト', bytes((177, 120, 255))

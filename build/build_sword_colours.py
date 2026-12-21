@@ -6,10 +6,11 @@ files stay as they are. The effects' textures are greyscale: all colour is in th
 One more copy is all grey, for the custom colour: the script multiplies it by the player's colour. The files with the orange sparks of a
 cane on armour or stone stay as they are there too."""
 import colorsys, os, struct, sys
-COLOURS = {'4': None, '5': 'V', '6': 'V244', '7': 'V240'}      # 6, 7: TEMPORARY (v0.16.1), K's pick of V's hue: 248 is his own, but where Vergil's layers are overexposed its red clips first: pink (K)                          # grey (deep violet and custom colours: coloured by the script), V's own. Purple (282) and pink (308) left with v0.16 (K's four)
+COLOURS = {'4': None, '5': 'V', '6': 'VW'}               # 6: TEMPORARY (v0.16.2), V's with his white core: K's pick against 5                          # grey (deep violet and custom colours: coloured by the script), V's own. Purple (282) and pink (308) left with v0.16 (K's four)
 # V's own energy, from his files: the taunt's lit cane (pl0200_500_00: outer 14054c, inner 4212ff), the finishers' cane glow (002_02: 4212ff, 4a84ff, 66a9ff),
 # trails 31165f; sparks blue (Royal Fork, finisher hits: 1341bd > 7478a4, 513fca, 7881ff, cac1f8); light b178ff. A blue of Vergil's keeps its saturation and value,
 # and takes his blue-violet (248); only the darkest (value under 0.35) lean towards purple, to 262. Sparks: his spark blue (230).
+V_WHITE = 0.55                                           # v0.16.2: saturation of V's bright colours (his 66a9ff 0.6, 7881ff 0.53, 8c88ff 0.47): his cane's brightest is c9a0f5 on screen, Vergil's wave in his hue 9049fa (K's screenshots)
 V_DARK, V_BRIGHT, V_SPARK, V_DEEP = 262, 248, 230, 0.35     # v0.16.1: his blue-violet for all but the darkest; a ramp to his purple (281) made Vergil's dark layers, which he draws bright, hot pink (K)
 SPARKLY = ('火花', 'spark', 'Spark', 'スパーク', '粒', '塵', '破片')
 SPARKS = ('efd_03_plcom_001_00.efx', 'efd_03_plcom_002_01.efx')
@@ -60,7 +61,10 @@ def turn(rgb, to, nm=''):
     if to is None: return (max(rgb),) * 3                # grey, as bright as it was
     h, s, v = colorsys.rgb_to_hsv(*(c / 255 for c in rgb)); h *= 360
     if s < 0.04 or not BLUES[0] <= h < BLUES[1]: return rgb
-    if str(to).startswith('V'): top = int(to[1:] or V_BRIGHT); return tuple(round(c * 255) for c in colorsys.hsv_to_rgb((V_SPARK if any(k in nm for k in SPARKLY) else top + (V_DARK - top) * max(0.0, V_DEEP - v) / V_DEEP) / 360, s, v))
+    if str(to).startswith('V'):
+        spark = any(k in nm for k in SPARKLY)
+        if to == 'VW' and not spark: s = min(s, 1.0 - (1.0 - V_WHITE) * min(1.0, max(0.0, (v - 0.4) / 0.35)))      # bright ones paler, so that they turn white as they brighten, as his cane does
+        return tuple(round(c * 255) for c in colorsys.hsv_to_rgb((V_SPARK if spark else V_BRIGHT + (V_DARK - V_BRIGHT) * max(0.0, V_DEEP - v) / V_DEEP) / 360, s, v))
     return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(((to + (h - 215) * SPREAD) % 360) / 360, s, v))
 
 def recolour(d, to, log=None, leave=()):

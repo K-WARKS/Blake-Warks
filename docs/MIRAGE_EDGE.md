@@ -210,6 +210,13 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
     (`SaveDataManager.setKeyAssignArray`) and calls `updatePlayerPadInput`. Rows: `setupKeyConfigList` shows min(LinkList.Count, a static cap at 0x147d85f00, set at run time).
   - `GameData.load` checks only Vergil's list (empty or ID -1: defaults); nothing checks a list's length. Links added to V's list stay in the save, and the game without the mod
     reads them too.
+  - **Row names go by position, not by action** (K's run of v0.17.0): `ui4000GUI.updateOptionList` calls `MenuBase.setMessageId(text, Options_menu_6000, i)`, the i-th text after V's first
+    in `options.msg.14` (file order: 6000 Shadow ... 6080 Auto, 6090 Reset Camera, 6085 Taunt, 6100-6170 movement and camera; Dante's from 5000). The texts are `via.gui.MsgID` statics.
+    So a reordered list kept the old names; `controls.lua` changes the offset to that of the row's action (pre-hook on that overload) and writes our two names after it.
+  - The count of rows (`setupKeyConfigList`): `KeyAssignList[targetIDList[playerIndex]]` (or `[playerID]`), its LinkList.Count, at most the static `ui4000GUI.ListItemCount`. The
+    icons came from K's list in our order. In the pause menu that count was 10 (a list with 10 links, buttons 0, Nightmare on GameAction 12, was in the menu's KeyAssignList for V), on
+    the keyboard screen 19: open, v0.17.1 logs every list.
+  - V's pause screen shows no Taunt row; the keyboard screen has a scroll bar (15 rows shown).
   - V's `initCommand` asks button bits 0x10, 0x1000, 0x10000, 2, 4 (one 0x200 nearby, not checked).
   - Keyboard: `GameData.KeyBoardAssignArray`, `app.config.KeyboardAssign{TargetID, LinkList<KeyLink{ID: KeyLink.ActionID (its own numbering), GameAction, Default, Key}>}`,
     defaults in `KeyboardAssign.init` (0x1405550b0). Keys are Windows key codes; `ui4000GUI.isMouseKey` takes 1, 2, 4, 5, 6 (mouse left, right, middle, 4, 5).

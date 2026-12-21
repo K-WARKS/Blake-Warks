@@ -74,29 +74,65 @@ re.on_application_entry("UpdateBehavior", function()
     end)
 end)
 
--- TEMPORARY (v0.17.0): what the Controls screen shows for V, to learn the cap on its rows and where a row's name comes from
-local function texts(c, out)
-    while c do
-        local td = c:get_type_definition()
-        if td:is_a("via.gui.Text") then out[#out + 1] = tostring(c:call("get_MessageId"):call("ToString")) .. " = " .. tostring(c:call("get_Message")) end
-        if td:is_a("via.gui.TransformObject") then texts(c:call("get_Child"), out) end
-        c = c:call("get_Next")
+-- 3) the rows' names. The screen names row i with the i-th text after V's first one in the message file (MenuBase.setMessageId(text, Options_menu_6000, i)), so the names
+-- stayed where V's own list had them. Here each row gets the text of the action that is on it now (V's list from the save; keyboard and pad share their beginning).
+local FIRST = "2defb578-0fb9-4906-9a2c-02ef2c8d8216"     -- Options_menu_6000, SHADOW
+local TEXT = { [0] = 0, [1] = 1, [16] = 2, [2] = 3, [5] = 4, [4] = 5, [12] = 6, [13] = 7, [14] = 8, [15] = 9, [3] = 10 }     -- GameAction: its text after the first
+for ga = 18, 25 do TEXT[ga] = ga - 7 end                  -- movement and camera
+local OURS = { [RECALL] = "RECALL FAMILIAR", [CHANGE] = "CHANGE WEAPON" }      -- placeholders until K's text audit
+local ROWS = { 0, 1, 2, 12, 16, 13, 4, 5, 15, AUTO, RECALL, CHANGE, 3, 18, 19, 20, 21, 22, 23, 24, 25 }
+local function rowAction(i)
+    local _, k = lists(); local l = k and k:get_field("LinkList"); local x = l and i < l:call("get_Count") and l:call("get_Item", i)
+    return x and x:get_field("GameAction") or ROWS[i + 1]
+end
+local seen = 0                                           -- TEMPORARY: what the screen asks for
+sdk.hook(sdk.find_type_definition("app.MenuBase"):get_method("setMessageId(via.gui.Text, System.Guid, System.Int32)"), function(args)
+    local st = thread.get_hook_storage(); st.say = nil
+    guarded("names", function()
+        local g = sdk.to_valuetype(args[4], "System.Guid"); if not g or g:call("ToString") ~= FIRST then return end
+        local i = sdk.to_int64(args[5]) & 0xFFFFFFFF; local ga = rowAction(i)
+        if seen < 60 then seen = seen + 1; log.info("[UBW controls] CHECK name row " .. i .. " action " .. tostring(ga)) end
+        if OURS[ga] then st.say, st.text = OURS[ga], args[3] elseif TEXT[ga] then args[5] = sdk.to_ptr(TEXT[ga]) end
+    end)
+end, function(r)
+    local st = thread.get_hook_storage()
+    if st.say then guarded("our names", function() sdk.to_managed_object(st.text):call("set_Message", st.say) end) end
+    return r
+end)
+
+-- TEMPORARY (v0.17.1): which of V's lists the Controls screen counts its rows from (in the pause menu it showed 10 of 12)
+local function dump(label, list)
+    local out = {}
+    for i = 0, (list and list:call("get_Count") or 0) - 1 do
+        local x = list:call("get_Item", i); local l = x and x:get_field("LinkList")
+        out[#out + 1] = i .. ":" .. (x and string.format("%x", x:get_address()) .. "/T" .. tostring(x:get_field("TargetID")) .. "/n" .. tostring(l and l:call("get_Count")) or "nil")
     end
+    log.info("[UBW controls] CHECK " .. label .. " " .. table.concat(out, " "))
 end
 for _, name in ipairs({ "setupKeyConfigList", "setupKeyboardConfigList" }) do
     sdk.hook(sdk.find_type_definition("app.ui4000GUI"):get_method(name), function(args) thread.get_hook_storage().ui = args[2] end, function(r)
         guarded("check", function()
-            local ui = sdk.to_managed_object(thread.get_hook_storage().ui); local id = ui:call("get_TargetPlayerID"); if id ~= V then return end
-            local ka = ui:get_field(name == "setupKeyConfigList" and "KeyAssignList" or "KeyboardAssignList"); local mine
-            for i = 0, ka:call("get_Count") - 1 do local x = ka:call("get_Item", i); if x and x:get_field("TargetID") == V then mine = x end end
-            local links = mine and mine:get_field("LinkList"); local row = {}
-            for i = 0, (links and links:call("get_Count") or 0) - 1 do local l = links:call("get_Item", i); row[#row + 1] = l:get_field("ID") .. "/" .. l:get_field("GameAction") .. "/" .. l:get_field(name == "setupKeyConfigList" and "Button" or "Key") end
-            log.info("[UBW controls] CHECK " .. name .. " links " .. table.concat(row, " "))
-            local list = ui:get_field("controlList"); local out = {}
-            for _, m in ipairs({ "get_ItemNum", "get_ItemCount", "get_ItemMax", "get_SelectedIndex" }) do local ok, x = pcall(list.call, list, m); if ok then out[#out + 1] = m .. "=" .. tostring(x) end end
-            log.info("[UBW controls] CHECK list " .. table.concat(out, " "))
-            out = {}; texts(list:call("get_Child"), out)
-            for i, t in ipairs(out) do log.info("[UBW controls] CHECK text " .. i .. " " .. t) end
+            local ui = sdk.to_managed_object(thread.get_hook_storage().ui); seen = 0
+            local ids, t = ui:get_field("targetIDList"), {}
+            for i = 0, (ids and ids:call("get_Count") or 0) - 1 do t[#t + 1] = tostring(ids:call("get_Item", i)) end
+            log.info("[UBW controls] CHECK " .. name .. " target " .. tostring(ui:call("get_TargetPlayerID")) .. " playerID " .. tostring(ui:get_field("playerID")) .. " playerIndex " .. tostring(ui:get_field("playerIndex"))
+                .. " listIndex " .. tostring(ui:get_field("listIndex")) .. " targetIDList " .. table.concat(t, ","))
+            dump("KeyAssignList", ui:get_field("KeyAssignList")); dump("KeyboardAssignList", ui:get_field("KeyboardAssignList"))
+            local m = sdk.get_managed_singleton("app.SaveDataManager"); local out = {}
+            for i = 0, 4 do for _, get in ipairs({ PAD.get, KEYS.get }) do
+                local ok, x = pcall(m.call, m, get, i); out[#out + 1] = get:sub(4, 6) .. i .. "=" .. (ok and x and string.format("%x", x:get_address()) or "nil")
+            end end
+            log.info("[UBW controls] CHECK save " .. table.concat(out, " "))
+            for _, f in ipairs({ "gameData", "appendData" }) do
+                local d = ui:get_field(f); out = {}
+                if d then for _, get in ipairs({ "getKeyAssignArray", "getKeyBoardAssignArray" }) do local ok, a = pcall(d.call, d, get .. "()")
+                    for i = 0, (ok and a and a:get_size() or 0) - 1 do local x = a:get_element(i); out[#out + 1] = get:sub(4, 6) .. i .. "=" .. (x and string.format("%x/n%d", x:get_address(), x:get_field("LinkList"):call("get_Count")) or "nil") end
+                end end
+                log.info("[UBW controls] CHECK " .. f .. " " .. (d and string.format("%x ", d:get_address()) or "nil ") .. table.concat(out, " "))
+            end
+            local list = ui:get_field("controlList"); local o = {}
+            for _, mm in ipairs({ "get_ItemCount", "get_ItemMax" }) do local ok, x = pcall(list.call, list, mm); if ok then o[#o + 1] = mm .. "=" .. tostring(x) end end
+            log.info("[UBW controls] CHECK list " .. table.concat(o, " "))
         end)
         return r
     end)

@@ -17,6 +17,7 @@ function assign(kind, id, fill) local t={}; local o; o=obj(kind, { init=function
 sdk = { to_managed_object=function(x) return x end, hook=function(m,a,b) HOOK[m]={a,b} end,
   create_instance=function(kind) return obj(kind, {}, {ID=0, GameAction=0, Default=0, Button=0, Key=0}) end,
   find_type_definition=function(t) return { get_method=function(_,m) return t..":"..m end } end,
+  to_valuetype=function(g) return obj("System.Guid", { ToString=g }) end, to_int64=function(x) return x end, to_ptr=function(x) return x end,
   get_managed_singleton=function(n) if n=="app.SaveDataManager" then return SAVE end if n=="app.GameManager" then return GM end end }
 GM = obj("app.GameManager", { updatePlayerPadInput=function() UPDATES=UPDATES+1 end })
 thread = { get_hook_storage=function() return S end }; re = { on_application_entry=function(n,f) APP[n]=f end }; log = { info=function(x) LOG[#LOG+1]=x end }
@@ -50,8 +51,16 @@ expect('keys: Auto on Z stays; Change Weapon Q is free', [x for x in ev('rows(OK
 expect('the pad told once', ev('UPDATES'), 1)
 L.execute('OLD.t[11].f.Button = 0x8; tick(); tick()'); expect('once only: the player\'s own changes stay', (ev('OLD.t[11].f.Button'), ev('#OLD.t'), ev('UPDATES')), (8, 12, 1))
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
+FIRST = "2defb578-0fb9-4906-9a2c-02ef2c8d8216"
+def name(row, guid=FIRST):
+    return ev('(function() local h=HOOK["app.MenuBase:setMessageId(via.gui.Text, System.Guid, System.Int32)"]; S={}; local said; local t=obj("via.gui.Text", { set_Message=function(x) said=x end }); local a={0,0,t,"%s",%d}; h[1](a); h[2](1); return said or a[5] end)()' % (guid, row))
+expect('names follow the actions: Jump, Finisher, Nightmare, Book', [name(r) for r in (2, 3, 4, 5)], [3, 6, 2, 7])
+expect('ours', [name(r) for r in (10, 11)], ['RECALL FAMILIAR', 'CHANGE WEAPON'])
+expect('keyboard: Taunt, then movement and the last camera row', [name(r) for r in (12, 13, 20)], [10, 11, 18])
+expect("other texts untouched (Dante's first)", name(2, '371287ae-5a3e-4aec-9025-5fa4dd2d24f0'), 2)
 L.execute('imgui = { tree_node=function() return true end, tree_pop=function() end, text=function() end, button=function() return true end }; MENU()')
 expect('restore: the game\'s own lists, the pad told', (ga(ev('rows(OLD,"Button")')), ev('#OK.t'), ev('UPDATES')), ('0 1 16 2 5 4 12 13 14 15', 19, 2))
 L.execute('tick()'); expect('and left so until the scripts are reset', ev('#OLD.t'), 10)
+expect('names after restoring: the game\'s own', [name(r) for r in (2, 10)], [2, 10])
 L.execute('OLD:call("init")'); expect("the menu's default button afterwards: ours again", ev('#OLD.t'), 12)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

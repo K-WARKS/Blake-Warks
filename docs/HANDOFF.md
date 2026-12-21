@@ -13,9 +13,9 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** Step 1 is in v0.17.0 (`src/controls.lua`, `tools/test_controls.py`; Change Weapon in
-   `mirage_edge.lua` reads flag 0x100): waiting for K's run. Its log lines `[UBW controls] CHECK` (TEMPORARY) say the row cap and where row names come from; the names of the two
-   new rows are still the game's (ActionID 17 ChangeSword, 30 / keyboard 38 Doppel summon) until that is known. Then remove the CHECK. How the game builds the list and saves it:
+1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** Step 1 is in v0.17.0/v0.17.1 (`src/controls.lua`, `tools/test_controls.py`; Change Weapon in
+   `mirage_edge.lua` reads flag 0x100). K's run of v0.17.0: the actions work; names were by position (fixed in v0.17.1), the pause screen showed 10 of 12 rows. Waiting for K's run of
+   v0.17.1: its `[UBW controls] CHECK` lines (TEMPORARY) say which list the screen counts from. Then fix the count and remove the CHECK. How the game builds the list and saves it:
    `docs/MIRAGE_EDGE.md` Facts, *Button menu*, *Sending a familiar back*.
    - Rows, pad and keyboard: Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack; Recall Familiar;
      Change Weapon (keyboard then Taunt, movement, camera as the game has them). Auto Attack stays GameAction 14; Change Weapon and Recall take GameActions 8 and 9 (flags 0x100, 0x200).

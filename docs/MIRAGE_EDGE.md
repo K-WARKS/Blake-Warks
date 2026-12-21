@@ -196,8 +196,21 @@ Three design rounds with K, settled 2026-12-18. Built so far: the blade, switchi
 - V takes Griffon with his **left** hand (`JumpAction.IKHandL`, motion 1060). In Vergil's High Time both hands end up over the head.
 - An empty DT bar is `c_gauge_in` at frame 0 of STAGE: very dark grey. Make it transparent and there is a hole.
 - HUD: `app.ui1016GUI`, gauge panels `c_DT_gauge0` to `c_DT_gauge9`; no red state. `c_gauge_in` inside each: STAGE, frame 0-100 = how full. The HUD prefab has `SND_DF_UI_CMN_CANCEL`.
-- **Button menu:** `app.ui4000GUI` fills its list from `app.config.KeyAssign.LinkList` (per character: `Link{ID, GameAction, Button, Default}`). V's list has no
-  entry for GameActions 8-11 (the D-pad styles of Dante). `GameData.KeyAssignArray` is in the save. Adding links looks possible; untested.
+- **Button menu** (read from the code, 2026-12-21; not yet seen in the game):
+  - `app.config.KeyAssign{TargetID, LinkList}`, one per character in `GameData.KeyAssignArray` (the save); `Link{ID: app.config.Link.ActionID (the row's name),
+    GameAction: app.PadInput.GameAction, Default, Button}`. `KeyAssign.init` (0x1422d2be0) clears the list and adds the defaults in code, a branch per `TargetID` (2 = V).
+    It runs from `.ctor(ID)`, the menu's default button (`updateConfig`) and `initAllOption`.
+  - V's defaults, in this order (ActionID / GameAction / button): Shadow 22/0/RUp, Griffin 23/1/RLeft, Nightmare 27/16/LTrigTop, Jump 2/2/RDown, ChangeTarget 7/5/LStickPush,
+    LockOn 4/4/RTrigTop, FinishBlow 26/12/RRight, DTRecover 28/13/RTrigBottom, AutoMode 25/14/LTrigBottom, ResetCamera 8/15/RStickPush. Vergil has 29-32 (Doppel) on GameActions 8-11, the D-pad.
+  - The pad: `GameManager.updatePlayerPadInput` (0x141362770) fills `PadInput.keyAssignArray` (26 buttons, index = GameAction) and then, for each Link of the player's
+    list in the save, `keyAssignArray[GameAction] = Button`. A GameAction's flag is `1 << GameAction` (Special0 0x1000 = 12, KeyUp 0x100 = 8, KeyDown 0x200 = 9). V's list has
+    nothing on 8-11, so those flags never come for him today; Vergil's D-pad shows the pad reads them for anyone whose list has them.
+  - The menu: `setupKeyAssign` takes the save's own KeyAssign objects (a new default one only where there is none); `applyKeyAssign` writes them back
+    (`SaveDataManager.setKeyAssignArray`) and calls `updatePlayerPadInput`. Rows: `setupKeyConfigList` shows min(LinkList.Count, a static cap at 0x147d85f00, set at run time).
+  - `GameData.load` checks only Vergil's list (empty or ID -1: defaults); nothing checks a list's length. Links added to V's list stay in the save, and the game without the mod
+    reads them too.
+  - V's `initCommand` asks button bits 0x10, 0x1000, 0x10000, 2, 4 (one 0x200 nearby, not checked).
+  - Keyboard: `GameData.KeyBoardAssignArray`, `app.config.KeyboardAssign{TargetID, LinkList<KeyLink>}`, same way.
 - **Shop:** `app.ui2020GUI` sells `app.SkillPriceParameter{SkillID, NameID, MemoID, CommandID, Price, UnlockID, Mission, ...}` from `SkillPriceData` lists. The
   categories Cane (27) and MirageEdge (30) exist. Owned skills are bits in `app.menu.SkillMemory` (offset 300 for V, 301-342 used). Vergil's own
   list for Mirage Edge: Combo B, Round Trip, Helm Breaker Lv2, Stinger Lv2, Million Stab, Drive, Overdrive, Deep Stinger. Texts are message ids.

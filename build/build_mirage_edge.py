@@ -7,7 +7,7 @@ Prefab: Vergil's weapon without its WeaponForceEdge component, which needs Vergi
 made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's blue. The blade's own material is coloured by the script."""
 import colorsys, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, murmur, native, paths, recolour, regroup, swap, write
+from build_sword_colours import light_cap, BLUES, COLOURS, colours, dim, groups, layers, murmur, native, paths, recolour, regroup, swap, write
 # Nero's Aerial Combo and Roulette Spin, and the last three swings of his Combo A (32 to 37) (K): his own collider file beside Vergil's, his hits at 69 % of the damage, also without killing. He has the sword in the left hand already, so nothing is mirrored. His two
 # effects there, the arc of a slash and the whirl, only in V's colours.
 NERO, NERO_SETS, NERO_DAMAGE = 'Collision/CharacterCollider/Player/pl0000.rcol', {32: 60, 33: 60, 34: 40, 35: 40, 36: 100, 37: 100, 64: 100, 65: 100, 66: 80, 68: 80, 67: 120, 72: 96, 69: 90, 70: 90, 71: 90}, 0.69
@@ -70,6 +70,7 @@ GHOSTS = {'2': (0.659, 0.196, 0.988), '3': (0.988, 0.196, 0.976), '4': (0.32, 0.
 STREAKS = 1.4
 # Its light on the floor has a colour of the layer and one over time (PtColor), which the script's tint doesn't reach: both as all of V's own lights have it
 LAMP, OF_V = 'ライト', bytes((177, 120, 255))
+WAVE_LIGHT = 5e4                                         # V's set: the waves' lights at 2e5 burnt the floor white under Over Drive (K, v0.16.3); Round Trip's 2e4 shows lavender, V's cane 1e4
 LIGHTS = {'5': bytes((202, 193, 248))}                   # V's set: on screen his lit cane lights the floor near white (glow / floor 1.90, 1.94, 1.96; ours with b178ff 1.87, 1.56, 1.97: K's screenshots), so his pale lavender cac1f8 (a hit spark of his)
 def lamp(d, to=OF_V):
     d = bytearray(d); a, b = next((a, b) for nm, a, b in layers(d) if nm == LAMP)
@@ -282,12 +283,12 @@ if __name__ == '__main__':
                 s = read(sub, '.16')
                 for fx in paths(s, '.efx'):
                     was = read(fx, '.1769672'); rest = plain(was) if fx.endswith('_004_02.efx') else ()
-                    if fx.endswith(('_003_10.efx', '_003_11.efx')): was, rest = lamps(was, LIGHTS.get(key, OF_V)), list(WAVE_LAMPS)    # in one piece, tinted whole (K's pick of v0.14.1: taken apart, its back was cut off)
+                    if fx.endswith(('_003_10.efx', '_003_11.efx')): was, rest = lamps(was, LIGHTS.get(key, OF_V)), list(WAVE_LAMPS); was = light_cap(was, WAVE_LAMPS, WAVE_LIGHT) if key in LIGHTS else was    # in one piece, tinted whole (K's pick of v0.14.1: taken apart, its back was cut off)
                     inner, x = INNER in paths(was, '.efx'), None
                     if inner:                                         # what it plays at the hit is a file of its own: sparks, flash, light. The tint reaches it (K, v0.14.1), so for the custom colour it is grey, as the rest: violet in the file and the tint on it made the sparks' white core violet (K)
                         mine = INNER.replace('EFD_wp08_001', 'UBW_colour_' + key); write(out, mine, '.1769672', recolour(read(INNER, '.1769672'), hue)[0]); was = swap(was, INNER, mine)
                     if rest:
-                        x = recolour(was, hue, leave=rest)[0]
+                        x = recolour(was, 'VD' if hue == 'VW' and fx.endswith(('_003_10.efx', '_003_11.efx')) else hue, leave=rest)[0]
                         if fx.endswith('_003_11.efx'): x, flames = unfire(was, x); x = dim(x, LIGHT, flames, FLAME)      # its smoke and dust have light 50-100: violet that bright loses its blue at the top and is pink (K, v0.15.0)
                         elif not fx.endswith('_003_10.efx'): x = apart(x, rest)
                         folder, name = fx.rsplit('/', 1); last = folder.rsplit('/', 1)[1]; new = folder[:-len(last)] + ('UBW_colour' + '_' * 20)[:len(last) - 1] + key + '/' + name; write(out, new, '.1769672', x)

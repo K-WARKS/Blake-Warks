@@ -65,7 +65,8 @@ def turn(rgb, to, nm=''):
     if str(to).startswith('V'):
         if any(k in nm for k in WARPS): return rgb       # a distortion's colour is how far it bends the picture, not a colour: paler, it showed a flat corner and blocks (K, v0.16.2)
         spark = any(k in nm for k in SPARKLY)
-        if to == 'VW' and not spark: s = min(s, 1.0 - (1.0 - V_WHITE) * min(1.0, max(0.0, (v - 0.4) / 0.35)))      # bright ones paler, so that they turn white as they brighten, as his cane does
+        if to == 'VW' and not spark: s = min(s, 1.0 - (1.0 - V_WHITE) * min(1.0, max(0.0, (v - 0.4) / 0.35)))
+        if to == 'VD' and not spark: s = min(s, V_WHITE)          # the waves: their dark meshes are drawn many times over, and saturated they stayed magenta in the core (K, v0.16.3)      # bright ones paler, so that they turn white as they brighten, as his cane does
         return tuple(round(c * 255) for c in colorsys.hsv_to_rgb((V_SPARK if spark else V_BRIGHT + (V_DARK - V_BRIGHT) * max(0.0, V_DEEP - v) / V_DEEP) / 360, s, v))
     return tuple(round(c * 255) for c in colorsys.hsv_to_rgb(((to + (h - 215) * SPREAD) % 360) / 360, s, v))
 
@@ -80,10 +81,28 @@ def recolour(d, to, log=None, leave=()):
             for o, c in zip(offs, new): d[o:o + 3] = c
             n += old != new
             if log and old != new: print('    %-14s' % nm, ' '.join(x.hex() + '>' + y.hex() for x, y in zip(old, new) if x != y))
+    if str(to).startswith('V'): d, k = v_lights(d); n += k
     assert all(d[o] == source[o] for o in text), 'a path was changed'
     assert groups(d) == groups(source), 'the emitter groups were changed'       # a wrong count there crashes the game
     return bytes(d), n
 
+V_LIGHT = bytes((202, 193, 248))                        # V's set: every light pale lavender (his hit spark cac1f8): on K's screenshots his cane lights the floor near white,
+                                                         # glow over floor 1.90 / 1.94 / 1.96; Round Trip's blade light turned violet (8472fd) gave 2.61 / 1.97 / 2.76
+def v_lights(d):                                         # the layer's own colour (a light has no colour of its own in its script: EffectLight5000 has intensity, radius, range)
+    d, n = bytearray(d), 0
+    for nm, a, b in layers(d):
+        if b'EffectLight5000' not in d[a:b]: continue
+        for kind, offs in colours(d, a, b):
+            for o in offs[:2]:
+                h, sat, v = colorsys.rgb_to_hsv(*(c / 255 for c in d[o:o + 3]))
+                if sat > 0.04 and 165 <= h * 360 < 300 and bytes(d[o:o + 3]) != V_LIGHT: d[o:o + 3] = V_LIGHT; n += 1      # blue or violet; warm and orange lights (Nero's, the hit sparks') stay
+    return d, n
+def light_cap(d, names, top):
+    d = bytearray(d)
+    for nm, a, b in layers(d):
+        i = d.find(b'Intensity\x00', a, b)
+        if nm in names and i > 0 and struct.unpack_from('<f', d, i - 4)[0] > top: struct.pack_into('<f', d, i - 4, top)
+    return bytes(d)
 def dim(d, most, others=(), theirs=0):
     """no layer's light over this: violet that is far too bright is cut off at the top and comes out pink; a second limit for some layers by name"""
     d = bytearray(d)

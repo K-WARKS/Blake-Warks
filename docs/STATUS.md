@@ -486,3 +486,4 @@ per page, then a page flip, repeating while unread blocks remain.
 - K's run of v0.16.0: blade, sparks, Million Stab right; Round Trip, Drive, slashes, canes hot pink (overexposed layers clip V's red first). **v0.16.1-alpha:** blue-violet for all but the darkest; test sets 244 and 240 for K's pick.
 - K's run of v0.16.1 (248): Round Trip's wave and the canes right; Drive's wave too dark, saturated, hot; Round Trip's floor glow too violet. **v0.16.2-alpha:** test set 6 with V's pale bright colours (white core); sets 6/7 of 244/240 gone; `tools/bands.py` measures screenshots.
 - K's run of v0.16.2: white core picked; slash corner/blocks; floor glow violet. **v0.16.3-alpha:** white core is V's set; distortion layers untouched; V's lights cac1f8; test set gone.
+- K's run of v0.16.3: slashes right; floor glows purple (RT) / white (OD); waves' core a touch magenta. **v0.16.4-alpha:** all blue lights of V's set lavender, wave lights 5e4, waves' dark meshes paler.

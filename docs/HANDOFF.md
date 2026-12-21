@@ -20,6 +20,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    **Now: Come Back over walking, the game's way (K):** a new state in V's upper layer `pl0200_override.motfsm2` (layer 2) that plays 20/4010 (air 20/4110) with an `UpperBlendSetting` like
    `JumpLandingUpper`'s, set from the script while he moves; standing still he keeps the whole-body Come Back. No tool of ours writes a motfsm2 yet: build one (add a state, its actions,
    transitions and curves, cloned from an existing state), test it on a copy first, and **write the method down in a doc of its own** (K: for later moves and other characters).
+   _Done:_ `tools/motfsm.py` (writes motfsm2, clones states; proven on 13 files, `tools/test_motfsm.py`) and `docs/STATE_MACHINES.md`. Found: layer 2 has no mask, so 20/4010 needs a cut version (left arm: his spine alone wrenches over a run); clone `Damage.DamageWindU`.
+   _Asked K in a grill round:_ which joints, pace, end, cancels, air, start out of the standing one, while reading. Build after his answers.
    Open choices for grill-me before building: which state to clone, blend curves, when it ends, the air case, what cancels it.
    **Then the Enhanced V survey** (K's, natives only, in his `Unlimited Blake Works\Enhanced V`; the author allows ideas, no code): first pass from its `V changes.txt` is in STATUS,
    2026-12-21; probe the natives of the picks K likes. Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. How the game builds the list and saves it:

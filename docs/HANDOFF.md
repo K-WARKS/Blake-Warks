@@ -1,24 +1,23 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.15.2-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-21, v0.15.3-alpha. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
 - **Book:** done. A tap reads a stanza, holding reads on; Auguries of Innocence, Angel under one bar of DT, slots for poems with a direction.
 - **Summoned canes** (Vergil's four formations): done. `docs/CANES.md`.
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
-- **Mirage Edge:** in progress. `docs/MIRAGE_EDGE.md` has the design K settled and how it works.
+- **Mirage Edge:** all moves done and accepted by K (Over Drive last, v0.15.2). `docs/MIRAGE_EDGE.md` has the design and how it works.
 
-## K's last run (v0.14.1-alpha, 2026-12-20)
-- Drive's impact in V's colour: good. The wave in one piece and tinted (version 2) looks the same as in two pieces; K left the pick to what is cleaner, so one piece. Violet in the file was too pink. The light under the flying wave stayed blue in all three (fixed in v0.14.2).
-- The cut-off behind the wave's edge is much smaller now, a little at its foot early in the flight; K lets it lie (cause unknown).
+## K's last run (v0.15.2-alpha, 2026-12-21)
+- Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-0. **Waiting for K's run of v0.15.2** (installed; full restart). From v0.15.1: the swing after the wave found (the game kept OD's press from Drive's attack window and started V's attack at 62) and fixed in `drive.keep`; the blue floor glow (the light's layer colour, missed) fixed; Drive aimed as Vergil's (from LShoulder); the charge sound still silent: read `[UBW drive] ... charge sound` in the log, then remove that logging (`charge` in drive.lua).
+0. **K picks what is next** from the list below (all Mirage Edge moves are in).
    The six single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input`.
    The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
    All texts in the menus are placeholders: K audits them once the moves are in.
-1. Mirage Edge: Round Trip, Drive (accepted v0.14.3; sparks confirmed) and Over Drive (v0.15.0) are the last moves.
+1. Mirage Edge is complete.
    Design: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
    Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. New in v0.11.7, not commented on by K yet: after Combo B's second swing the cane goes round him instead of through him.
    Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.

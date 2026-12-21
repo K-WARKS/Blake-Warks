@@ -5,8 +5,9 @@ Nothing here is decided until K picks it; then grill-me, then build. The numbers
 ## Moves
 - **Somersault after Gambit:** the cane button after the catch. V has the motions: his air finisher on a downed enemy (20/6200, 6210, 6220).
 - **Down trick:** out of the air to the ground at once, taken down by Shadow. He has no quick way down with the cane. Vergil has one.
-- **Parry in place of the bounce:** the cane attack that meets a guard ends in `RepellBase` (20/5020, 107 frames, from frame 13 of the swing): the only thing he can do there is wait.
-- **Stinger jump:** Vergil's own Stinger has it (condition `StingerJump`): over a ledge it goes on as a jump. Not taken over when Stinger was ported.
+- **The bounce, answered:** under three bars the cane bounces off a healthy enemy (20/5020, 107 frames; jump from 30, orders from 60, all from 70; in the air 6020: 30, 45, 50). It is his weakness by design (`CANE_COMBO.md`); an idea is a follow-up
+  out of it, pressed in time, that costs him or needs a familiar, instead of a counter for free.
+- **Stinger jump:** over a ledge the dash goes on as a jump. The game has the condition (`StingerJump`) for Vergil's Rapid Slash and Dante's Cavaliere, not for Vergil's Mirage Edge Stinger: an addition, not something the port missed.
 
 ## Waiting for nothing (command / jump / everything, frame)
 | | vanilla |

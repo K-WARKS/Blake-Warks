@@ -1,6 +1,6 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.32.2-alpha
+-- v0.32.3-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -369,6 +369,19 @@ end, function(r)
 end)
 
 local shared = { mirage = false, tinted = {} }           -- between the modules: is Mirage Edge out; colours for the effects of objects
+-- V rides Nightmare or the Behemoth: none of our inputs then (K). The canes hid a held B from the game and gave it a tap when it was let go: no Domination, no Critical Position, and Combo B's mashing came late.
+function shared.aboard(v)
+    if shared.riding then return true end
+    local ok, on = pcall(function() v = v or getV(); return v ~= nil and v:call("get_isRide") == true end); return ok and on
+end
+-- B is the game's: aboard, and already with his button held while he is out, for that is how V mounts him. on: the pad's buttons right now
+function shared.his(on)
+    if shared.aboard() then return true end; if (shared.night or 0) == 0 or on & shared.night == 0 then return false end
+    local ok, out = pcall(function() local n = getV():call("get_nightmare"); return n ~= nil and n:call("get_cachedServantController"):get_field("<status>k__BackingField") == 1 end); return ok and out == true
+end
+sdk.hook(PI:get_method("checkButton"), function(args)      -- which bit of the pad his button is
+    if (sdk.to_int64(args[4]) & 0xFFFFFFFF) == 0x10000 then shared.night = sdk.to_int64(args[3]) & 0xFFFFFFFF end
+end, function(r) return r end)
 --@@MENU@@
 local canesMenu = --@@CANES@@
 local comboMenu = --@@COMBO@@

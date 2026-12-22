@@ -42,7 +42,7 @@ sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("checkCommand"), fun
     local st = thread.get_hook_storage(); st.jump = nil
     guarded("jump first", function()
         local v = sdk.to_managed_object(args[2]); if v:get_field("<commandType>k__BackingField") ~= GAMBIT then return end
-        st.jump = not v:call("isGround()") and (v:call("checkEnemyStep") or v:call("checkWallJump", 2))
+        st.jump = shared.aboard(v) or not v:call("isGround()") and (v:call("checkEnemyStep") or v:call("checkWallJump", 2))
     end)
     if st.jump then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r) return thread.get_hook_storage().jump and sdk.to_ptr(0) or r end)

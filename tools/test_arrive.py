@@ -37,7 +37,7 @@ V = obj("PlayerV", { get_lockOnTarget=function() return TARGET end, get_targetLe
   ["setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"]=function(a) CALLS[#CALLS+1]="pose "..a; VW.node = a==4 and "SummonShadow.Air.Air-Summon_Shadow" or "SummonGriffon.Air.Summon" end },
   { [b"cachedMotionFSM2"]=fsm(VW), _IsSummon=false, [b"saveData"]=obj("VData", {}, { Shadow=SK, Griffon=GK }),
     CharacteristicParameter=obj("GilverParameter", {}, { ServantAppear=obj("A", {}, { Shadow=obj("S", {}, { ConditionsList=obj("List", { get_Count=2, get_Item=function(i) return CO[i+1] end }) }) }) }) })
-function getV() return V end; shared = { arriveOff=false, recallHeld=function() return RECALLS end }; log = { info=function(x) LOG[#LOG+1]=x end }
+function getV() return V end; shared = { aboard=function() return ABOARD==true end, his=function() return ABOARD==true or HIS==true end, arriveOff=false, recallHeld=function() return RECALLS end }; log = { info=function(x) LOG[#LOG+1]=x end }
 re = { on_application_entry=function(n,f) APP[n]=f end }
 local store
 thread = { get_hook_storage=function() return store end }
@@ -57,6 +57,7 @@ expect('Stinger', [run('s', 1), ev('RET')], [G_ % (('Stinger',) * 2), 1]); expec
 expect('in the air: his pose, her moves of the ground', [run('s', c, 'G=false; S.pos=P(5,2,0)') for c in (1, 2, 16)], [(G_ % (n, n)).replace(', begins ' + n, ', pose 4, begins ' + n) for n in ('Stinger', 'HighTime', 'Skewer')])
 L.execute('T.pos=P(3,0,0)'); run('s', 1, 'G=false; S.pos=P(5,2,0)'); expect('she begins on the ground, a metre from him', [ev('S.pos.x'), ev('S.pos.y'), ev('S.pos.z')], [1, 0, 0])
 expect('in the air, V not free', run('s', 1, 'G=false; FREE=false'), G_ % (('Stinger',) * 2)); expect('no ground: the game', run('s', 1, 'G=false; HI=20.0'), 'the game')
+expect('aboard Nightmare: the game', run('s', 1, 'ABOARD=true;'), 'the game'); L.execute('ABOARD=false')
 expect('Stinger not bought', run('s', 1, 'SK.f.Stinger=0'), 'the game'); L.execute('SK.f.Stinger=1')
 expect('Griffon', [run('g', c) for c in (4, 8, 32)], ['summon 1, gesture, order %s, begins %s' % (n, n) for n in ('Rush', 'AmbientElectric', 'ElectricScissors')]); expect('Griffon in the air', run('g', 4, 'G=false'), 'summon 1, gesture, order Rush, begins Rush, pose 3')
 run('g', 8, 'GR.pos=P(8,2,0)'); expect('Griffon, back: he begins at his side', [ev('GR.pos.x'), ev('GR.pos.y')], [1, 2]); run('g', 4, 'GR.pos=P(8,2,0)'); expect('the others where the summon put him', ev('GR.pos.x'), 8)

@@ -880,7 +880,7 @@ re.on_application_entry("UpdateBehavior", function()
     guarded("own moves", ownMoves, v, pad, v:call("get_devilTriggerGauge"))
     for name in pairs(doomed) do doomed[name] = nil; guarded("kill " .. name, kill, v, name) end
     local dt = v:call("get_devilTriggerGauge")
-    if new & CHANGE ~= 0 then
+    if new & CHANGE ~= 0 and not shared.aboard(v) then
         if blade and not blade.going then blade.leave = not blade.leave; shared.mirage = not blade.leave      -- the cane is ready at once, also in the middle of a swing
         elseif dt < DRAW then guarded("refuse", refuse, dt)
         else if blade then remove() end; guarded("draw", draw, v) end

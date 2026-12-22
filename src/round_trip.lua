@@ -122,6 +122,8 @@ sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), fun
     guarded("button", function()
         local pad, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pad:get_field(PB), pad:get_field(PBD), pad:get_field(PBU); local raw = on & bit ~= 0
+        if raw and not b.held and shared.his(on) then b.his = true end
+        if b.his then b.held, b.tap, b.down, b.his = false, 0, raw, raw; return end
         if raw and not b.held then b.t, b.tap, b.ready, b.loads, b.pending, b.loaded, b.mode, b.fresh = 0.0, 0, false, false, false, -10.0, b.may and "wait" or "raw", true end
         if b.held and not raw then
             if b.ready then b.loaded = time; b.pending = b.mode == "raw" end
@@ -185,6 +187,6 @@ re.on_application_entry("UpdateBehavior", function()
     local e = edge.blade(); if not e and out then trip.reset() end
     if e and shared.skill("roundtrip") then guarded("load", load, e.look) end
     if out then guarded("away", away) end
-    if active() then guarded("input", input, v, dt) elseif b.held or b.glow then forget() end
+    if active() and not shared.aboard(v) then guarded("input", input, v, dt) elseif b.held or b.glow then forget() end
 end)
 re.on_script_reset(function() pcall(trip.reset) end)

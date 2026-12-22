@@ -65,7 +65,7 @@ local function step(name)
     pending[name] = nil; begin(p.s, p.c, p.order)
 end
 local function arrive(name, who, this)                   -- true: done, the game needn't look any more
-    local v = getV(); if not v or this ~= v:get_address() then return false end
+    local v = getV(); if not v or this ~= v:get_address() or shared.aboard(v) then return false end
     local s = v:call(who.get); local c = s and s:call("get_cachedServantController"); if not c or c:get_field(b("status")) ~= HOME then return false end
     local move = who.move[tonumber(c:get_field(b("commandType")))]; if not move or shared.recallHeld and shared.recallHeld() then return false end
     local pad = v:call("get_padInput"); if not pad or pad:get_field(b("buttonOnFlags")) & LOCKON == 0 then return false end

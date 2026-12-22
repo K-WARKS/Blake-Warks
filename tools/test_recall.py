@@ -42,7 +42,7 @@ VO.addr = 0x7000; function getV() return VO end
 function say(x) local h = HOOK["app.GameModel:triggerSE(System.String)"]; if h[1]({0, VO, x}) ~= SKIP then rec("V", "line", x.s) end; h[2](0) end
 WC = obj("via.wwise.WwiseContainer", { ["trigger(System.UInt32)"]=function(id) rec("V", "says", id) end })
 function comp(o, t) assert(o == VO and t == "via.wwise.WwiseContainer"); return WC end
-SAVED = 0; state, shared = { recall = { motion='comeback' }, canes = {} }, {}; function save() SAVED = SAVED + 1 end
+SAVED = 0; state, shared = { recall = { motion='comeback' }, canes = {} }, {aboard=function() return ABOARD==true end, his=function() return ABOARD==true or HIS==true end, }; function save() SAVED = SAVED + 1 end
 SKIP = "skip"
 sdk = { PreHookResult = { SKIP_ORIGINAL = SKIP }, to_managed_object=function(x) return x end, to_int64=function(x) if type(x)=="table" then return x.addr end return x end, hook=function(m,a,b) HOOK[m]={a,b} end,
   find_type_definition=function(t) return { get_method=function(_,m) return t..":"..m end } end, create_managed_string=function(s) return { s=s, call=function(_, m) assert(m == "ToString()", m); return s end } end }
@@ -215,4 +215,5 @@ ex('home0(); frames(5, {}); BEGUN = false; LOSES = true; frame({[1]=true})'); ex
 ex('BEGUN = false; frames(5, {[1]=true})'); expect('once only', ev('BEGUN'), False)
 ex('frames(5, {}); PAD.f["<isInteractionKeyMask>k__BackingField"] = true; BEGUN = false; frame({[1]=true})'); expect('the button is wanted for something to interact with: left alone', ev('BEGUN'), False)
 expect('and both are in the log', len([x for x in ev('LOG').values() if "Shadow's button" in x and ('counted' in x or 'interact with true' in x)]), 2)
+ex('ABOARD = true; PAD.f["<isInteractionKeyMask>k__BackingField"] = false; home0(); frames(5, {}); calls(); frame({[0x200]=true}); frame({[0x200]=true,[2]=true})'); saw = ev('SEEN[2]'); ex('frames(5, {})'); expect('aboard: no Recall, the button is the game\'s', (saw, ev('calls()')), (True, '')); ex('ABOARD = false')
 print('all passed')

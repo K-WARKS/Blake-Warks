@@ -51,3 +51,35 @@ _Measured in the game's files and code, 2026-12-22. Nothing here was measured in
 - Speeds: walk x2.8, turn on the spot x2.6, turning punches x1.85, A1 and A2 x1.57 (1.1 x WorkRateSpeed 1.43), Desperado x1.54 and x1.43, rest x1.1 to 1.2. Creeping round stays 0.45, so his circle grows from 3 to 9 m.
 - Windows hardly touched (A1 remembered from 80 instead of 95; landings 70; Desperado still 5 frames, 3.5 at its speed). HitSlow untouched. Attacks still ignore the stick.
 - Not in its list: ridden he drains 2.77 a frame instead of 0.8; jump and Illegal Move cost 250; the camera no longer swings to his arrival; mounting out of the ground from 50 instead of 129.
+
+## Combo B's timing
+- Second punch (20/10): strikes 56 to 80. A press remembered from 80 or made in 90 to 104 is Combo A 3 (at 90). **Combo B only from a press in 105 to 135** (`DelayAttackStart`, nothing remembered; `updateNightmareDelayCombo` is asked before `updateNightmareCombo`). From 135 a press begins Combo A 1 anew (`NormalAttackStart`).
+  So it is B, B, pause, B, not "tap repeatedly" as the skill's text says: who mashes gets Combo A. Tapping only keeps the loop going (`ServantBarrageComboAction`: one press per 36 frames).
+- **A cue at his eye:** the game has one, container 1, element 12, `efd_03_em5802_000_00.efx` ("eye light, loop"), on joint `Eye`. Its +Z is the gaze (not `EyeSocket`'s). In 20/10 the eye is 3.5 to 4.1 m up, about 1 m to his right, and looks 66 degrees to his right at 90, 57 at 125: from straight behind him it is turned away, and the effect fades by angle (`FadeByAngle`, gone at 60 degrees). A flash has to be one without that fade.
+
+## Jump
+- Forward (0/1100): 4.4 m in 109 frames, off the ground from about 44; landing 0.6 m more. All of it is the motion's own way (no speed of the script's). Upward (0/1000): none. The size of the landing's cracks is not measured.
+
+## Special arrivals
+- `PlayerV.summonsServant` asks `NightmareSpecialAppearManager.getAppearInfo` (0x1421de6f0) each time; `getAppearSetting` (0x1421e3eb0) goes through `appearCalcDataList` and **passes over a kind while its `IntervalCount` is above 0 (one less per summoning) or its `IntervalTimer` is** (`updateAppearCalcData` counts it down by game time; unit most likely seconds). `resetInterval` sets both after use, from `NightmareAppear.user`, unless the place has `AppearFix`. Kinds of the same priority are drawn among each other.
+
+| kind (`AppearType`) | priority | timer | summonings skipped |
+|---|---|---|---|
+| Portal, Ground (the plain ones), Jump | 3 | 30 | 1 |
+| Walls 01, 02, Air | 10 | 0 | 0 |
+| Meteorite, Attack | 8 | 60 | 1 |
+| Ceiling, Ornament | 6 | 30 | 2 |
+| Narrow | 3 | 0 | 0 |
+
+- So the walls always come; the others only every second or third time. To have them always: both counters to 0 before `getAppearInfo`, and Jump above the plain ones. V still has to stand in the place's area, and what breaks (`BreakTarget`) must be whole.
+- Places are set in M03, 04, 05, 07, 09, 13, 14 and in the Bloody Palace (the class is in 23 level files; `nmappear.py` can't read them yet).
+
+## Enhanced V's new moves
+- **Shoulder Bash** (delay after the first punch, 131 to 163): 600 damage, straight blow. The motion is the game's own arrival through a wall (10/20 `appear_Wall_02`, same poses): 5 m forward by frame 40, 6.3 by 80.
+- Double Fianchetto (hold on the forward Illegal Move): 300 damage every 2.5 frames in 30 m. Domination out of Critical Position (hold). Desperado launches (blow type 5). The second punch knocks towards him.
+
+## Settled with K (2026-12-22, round 1)
+- A press counts from the moment his attack lands until he can act; the newest wins; earlier ones are ignored. Hit slow-down gone while V rides, stays on foot. Walking turn 1.0 degree a frame (slider 0.45 to 1.6). Walk slightly faster.
+- No lock-on: he strikes where the stick points; lock-on: at the target. Orders from 350 out of the ground, one remembered before that; same rule for the other arrivals. A special arrival always goes before a plain one.
+- Desperado's fists hit on the way down; Combo B's loop catches what stands under the arms; total damage not raised. Nothing of Enhanced V's unless a new move is worth it.
+- Open (round 2): Combo B's input and cue, the jump's distance, how much faster he walks, Shoulder Bash.

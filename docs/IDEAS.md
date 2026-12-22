@@ -14,6 +14,11 @@ Lock-on + direction + Shadow while she is in the tattoos should bring her straig
 - The game knows the command already: `PlayerV.updateShadowCommandCancel` / `updateGriffonCommandCancel` read `ServantController.commandType` (Shadow 1, 2, 0x10) and whether the skill is bought, and at status 0 only summon (V's action `SummonShadow`, or `summonsServant` straight away when he runs).
 - `summonsServant` sets status 1 at once and orders `Appear`. `ServantAppearAction` holds nothing up: it is only a time limit (300 frames).
 - Today: V's gesture brings Shadow at frame 15 (Griffon 20); near an enemy her appearing (10/100, 38 long) listens from 20, his (10/100) from 19; otherwise hers from 28 to 65, his from 60. So 35 to 80 frames until a move.
+- **The game does this itself for V's support moves:** `summonsServant(servant, false, type, false)` with type 11, 12, 13 (Griffon) and 6, 7 (Shadow) sets status 1 and orders `JumpSupport`, `GlideSupport`, `AvoidanceSupport`, `DashSupport` in place of `Appear`. Griffon's list also names
+  his five attacks (6 to 10: `ElectricBall`, `ThunderPillar`, `Rush`, `ElectricScissors`, `AmbientElectric`), but the code knows none of them: they end in a plain `Appear`. So Capcom meant it, and ours is: summon, then the attack's order in the place of `Appear`.
+- V's summons, frame the familiar comes / he is free for commands, jump, everything: ground Shadow 30 / 40, 30, 45, Griffon 20 / 30, 20, 40; air Shadow 15, Griffon 20 / 40, 30, 45. The air ones hold him up until 60.
+- **Settled with K (2026-12-22):** the familiar comes on the press and goes straight into the move, V with his order gesture; every bought lock-on + direction move of both, ground and air, Nightmare not; next to V; Shadow out of her melted form, Griffon out of his hole with its sound, the game's effects, two or three
+  speeds for K to pick from; free. The button without a direction should attack, too, "for the sake of making V feel responsive": which attack, when, and V's pose in the air have been asked.
 - She has a melted appearing, too (10/20, 10/30), and an attack out of the ground (10/10, 90 long).
 
 ## Next: a jump out of Mirage Edge's Stinger at a ledge (K: as Dante's)

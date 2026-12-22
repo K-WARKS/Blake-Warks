@@ -330,5 +330,6 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Behemoth ride") then return end
     local c, x = imgui.checkbox("V steers the Behemoth (off: the game's ride)", tune.enabled); if c then tune.enabled = x; save() end
+    if shared.rideHints then shared.rideHints() end
     imgui.tree_pop()
 end

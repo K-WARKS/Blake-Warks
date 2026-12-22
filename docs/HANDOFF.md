@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.24.2-alpha (on K's PC, not run yet: the book over an enemy step and a running landing, second try). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.24.3-alpha (on K's PC, not run yet: the walking landing with the book). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -24,7 +24,9 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
        and perhaps no new file is needed: the state exists. Not looked at on the model yet.
        Known: the walls at the sides of the floor (`WeaponEm5801_12_02`, `WallSize`, `WallOffset`) hold him back and have to go for it; floor from joint `Head` to `whip13`; her timer runs again when he leaves the sensor. Dante's own: facts in IDEAS.
    1c. **Reading in a jump: works (K, v0.24.0)** (`src/airbook.lua`, `tools/test_airbook.py`): opened in the air, kept over a jump and a landing, falls as ever; closed by the double jump, the glide, Griffon's dodge, attacks, hits. Shadow's dodges to the side leave it open, too (K, v0.24.1: "looks sick").
-       **v0.24.2, to be run by K:** the line over an enemy step (its motion stops all of V's voices at frame 1; the events are off from the order on, `Player.enemyStep`) and the landing at a run (the real motion 0/1021 on layer 1, which replaces for so long). Both failed in v0.24.1; CHECK lines "enemy step" and "landing" say what happens.
+       The line goes on over an enemy step (K, v0.24.2: works): its motion stops all of V's voices at frame 1; the events are off from the order on, `Player.enemyStep`.
+       **v0.24.3, to be run by K: landing while he walks.** The game's rule after a jump (`LandingCondition`, 0x141144480): long fall, no stick or stick <= 0.65 = the landing (`FallEnd`, 0/1020), else he runs on. With the book it is always the landing (he walks, but the stick is all the way over).
+       `FallEnd` lets him walk from frame 5 by its own `AllStart` (`MoveCancel`); with the book the flags come from layer 2 (`ChangeSequenceLayer`), whose motions have no `AllStart`, so he stood for all 80 frames: most likely K's "lost control for a second or two" after an enemy step (higher fall). Now frame 5 with the book, too.
    1d. **Shadow's button dead now and then (K, again in v0.22.6).** The log caught it twice (10:51, 10:58): plain press, familiars in the tattoos, no target, V in `BaseMove.Wait.Battle._Wait` and free, no gesture, no summon; the next press 1.2 s later worked. Not ours by the look of it: the moves need a direction. The game's way: `updateCancel` →
        (Griffon's commands first; any that says yes ends it) → `updateShadowCancelOrder` → `updateShadowAttack` (status 0: needs the trigger flag in that very frame) → gesture. v0.24.0 logs how far a lost press gets ("press lost").
       Her attack out of the ground and her air attack led over a near enemy are accepted.

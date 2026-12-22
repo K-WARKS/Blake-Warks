@@ -1,7 +1,7 @@
 -- Reading in a jump (K, 2026-12-22; settled with K): the book can be opened in the air, a jump and a landing leave it open, he falls as ever. The double jump, Griffon's glide and his dodge, attacks and hits close it; an enemy step is a jump
 -- like any other, and Shadow's dodges to the side leave it, too (K: V hardly moves his arms). The book is on V's upper layer (2), over his legs, and neither touches that layer (plain setAction on layer 0); what closes the book are checks in its
 -- state machine (pl0200_override, DTRecoveryEnd): layer 0 has the tag Jump, or Avoid.
-local JUMP, AVOID, UPPER, ADDED, READ = 928932554, 3903811957, 2, 1, 18      -- app.character.ActionTag; the layers; PlayerV.Actions.DTRecovery
+local JUMP, AVOID, UPPER, READ = 928932554, 3903811957, 2, 18      -- app.character.ActionTag; the layer; PlayerV.Actions.DTRecovery
 local ACTION = "setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"
 local FULL = "setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
 local FSM = "<cachedMotionFSM2>k__BackingField"
@@ -20,27 +20,23 @@ sdk.hook(sdk.find_type_definition("app.fsm2.character.CharacterTagCheckCondition
     st.no = guarded("check", function() local c = sdk.to_managed_object(args[2]); local tag = c and c:get_field("Tag"); if tag ~= JUMP and tag ~= AVOID or c:get_field("Layer") ~= 0 then return false end
         local v, who = getV(), c:get_field("<cachedCharacter>k__BackingField"); return v ~= nil and who ~= nil and who:get_address() == v:get_address() and (tag == JUMP and not twice(on(v, 0)) or tag == AVOID and aside(on(v, 0))) end) == true
 end, function(ret) if thread.get_hook_storage().no then return sdk.to_ptr(0) end return ret end)
--- 2) on landing at a run his torso plays JumpLandingUpper on that layer, in the book's place: 0/1021, whose hips drop by 0.4 m, which is what one sees of it. The same state is on layer 1, but its motion (0/1022) is added to the pose and
--- has no hips (v0.24.1: nothing to be seen). So that state, with its curves and his slower pace, and the real motion in it; the layer lies over his legs and under the book, and for so long it replaces instead of adding.
-local LANDING, REPLACE, LAST = 1021, 0, 38               -- via.motion.BlendMode.Overwrite; by then its curve has faded it out (41 frames)
-local land = nil                                         -- { f, seen, mode: the layer's own }
-sdk.hook(sdk.find_type_definition("app.fsm2.player.SetActionEvent"):get_method("execute"), function(args)
-    local st = thread.get_hook_storage(); st.e = nil; if not reading then return end
-    guarded("landing", function() local e = sdk.to_managed_object(args[2]); if e:get_field("Layer") == UPPER and tostring(e:get_field("ActionName")) == "JumpLandingUpper" then
-        e:set_field("Layer", ADDED); st.e = e; land = { f = 0, mode = land and land.mode } end end)
-end, function(ret) local st = thread.get_hook_storage(); if st.e then st.e:set_field("Layer", UPPER); st.e = nil end return ret end)
-local function landing(v)
-    local d = land; if not d then return end
-    d.f = d.f + 1; local l = v:call("get_cachedMotion"):call("getLayer", ADDED); local n = on(v, ADDED)
-    if d.over then d.over = d.over + 1; if d.over > 2 then l:call("set_BlendMode", d.mode); land = nil end return end
-    if n == "JumpLandingUpper" then
-        local f = l:call("get_Frame")
-        if not d.seen then d.seen = true; d.mode = d.mode or l:call("get_BlendMode"); l:call("set_BlendMode", REPLACE); l:call("changeMotion", 0, LANDING, f, 0.0, 0, 0)
-        elseif d.f % 8 == 0 and d.f < 34 then L("CHECK landing %d: motion %d/%d frame %.0f, rate %.2f, mode %d, legs at %s, arm at %s", d.f, l:call("get_MotionBankID"), l:call("get_MotionID"), f, l:call("get_BlendRate"), l:call("get_BlendMode"), on(v, 0), on(v, UPPER)) end
-        if f < LAST then return end
-    elseif not d.seen and d.f < 4 then return end
-    if not d.seen then L("CHECK landing: not there, layer 1 at %s, legs at %s", n, on(v, 0)); land = nil; return end
-    v:call(FULL, sdk.create_managed_string("None"), ADDED, 0.0, 0.0, 1, 0, true, true, false, 0); d.over = 0      -- no blend: what is left of it must not be added
+-- 2) landing. The game asks after a jump (LandingCondition): a long fall, no stick, or one tilted by 65 % or less is a landing (FallEnd, 0/1020), anything beyond runs on. He walks while he reads, however far the stick is tilted, so it is always the
+-- landing. That one lets him walk on from frame 5, by its own flag (AllStart); but with the book open the flags are read from the book's motion, which has none: he would stand there for all of its 80 frames.
+local LANDED, FREE = "BaseMove.FallEnd", 5.0
+local function his(a) local v, p = getV(), a:get_field("<cachedPlayer>k__BackingField"); return v and p and p:get_address() == v:get_address() and v or nil end
+sdk.hook(sdk.find_type_definition("app.fsm2.player.LandingCondition"):get_method("evaluate"), function(args)
+    local st = thread.get_hook_storage(); st.lands = false; if not reading then return end
+    st.lands = guarded("landing", function() return his(sdk.to_managed_object(args[2])) ~= nil end) == true
+end, function(ret) if thread.get_hook_storage().lands then return sdk.to_ptr(1) end return ret end)
+sdk.hook(sdk.find_type_definition("app.fsm2.player.MoveCancel"):get_method("update"), function(args)
+    local st = thread.get_hook_storage(); st.walk = nil; if not reading then return end
+    guarded("walk on", function() local a = sdk.to_managed_object(args[2]); local v = his(a)
+        if v and on(v, 0) == LANDED and v:call("get_cachedMotion"):call("getLayer", 0):call("get_Frame") >= FREE and not a:get_field("Always") then a:set_field("Always", true); st.walk = a end end)
+end, function(ret) local st = thread.get_hook_storage(); if st.walk then st.walk:set_field("Always", false); st.walk = nil end return ret end)
+local down = nil                                         -- CHECK: { f, frame }
+local function landing(v, n)
+    if n == LANDED then down = down or { f = 0 }; down.f = down.f + 1; down.frame = v:call("get_cachedMotion"):call("getLayer", 0):call("get_Frame"); down.book = reading ~= nil
+    elseif down then if down.book then L("CHECK landing: %d frames, left at %.1f for %s, arm at %s", down.f, down.frame, n, on(v, UPPER)) end down = nil end
 end
 -- His voice in Shadow's dodge (SND_AUTO_PL0200_V_ATK_S) would cut the line: V has one voice at a time
 sdk.hook(sdk.find_type_definition("app.WwiseFacialController"):get_method("trigger(System.UInt32)"), function(args)
@@ -71,11 +67,11 @@ end
 -- 3) the game opens it on the ground only (PlayerV.updateDTRecoveryCancel): in the air it is opened here, with the game's own numbers; 4) and closed when his legs do something else there
 local told = nil                                         -- CHECK
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if not ok or not v then told, step, land, spoke = nil, nil, nil, nil; return end
+    local ok, v = pcall(getV); if not ok or not v then told, step, down, spoke = nil, nil, nil, nil; return end
     guarded("air", function()
         local n, up = on(v, 0), on(v, UPPER); local book = begins(up, "DTRecovery")
         if told ~= nil and told ~= (book and "book" or up) and not v:call("isGround") then L("CHECK in the air: %s -> %s, legs at %s", told, up, n) end; told = book and "book" or up
-        enemyStep(v, n); landing(v); if v:call("isGround") then return end
+        enemyStep(v, n); landing(v, n); if v:call("isGround") then return end
         if book then if not free(n) and not aside(n) then v:call(FULL, sdk.create_managed_string("None"), UPPER, 0.0, 6.0, 1, 0, true, true, false, 0); L("CHECK closed for %s", n) end return end
         if reading or up ~= "None" or not (begins(n, "BaseMove.Jump") or begins(n, "BaseMove.Fall")) or twice(n) or v:call("get_isRide") then return end
         local press = v:call("get_dtRecoveryPress"); if not press or not press:call("get_isSuccess") or not v:get_field("<saveData>k__BackingField"):get_field("DTRecovery") then return end

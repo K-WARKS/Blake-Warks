@@ -1,7 +1,7 @@
 """Package Unlimited Blake Works as one Fluffy Mod Manager zip (script, voice bank, effects).
 usage: python3 build/package.py <build_mod.py's out dir> <folder with the extracted natives/> <out dir> <rszdmc5.json>
 The first folder has the bank, the event list and poems.lua; the second Vergil's sword prefabs and effects and Royal Fork's two effects,
-V's battle motion list, the state machine of V's upper layer, Vergil's Yamato and Force Edge motion lists, his collider file, and the Force Edge prefab with its effects (from the game's own archives, not from a mod's loose file).
+V's battle motion list, the state machine of V's upper layer, Vergil's Yamato and Force Edge motion lists, his collider file, the Behemoth's collider file, and the Force Edge prefab with its effects (from the game's own archives, not from a mod's loose file).
 The script is src/unlimited_blake_works.lua with the poem table and the other files of src/ put in."""
 import os, re, shutil, subprocess, sys, zipfile
 HERE = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(HERE, '..', 'src')
@@ -29,7 +29,7 @@ if __name__ == '__main__':
     run('add_lines.py', *(os.path.join(built, f) for f in SOUND), *(os.path.join(mod, folder, f) for f, folder in SOUND.items()))
     run('build_sword_colours.py', game, mod)
     run('build_cane_efx.py', *(os.path.join(game, FORK, 'efd_03_%s.efx.1769672' % n) for n in ('pl0200_400_00', 'shl0200_000_00')), os.path.join(mod, FORK))
-    run('build_motions.py', game, mod); run('build_mirage_edge.py', game, mod, rsz); run('build_menu.py', game, mod); run('build_come_back.py', game, mod, rsz)
+    run('build_motions.py', game, mod); run('build_mirage_edge.py', game, mod, rsz); run('build_menu.py', game, mod); run('build_come_back.py', game, mod, rsz); run('build_ride.py', game, mod)
     open(os.path.join(mod, 'modinfo.ini'), 'w', newline='\n').write('name=%s\ndescription=%s\nauthor=K\nversion=%s\n' % (NAME, ABOUT, version))
     path = os.path.join(out, 'Unlimited-Blake-Works-%s.zip' % version)
     with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED) as z:

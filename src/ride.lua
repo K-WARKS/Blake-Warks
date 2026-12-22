@@ -82,19 +82,43 @@ local function hits(ax, ay, az, cx, cy, cz)
 end
 shared.hits = hits                                      -- for the camera (ride_camera.lua)
 local ride, off, wanted = nil, nil, false                               -- the ride: { e: the Behemoth, act, f: frames of the act, t: of the ride, ... }; off: V on the way from the jaw to where the game wants him
--- What its attacks on demons are worth. The game's own numbers (150 for a lash or a blow, 300 the pounce) are made for demons that hit each other by chance: by K's log one lash per tongue attack hit, 43 damage a second, less than V's cane. DamageValue of its sets "for enemies" while V rides; the rush (41, 500)
--- and the rampage (48, 350) stay. The lashes (43 left, 44 right) had the same SameAttackID with 60 frames, so the second never hit whom the first had: each has its own now. And the pounce has a shock where it lands: the two sets of its stamps (49, 50; 3 m around each front foot), which it uses in chains only
-local LASH, BACK, POUNCE, STAMPS, SHOCK = { [43] = 20431, [44] = 20441 }, 46, 47, { 49, 50 }, 3.0      -- SHOCK: frames of the landing with it
-local WORTH = { tongues = 250.0, sweep = 300.0, back = 450.0, pounce = 500.0, stamp = 300.0 }
-local changed = {}
+-- What its attacks on demons are worth. The game's own numbers (150 for a lash or a blow, 300 the pounce) are made for demons that hit each other by chance: by K's log 43 damage a second, less than V's cane. DamageValue of its sets "for enemies" while V rides; the rush (41, 500)
+-- and the rampage (48, 350) stay. A demon it has hit is safe from the next hit of the same name for HitDisableTime (HitController.isExistHitHistory looks at the name first, then at SameAttackID): 60 frames for the lashes, and the second comes 33 after the first, so it never counted. Hence REST.
+-- Its shapes for demons are thinner than what one sees (K): in a side attack only one of the two tongues hits, and not for its whole way; the legs push everybody out of the way of the backwards charge; the pounce has no shock. A copy of its collider file has them as they look (build/build_ride.py: 42 both
+-- tongues, 46 the body, 49 the ground that breaks), as one more group beside its own, as for Mirage Edge; ours have the names of the game's, so whom one of the two hits is safe from the other
+local LASHES, BACK, POUNCE, SHOCK, BOTH = { 43, 44 }, 46, 47, 49, 42
+local WORTH, REST = { tongues = 250.0, sweep = 300.0, back = 450.0, pounce = 500.0, shock = 300.0 }, { tongues = 20.0, sweep = 45.0, back = 45.0 }
+local FILE, SHAPES = "Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol", "via.physics.RequestSetColliderResource"
+local STRIKES = { tongues = { { 56, 70, BOTH }, { 90, 106, BOTH } }, sweepR = { { 72, 98, BOTH } }, sweepL = { { 72, 98, BOTH } }, back = { { 92, 116, BACK } }, landing = { { 0, 3, SHOCK } } }      -- from, until, which of ours
+local changed, file, group = {}, nil, nil                -- group: the last beast's: { of, index }
 local function write(u, k, x) changed[#changed + 1] = { u, k, num(u:get_field(k)) }; u:set_field(k, x) end
 local function weaken() for i = #changed, 1, -1 do local c = changed[i]; pcall(c[1].set_field, c[1], c[2], c[3]) end; changed = {} end
+local function lash(u) write(u, "DamageValue", WORTH.tongues); write(u, "HitDisableTime", REST.tongues); ride.lashes[#ride.lashes + 1] = u end
+local function rear(u) write(u, "DamageValue", WORTH.back); write(u, "HitDisableTime", REST.back) end
 local function strengthen(e)
-    weaken(); local r = e:call("get_cachedRequestSetCollider")
+    weaken(); ride.lashes = {}; local r = e:call("get_cachedRequestSetCollider")
     local function of(id) local u = r:call("getRequestSetUserData(System.UInt32)", id); if not u then error("no hit " .. id) end; return u:add_ref() end
-    ride.lashes = {}; for id, own in pairs(LASH) do local u = of(id); write(u, "SameAttackID", own); write(u, "DamageValue", WORTH.tongues); ride.lashes[#ride.lashes + 1] = u end
-    write(of(BACK), "DamageValue", WORTH.back); write(of(POUNCE), "DamageValue", WORTH.pounce)
-    for _, id in ipairs(STAMPS) do local u = of(id); write(u, "DamageValue", WORTH.stamp); write(u, "DmgReactionValue", 200.0) end
+    for _, id in ipairs(LASHES) do lash(of(id)) end; rear(of(BACK)); write(of(POUNCE), "DamageValue", WORTH.pounce)
+    if not file then
+        local x = sdk.create_resource(SHAPES, FILE); if not x then error("file not found: " .. FILE) end
+        file = x:add_ref():create_holder(SHAPES .. "Holder"):add_ref()
+    end
+    local n = r:call("getRequestSetGroupsCount")
+    if not group or group.of ~= r:get_address() or n <= group.index then
+        group = { of = r:get_address(), index = n }; local g = sdk.create_instance("via.physics.RequestSetCollider.RequestSetGroup"):add_ref(); group.g = g
+        g:call("set_Resource", file); r:call("setRequestSetGroupsCount", n + 1); r:call("setRequestSetGroups", n, g)
+    end
+end
+local function ours()                                    -- the group's index, once the engine has it
+    if ride.ours or not group or not ride.lashes then return ride.ours end
+    local r = ride.e:call("get_cachedRequestSetCollider"); local function of(id) return r:call("getRequestSetUserData(System.UInt32, System.UInt32)", group.index, id) end
+    local both, body, shock = of(BOTH), of(BACK), of(SHOCK); if not both or not body or not shock then return nil end
+    lash(both:add_ref()); rear(body:add_ref()); write(shock:add_ref(), "DamageValue", WORTH.shock); write(shock, "DmgReactionValue", 200.0); ride.ours, ride.mine = group.index, { [both:get_address()] = true, [body:get_address()] = true, [shock:get_address()] = true }; return ride.ours
+end
+local function strike(id)
+    local i = ours(); if not i then error("its colliders are not ready") end
+    local hc = ride.e:call("get_cachedHitController"); local own = hc:get_field("ColliderAssetIndex"); hc:set_field("ColliderAssetIndex", i)
+    local ok, x = pcall(hc.call, hc, "requestCollider", id, nil); hc:set_field("ColliderAssetIndex", own); if not ok then error(x) end
 end
 
 local function begin(v)
@@ -134,7 +158,8 @@ local function set(name, lerp)
     local a = ACTS[name]; local l = layer(ride.e); local p, y = ride.e:call("get_position"), yawOf(quat(ride.e:call("get_rotation")))
     if name ~= ride.act or not a.loops and a.again then  -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
-        if ride.lashes and (name == "tongues" or name == "sweepL" or name == "sweepR") then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", name == "tongues" and WORTH.tongues or WORTH.sweep) end end
+        local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
+        if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]) end end
         ride.act, ride.f = name, 0.0; if not a.flies then ride.air = nil end
     end
     l:call("changeMotion", a[1], a[2], name == "idle" and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
@@ -256,7 +281,7 @@ local function after()
     local v = getV(); if not v then if ride then over(nil, "no V") end; off = nil; return end
     if ride and not ride.ending then
         local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", fly, dt) end
-        if ride.act == "landing" and ride.f <= SHOCK and dt > 0.0 then guarded("shock", function() local hc = ride.e:call("get_cachedHitController"); for _, id in ipairs(STAMPS) do hc:call("requestCollider", id, nil) end end) end
+        if dt > 0.0 then guarded("ours", ours); for _, h in ipairs(STRIKES[ride.act] or {}) do if ride.f >= h[1] and ride.f <= h[2] then guarded("strike", strike, h[3]) end end end
         guarded("seat", seat, v)
     elseif off or ride and ride.at then                  -- over to the game's place for him within 10 frames
         off = off or { n = 0.0, at = ride.at, q = ride.q, e = ride.e }; if ride then ride.at = nil end; off.n = off.n + 1.0; local k = off.n / 10.0
@@ -339,7 +364,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
             for _, n in ipairs({ "shadow", "griffon", "nightmare" }) do                              -- nor does it hurt his familiars (K)
                 local f = v:call("get_" .. n); if f and f:call("get_cachedHitController"):get_address() == whom then return true end
             end
-            if (ride.told or 0) < 80 then ride.told = (ride.told or 0) + 1; local hc = sdk.to_managed_object(args[2]); st.seen = { hc = hc, di = di, hp = hc:call("get_hitPoint"), act = ride.act, f = layer(ride.e):call("get_Frame") } end       -- CHECK: what its hits do
+            if (ride.told or 0) < 80 then ride.told = (ride.told or 0) + 1; local hc = sdk.to_managed_object(args[2]); st.seen = { hc = hc, di = di, by = ride.mine and ride.mine[di:call("get_AttackUserData"):get_address()] and "ours" or "its own", hp = hc:call("get_hitPoint"), act = ride.act, f = layer(ride.e):call("get_Frame") } end       -- CHECK: what its hits do
             return
         end
         local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController"); local own = from ~= nil and from:get_address() == ride.hc
@@ -349,7 +374,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
     if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r)
     local st = thread.get_hook_storage(); local x = st.seen; st.seen = nil
-    if x then guarded("seen", function() L("CHECK %s at %.0f hits %s: %.0f damage, health %.0f to %.0f of %.0f", x.act, x.f, x.hc:call("get_GameObject"):call("get_Name"), x.di:get_field("Damage"), x.hp, x.hc:call("get_hitPoint"), x.hc:call("get_maxHitPoint")) end) end
+    if x then guarded("seen", function() L("CHECK %s at %.0f (%s) hits %s: %.0f damage, health %.0f to %.0f of %.0f", x.act, x.f, x.by, x.hc:call("get_GameObject"):call("get_Name"), x.di:get_field("Damage"), x.hp, x.hc:call("get_hitPoint"), x.hc:call("get_maxHitPoint")) end) end
     return st.none and sdk.to_ptr(0) or r
 end)       -- false: as the game says of a hit that did not count
 -- the reaction itself: Player.setDamageReaction by way of V's own. Left out while he rides, whatever hit him

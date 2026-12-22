@@ -42,6 +42,10 @@ end
 -- its stretched pose on she goes over into the loop of her own fall (1/2010, the same pose) and lands out of that (1/2020). The way is V's motion's, read out of it, a few frames ahead of him; she comes up to it out of the ground.
 local TRACK = { [0] = { 0, 0 }, { 0, 0 }, { 0.232, 0.225 }, { 1.238, 1.108 }, { 2.09, 1.899 }, { 2.722, 2.696 }, { 3.161, 3.389 }, { 3.43, 4.067 }, { 3.564, 4.732 }, { 3.6, 5.389 }, { 3.571, 6.041 }, { 3.482, 6.69 }, { 3.327, 7.34 }, { 3.101, 7.994 },
                 { 2.774, 8.652 }, { 2.281, 9.306 }, { 1.692, 9.971 }, { 1.037, 10.645 }, { 0.28, 11.323 }, { -0.54, 12.0 } }      -- 1/2150, every 3 frames: up, ahead
+-- Her puddle is a thing of the ground and came along as a disc in the air (K): so she goes straight into the leap itself (End), without melting up first (Melt). The motion hides her until 9 and lets her take shape until 25.
+local OUT, SHOWN = "AvoidanceSupport.End", 12.0
+local ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
+local function out(v) v:call("get_shadow"):call(ACT, sdk.create_managed_string(OUT), 0, 0.0, 0.0, 1, 0, true, true, false, 0) end
 local MELTS, FALLS, LANDS = { 10, 2 }, { 1, 2010 }, { 1, 2020 }
 local GOESOVER, ROUND = 24.0, 24.0                       -- the frame of the first from which the loop takes over; that of the loop at which it begins anew (26 long)
 local LEAD, FIRST, NEVER, LONGEST = 8.0, 3.0, 30.0, 150.0        -- frames ahead of V, and at the start; how long she may take to begin; after that she falls by herself
@@ -73,6 +77,10 @@ local function carry(v)                                  -- after the motions, s
             to.y = lo; h.down, h.asked = true, true; L("CHECK Shadow lands after %.0f frames, %.1f m ahead, %.1f m up", h.t, ahead, to.y - h.y)
         end
     end
+    if h.t >= SHOWN and not h.shown then
+        h.shown = true; local m = s:call("get_cachedMesh"); local a, e = s:call("get_drawSelf"), m and m:call("get_Enabled")
+        if not a or m and not e then L("CHECK Shadow not drawn (%s, %s), in %s", tostring(a), tostring(e), node(s)); if not a then s:call("set_drawSelf", true) end; if m and not e then m:call("set_Enabled", true) end end
+    end
     h.at = to; s:call("set_speedY", 0.0); s:call("set_rotation", Quaternion.new(math.cos(h.yaw / 2), 0.0, math.sin(h.yaw / 2), 0.0)); s:call("set_position", Vector3f.new(to.x, to.y, to.z))
 end
 local function pose(v)                                   -- before the motions
@@ -94,6 +102,7 @@ local function leap(v, yaw, why)
     go = { yaw = yaw, f = 0 }; way = nil; turn(v, yaw)
     v:call(FULL, sdk.create_managed_string(JUMP), 0, 0.0, 4.0, 2, 0, true, true, false, 0)
     local p = v:call("get_position"); her = shared.edge.leaves() and { x = p.x, y = p.y, z = p.z, yaw = yaw, late = 0.0 } or nil
+    if her then guarded("out", out, v) end
     L("CHECK off: %s, frame %.0f of the dash, at %.1f %.1f %.1f, %.0f degrees", why, shared.edge.playing().at, p.x, p.y, p.z, math.deg(yaw))
 end
 sdk.hook(sdk.find_type_definition("app.fsm2.player.SequenceTrackMove"):get_method("start"), function(args) thread.get_hook_storage().me = go and not go.told and args[2] or nil end, function(ret)

@@ -10,6 +10,9 @@ local START, LOOP, OVER, AGAIN = 1311, 1330, 118.0, 148.0        -- its motions 
 local MISSING = { [1336] = 1330, [1337] = 1333, [1338] = 1334 }  -- asked for by Glide's Loop, SwingL and SwingR; what there is instead
 local HANG, STARTS = { -0.0417, -2.7522, -0.4252 }, 1100  -- the joint in Griffon's start, should it not have been seen; that motion, in bank 0
 local PERIOD, SPEED, FASTEST = 120.0, 1.4583 * math.log(2) / 60.0, 0.2      -- frames in which the sink doubles; metres per frame at 120, such that 120 to 240 make twice 1.46 m; as fast as he falls
+-- V's loop has his left hand open and no track for its IK (K: he lets go of Griffon's foot): the fingers stay as his start had them, and the IK holds on as fully as in the game's two swings (1333, 1334; its start has 0.2)
+local FINGERS, HOLD, GRIPS = {}, { 0.2, 1.0 }, 10.0
+for _, k in ipairs({ "Index", "Middle", "Ring", "Pinky" }) do for i = 1, 3 do FINGERS[#FINGERS + 1] = "L_" .. k .. "F" .. i end end; for i = 1, 3 do FINGERS[#FINGERS + 1] = "L_Thumb" .. i end
 local function L(fmt, ...) log.info(string.format("[UBW air] " .. fmt, ...)) end
 local failed = {}
 local function guarded(what, f, ...) local ok, e = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; L("%s error: %s", what, tostring(e)) end return ok and e end
@@ -23,6 +26,10 @@ sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.GlideAction"):get_meth
         if glide.last and dt > 0.0 then glide.own = (glide.last - a:read_float(OLD + 4)) / dt; if glide.at then glide.first = glide.first or glide.own end end      -- what the curve does by itself
         if t >= FROM and t < BACK and not glide.at then glide.at = { t, a:read_float(OLD), a:read_float(OLD + 4), a:read_float(OLD + 8) }
         elseif t >= BACK and glide.at then local g = glide.at; a:write_float(TIMER, g[1]); for i = 0, 2 do a:write_float(OLD + 4 * i, g[i + 2]) end; glide.t, glide.rounds, glide.own = g[1], glide.rounds + 1, glide.first or glide.own end
+        local l = v:call("get_cachedMotion"):call("getLayer", 0); local track = a:get_field("<ik2HandTrack>k__BackingField")
+        if track and l:call("get_MotionBankID") == 0 and l:call("get_MotionID") == LOOP then
+            glide.held = math.min(GRIPS, (glide.held or 0.0) + dt); track:set_field("Transtion", HOLD[1] + (HOLD[2] - HOLD[1]) * glide.held / GRIPS)
+        else glide.held = nil end
         glide.long = (glide.long or t) + dt; glide.last = a:read_float(OLD + 4)      -- goes on where the timer goes back
         local more = math.min(FASTEST, SPEED * 2.0 ^ ((glide.long - PERIOD) / PERIOD)) - glide.own; if more > 0.0 and glide.f > 2 then a:write_float(OLD + 4, glide.last + dt * more) end
     end)
@@ -35,7 +42,14 @@ local function hang()                                    -- after the motions, b
     if not glide.hung then glide.hung = true; L("CHECK glide: Griffon goes over to %d/%d, V stays at %.2f %.2f %.2f", b, id, table.unpack(glide.hang or HANG)) end
     glide.joint:call("set_LocalPosition", Vector3f.new(table.unpack(glide.hang or HANG)))
 end
-re.on_application_entry("UpdateMotion", function() if glide then guarded("hang", hang) end end)
+local function grip()                                    -- after the motions, too
+    local v = getV(); if not v or node(v):sub(1, 6) ~= "Glide." then return end
+    local l = v:call("get_cachedMotion"):call("getLayer", 0); if l:call("get_MotionBankID") ~= 0 then return end; local id = l:call("get_MotionID")
+    if not glide.hand then local t = v:call("get_GameObject"):call("get_Transform"); glide.hand = {}; for i, n in ipairs(FINGERS) do glide.hand[i] = t:call("getJointByName", n) or error("no " .. n) end end
+    if id == START and l:call("get_Frame") > 30.0 then glide.fist = {}; for i, j in ipairs(glide.hand) do local q = j:call("get_LocalRotation"); glide.fist[i] = { q.w, q.x, q.y, q.z } end
+    elseif id == LOOP and glide.fist then for i, j in ipairs(glide.hand) do local q = glide.fist[i]; j:call("set_LocalRotation", Quaternion.new(q[1], q[2], q[3], q[4])) end end
+end
+re.on_application_entry("UpdateMotion", function() if glide then guarded("hang", hang); guarded("grip", grip) end end)
 re.on_pre_application_entry("UpdateMotion", function()
     if not glide then return end
     guarded("loop", function()

@@ -33,11 +33,6 @@ sdk.hook(sdk.find_type_definition("app.fsm2.player.MoveCancel"):get_method("upda
     guarded("walk on", function() local a = sdk.to_managed_object(args[2]); local v = his(a)
         if v and on(v, 0) == LANDED and v:call("get_cachedMotion"):call("getLayer", 0):call("get_Frame") >= FREE and not a:get_field("Always") then a:set_field("Always", true); st.walk = a end end)
 end, function(ret) local st = thread.get_hook_storage(); if st.walk then st.walk:set_field("Always", false); st.walk = nil end return ret end)
-local down = nil                                         -- CHECK: { f, frame }
-local function landing(v, n)
-    if n == LANDED then down = down or { f = 0 }; down.f = down.f + 1; down.frame = v:call("get_cachedMotion"):call("getLayer", 0):call("get_Frame"); down.book = reading ~= nil
-    elseif down then if down.book then L("CHECK landing: %d frames, left at %.1f for %s, arm at %s", down.f, down.frame, n, on(v, UPPER)) end down = nil end
-end
 -- His voice in Shadow's dodge (SND_AUTO_PL0200_V_ATK_S) would cut the line: V has one voice at a time
 sdk.hook(sdk.find_type_definition("app.WwiseFacialController"):get_method("trigger(System.UInt32)"), function(args)
     if not reading then return end
@@ -56,25 +51,21 @@ sdk.hook(sdk.find_type_definition("app.Player"):get_method("enemyStep"), functio
     end)
     return ret
 end)
-local spoke = nil                                        -- CHECK: { line, f }
 local function enemyStep(v, n)
-    if spoke then spoke.f = spoke.f + 1; if spoke.f == 20 then L("CHECK enemy step: his line %s", spoke.id == nil and "had none" or isPlaying(spoke.id) and "goes on" or "was cut"); spoke = nil end end
     if not step then return end
-    step.f = step.f + 1; if step.f == 1 then spoke = { id = voice and not voice.over and voice.id or nil, f = 0 } end
+    step.f = step.f + 1
     local f = step[1]:call("get_Frame"); local is = n:find(".EnemyStep", 1, true) ~= nil
-    if step.f > 1 and is and f > 1.0 or step.f > 6 then step[1]:call("set_SequenceUpdateMode", step[2]); L("CHECK enemy step: events back after %d frames, at %.2f of %s", step.f, f, n); step = nil end
+    if step.f > 1 and is and f > 1.0 or step.f > 6 then step[1]:call("set_SequenceUpdateMode", step[2]); step = nil end
 end
 -- 3) the game opens it on the ground only (PlayerV.updateDTRecoveryCancel): in the air it is opened here, with the game's own numbers; 4) and closed when his legs do something else there
-local told = nil                                         -- CHECK
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if not ok or not v then told, step, down, spoke = nil, nil, nil, nil; return end
+    local ok, v = pcall(getV); if not ok or not v then step = nil; return end
     guarded("air", function()
         local n, up = on(v, 0), on(v, UPPER); local book = begins(up, "DTRecovery")
-        if told ~= nil and told ~= (book and "book" or up) and not v:call("isGround") then L("CHECK in the air: %s -> %s, legs at %s", told, up, n) end; told = book and "book" or up
-        enemyStep(v, n); landing(v, n); if v:call("isGround") then return end
-        if book then if not free(n) and not aside(n) then v:call(FULL, sdk.create_managed_string("None"), UPPER, 0.0, 6.0, 1, 0, true, true, false, 0); L("CHECK closed for %s", n) end return end
+        enemyStep(v, n); if v:call("isGround") then return end
+        if book then if not free(n) and not aside(n) then v:call(FULL, sdk.create_managed_string("None"), UPPER, 0.0, 6.0, 1, 0, true, true, false, 0); end return end
         if reading or up ~= "None" or not (begins(n, "BaseMove.Jump") or begins(n, "BaseMove.Fall")) or twice(n) or v:call("get_isRide") then return end
         local press = v:call("get_dtRecoveryPress"); if not press or not press:call("get_isSuccess") or not v:get_field("<saveData>k__BackingField"):get_field("DTRecovery") then return end
-        v:call(ACTION, READ, UPPER, 0.0, 10.0, 1, 0, true, true); press:set_field("<timer>k__BackingField", 0.0); L("CHECK opened, legs at %s", n)
+        v:call(ACTION, READ, UPPER, 0.0, 10.0, 1, 0, true, true); press:set_field("<timer>k__BackingField", 0.0)
     end)
 end)

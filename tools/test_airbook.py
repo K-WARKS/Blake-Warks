@@ -10,7 +10,7 @@ function obj(kind, m, f, a) return { f=f or {}, get_address=function() return a 
 LEG, ARM, GROUND, RIDE, FULLP = "BaseMove.Jump.JumpUp.JumpUp", "None", false, false, false
 PRESS = obj("PressChecker", { get_isSuccess=function() return FULLP end }, { [b"timer"]=30.0 }); DATA = obj("VData", {}, { DTRecovery=true })
 LAY = { f=0.0, mode=0 }
-isPlaying = function(id) return ALIVE end; ALIVE = true; voice = nil SE = {}; VGO = obj("GameObject", {}, {}, 50)
+SE = {}; VGO = obj("GameObject", {}, {}, 50)
 V = obj("PlayerV", { get_GameObject=VGO, ["triggerSE(System.String)"]=function(n) SE[#SE+1]=n end,
   get_cachedMotion=obj("Motion", { getLayer=function(i) return obj("Layer", { get_Frame=function() return LAY.f end, get_SequenceUpdateMode=function() return LAY.mode end, set_SequenceUpdateMode=function(x) LAY.mode=x end }) end }), isGround=function() return GROUND end, get_isRide=function() return RIDE end, get_dtRecoveryPress=PRESS,
   ["setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"]=function(a,l,f,i,m,c,x,y) CALLS[#CALLS+1]="open "..a.."/"..l; ARM="DTRecovery.Start" end,
@@ -39,12 +39,11 @@ L.execute('OTHER=obj("Dante", {}, {}, 6); reading={}'); expect('with the book ev
 def cancel(leg, f, who='V'): L.execute('LEG="%s"; LAY.f=%s' % (leg, f)); return ev('cancel(%s)' % who)
 L.execute('reading={}'); expect('he walks on from its frame 5', [cancel('BaseMove.FallEnd', 4.9), cancel('BaseMove.FallEnd', 5.0), cancel('BaseMove.FallEnd', 60.0)], ['false/false', 'true/false', 'true/false'])
 expect('nothing else is cut, nor another', [cancel('ComeBack.Ground', 50.0), cancel('BaseMove.FallEnd', 50.0, 'OTHER')], ['false/false'] * 2); L.execute('reading=nil'); expect('no book: its own flag', cancel('BaseMove.FallEnd', 50.0), 'false/false')
-L.execute('reading={}; GROUND=true; LEG="BaseMove.FallEnd"; LAY.f=3.0; FRAME(); LAY.f=5.0; FRAME(); LEG="BaseMove.Move.MoveStart"; FRAME(); LAY.f=0.0'); expect('told', any('2 frames, left at 5.0' in x for x in ev('LOG').values()), True)
 L.execute('reading={}; LEG="Avoid.ShadowAvoidLeft"'); expect("Shadow's dodge leaves it, his voice waits, others' don't", [ev('check(3903811957)'), ev('voice(50)'), ev('voice(51)')], [0, 'skip', None]); L.execute('LEG="Avoid.GriffonAvoidBack"'); expect("Griffon's closes it", [ev('check(3903811957)'), ev('voice(50)')], [1, None])
 expect("in the air, too", run('reading={}; ARM="DTRecovery.Loop"; LEG="Avoid.ShadowAvoidRight"'), '')
-L.execute('function order(who) local h=HOOKS["app.Player.enemyStep"]; h[1]({ 0, who or V }); h[2](0) end; SE={}; reading={}; ARM="DTRecovery.Loop"; GROUND=false; LAY.f=30.0; LEG="BaseMove.Jump.JumpUp.JumpUp"; voice={ id=7 }; order()')
+L.execute('function order(who) local h=HOOKS["app.Player.enemyStep"]; h[1]({ 0, who or V }); h[2](0) end; SE={}; reading={}; ARM="DTRecovery.Loop"; GROUND=false; LAY.f=30.0; LEG="BaseMove.Jump.JumpUp.JumpUp"; order()')
 expect('enemy step: no events from the order on, its sound', [ev('LAY.mode'), ev('#SE')], [3, 1]); L.execute('FRAME()'); expect('the frame of the order: still the old motion', ev('LAY.mode'), 3)
 L.execute('LEG="BaseMove.Jump.JumpUp.EnemyStepUp"; LAY.f=0.0; FRAME(); LAY.f=1.0; FRAME()'); expect('until past frame 1', ev('LAY.mode'), 3); L.execute('LAY.f=2.0; FRAME()'); expect('then as ever', [ev('LAY.mode'), ev('#SE')], [0, 1])
-L.execute('order(); order(); for i=1,8 do LAY.f=0.5; FRAME() end'); expect('twice, never past it: given back all the same', ev('LAY.mode'), 0); L.execute('for i=1,20 do FRAME() end'); expect('told', any('goes on' in x for x in ev('LOG').values()), True)
+L.execute('order(); order(); for i=1,8 do LAY.f=0.5; FRAME() end'); expect('twice, never past it: given back all the same', ev('LAY.mode'), 0)
 L.execute('reading=nil; order(); m1=LAY.mode; reading={}; order(obj("Dante", {}, {}, 6))'); expect('no book, another: as ever', [ev('m1'), ev('LAY.mode')], [0, 0])
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

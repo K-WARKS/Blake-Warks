@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.22.2-alpha (on K's PC, not run yet: v0.22.1 with more CHECK lines). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.22.3-alpha (on K's PC, not run yet: the moves out of the tattoos begun by the script, Shadow's air attack guided to a near enemy). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,17 +14,15 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0. **Now: familiars' moves out of the tattoos** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
-   1. **v0.22.1, to be run by K:** Shadow's and Griffon's lock-on + direction moves, on the ground and in the air (there V keeps his summoning pose). v0.22.0 did nothing: it opened the familiar's command window and let the game's code give the order; the log says the order was never given (which check
-      stopped it isn't known). v0.22.1 gives the order itself, as that code does. 
-      **Open, first: Shadow's attack out of the ground is gone since v0.22.0 and her button goes dead for a while (K).** His run of v0.22.1: the game does choose the attack (`Appear.AppearGroundAttack.Start`, `AppearNo` 3, targets at 2.9 and 1.2 m), so it isn't the choosing; the hook on `summonsServant` wasn't it either. After the second one she stayed out (status 1)
-      with nothing more in the log. v0.22.2 logs that state every 10 frames (motion, drawn, body parts), every press of a familiar that is out and doesn't answer, and has a switch in REFramework's window, "UBW test: moves out of the tattoos off", for a comparison. `cancelBlock` (set by `updateBattleMode` when she is too far from her place) would silence all her buttons.
-      K is fine with lock-on + direction winning over the attack out of the ground.
+   1. **v0.22.3, to be run by K:** Shadow's and Griffon's lock-on + direction moves, on the ground and in the air (there V keeps his summoning pose). The earlier tries gave only the order: in the tattoos (state `Empty`) her thinking (`em5801_shadow.bhvt`, `SetOrderAction`) takes up an arrival but not an attack, so she
+      was out, unseen and deaf to every button (log of v0.22.2: `at Empty ... order 'Stinger'`). Now the script begins the action itself, as `SetOrderAction` does. Whatever leaves an order waiting there for 20 frames is begun, too (`wake`, logged as "was stuck"): perhaps that is also the old fault after a load into the Void, not proven.
+      Her attack out of the ground is all right (K; 5 of 5 in the log). K is fine with lock-on + direction winning over it.
    2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks one of Shadow's attacks on arrival (`AppearNo` 3 or 4) that stays (K: nothing of the game's is to be removed). Recall held + tap stays the plain summon.
    3. The look: Shadow out of her melted form, Griffon out of his hole with its sound; two or three speeds for K to pick from.
    - After that: the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's; IDEAS).
    - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
      *A familiar that can't be summoned for a while after a load into the Void* (K, twice; not in his run of v0.21.0). `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead).
-     *Air summons near the ground* (K): **cause found.** Shadow called in the air comes as an attack (`AppearNo` 4, `Dart`), but only with 2.5 m under V (`GilverParameter.ServantAppear.Shadow.ConditionsList`, `MyHeight`); a jump's top is about that. `src/arrive.lua` sets it to 0.5 m; the log of v0.22.1 shows `Dart` from 0.65, 1.73 and 2.40 m.
+     *Air summons near the ground* (K): **cause found.** Shadow called in the air comes as an attack (`AppearNo` 4, `Dart`), but only with 2.5 m under V (`GilverParameter.ServantAppear.Shadow.ConditionsList`, `MyHeight`); a jump's top is about that. `src/arrive.lua` sets it to 0.5 m; the log of v0.22.1 shows `Dart` from 0.65, 1.73 and 2.40 m. K: she came down past an enemy close to V. The blade turns where she is put and only drifts with V's jump, so with a target within 6 m she is now led over him while she takes shape (30 frames) and stays there (`guide`).
    - The crash on starting Genesis is gone with `configs/runtime.args` (K, 2026-12-22); see Lessons.
    - Seen once in the log, not looked into: `stones` / `stones2 error: effect 949 / 950 did not start` (Million Stab; they look for ground within 0.5 m, perhaps there was none).
 1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,

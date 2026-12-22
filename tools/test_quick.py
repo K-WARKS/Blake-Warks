@@ -19,8 +19,7 @@ H, G = 0.0, true
 V = obj("PlayerV", { get_cachedMotion=motion(VM), get_playerTrack=PT, get_shadow=S, get_griffon=S, isGround=function() return G end, get_position=function() return { y = 5.0 + H } end, get_groundHeight=function() return H end, get_targetLengthXZ=3.0, get_padInput=obj("PadInput", {}, { [b"buttonTriggerFlags"]=1 }) },
   { [b"cachedMotionFSM2"]=fsm(VM), [b"isEm5801Enable"]=true, [b"isEm5800Enable"]=true, [b"instructionBanTimer"]=0.0 })
 function getV() return V end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
-UI = {}; imgui = { checkbox=function(l, x) return false, x end }
-re = { on_draw_ui=function(f) UI[#UI+1]=f end, on_application_entry=function(n,f) APP[n]=f end, on_pre_application_entry=function(n,f) PRE[n]=f end }
+re = { on_application_entry=function(n,f) APP[n]=f end, on_pre_application_entry=function(n,f) PRE[n]=f end }
 function clear(t) for k in pairs(t.f) do t.f[k]=false end end
 function at(m, t, bank, id, f, k) clear(PT); clear(ST); m.bank, m.id, m.f = bank, id, f; PRE.UpdateBehavior(); return (t.f[k.."Reserve"] and "kept" or "")..(t.f[k.."Start"] and "free" or "") end
 ''')
@@ -37,6 +36,6 @@ if 'CHECK' in src:
     L.execute('G=false; H=0.4; VM.node="BaseMove.Fall"; shared.pressed(1, false); APP.UpdateBehavior(); VM.node="SummonShadow.Air.Air-Summon_Shadow"; for i=1,6 do APP.UpdateBehavior() end; H=0; G=true; VM.node="BaseMove.Wait"; APP.UpdateBehavior()')
     expect('low summon: told', [any(w in x for x in ev('LOG').values()) for w in ('0.40 m up, from BaseMove.Fall', 'air summon from 0.40 m')], [True, True])
 if 'CHECK' in src:
-    L.execute('LOG={}; SC.f[b"status"]=1; SM.node="Appear.AppearGroundAttack.Start"; for i=1,12 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,45 do APP.UpdateBehavior() end; SM.node="Wait"; APP.UpdateBehavior(); UI[1]()')
-    expect('attack and dead button: told', [any(w in x for x in ev('LOG').values()) for w in ('parts 9du', 'no answer in 40 frames (the game saw it: true)', 'over after 57')], [True, True, True])
+    L.execute('LOG={}; SC.f[b"status"]=1; SM.node="Appear.AppearGroundAttack.Start"; for i=1,12 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,45 do APP.UpdateBehavior() end')
+    expect('dead button: told', [any(w in x for x in ev('LOG').values()) for w in ('no answer in 40 frames (the game saw it: true)',)], [True])
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

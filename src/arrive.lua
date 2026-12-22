@@ -6,6 +6,7 @@
 local HOME, ACTIVE, LOCKON = 0, 1, 0x10                  -- ServantController.Status; lock-on held, in PadInput's flags
 local ACTION = "setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"
 local ORDER = "setOrder(System.String, System.UInt32, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, app.ServantController.OrderInfo.OrderType)"
+local ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
 local function b(k) return "<" .. k .. ">k__BackingField" end
 local WHO = {                                            -- move: what this command orders, or nil if it isn't bought; as the game asks (commandType: Shadow's Lever..WS, Griffon's Lever..WL)
     Shadow = { get = "get_shadow", servant = 0, pose = 4, check = "updateShadowCommandCancel", skills = "Shadow", move = {
@@ -24,8 +25,10 @@ local function guarded(what, f, ...)
     return ok and e
 end
 local watch = nil                                        -- CHECK
+local function begin(s, c, action)                       -- as SetOrderAction does with an order it takes up: the action, then the order is done with
+    s:call(ACT, sdk.create_managed_string(action), 0, 0.0, 0.0, 1, 0, true, true, false, 0); c:get_field(b("order")):call("reset")
+end
 local function arrive(name, who, this)                   -- true: done, the game needn't look any more
-    if shared.arriveOff then return false end            -- CHECK
     local v = getV(); if not v or this ~= v:get_address() then return false end
     local s = v:call(who.get); local c = s and s:call("get_cachedServantController"); if not c or c:get_field(b("status")) ~= HOME then return false end
     local move = who.move[tonumber(c:get_field(b("commandType")))]; if not move or shared.recallHeld and shared.recallHeld() then return false end
@@ -34,8 +37,8 @@ local function arrive(name, who, this)                   -- true: done, the game
     local pose = not ground and v:call("get_isInstructionGesture")
     v:call("summonsServant", who.servant, false, -2, false); if c:get_field(b("status")) ~= ACTIVE then return false end
     c:set_field(b("isInstruction"), false); v:call("setInstructionAction", c)      -- the summon counts as an instruction; V's gesture asks that there was none
-    c:get_field(b("order")):call("reset")               -- Appear, still waiting: with it setOrder would make ours a forced one (OrderMode), not the usual
-    c:call(ORDER, sdk.create_managed_string(order), 0, 10.0, 1, 0, 1)
+    -- The order for all that hangs on it, then the action itself: in the tattoos (state Empty) her thinking takes up an arrival, but never an attack, and she would stay there, out and unseen, deaf to every button (v0.22.1, log)
+    c:call(ORDER, sdk.create_managed_string(order), 0, 10.0, 1, 0, 1); begin(s, c, order)
     if pose then v:call(ACTION, who.pose, 0, 0.0, 10.0, 2, 0, true, true) end
     watch = { name = name, who = who, f = 0 }; L("CHECK %s out of the tattoos into %s, %s", name, order, ground and "ground" or pose and "air, pose" or "air")
     return true
@@ -56,11 +59,38 @@ local function lower(v)
             x:write_float(0x28, LOW); x:write_float(0x2C, top - LOW); L("CHECK her air attack from %.1f m (up to %.0f)", x:read_float(0x28), x:read_float(0x28) + x:read_float(0x2C)) end
     end
 end
+-- That attack turns where she is put and drifts on with V's jump: past an enemy who stands close (K). With one within reach of her attack out of the ground she goes over to him while she takes shape, and comes down there.
+local NEAR, STEP = 6.0, 0.25                             -- metres; metres per frame: 30 frames of taking shape
+local blade = nil                                        -- { target, x, z }
+local function node(o) local f = o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", 0)) or "" end
+local function guide(v)
+    local s = v:call("get_shadow"); local n = s and node(s) or ""
+    if n:sub(1, 10) ~= "Dart.Dart." or s:get_field(b("appearNo")) ~= AIR then blade = nil; return end
+    local p = s:call("get_position")
+    if not blade then
+        local o = v:call("get_lockOnTarget"); local d = v:call("get_targetLengthXZ"); blade = { target = o and o:call("get_isValid") and d <= NEAR and o or nil }
+        local q = v:call("get_position"); L("CHECK her air attack: %.1f m from V, target %.1f m from him%s", math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2), d, blade.target and "" or ", left alone")
+    end
+    if not blade.target then return end
+    if n == "Dart.Dart.Start" and blade.target:call("get_isValid") then local t = blade.target:call("get_position"); blade.x, blade.z = t.x, t.z end      -- from then on she stays over that place
+    if n ~= "Dart.Dart.Start" and n ~= "Dart.Dart.Loop" or not blade.x then return end
+    local x, z = blade.x - p.x, blade.z - p.z; local far = math.sqrt(x * x + z * z); if far < 0.01 then return end
+    local k = math.min(1.0, STEP / far); s:call("set_position", Vector3f.new(p.x + x * k, p.y, p.z + z * k))
+end
+-- An order she (or he) never takes up in the tattoos leaves a familiar out, unseen and deaf. Should one wait there, whoever gave it, it is begun here.
+local WAIT, EVENT = 20, 16                               -- frames; Character.SystemStatus.Event
+local waiting = {}
+local function wake(v, name, who)
+    local s = v:call(who.get); local c = s and s:call("get_cachedServantController"); local o = c and c:get_field(b("order")); local a = o and o:get_field("Action"); a = a and tostring(a) or ""
+    if a == "" or c:get_field(b("status")) ~= ACTIVE or node(s) ~= "Empty" or v:call("get_systemStatus"):call("getRawData") & EVENT ~= 0 then waiting[name] = nil; return end
+    waiting[name] = (waiting[name] or 0) + 1; if waiting[name] < WAIT then return end
+    waiting[name] = nil; L("%s was stuck in the tattoos with the order %s", name, a); begin(s, c, a)
+end
 re.on_application_entry("UpdateBehavior", function()
     local ok, v = pcall(getV); if not ok or not v then set, watch = nil, nil; return end
+    guarded("guide", guide, v); for name, who in pairs(WHO) do guarded("wake", wake, v, name, who) end
     if set ~= v:get_address() then set = v:get_address(); guarded("height", lower, v) end
     if watch then guarded("check", function()            -- CHECK
-        local function node(o) local f = o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", 0)) or "" end
         watch.f = watch.f + 1; local s = v:call(watch.who.get); local n = node(s)
         if n ~= watch.n and watch.f <= 90 then watch.n = n; local p, q = s:call("get_position"), v:call("get_position")
             L("CHECK   frame %d: %s at %s, %.1f m from V, %.1f higher, V at %s", watch.f, watch.name, n, math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2), p.y - q.y, node(v)) end

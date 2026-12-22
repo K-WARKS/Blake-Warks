@@ -20,6 +20,10 @@ local HIT = { [ONE] = { sets = { 80, 85 }, id = 20080, AttackDir = 15, damage = 
               [TWO] = { sets = { 81, 85 }, id = 20081, AttackDir = 11, damage = 50.0, StylishPoint = 150.0, DevilTriggerAdd = 19.2, HitDisableTime = 10.0 } }
 local BOTH = { DmgReactionValue = 50.0, DamageType = -1, DamageTypeLean = 1, DamageTypeBlown = -1, HitStopSpeed = 0.2, HitStopTime = 1.0, HitMarkAngle = 0,
                HitEffType = 6, HitSeType = 3, StylishTime = 300.0, HitBackDir = 0, BlownTransType = 0, SuctionParamID = -1, AttrPhysics = 1, AttackFlag = NODIE_DYING }
+-- His attack in the air (20/6000) goes through as well (K): the state bounces off when the one he hit isn't weakened (VFinishAttackCondition, FinishCheck 1 << JudgmentType.Repaired), and that one answer is no. It has its own hits,
+-- of 70 (100 powered up), and they move nobody, since the game lets them bounce off: they get the reaction of the ones on the ground.
+local AIR, AIRHITS, REPAIRED, CHECK = 6000, { 51, 55, 56, 57, 58 }, 16, 0x48
+local through = false                                    -- that attack, and it goes through
 local tune = state.combo or {}; state.combo = tune
 for k, x in pairs({ enabled = true, blend = 6.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
 
@@ -57,16 +61,18 @@ local function putBack()
     changed = {}
 end
 local function powered(v) local p = v:get_field("PhotonSword"); return p ~= nil and p:call("get_enable") == true end        -- the timer that taunt starts
+local function set(u, k, x)
+    local old = u:get_field(k); if type(old) ~= "number" then old = old and old:get_field("value__") end
+    if old ~= nil then changed[#changed + 1] = { u, k, old }; u:set_field(k, x) else error("no field " .. k) end
+end
+local function setOf(v, id) local u = v:call("get_cachedRequestSetCollider"):call("getRequestSetUserData(System.UInt32)", id); if not u then error("no hit " .. id) end return u:add_ref() end
+local function airNumbers(v)
+    putBack(); for _, id in ipairs(AIRHITS) do local u = setOf(v, id); for _, k in ipairs({ "DmgReactionValue", "DamageTypeLean", "DamageTypeBlown" }) do set(u, k, BOTH[k]) end end
+end
 local function numbers(v, hit)
-    putBack(); local damage = HIT[hit].damage * (powered(v) and POWERED or DAMAGE)
-    local rsc, h = v:call("get_cachedRequestSetCollider"), HIT[hit]
-    local function set(u, k, x)
-        local old = u:get_field(k); if type(old) ~= "number" then old = old and old:get_field("value__") end
-        if old ~= nil then changed[#changed + 1] = { u, k, old }; u:set_field(k, x) else error("no field " .. k) end
-    end
+    putBack(); local damage, h = HIT[hit].damage * (powered(v) and POWERED or DAMAGE), HIT[hit]
     for _, id in ipairs(h.sets) do
-        local u = rsc:call("getRequestSetUserData(System.UInt32)", id); if not u then error("no hit " .. id) end
-        u = u:add_ref()
+        local u = setOf(v, id)
         for k, x in pairs(BOTH) do set(u, k, x) end
         for _, k in ipairs({ "AttackDir", "StylishPoint", "DevilTriggerAdd", "HitDisableTime" }) do set(u, k, h[k]) end
         set(u, "DamageValue", damage); set(u, "GuardDmgValue", damage); set(u, "SameAttackID", h.id)
@@ -91,10 +97,17 @@ shared.ready, shared.weakenedNear = ready, weakenedNear  -- for Mirage Edge
 function shared.cane(v, hit) numbers(v, hit); active = hit end
 
 re.on_pre_application_entry("UpdateMotion", function()
-    local v = getV(); if not v then last, active = nil, nil; if #changed > 0 then pcall(putBack) end; return end
+    local v = getV(); if not v then last, active, through = nil, nil, false; if #changed > 0 then pcall(putBack) end; return end
     guarded("update", function()
         local m = (tune.enabled or active) and ready(v); if not m then return end
         local l = m:call("getLayer", 0); local b, id, f = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame")
+        if b == SWING_BANK and id == AIR then
+            if last ~= "air" or f < at then
+                if through then putBack() end
+                through = tune.enabled and not shared.mirage and (v:call("get_devilTriggerGauge") >= MIN_DT or powered(v))
+                if through and not weakenedNear(v) then guarded("air numbers", airNumbers, v) end      -- near a weakened one it may be the finish: nothing changed
+            end
+        elseif last == "air" and through then through = false; putBack() end
         if b == SWING_BANK and id == SWING and (last ~= "swing" or f < at) then
             local hit = last == ONE and TWO or ONE
             why = string.format("DT %.0f, powered %s, weakened enemy near %s, Mirage Edge %s, on %s", v:call("get_devilTriggerGauge"), tostring(powered(v)), tostring(weakenedNear(v)), tostring(shared.mirage ~= nil and shared.mirage ~= false), tostring(tune.enabled))
@@ -103,13 +116,18 @@ re.on_pre_application_entry("UpdateMotion", function()
                 numbers(v, hit); b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); active = hit
             end
         end
-        local now = b == BANK and id or b == EDGE and AGAIN[id] or b == SWING_BANK and (id == SWING and "swing" or (id == BOUNCE or id == BOUNCE_AIR) and "bounce") or "other"
+        local now = b == BANK and id or b == EDGE and AGAIN[id] or b == SWING_BANK and (id == SWING and "swing" or id == AIR and "air" or (id == BOUNCE or id == BOUNCE_AIR) and "bounce") or "other"
         if now == "bounce" and last ~= "bounce" then L("CHECK bounced off (%d) with %.0f DT; the last swing: %s", id, v:call("get_devilTriggerGauge"), why); why = "none since" end
         if now == "bounce" and last ~= "bounce" and shared.refuse and v:call("get_devilTriggerGauge") < MIN_DT and not powered(v) then shared.refuse(v:call("get_devilTriggerGauge")) end      -- why it bounces off
         last, at = now, f
         if active and type(now) ~= "number" then active = nil; putBack() end
     end)
 end)
+
+sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.VFinishAttackCondition"):get_method("evaluate"), function(args)
+    local no = false; if through then guarded("through", function() no = sdk.to_managed_object(args[2]):read_dword(CHECK) == REPAIRED end) end
+    thread.get_hook_storage().no = no
+end, function(r) return thread.get_hook_storage().no and sdk.to_ptr(0) or r end)
 
 -- a weakened enemy that gets hit anyway stays weakened
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
@@ -124,7 +142,7 @@ re.on_script_reset(function() pcall(putBack) end)
 
 return function()                                        -- the menu
     if not imgui.tree_node("Cane combo") then return end
-    local c, x = imgui.checkbox("Cane attack hits like Vergil's scabbard (three bars of DT, or powered up by his taunt; else it bounces off)", tune.enabled); if c then tune.enabled = x; save() end
+    local c, x = imgui.checkbox("Cane attack hits like Vergil's scabbard, in the air V's own goes through (three bars of DT, or powered up by his taunt; else it bounces off)", tune.enabled); if c then tune.enabled = x; save() end
     c, x = imgui.slider_float("Blend into the first hit (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; save() end
     imgui.tree_pop()
 end

@@ -796,7 +796,7 @@ local function follow(v)                                 -- after it: everything
             elseif THRUST[x[2]] then guarded(x[2], onV, THRUST[x[2]].id, THRUST[x[2]].life or 0.2, blade.hue and blade.glow.EmissiveColor_High)
                 guarded(x[2] .. ", plain", onV, THRUST[x[2]].id + PLAINLY, THRUST[x[2]].life or 0.2)
             elseif NERO.fx[x[2]] then guarded(x[2], onV, NERO.fx[x[2]].id, NERO.fx[x[2]].life or 1.0, blade.hue and blade.glow.EmissiveColor_High)
-            elseif x[2] == "wave" then if dash and dash.shadow then guarded("wave", onV, WAVES[dash.two and 2 or 1].id, 10.0); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
+            elseif x[2] == "wave" then if dash and dash.shadow then dash.wave = guarded("wave", onV, WAVES[dash.two and 2 or 1].id, 10.0); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
             elseif x[2] == "leap" then if dash and dash.alone then guarded("leap", onV, GROUND.leap.id, 10.0) end
             elseif not (dash and dash.drill) then guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
@@ -873,7 +873,7 @@ re.on_application_entry("UpdateBehavior", function()
     if try(function() return sdk.get_managed_singleton("app.GameManager"):call("get_isPause") end) == true
         or try(function() return v:call("get_GameObject"):call("get_UpdateSelf") end) == false then return end
     time = time + math.min(try(function() return v:call("get_deltaSec") end) or 0.0, 0.05)
-    for i = #running, 1, -1 do if time > running[i][2] then local c = table.remove(running, i)[1]; try(c.call, c, "finishAll") end end
+    for i = #running, 1, -1 do if time > running[i][2] then local r = table.remove(running, i); try(r[1].call, r[1], r[3] or "finishAll") end end
     if not tune.enabled then if blade then remove() end; return end
     guarded("load", load, LOOKS[state.canes.colour] or LOOKS[1]); guarded("colliders", colliders, v); guarded("bank", shared.ready, v)
     local pad = v:call("get_padInput"); local now = pad and pad:get_field("<buttonOnFlags>k__BackingField") or 0; local new = now & ~pressed; pressed = now
@@ -940,7 +940,12 @@ end)
 re.on_script_reset(function() pcall(remove); mute(nil); grown() end)
 
 -- for src/round_trip.lua
-shared.edge = { blade = function() return blade end, playing = function() return playing end, dash = function() return dash end, leaves = function() if dash and dash.shadow then leap = time + 1.5 end end, effect = function(id) return effect(id) end, sound = sound, material = material, place = place, remove = remove,
+shared.edge = { blade = function() return blade end, playing = function() return playing end, dash = function() return dash end, 
+    leaves = function()                                  -- V leaps: her wave is under his feet no longer (K); it ends, and what is left of it a moment later. Whether she is with him, for src/leap.lua
+        if not (dash and dash.shadow) then return false end
+        leap = time + 1.5; if dash.wave then for _, r in ipairs(running) do if r[1] == dash.wave then try(r[1].call, r[1], "finishAll"); r[2], r[3] = time + 0.1, "killAll" end end end
+        return true
+    end, effect = function(id) return effect(id) end, sound = sound, material = material, place = place, remove = remove,
     caught = function(v)                                 -- it is back: V puts it away, if his arm is free; no taunt, no book
         local l, whose = arm(v); if not whose or v:call("get_isDamage") then place("back"); sound(SND.back); return end
         place("hand"); l:call("changeMotion", BANK, 41, 0.0, 15.0, 2, 1); blade.away, blade.told = 41, nil

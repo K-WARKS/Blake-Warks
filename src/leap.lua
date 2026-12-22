@@ -38,10 +38,63 @@ local function ledge(v)
     return not shut
 end
 
+-- With Shadow under his feet she leaps, too, ahead of him along the same track (K). As after any dodge she melts up out of the puddle and leaps (motion 10/2: out of the ground by 8, at its highest at 20); that motion lands at 30, so from
+-- its stretched pose on she goes over into the loop of her own fall (1/2010, the same pose) and lands out of that (1/2020). The way is V's motion's, read out of it, a few frames ahead of him; she comes up to it out of the ground.
+local TRACK = { [0] = { 0, 0 }, { 0, 0 }, { 0.232, 0.225 }, { 1.238, 1.108 }, { 2.09, 1.899 }, { 2.722, 2.696 }, { 3.161, 3.389 }, { 3.43, 4.067 }, { 3.564, 4.732 }, { 3.6, 5.389 }, { 3.571, 6.041 }, { 3.482, 6.69 }, { 3.327, 7.34 }, { 3.101, 7.994 },
+                { 2.774, 8.652 }, { 2.281, 9.306 }, { 1.692, 9.971 }, { 1.037, 10.645 }, { 0.28, 11.323 }, { -0.54, 12.0 } }      -- 1/2150, every 3 frames: up, ahead
+local MELTS, FALLS, LANDS = { 10, 2 }, { 1, 2010 }, { 1, 2020 }
+local GOESOVER, ROUND = 24.0, 24.0                       -- the frame of the first from which the loop takes over; that of the loop at which it begins anew (26 long)
+local LEAD, FIRST, NEVER, LONGEST = 8.0, 3.0, 30.0, 150.0        -- frames ahead of V, and at the start; how long she may take to begin; after that she falls by herself
+local BODY, NOSE = 0.8, 1.0                              -- metres: the height at which walls are looked for, and how far before her
+local her = nil                                          -- { x, y, z: where V took off, yaw, late, t, at, down }
+local function smooth(x) x = math.max(0.0, math.min(1.0, x)); return x * x * (3.0 - 2.0 * x) end
+local function along(u)                                  -- V's way: up, ahead
+    local i = math.floor(u / 3.0); if i >= #TRACK then i = #TRACK - 1 end; local a, e, k = TRACK[i], TRACK[i + 1], u / 3.0 - i
+    return a[1] + (e[1] - a[1]) * k, a[2] + (e[2] - a[2]) * k
+end
+local function hits(a, e, filter) return sdk.get_managed_singleton(CS):call("castRay(via.vec3, via.vec3, via.physics.FilterInfo)", a, e, known("Filter", filter or "TerrainCheckPlayer")) end
+local function is(l, m) return l:call("get_MotionBankID") == m[1] and l:call("get_MotionID") == m[2] end
+local function carry(v)                                  -- after the motions, so that her own way in them doesn't count
+    local h, s, dt = her, v:call("get_shadow"), math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); local l = s:call("get_cachedMotion"):call("getLayer", 0)
+    if not h.t then
+        if is(l, MELTS) then h.t = 0.0; L("CHECK Shadow leaps, %.0f frames after him, as %s", h.late, node(s)) else h.late = h.late + dt; if h.late > NEVER then L("CHECK Shadow never leapt: %s", node(s)); her = nil end; return end
+    end
+    if h.down then if not h.asked and not is(l, LANDS) then her = nil end; return end
+    if not is(l, MELTS) and not is(l, FALLS) or h.t > LONGEST then L("CHECK Shadow off the track after %.0f frames, in %s", h.t, node(s)); her = nil; return end
+    h.t = h.t + dt; local up, ahead = along(h.t + FIRST + (LEAD - FIRST) * smooth((h.t - 6.0) / 16.0)); up = up * smooth((h.t - 3.0) / 16.0)
+    local sx, sz = math.sin(h.yaw), math.cos(h.yaw); local at = h.at or { x = h.x, y = h.y, z = h.z }; local to = { x = h.x + sx * ahead, y = h.y + up, z = h.z + sz * ahead }
+    if h.stopped or hits(Vector3f.new(at.x, at.y + BODY, at.z), Vector3f.new(to.x + sx * NOSE, to.y + BODY, to.z + sz * NOSE)) then      -- a wall: down before it
+        if not h.stopped then h.stopped = true; L("CHECK Shadow: a wall after %.0f frames", h.t) end; to.x, to.z = at.x, at.z
+    end
+    if h.t > 20.0 and to.y < at.y then
+        local top = at.y + BODY; local function floor(y) local a, e = Vector3f.new(to.x, top, to.z), Vector3f.new(to.x, y, to.z); return hits(a, e) or hits(a, e, "TerrainCheckEnemy") end
+        if floor(to.y) then
+            local lo, hi = to.y, top; for _ = 1, 7 do local m = (lo + hi) / 2; if floor(m) then lo = m else hi = m end end
+            to.y = lo; h.down, h.asked = true, true; L("CHECK Shadow lands after %.0f frames, %.1f m ahead, %.1f m up", h.t, ahead, to.y - h.y)
+        end
+    end
+    h.at = to; s:call("set_speedY", 0.0); s:call("set_rotation", Quaternion.new(math.cos(h.yaw / 2), 0.0, math.sin(h.yaw / 2), 0.0)); s:call("set_position", Vector3f.new(to.x, to.y, to.z))
+end
+local function pose(v)                                   -- before the motions
+    local h = her; if not h.t then return end; local s = v:call("get_shadow"); local l = s:call("get_cachedMotion"):call("getLayer", 0); local f = l:call("get_Frame")
+    if h.asked then h.asked = nil; l:call("changeMotion", LANDS[1], LANDS[2], 0.0, 4.0, 2, 1)
+    elseif h.down then return
+    elseif is(l, MELTS) and f >= GOESOVER and node(s):sub(-4) == ".End" then l:call("changeMotion", FALLS[1], FALLS[2], 0.0, 6.0, 2, 1)
+    elseif is(l, FALLS) and f >= ROUND then l:call("changeMotion", FALLS[1], FALLS[2], 0.0, 2.0, 2, 1) end
+end
+local function listen(v)                                 -- her attacks: remembered on the way, begun when she lands, as after the stab
+    local h = her; if not h.t or h.t < 12.0 then return end; local t = v:call("get_shadow"):call("get_cachedServantController"):call("getServantTrack", 0); if not t then return end
+    for _, k in ipairs({ "NormalAttack", "ComboAttack", "CommandAttack" }) do t:set_field(k .. "Reserve", not h.down); t:set_field(k .. "Start", h.down == true) end
+end
+for _, x in ipairs({ { re.on_application_entry, "UpdateMotion", "carry", carry }, { re.on_pre_application_entry, "UpdateMotion", "pose", pose }, { re.on_pre_application_entry, "UpdateBehavior", "listen", listen } }) do
+    x[1](x[2], function() if not her then return end; local ok, v = pcall(getV); if not ok or not v then her = nil; return end; local before = failed[x[3]]; guarded(x[3], x[4], v); if failed[x[3]] and not before then her = nil end end)
+end
+
 local function leap(v, yaw, why)
     go = { yaw = yaw, f = 0 }; way = nil; turn(v, yaw)
-    v:call(FULL, sdk.create_managed_string(JUMP), 0, 0.0, 4.0, 2, 0, true, true, false, 0); shared.edge.leaves()
-    local p = v:call("get_position"); L("CHECK off: %s, frame %.0f of the dash, at %.1f %.1f %.1f, %.0f degrees", why, shared.edge.playing().at, p.x, p.y, p.z, math.deg(yaw))
+    v:call(FULL, sdk.create_managed_string(JUMP), 0, 0.0, 4.0, 2, 0, true, true, false, 0)
+    local p = v:call("get_position"); her = shared.edge.leaves() and { x = p.x, y = p.y, z = p.z, yaw = yaw, late = 0.0 } or nil
+    L("CHECK off: %s, frame %.0f of the dash, at %.1f %.1f %.1f, %.0f degrees", why, shared.edge.playing().at, p.x, p.y, p.z, math.deg(yaw))
 end
 sdk.hook(sdk.find_type_definition("app.fsm2.player.SequenceTrackMove"):get_method("start"), function(args) thread.get_hook_storage().me = go and not go.told and args[2] or nil end, function(ret)
     local me = thread.get_hook_storage().me; if not me then return ret end

@@ -402,4 +402,10 @@ while now()[1] != 46: g.tick(1)
 g.tick(30); take('FX'); take('SOUND'); g.MADE = 0; g.play(0, 0); g.tick(3); g.RAWB = False; g.TAKES = True; g.tick(100); expect('jumped out of the charge: no wave, the bar kept, the glow and its sound ended', (g.MADE, g.DT, take('FX').count(-1), take('SOUND').count(407841494)), (0, 4000.0, 1, 1))
 L.execute('''EXPL=nil; local single=sdk.get_managed_singleton; local w=WAVES[1].o; HOOKD['app.player.pl0800.wp08_003.shell.DriveShell:createShell'][1]{nil, w}; EXPL=obj{get_GameObject=obj{}, get_Valid=true, get_isDelete=false, get_cachedHitController=obj{}, registRequestCollider=function(id) REQ[#REQ+1]='E'..id end}
   for k, h in pairs(HOOKD) do if k:find('ShellManager:createShell') then h[2](EXPL) end end; HOOKD['app.player.pl0800.wp08_003.shell.DriveShell:createShell'][2](0)''')
+# off Shadow's Skewer (src/leap.lua ends the dash): she isn't called, he goes on for as long as the drill is, in the two rounds of the motion's light
+L.execute("shared.drill={ on=function() return true end }; GOING=false; shared.leap={ going=function() return GOING end }"); fresh(); g.LOCK = g.FORWARD = True; g.BACKWARD = False; g.play(0, 0); take('CALLED'); take('FX'); g.play(20, 5000)
+seen = []
+for i in range(60): g.Z += 0.5; g.tick(1); seen.append((now(), round(g.L0.frame)))
+expect('on the drill: the dash, and on', ({x[0] for x in seen}, max(x[1] for x in seen) <= 27, take('CALLED')), ({(191, 37)}, True, [])); fx = take('FX'); expect('neither wave nor dust on it, the light again and again', (any(x in fx for x in (910, 911, 913, 914)), len(fx) > 8), (False, True))
+g.GOING = True; g.tick(20); L.execute('check()'); g.tick(3); expect('he leaps: no stab in between', now(), (191, 37)); g.GOING = False; g.tick(1); expect('someone met: the stab', now(), (191, 39)); L.execute('shared.drill, shared.leap = nil, nil'); g.play(0, 0); g.LOCK = g.FORWARD = False
 expect('no errors in it', [x for x in g.LOG.values() if 'error' in x], [])

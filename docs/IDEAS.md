@@ -34,9 +34,13 @@ Lock-on + direction + Shadow while she is in the tattoos should bring her straig
 - **How Shadow comes, first that fits** (`ServantAppear.Shadow.ConditionsList`, read in the game; `via.Range` = from, how much): in the air from 2.5 m up `Dart` (attack); on the ground, target within 6 m and 90 degrees, `AppearGroundAttack` (attack); in battle `Quick`; jogging or running `Run`; walking or standing `Walk`; else `Jump`.
 - She has a melted appearing, too (10/20, 10/30), and an attack out of the ground (10/10, 90 long).
 
-## Next: a jump out of Mirage Edge's Stinger at a ledge (K: as Dante's)
+## Built (v0.25.0, `src/leap.lua`): the leap out of Mirage Edge's Stinger at a ledge (K: as Dante's)
 Dante's three swords and Vergil's Force Edge all have a state `ToLongJump` (action `LongJump`, motions 0/1320 to 1322, 72 frames of flight) in their Stinger, but no transition of the state machine leads to it. It is used, with the condition `StingerJump`, by Dante's
-Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJump` state is empty and he has no motions for it. Dante's: he may attack, command or jump from frame 37 of 1320 on (remembered from 27), falls freely from 53, moved by `PositionControllerAction` over 72 frames; 1321 is the fall after it (all open), 1322 the landing. `StingerJump` looks for the ledge with a ray ahead and down.
+Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJump` state is empty and he has no motions for it. Dante's: he may attack, command or jump from frame 37 of 1320 on (remembered from 27), falls freely from 53, moved by `PositionControllerAction` over 72 frames; 1321 is the fall after it (all open), 1322 the landing. `StingerJump` (0x14144d4d0) does not look down: a ray 0.3 m up and 1.5 m ahead
+(`CollisionSystem.Filter.TerrainCheckPlayerFallStop`) must hit the wall that stops who walks or attacks at an edge (`MaskBits.Terrain.TbIgnoreFallStop` in what it hit, without `Attribute.TaDisableStingerJump`), and a ray back (`TerrainCheckPlayer`) must hit nothing. No such wall, no leap.
+- **The drill's floor:** three boxes, the floor and the two walls (`cachedTerrainColliders`), all switched together each frame (`setTerrainCollidersEnabled`), solid while V is in the sensor and hasn't the status `IgnoreSpecialTerrain`; only his finishers and Royal Fork's start set that, no ordinary attack.
+  Skewer's end (20/202, 52 long): she hears from 30, attacks from 35.
+- **Where a jump goes:** `SequenceTrackMove.setTargetAngle` (yaw); `JumpFront` sets it from the stick at its start, by `UsePadRotation`.
 
 ## Open or dropped
 - **Down trick** (out of the air to the ground, taken down by Shadow): K: only with a good animation. She has none made for it: her fall (0/2000 to 2020), melting and appearing. V: his fall and landing (1010, 1020).

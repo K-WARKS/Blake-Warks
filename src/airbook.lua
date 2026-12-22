@@ -64,7 +64,7 @@ re.on_application_entry("UpdateBehavior", function()
         local n, up = on(v, 0), on(v, UPPER); local book = begins(up, "DTRecovery")
         enemyStep(v, n); if v:call("isGround") then return end
         if book then if not free(n) and not aside(n) then v:call(FULL, sdk.create_managed_string("None"), UPPER, 0.0, 6.0, 1, 0, true, true, false, 0); end return end
-        if reading or up ~= "None" or not (begins(n, "BaseMove.Jump") or begins(n, "BaseMove.Fall")) or twice(n) or v:call("get_isRide") then return end
+        if reading or up ~= "None" or not (begins(n, "BaseMove.Jump") or begins(n, "BaseMove.Fall")) or twice(n) or v:call("get_isRide") or shared.leap and shared.leap.held() then return end
         local press = v:call("get_dtRecoveryPress"); if not press or not press:call("get_isSuccess") or not v:get_field("<saveData>k__BackingField"):get_field("DTRecovery") then return end
         v:call(ACTION, READ, UPPER, 0.0, 10.0, 1, 0, true, true); press:set_field("<timer>k__BackingField", 0.0)
     end)

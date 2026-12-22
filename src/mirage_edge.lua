@@ -473,7 +473,7 @@ local function familiar(v, who)                          -- its controller and s
     local status = c:get_field("<status>k__BackingField"); if status == 1 or status == 2 or status == 0 or status == 5 then return c, status end      -- with him, on his own, in the tattoos, taunting
 end
 local function full(v) return v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 end
-local function helper(v) return full(v) and "alone" or familiar(v, SHADOW) and "shadow" or nil end      -- what carries Stinger
+local function helper(v) return shared.drill and shared.drill.on() and "drill" or full(v) and "alone" or familiar(v, SHADOW) and "shadow" or nil end      -- what carries Stinger
 local function airHelper(v) return full(v) and "alone" or familiar(v, TOW) and "griffon" or nil end
 local function next(v, was, b, id, f)                    -- the motion to put in the place of V's, its blend, and the frame to begin at
     if not blade or blade.going then return end
@@ -508,17 +508,17 @@ local function next(v, was, b, id, f)                    -- the motion to put in
     -- pressed late, the cane's arm has long moved on: 2 frames made it jump by half a metre (K's clip)
     return new, (was == 17 or new == 17) and 10.0 or new == 12 and 8.0 or new == FIRST and tune.blend or new > ONTO and 6.0 or math.min(tune.blend, 4.0)
 end
-local function dashEnd() return READY + (dash.air and GOES.reach or dash.two and FARTHER or REACH) / STEP end
+local function dashEnd() return dash.drill and 999 or READY + (dash.air and GOES.reach or dash.two and FARTHER or REACH) / STEP end
 -- Vergil's light and black smoke of the dash: in his motion they begin anew every 8 frames, and end with it. With Shadow only the light: her wave is dark enough (K)
 local lights = {}
 local function rush(on, what)                             -- what: "rush", "air" or Million Stab's "flurry", which also begins anew with each round
     for _, c in ipairs(lights) do try(c.call, c, "finishAll") end; lights = {}
     if not on then return end
     lights[1] = request(blade.body, blade.vgo, THRUST[what].id, blade.hue and blade.glow.EmissiveColor_High)
-    if what == "flurry" or not dash.shadow then lights[2] = request(blade.body, blade.vgo, THRUST[what].id + PLAINLY) end
+    if what == "flurry" or not dash.shadow and not dash.drill then lights[2] = request(blade.body, blade.vgo, THRUST[what].id + PLAINLY) end
 end
 local function arrived(v, id, f)                         -- is it time for the stab?
-    if id == SPOT or id == AIRSPOT then return f >= READY elseif id ~= RUSH and id ~= AIRRUSH or not dash then return false end
+    if id == SPOT or id == AIRSPOT then return f >= READY elseif id ~= RUSH and id ~= AIRRUSH or not dash or shared.leap and shared.leap.going() then return false end
     local p = v:call("get_GameObject"):call("get_Transform"):call("get_Position"); local d = dash
     if d.f and f - d.f > 0.5 and d.f > READY then          -- hardly moving: a wall, or someone who can't be hit
         local x, z = p.x - d.x, p.z - d.z; d.stuck = x * x + z * z < (0.12 * (f - d.f)) ^ 2 and (d.stuck or 0) + 1 or 0
@@ -581,6 +581,7 @@ local function start(v, l, b, id, f)                     -- before the motion up
         end
     end
     if new and playing and playing.id == 47 and b ~= BANK then new, blend, frame = shared.drive.keep(new, blend, frame) end      -- the game's attack from a press Drive's window kept (src/drive.lua)
+    if not new and dash and dash.drill and playing and b == BANK and id == RUSH and f >= 26.0 then new, blend, frame = RUSH, 0.0, f - 16.0; playing.at = frame - 0.01 end      -- the drill is longer than the motion: two of its rounds again (8 frames each), with the light and the whoosh
     if (new == STAB or new == MILLION.id) and dash and dash.shadow then leap = time + 1.5 end
     if new == STAB or new == AIRSTAB or new == MILLION.id or new == MILLION.last then rush(false) end
     if new then
@@ -797,7 +798,7 @@ local function follow(v)                                 -- after it: everything
             elseif NERO.fx[x[2]] then guarded(x[2], onV, NERO.fx[x[2]].id, NERO.fx[x[2]].life or 1.0, blade.hue and blade.glow.EmissiveColor_High)
             elseif x[2] == "wave" then if dash and dash.shadow then guarded("wave", onV, WAVES[dash.two and 2 or 1].id, 10.0); guarded("shadow's sound", sound, SHADOW_SOUND, true) end
             elseif x[2] == "leap" then if dash and dash.alone then guarded("leap", onV, GROUND.leap.id, 10.0) end
-            else guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
+            elseif not (dash and dash.drill) then guarded(x[2], onV, GROUND[x[2]].id, 10.0) end
         end end
         if s.voice and from < s.voice[1] and f >= s.voice[1] then
             local said = s.full and full(v) and s.full or s.voice[2]
@@ -939,7 +940,7 @@ end)
 re.on_script_reset(function() pcall(remove); mute(nil); grown() end)
 
 -- for src/round_trip.lua
-shared.edge = { blade = function() return blade end, playing = function() return playing end, effect = function(id) return effect(id) end, sound = sound, material = material, place = place, remove = remove,
+shared.edge = { blade = function() return blade end, playing = function() return playing end, dash = function() return dash end, leaves = function() if dash and dash.shadow then leap = time + 1.5 end end, effect = function(id) return effect(id) end, sound = sound, material = material, place = place, remove = remove,
     caught = function(v)                                 -- it is back: V puts it away, if his arm is free; no taunt, no book
         local l, whose = arm(v); if not whose or v:call("get_isDamage") then place("back"); sound(SND.back); return end
         place("hand"); l:call("changeMotion", BANK, 41, 0.0, 15.0, 2, 1); blade.away, blade.told = 41, nil

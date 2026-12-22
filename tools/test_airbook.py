@@ -3,6 +3,7 @@ import sys
 from lupa import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
+shared = {}
 LOG, HOOKS, CALLS = {}, {}, {}
 b = function(k) return "<"..k..">k__BackingField" end
 function obj(kind, m, f, a) return { f=f or {}, get_address=function() return a or 1 end, get_field=function(s,k) local x=s.f[k]; assert(x~=nil, kind.." has no field "..k); return x end, set_field=function(s,k,x) assert(s.f[k]~=nil, kind.." has no field "..k); s.f[k]=x end,

@@ -12,12 +12,24 @@ local function out(act)
     local shell = act:get_field("cachedCannonShell"); local v = getV(); local s = v and v:call("get_shadow"); local owner = shell and shell:get_field(b("cachedEm5801"))
     if not s or not owner or owner:get_address() ~= s:get_address() then return end      -- a hostile Shadow has one, too
     shell:write_float(RATE, 0.0); shell:write_float(RATE + 4, 0.0)
-    local t = shell:call("get_GameObject"):call("get_Transform"); drill = { act = act:get_address(), a = t:call("getJointByName", "Head"), z = t:call("getJointByName", "whip13"), f = 0 }
+    local t = shell:call("get_GameObject"):call("get_Transform"); drill = { act = act:get_address(), me = act, shell = shell, a = t:call("getJointByName", "Head"), z = t:call("getJointByName", "whip13"), f = 0 }
     if not drill.a or not drill.z then drill = nil end
 end
 local td = sdk.find_type_definition("app.fsm2.enemy.em5801.weapon.WeaponEm5801_12_02")
 sdk.hook(td:get_method("start"), function(args) thread.get_hook_storage().me = sdk.to_managed_object(args[2]) end, function(r) local me = thread.get_hook_storage().me; if me then guarded("start", out, me) end return r end)
 sdk.hook(td:get_method("end"), function(args) if drill and sdk.to_int64(args[2]) == drill.act then L("CHECK out for %d frames", drill.f); drill = nil end end, function(r) return r end)
+-- Stinger goes off it (leap.lua): from then on neither floor nor walls, which would hold him back at its sides, and her timer runs out at once: she ends the move and is free.
+sdk.hook(td:get_method("update"), function() end, function(r) if drill and drill.gone then guarded("walls", function() drill.me:call("setTerrainCollidersEnabled", false) end) end return r end)
+local function leave() drill.gone, drill.on = true, false; drill.me:call("setTerrainCollidersEnabled", false) end
+local OVER = 60.0                                        -- so many times as fast: the loop is 60 frames long
+local function hurry() local s = drill.shell; s:write_float(RATE, OVER); s:write_float(RATE + 4, OVER); s:call("set_timeSpeedRate", OVER) end
+-- where V stands on it: its direction, how far along, how long it is, how far beside the middle (as in catch)
+local function where(v)
+    local d = drill; if not d or d.gone then return end
+    local p, a, z = v:call("get_position"), d.a:call("get_Position"), d.z:call("get_Position"); local x, w = z.x - a.x, z.z - a.z; local far = math.sqrt(x * x + w * w); if far < 1.0 then return end; x, w = x / far, w / far
+    return { x = x, z = w, far = far, along = (p.x - a.x) * x + (p.z - a.z) * w, side = (p.x - a.x) * -w + (p.z - a.z) * x }
+end
+shared.drill = { on = function() return drill ~= nil and drill.on == true end, where = where, leave = leave }
 local function node(o) local f = o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", 0)) or "" end
 -- He comes down beside it or a little too low: he is led to its middle, and up onto it. Only in a jump or a fall, on his way down, and not if he moves away from it himself.
 local function catch(v)
@@ -41,5 +53,5 @@ end
 re.on_application_entry("UpdateBehavior", function()
     if not drill then return end
     local ok, v = pcall(getV); if not ok or not v then drill = nil; return end
-    guarded("catch", catch, v)
+    if drill.gone then guarded("hurry", hurry) else guarded("catch", catch, v) end
 end)

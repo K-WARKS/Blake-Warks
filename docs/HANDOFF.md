@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.24.4-alpha (on K's PC; only logging differs from v0.24.3, which K accepted). **Next: the Stinger from the Skewer, with the jump at ledges (item 0, 1b).** Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.25.0-alpha (script only, on K's PC, **waiting for his run**; K accepted v0.24.3). **Next: his run of the leap out of Stinger, off the Skewer and at ledges (item 0, 1b).** Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -18,11 +18,10 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
       Shadow by way of one frame of `Wait` (a move's first frame is lost straight from `Empty`; Skewer's cannon hangs on it; log: the drill now hits at 147 every time). Whatever leaves an order waiting there for 20 frames is begun, too (`wake`, "was stuck").
       Shadow is a puddle, goes under the floor to where the move can hit and comes up there (`MOVES`, `plunge`, `diving`, `sink`), as far as the game's `OrderArea` (9 m) + 2 m; Skewer at V's side. Griffon's back attack begins at V's side (K: seems to work; once he ended up high and to the side).
    1b. **V on the Skewer: accepted by K (v0.23.0)** (`src/skewer.lua`, `tools/test_skewer.py`): out for as long as he stands on it, led onto it. He can't walk off its sides (the game's walls; K: good).
-       **Next: Stinger from the Skewer (settled with K, 2026-12-22, to be built together with the jump at ledges).** Now he drops through (she is his wave for it and the Skewer at once) and it fails. (1) With or without full DT: the drill is the wave, she carries him along it and launches him from its tip.
-       (2) An enemy before the tip: the stab as ever, no launch. (3) The locked enemy not roughly in line with the drill: he launches off the side towards him; K wants a Stinger square to the Skewer possible, too. (4) Free in the air (attack, double jump, book) with Dante's timing (K): remembered from frame 27, free from 37. Shadow ends the Skewer as he leaves it and is free.
-       **The motion is V's own: 1/2150, his leap out of Shadow's sprint** (`ShadowDash._Move._Jump`; 63 frames, 3.5 m up, 12 m far, free fall from 50; its own flags let him jump at 10 and do all at 15), landing 1/2120 (`pl0200_Dash_Shadow_End`) or 0/1130 at a run. So nothing of Dante's has to be put on V, for the ledges neither,
-       and perhaps no new file is needed: the state exists. Not looked at on the model yet.
-       Known: the walls at the sides of the floor (`WeaponEm5801_12_02`, `WallSize`, `WallOffset`) hold him back and have to go for it; floor from joint `Head` to `whip13`; her timer runs again when he leaves the sensor. Dante's own: facts in IDEAS.
+       **The leap out of Stinger, off the drill and at a ledge: built (v0.25.0), not run by K yet** (`src/leap.lua`, `tools/test_leap.py`; settled with K, 2026-12-22). (1) With or without full DT the drill is the wave: he runs on it to its end and leaps off. (2) An enemy before that: the stab as ever.
+       (3) The target more than 30 degrees off its line: off its side towards him, as the dash begins. (4) Dante's timing (K): remembered from 27, free from 37. Shadow's timer runs out as he leaves it. The ledge is found as Dante's Stinger does it (IDEAS).
+       The motion is V's own (1/2150, his leap out of Shadow's sprint), put into the state of his jump forward. Not into its own (`ShadowDash._Move._Jump`): over that stands a transition to the sprint's end (`ShadowDashEnd`), which most likely asks for her as his sprint.
+       To look at in the log (`[UBW leap] CHECK`, `[UBW skewer] CHECK`): "off: no ground" = he lost the floor in the dash; "never began"; the frames until "left" (63 = nothing pressed). The blade goes to his back at once as he leaves; not looked at in the game.
    1c. **Reading in a jump: done, accepted by K (v0.24.3)** (`src/airbook.lua`, `tools/test_airbook.py`): opened in the air, kept over a jump and a landing, falls as ever; closed by the double jump, the glide, Griffon's dodge, attacks, hits. Shadow's dodges to the side leave it open, too (K, v0.24.1: "looks sick").
        The line goes on over an enemy step (K, v0.24.2: works): its motion stops all of V's voices at frame 1; the events are off from the order on, `Player.enemyStep`.
        **Landing while he walks (K, v0.24.3: "the same as his walk and jump and walk").** The game's rule after a jump (`LandingCondition`, 0x141144480): long fall, no stick or stick <= 0.65 = the landing (`FallEnd`, 0/1020), else he runs on. With the book it is always the landing (he walks, but the stick is all the way over).
@@ -35,8 +34,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
       Her attack out of the ground and her air attack led over a near enemy are accepted.
    2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks one of Shadow's attacks on arrival (`AppearNo` 3 or 4) that stays (K: nothing of the game's is to be removed). Recall held + tap stays the plain summon.
    3. The look of Griffon, if K wants more than effect and sound: cut out of his hole (`Em5800WarpHoleShaderAction`: `warpRadiusMatCtrl`, `warpPositionMatCtrl`); two or three speeds for K to pick from.
-   - After that: the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's; IDEAS).
-   - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/skewer.lua`, `src/cane_combo.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
+   - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/skewer.lua`, `src/leap.lua`, `src/cane_combo.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
      *A familiar that can't be summoned for a while after a load into the Void* (K, twice; not in his run of v0.21.0). `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead).
      *Air summons near the ground* (K): **cause found.** Shadow called in the air comes as an attack (`AppearNo` 4, `Dart`), but only with 2.5 m under V (`GilverParameter.ServantAppear.Shadow.ConditionsList`, `MyHeight`); a jump's top is about that. `src/arrive.lua` sets it to 0.5 m; the log of v0.22.1 shows `Dart` from 0.65, 1.73 and 2.40 m. K: she came down past an enemy close to V. The blade turns where she is put and only drifts with V's jump, so with a target within 6 m she is now led over him while she takes shape (30 frames) and stays there (`guide`).
    - The crash on starting Genesis is gone with `configs/runtime.args` (K, 2026-12-22); see Lessons.
@@ -141,7 +139,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
    `docs/CANES.md`, Item 1. After restoring the kit, copy into `src13`: out55, 59, 60, 61 and `sh/out14/…/pl0200_override.motfsm2.31`, then `tools/unzst.py ../w/src13`.
-5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, `tools/test_arrive.py src/arrive.lua`, the kit's `mock9.py <built script>`.
+5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, `tools/test_arrive.py src/arrive.lua`, `tools/test_skewer.py src/skewer.lua`, `tools/test_airbook.py src/airbook.lua`, `tools/test_leap.py src/leap.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.
@@ -151,5 +149,5 @@ Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframew
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
-`src/` twelve Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
+`src/` fifteen Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
 MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.

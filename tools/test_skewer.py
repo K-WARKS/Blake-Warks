@@ -3,7 +3,7 @@ import sys
 from lupa import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
-LOG, HOOKS = {}, {}
+LOG, HOOKS, shared = {}, {}, {}
 function P(x,y,z) return { x=x, y=y, z=z } end; Vector3f = { new=P }
 function obj(kind, m, f, a) return { f=f or {}, m={}, get_address=function() return a or 1 end, get_field=function(s,k) local x=s.f[k]; assert(x~=nil, kind.." has no field "..k); return x end,
   call=function(s,k,...) local x=m[k]; assert(x~=nil, kind.." has no method "..k); if type(x)=="function" then return x(...) end return x end, write_float=function(s,o,x) s.m[o]=x end } end

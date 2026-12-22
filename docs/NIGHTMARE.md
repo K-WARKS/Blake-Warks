@@ -1,0 +1,53 @@
+# Nightmare
+
+_Measured in the game's files and code, 2026-12-22. Nothing here was measured in the running game. Frames are 1/60 s. "EV" = Enhanced V. Tools (kit): `nmtab.py` (windows, turns, hits of all motions), `swing.py` (what swings against what hits), `rcdiff.py`, `scndiff.py`, `lit.py`, `cond.py`._
+
+## How he takes orders
+- **Only ridden.** `updateCommand` (his part), `updateNightmareCombo`, `updateNightmareDelayCombo` begin with `isRide`. On foot he is all AI (`em5802_nightmare_auto_servant.bhvt`, not read yet: `bhvt.py` can't parse a `.bhvt.30`).
+- `ServantController.checkCancelBit` (0x140437090) decides on every press: in the motion's **Start** window it is done, in its **Reserve** window it is remembered (`cancelReserveBit` 0xa0, a bit per kind) and done when Start opens; **in neither it is thrown away.**
+- The windows are fields of `Em5802ServantTrack` (from the motion's track): NormalAttack 0x50/51, DelayAttack 0x52/53, ComboAttack 0x54/55, CommandAttack 0x56/57 (Strongpoint, Illegal Move), Jump 0x5a/5b, AllReserve 0x5f, AllStart 0x60, BanRide 0x61, RotationSpeed 0x64.
+  All functions but the two combo ones also read AllReserve and AllStart. No motion of his uses AllReserve. AllStart is also where the stick may walk him out.
+- V may order Shadow and Griffon while he rides (their functions don't ask for `isRide`; not tried); reading (`updateDTRecoveryCancel`) is refused.
+
+| Move (motion) | first hit | press remembered from | done from | walks out from |
+|---|---|---|---|---|
+| Combo A 1 (20/0) | 69 | 95 | 126 | 178 |
+| the same out of a turn, target over 75 degrees off (20/1, 20/2) | 93, 95 | 130, 135 | 160, 165 | 232, 280 |
+| Combo A 2 (20/10) | 56 | 80 | 90 | 205 |
+| Combo A 3 (20/20) | 89 | 160 | 165 | 250 |
+| Combo B: start, loop, end (20/50 to 52) | 95 | end: 155 | 165 | 200 |
+| Desperado landing (20/120) | 7 | **187 (5 frames)** | 192 | 245 |
+| Strongpoint (20/1000, 1010) | beam 25 to 50, burst 30 later | 70 | 100 | 145 |
+| Critical Position (20/1050) | beam 35 to 65 | 75 | 105 | 150 |
+| Domination: start, hold, end (20/2000 to 2020) | beam 292 | end: 224 | 234 | 280 |
+| Jump (0/1000, 1100) / landing (0/1020, 1120) | landing 0 | 55 / **80 (5 frames)** | 60 / 85 | landing 100, 120 |
+| Illegal Move: start 62, then forward / back (0/9060, 9150) | 30 / 40 | 75 / 70 | 80 / 75 | 110 / 140 |
+| Turn on the spot (1/8000 to 8110) | | orders: never | 50 to 60 | 50 to 60 |
+| Arrival out of the ground (10/0), mounting from 129 | 7 | **451** | 461 | 461 |
+| Arrival by portal (10/200 to 202), mounting from 189 | 6 of the landing | landing: 167 | 177 | 177 |
+| Arrival through a wall (10/10, 20, 100 to 102) | | 557, 200, landing 336 | 10 later | 567, 210, 346 |
+
+## Turning and walking
+- Walk 1.46 m/s (4.0 m in 164), start 46 frames, stop 100. Behemoth: run 3.4 m/s, rush 5.5 (times 1.2).
+- Stick up to 80 degrees off his nose: he only creeps round, `RotationSpeed` 0.45 degrees a frame (0.25 in the start). From 80 (90 out of the stop): a turn on the spot, 90 and 180 alike done at frame 72. So 79 degrees take 176 frames, 180 take 72. Behemoth: 1.6 to 2.0 a frame.
+- `RotationSpeed` is degrees per frame (`ServantCommonAction.updateHoming`: times pi/180 times deltaTime). HomingType Always (walk, jump, Combo B's loop) follows the stick; **Target (all attacks) follows the target, never the stick.**
+- `Em5802Track.RotateSpeed` belongs to the boss; the familiar doesn't read it.
+- `WorkRateSpeed` (track) multiplies his whole time (`Character.doCommonCharacterLateUpdate`).
+
+## Being hit
+- `ServantController.onDamageCalcEnd`: each unguarded hit sets his time to **0.3 for 25 frames** (`ServantParameter.Damage.HitSlow`), a new hit begins it anew. It stretches all of the above.
+- A stagger (`Damage.DamageStandS`, throws away the waiting order) only under a quarter of his health (100000), at most every 120 frames.
+
+## Hits against what one sees
+- Combo A 1 to 3, turning punches: 1.9 to 2.0 m around the fist while it strikes. Fine.
+- **Combo B's loop: the arms' shapes stay 3.1 m and more above the ground;** they go over the head of anything of V's size. Below there is only a pillar of 1.3 m around him with 30 damage (arms: 55). Its start (from 1.2 m) and end reach down.
+- **Desperado: both fists come down at up to 72 m/s with no hit of their own.** Falling: 1.7 m around the chest, in the loop only; then nothing for 6 frames; the shock 7 to 11.
+- Laser: the beam itself has 0 damage; bursts of 3 m follow 30 frames after it. The game's design.
+
+## DT
+- He drains 2.0 a frame (Trigger Heart 1.2), ridden times 0.4; attacks ridden times 0.9 (0.75). Prices: A 250, 250, 450; B 550; Desperado 500; Strongpoint 850, Critical 300, Domination 3000; jump and Illegal Move free.
+
+## Enhanced V
+- Speeds: walk x2.8, turn on the spot x2.6, turning punches x1.85, A1 and A2 x1.57 (1.1 x WorkRateSpeed 1.43), Desperado x1.54 and x1.43, rest x1.1 to 1.2. Creeping round stays 0.45, so his circle grows from 3 to 9 m.
+- Windows hardly touched (A1 remembered from 80 instead of 95; landings 70; Desperado still 5 frames, 3.5 at its speed). HitSlow untouched. Attacks still ignore the stick.
+- Not in its list: ridden he drains 2.77 a frame instead of 0.8; jump and Illegal Move cost 250; the camera no longer swings to his arrival; mounting out of the ground from 50 instead of 129.

@@ -12,7 +12,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0a. **Now: Nightmare.** K: "it sucks that this thing [the Behemoth] feels more responsive to control than Nightmare". He wants, in this order: what Enhanced V does with Nightmare; what is wrong with Nightmare in the game itself; what of it we fix, with or without Enhanced V's ways. Then a grill-me talk, then small steps.
-   Where to begin, what is there and what to ask: `docs/IDEAS.md`, *Nightmare's handling*.
+   **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). Now the grill-me talk; nothing is built yet.
 0b. **The mount from behind (v0.32.2), to be judged by K.** He got neither ride nor finish now and then at its rear. `weakenedNear` (`src/cane_combo.lua`) measured 4 m to its root, but its hip is 1.5 m and its tail up to 4.3 m behind that, and V's catch reaches 2.25 m: he did the combo, which catches nothing. Now also to its joints.
    And the book counts as held when V Attack goes down, not only at the catch 13 to 18 frames later. The hit log and the test button are out.
 0c. After Nightmare: an Empusa Queen as a bare test, then the wishes (IDEAS, *Riding other enemies*). V's glide in one motion (v0.28.0) is not judged yet.

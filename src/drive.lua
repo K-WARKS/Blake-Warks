@@ -159,7 +159,7 @@ re.on_application_entry("UpdateBehavior", function()
             if level ~= od.level then od.level = level; guarded("glow", glowing, level) end
         end
     end
-    if not shared.mirage or not shared.skill("drive") then step, asked = 0, false; return end
+    if not shared.mirage or shared.riding or not shared.skill("drive") then step, asked = 0, false; return end
     local e = edge.blade(); if e then guarded("load", load, e.look); if shared.skill("overdrive") then guarded("load", load, e.look, "overdrive") end end      -- at hand before it is needed: the first one had none (K's log)
     guarded("input", input, v, dt * 60.0)
 end)

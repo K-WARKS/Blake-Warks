@@ -1,0 +1,78 @@
+"""Stand-in for src/ride.lua : V rides the Behemoth.   usage: python3 tools/test_ride.py src/ride.lua"""
+import sys, math
+from lupa.lua54 import LuaRuntime
+L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
+L.execute('''
+LOG, HOOK, CB, STORE = {}, {}, {}, {}; state, shared = {}, { refuse=function() REFUSED=(REFUSED or 0)+1 end }; function save() end
+function P(x,y,z) return { x=x, y=y, z=z } end; Vector3f={ new=P }; Quaternion={ new=function(w,x,y,z) return { w=w, x=x, y=y, z=z } end }
+function obj(kind, m, f, a) local o; o={ add_ref=function(s) return s end, get_address=function() return a or 1 end, get_type_definition=function() return { get_full_name=function() return kind end } end,
+  get_field=function(s,k) local x=f and f[k]; assert(x~=nil, kind..": "..k); return x end, set_field=function(s,k,x) assert(f[k]~=nil,k); f[k]=x end,
+  call=function(s,k,...) k=k:match("^[%w_]+"); local x=m[k]; assert(x~=nil, kind.." has no method "..k); if type(x)=="function" then return x(...) end return x end }; return o end
+LEN={ [4000]={ [0]=120, [1000]=120, [10]=98, [20]=139, [30]=139, [40]=192, [1010]=98, [1020]=139, [1030]=139, [1040]=121 }, [1]={ [50]=69, [51]=70, [52]=99 }, [20]={ [10]=210, [20]=168, [21]=168, [30]=242, [40]=118, [41]=25, [42]=195, [50]=590, [103]=100, [110]=99, [111]=80, [113]=117, [114]=130, [115]=239 } }
+function lay(M) return obj("Layer", { get_MotionBankID=function() return M.b end, get_MotionID=function() return M.i end, get_Frame=function() return M.f end, get_EndFrame=function() return LEN[M.b][M.i] end, set_Frame=function(f) M.f=f end, set_Speed=function(x) M.s=x end,
+  changeMotion=function(b,i,f) assert(LEN[b] and LEN[b][i], b.."/"..i); M.b, M.i, M.f, M.s = b, i, f, 1; M.n=(M.n or 0)+1 end }) end
+VM, EM = { b=4000, i=1000, f=119, s=1 }, { b=4000, i=0, f=119, s=1 }; VP, EP, VQ, EQ = P(0,1,1), P(0,0,0), { w=1,x=0,y=0,z=0 }, { w=1,x=0,y=0,z=0 }
+NODE, DT, ARMOR, FLOOR, CLIFF, CLOCK, VAR = "x", 3000.0, 0, 0, 999, 0, true
+JAWT = obj("Joint", { get_Position=function() return P(EP.x,EP.y+1.3,EP.z) end, get_Rotation=function() return EQ end }); ROOT = obj("Joint", { get_LocalPosition=P(0,0,0), get_LocalRotation={ w=1,x=0,y=0,z=0 } })
+EHC = obj("HitController", {}, {}, 70)
+E = obj("app.Em0400", { get_cachedMotion=obj("Motion", { getLayer=lay(EM) }), get_position=function() return EP end, set_position=function(p) EP=p end, get_rotation=function() return EQ end, set_rotation=function(q) EQ=q end, get_cachedHitController=EHC, set_speedY=0,
+  get_GameObject=obj("GO", { get_Transform=obj("T", { getJointByName=JAWT }) }), setAllBreakCore=function() ARMOR=1 end, setAllBreakPartsControlOnly=0 }, setmetatable({}, { __index=function(_,k) return ARMOR end }), 60)
+PADF = { ["<buttonOnFlags>k__BackingField"]=0, ["<axisMagnitudeL>k__BackingField"]=0, ["<axisRaw_L>k__BackingField"]=P(0,0,0) }; PAD = obj("PadInput", { isFrontInput=function() return FRONT==true end }, PADF)
+VHC = obj("HitController", {}, {}, 80)
+V = obj("PlayerV", { get_cachedMotion=obj("Motion", { getLayer=lay(VM) }), get_position=function() return VP end, set_position=function(p) VP=p end, get_rotation=function() return VQ end, set_rotation=function(q) VQ=q end, get_deltaSec=1/60, get_padInput=PAD, get_devilTriggerGauge=function() return DT end,
+  addDevilTriggerGauge=function(x) DT=math.max(0,DT+x) end, get_cachedHitController=VHC, get_GameObject=obj("GO", { get_Transform=obj("T", { getJointByName=function(n) assert(n=="root"); return ROOT end }) }) }, { ["<cachedMotionFSM2>k__BackingField"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) }, 50)
+function getV() return V end
+CAST = obj("CS", { castRay=function(a,c) local n=20; for k=0,n do local y=a.y+(c.y-a.y)*k/n; local z=a.z+(c.z-a.z)*k/n; if y<FLOOR or z>CLIFF then return true end end return false end })
+EMAN = obj("EM", { getAliveEnemyList=obj("List", { get_Count=1, get_Item=E }) })
+sdk = { get_managed_singleton=function(n) return n=="app.CollisionSystem" and CAST or EMAN end, find_type_definition=function(t) return { get_method=function(_,n) return t..":"..n end, get_field=function() return { get_data=function() return {} end } end } end, hook=function(m,a,z) HOOK[m]={ a, z } end,
+  to_int64=function(x) return type(x)=="number" and x or x:get_address() end, to_managed_object=function(x) return x end, to_ptr=function(x) return x end, PreHookResult={ SKIP_ORIGINAL="skip" },
+  get_primary_camera=function() return obj("Cam", { get_GameObject=obj("GO", { get_Transform=obj("T", { get_AxisZ=P(0,0,-1) }) }) }) end }
+thread = { get_hook_storage=function() return STORE end }; log = { info=function(x) LOG[#LOG+1]=x end }
+re = { on_pre_application_entry=function(n,f) CB["pre"..n]=CB["pre"..n] or {}; table.insert(CB["pre"..n], f) end, on_application_entry=function(n,f) CB[n]=CB[n] or {}; table.insert(CB[n], f) end }
+function run(n) for _, f in ipairs(CB[n] or {}) do f() end end
+function caught(id) if HOOK["app.character.Character:setCaughtTargetMotion"][1]{ 0, V, 4000, id } ~= "skip" then EM.b, EM.i, EM.f, EM.s = 4000, id, 0, 1 end end
+SB = obj("SetBool", { set_timer=function(x) CLOCK=x end }, { SetTimer=300.0, Status=false })
+LOOPN = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
+-- the way of a motion's root, per frame, ahead
+WAY = { [1]={ [50]=1.41/69, [51]=3.93/70 }, [20]={ [110]=4.6/99, [111]=7.3/80, [30]=-8.67/242 } }
+function goal(n) NODE=n; if n==LOOPN..".Normal" then VM.b, VM.i, VM.f = 4000, 1010, 0; caught(10) elseif n:find("Attack") then VM.b, VM.i, VM.f = 4000, 1020, 0; caught(20) elseif n:find("Finish") then VM.b, VM.i, VM.f = 4000, 1040, 0; caught(40) end end
+function frame()
+  run("preUpdateBehavior")
+  if NODE:sub(1,#LOOPN)==LOOPN then
+    HOOK["app.fsm2.SetBool:update"][1]{ 0, SB }; CLOCK=CLOCK+1; if CLOCK>=300 then VAR=false end
+    local st = JUMP and 1 or 0; HOOK["app.fsm2.player.ButtonCheckCondition:evaluate"][1]{ 0, obj("Cond", {}, { GameAction=2, Type=3 }) }; st = HOOK["app.fsm2.player.ButtonCheckCondition:evaluate"][2](st)
+    if st==1 then goal("Checkmate.FinishDedicated.Em0400.Normal.Finish.Jump") elseif NODE==LOOPN..".Normal" and not VAR then goal("Checkmate.FinishDedicated.Em0400.Normal.Finish.Normal")
+    elseif NODE==LOOPN..".Normal" and SWING then goal(LOOPN..".LeftAttack") elseif NODE==LOOPN..".LeftAttack" and VM.f>=97 then goal(LOOPN..".Normal") end
+    local w = WAY[EM.b] and WAY[EM.b][EM.i] or 0; local a = 2*math.atan(EQ.y, EQ.w); EP=P(EP.x+math.sin(a)*w*EM.s, EP.y, EP.z+math.cos(a)*w*EM.s); VP=P(EP.x, EP.y+1.1, EP.z+1)
+  end
+  run("preUpdateMotion"); VM.f=VM.f+1; if VM.f>=LEN[VM.b][VM.i] then VM.f=VM.i==1010 and 0 or LEN[VM.b][VM.i] end; EM.f=math.min(EM.f+EM.s, LEN[EM.b][EM.i]); run("UpdateMotion"); run("preLateUpdateBehavior") end
+function push(x,y) PADF["<axisRaw_L>k__BackingField"]=P(x,y,0); PADF["<axisMagnitudeL>k__BackingField"]=math.sqrt(x*x+y*y) end
+function press(f) PADF["<buttonOnFlags>k__BackingField"]=f; frame(); PADF["<buttonOnFlags>k__BackingField"]=f & 0x10 end
+function frames(n) for i=1,n do frame() end end
+function mount(dt, armor) push(0,0); PADF["<buttonOnFlags>k__BackingField"]=0; JUMP=nil; SWING=nil; DT, ARMOR, CLOCK, VAR = dt, armor or 0, 0, true; EP, EQ, VQ = P(0,0,0), { w=1,x=0,y=0,z=0 }, { w=1,x=0,y=0,z=0 }; FLOOR, CLIFF = 0, 999; NODE="x"; frame(); goal(LOOPN..".Normal"); frame(); frame() end
+function deg() return math.deg(2*math.atan(EQ.y, EQ.w)) end
+''')
+L.execute('(function() ' + src + '\nend)()'); ev = L.eval
+def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, '|', got); assert got == want, (what, got, want, list(ev('LOG').values())[-5:])
+now = lambda: (ev('EM.b'), ev('EM.i'))
+L.execute('mount(3000)'); expect('on: its chains off, the canes stay away', (ev('ARMOR'), ev('shared.riding'), now()), (1, True, (4000, 10)))
+L.execute('frames(200)'); expect('without the stick it thrashes where it is', (now(), round(ev('EP.z'), 2)), ((4000, 10), 0)); L.execute('frames(150); X=DT'); expect('five seconds are free, then it costs', 2650 < ev('X') < 2800, True)
+L.execute('push(0,0.5); frames(200)'); expect('a little: it walks and runs', (now(), 5 < ev('EP.z') < 12), ((1, 51), True)); L.execute('push(0,1); frames(90)'); expect('all the way: its rush', now()[1] in (110, 111), True); L.execute('frames(30); X=EP.z; frames(60)'); expect('at the game\'s pace', round((ev('EP.z') - ev('X')) / 60, 2), 0.11)
+L.execute('push(1,0); frames(5)'); expect('a sharp way in the rush: its turn to the right', now(), (20, 113)); L.execute('push(0,0); mount(3000); push(-0.5,0); frames(60)'); expect('it turns to where the stick points (left)', 80 < ev('deg()') <= 90.1, True)
+L.execute('mount(3000); CLIFF=12; push(0,1); frames(150)'); expect('a wall in the rush: it runs into it', (now(), ev('EP.z') < 9), ((20, 103), True)); L.execute('push(0,0); CLIFF=999')
+for stick, name, want in (('0,0', 'alone: tongues', 10), ('1,0', 'to the right', 20), ('-1,0', 'to the left', 21), ('0,-1', 'back', 30)):
+    L.execute(f'mount(3000); push({stick}); press(0x1000); push(0,0); frames(3)'); expect('V Attack ' + name, now(), (20, want)); L.execute('frames(260)'); expect('   and back to thrashing', now(), (4000, 10))
+L.execute('mount(3000); push(0,1); FRONT=false; press(0x1000); frames(2)'); expect('forward without lock-on: no pounce', now(), (20, 10))
+L.execute('mount(3000); frames(20); push(0,1); press(0x1010); push(0,0); PADF["<buttonOnFlags>k__BackingField"]=0; TOP=0; IDS={}; for i=1,130 do frame(); TOP=math.max(TOP, EP.y); IDS[EM.i]=true end'); expect('lock-on, forward: the pounce', (round(ev('TOP'), 1), 12 < ev('EP.z') < 14.5, abs(ev('EP.y')) < 0.05, now()), (6.0, True, True, (20, 42)))
+L.execute('mount(3000); FLOOR=-6; EP=P(0,0,0); push(0,1); press(0x1010); push(0,0); PADF["<buttonOnFlags>k__BackingField"]=0; frames(100); JUMP=true; frame(); JUMP=nil; A=NODE; frames(60)'); expect('off a ledge: it falls on, down to the ground', abs(ev('EP.y') + 6) < 0.05, True); expect('the button for jumping in the air: remembered', (ev('A').endswith('Loop.Normal'), ev('NODE').endswith('Finish.Jump')), (True, True)); L.execute('frames(20)'); expect('V is upright again, the canes are back', (round(ev('VQ.x'), 3), round(ev('VQ.z'), 3), ev('shared.riding')), (0, 0, False))
+circle = 'for i=0,24 do push(math.sin(i*math.pi/12), math.cos(i*math.pi/12)); PADF["<buttonOnFlags>k__BackingField"]=0x10; frame() end; '
+L.execute('mount(3000); ' + circle + 'X=DT; press(0x1010); push(0,0)'); L.execute('PADF["<buttonOnFlags>k__BackingField"]=0; frames(3)'); expect('lock-on and a full circle: the rampage, for a bar', (now(), ev('X') - ev('DT')), ((20, 50), 1000))
+L.execute('mount(500); REFUSED=0; ' + circle + 'press(0x1010); push(0,0); PADF["<buttonOnFlags>k__BackingField"]=0; frames(3)'); expect('without a bar: refused', (now()[1] == 50, ev('REFUSED')), (False, 1))
+L.execute('mount(0); frames(310)'); expect('no DT: the game\'s five seconds and its finish', (ev('NODE').endswith('Finish.Normal'), now()), (True, (4000, 40)))
+L.execute('mount(1000); frames(310); push(0,0.5); frames(150); push(0,0); frames(60)'); expect('a bar: three seconds more', ev('NODE').endswith('Finish.Normal'), True)
+L.execute('mount(3000); push(1,0); press(0x1000); push(0,0); frames(20); X=EM.n; SWING=true; frames(5)'); expect('the state\'s own swing changes nothing', (now(), ev('EM.n') == ev('X'), ev('VM.i')), ((20, 20), True, 1010)); L.execute('SWING=nil; DT=0; frames(500)'); expect('and it still ends', ev('NODE').endswith('Finish.Normal'), True)
+L.execute('''mount(3000); function hit(by) DI=obj("Info", { get_AttackHitController=by }, { Damage=50.0, DamageReaction=9.0, DamageReactionSubBelowThreshold=9.0 }); HOOK["app.HitController:damageProc"][1]{ 0, VHC, DI }; return DI:get_field("Damage"), DI:get_field("DamageReaction") end''')
+expect('hurt by others, not thrown off', ev('hit(obj("HC",{},{},99))'), (50.0, 0.0)); expect('its own does him nothing', ev('hit(EHC)'), (0.0, 0.0))
+L.execute('frames(5); A={ JAWT:call("get_Position"), VP }'); expect('V stands on its jaw', 0.3 < math.dist([ev('A[1].' + k) for k in 'xyz'], [ev('A[2].' + k) for k in 'xyz']) < 0.8, True)
+L.execute('X=#LOG'); L.execute('state.ride.enabled=false; NODE="x"; frame(); mount(3000); frames(20)'); expect('switched off: the game\'s', ev('shared.riding'), False)
+expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.27.1-alpha (script only, on K's PC, **waiting for his run**: V's hand in the glide, Shadow's leap without the puddle, the test Behemoth without its chains). Of v0.27.0 he accepted the glide's sink, the cane in the air, Shadow's landing. **Next: his yes to the buttons of the Behemoth ride (IDEAS), then build it.** Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.28.0-alpha (script only, on K's PC, **waiting for his run**: the Behemoth ride's first build, V's glide in one motion). Of v0.27.1 he accepted Shadow's leap (her puddle still shows for a moment: she goes through `Melt` all the same), and the test button. **Next: his run of the ride; then the list of its controls on the screen (IDEAS).** Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -23,9 +23,10 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
        Log: the floor ends some 2 m before `whip13` (at 10 of 12.4 m), so the leap comes by "no ground"; her loop begins anew every 30 frames and with it `WeaponEm5801_12_02.start`.
        **At a ledge: accepted by K (v0.26.0).** New in v0.27.0: her wave under V ends when he leaps (K: the puddle stayed at his feet), and Shadow leaps ahead of him along the same track (K: "works great", landing good). Her own puddle came along as a floating disc: v0.27.1 sends her straight into `AvoidanceSupport.End`, past `Melt` (not run yet): `her` in `src/leap.lua`, facts in MIRAGE_EDGE, *Shadow's leap ahead of V*.
    1f. **In the air** (`src/air.lua`, `tools/test_air.py`): a wall kick leaves the double jump: accepted by K (v0.26.0). The glide has no end but the ground: K saw V on top of Griffon from the third second on. **Cause:** V hangs on Griffon's joint `Null_Offset`, 2.75 m under his root in his
-       start (0/1100), at the root in his loop (0/1110), which the game never gets to. v0.27.0 keeps the joint where it was, and the sink doubles every two seconds: "feels great" (K). V's loop (0/1330) has an open hand and no IK track, so he let go of the foot:
-       v0.27.1 keeps the fingers of 1311 and sets the track's weight (`IK2HandControllTrack.Transtion`: 0 there, 0.2 in 1311, 1.0 in the swings). Not run yet.
-       **Riding the Behemoth (K: our own, natively): IDEAS** has the facts and the questions put to him. `src/behemoth.lua` is a TEMPORARY button that spawns one with one point of health; it goes when the ride is done.
+       start (0/1100), at the root in his loop (0/1110), which the game never gets to. v0.27.0 keeps the joint where it was, and the sink doubles every two seconds: "feels great" (K). V's loop (0/1330) has an open hand and another pose: K wants him the same all the way.
+       v0.28.0: he stays in his start (0/1311), which goes to and fro between 104 and 120. Not run yet.
+       **Riding the Behemoth** (`src/ride.lua`, `tools/test_ride.py`; design and facts: IDEAS): first build in v0.28.0, not run yet. The log says for each of its motions how far and how much it really went (does the game take the way out of its motions while V holds it?), and where V's seat is.
+       `src/behemoth.lua` is a TEMPORARY button that spawns one with one point of health; it goes when the ride is done.
    1c. **Reading in a jump: done, accepted by K (v0.24.3)** (`src/airbook.lua`, `tools/test_airbook.py`): opened in the air, kept over a jump and a landing, falls as ever; closed by the double jump, the glide, Griffon's dodge, attacks, hits. Shadow's dodges to the side leave it open, too (K, v0.24.1: "looks sick").
        The line goes on over an enemy step (K, v0.24.2: works): its motion stops all of V's voices at frame 1; the events are off from the order on, `Player.enemyStep`.
        **Landing while he walks (K, v0.24.3: "the same as his walk and jump and walk").** The game's rule after a jump (`LandingCondition`, 0x141144480): long fall, no stick or stick <= 0.65 = the landing (`FallEnd`, 0/1020), else he runs on. With the book it is always the landing (he walks, but the stick is all the way over).

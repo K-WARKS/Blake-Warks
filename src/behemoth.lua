@@ -25,27 +25,6 @@ local function work()
         end
     end
 end
--- CHECK: what is there during the game's ride, to build ours on: its own motions (bank 20 its attacks, 1 its walking), the clock of its weakness, V's place on its jaw
-local ride = nil
-local function look()
-    local v = getV(); local f = v and v:get_field("<cachedMotionFSM2>k__BackingField"); local n = f and tostring(f:call("getCurrentNodeName", 0)) or ""
-    if not n:find("Em0400.", 1, true) then if ride then L("CHECK ride over after %d frames, for %s", ride.f, n); ride = nil end; return end
-    if not ride then
-        ride = { f = 0 }; local list = sdk.get_managed_singleton("app.EnemyManager"):call("getAliveEnemyList"); local p, best = v:call("get_position"), 1e9
-        for i = 0, list:call("get_Count") - 1 do local e = list:call("get_Item", i)
-            if e and e:get_type_definition():get_full_name() == "app.Em0400" then local q = e:call("get_position"); local d = (q.x - p.x) ^ 2 + (q.z - p.z) ^ 2; if d < best then best, ride.e = d, e end end end
-        if not ride.e then L("CHECK ride: no Behemoth in the list"); return end
-        local m, has = ride.e:call("get_cachedMotion"), {}
-        for _, x in ipairs({ { 20, 10 }, { 20, 20 }, { 20, 30 }, { 20, 40 }, { 20, 50 }, { 20, 111 }, { 1, 51 }, { 0, 5 }, { 4000, 10 } }) do has[#has + 1] = string.format("%d/%d %s", x[1], x[2], tostring(m:call("hasMotion(System.UInt32, System.UInt32)", x[1], x[2]))) end
-        L("CHECK ride: %s; armour %s; motions %s", n, tostring(ride.e:get_field("Armor")), table.concat(has, ", ")); ride.jaw = ride.e:call("get_GameObject"):call("get_Transform"):call("getJointByName", "JoeU")
-    end
-    ride.f = ride.f + 1; if ride.f % 60 ~= 1 or not ride.e then return end
-    local l, hc, p, q = ride.e:call("get_cachedMotion"):call("getLayer", 0), ride.e:call("get_cachedHitController"), v:call("get_position"), ride.e:call("get_position"); local j = ride.jaw and ride.jaw:call("get_Position") or q
-    L("CHECK ride %d: %s, it plays %d/%d at %.0f, weak for %.0f of %.0f, V from its root %.2f %.2f %.2f, its jaw %.2f %.2f %.2f", ride.f, n, l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), hc:call("getDyingTimer"), hc:call("getMaxDyingTime"),
-        p.x - q.x, p.y - q.y, p.z - q.z, j.x - q.x, j.y - q.y, j.z - q.z)
-end
-local told = false
-re.on_application_entry("UpdateMotion", function() local ok, e = pcall(look); if not ok and not told then told = true; L("look error: %s", tostring(e)) end end)
 re.on_pre_application_entry("UpdateBehavior", function()
     if not job then return end; local ok, e = pcall(work); if not ok then L("error: %s", tostring(e)); said, job = "error, see the log", nil end
 end)

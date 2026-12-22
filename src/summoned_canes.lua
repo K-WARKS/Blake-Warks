@@ -468,7 +468,7 @@ local b = { pad = nil, held = false, t = 0.0, used = false, tap = 0, down = fals
 local function bought() return shared.skill("rochade") or shared.skill("affogato") or shared.skill("alekhine") or shared.skill("damocles") end      -- without any, B is V's as it was
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
     local st = thread.get_hook_storage(); st.pad = nil
-    if not playing or not tune.enabled or shared.mirage or not bought() or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
+    if not playing or not tune.enabled or shared.mirage or shared.riding or not bought() or (sdk.to_int64(args[4]) & 0xFFFFFFFF) ~= CANE_BUTTON or sdk.to_int64(args[2]) ~= b.pad then return end
     guarded("button", function()
         local pad, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pad:get_field(PB), pad:get_field(PBD), pad:get_field(PBU)
@@ -516,7 +516,7 @@ local function reset() for _, s in ipairs(canes) do try(stop, s); dropLook(s) en
 re.on_application_entry("UpdateBehavior", function()
     local v = try(getV); playing = v ~= nil
     if not v then if #canes > 0 then reset() end; return end
-    if not tune.enabled or shared.mirage then            -- B is V's own again
+    if not tune.enabled or shared.mirage or shared.riding then            -- B is V's own again
         if #canes > 0 then reset() end
         b.held, b.tap, b.released = false, 0, false; return
     end

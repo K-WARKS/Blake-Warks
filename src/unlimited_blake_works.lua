@@ -1,6 +1,6 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.22.6-alpha
+-- v0.23.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -380,6 +380,7 @@ local controlsMenu = --@@CONTROLS@@
 --@@RECALL@@
 --@@QUICK@@
 --@@ARRIVE@@
+--@@SKEWER@@
 
 re.on_draw_ui(function()
     if not imgui.tree_node("Unlimited Blake Works") then return end

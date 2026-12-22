@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.22.6-alpha (on K's PC, not run yet: Shadow's moves out of the tattoos start by way of her Wait; the game's own range). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.23.0-alpha (on K's PC, not run yet: V on Shadow's Skewer). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,17 +14,16 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0. **Now: familiars' moves out of the tattoos** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
-   1. **v0.22.6, to be run by K.** Shadow's and Griffon's lock-on + direction moves out of the tattoos work (K, v0.22.4: seen, heard, also with V in the air; Shadow then does her ground moves). The script gives the order and begins the action, because in the tattoos (state `Empty`) their thinking takes up an arrival but never an attack.
-      Whatever leaves an order waiting there for 20 frames is begun, too (`wake`, logged as "was stuck"): perhaps that is also the old fault after a load into the Void, not proven.
-      Shadow is a puddle at V's side, goes under the floor to where the move can hit while its wind-up runs (`MOVES`, `plunge`, `diving`, `sink`: her joint `Hip`, set after the motions) and comes up there; K likes the reach, and familiars that appear next to the enemy are fine with him.
-      K's run of v0.22.5: seen above the ground for one frame; Skewer unseen during the morph and no hit; High Time not always hitting. New in v0.22.6: (a) under the floor from the very frame she leaves the tattoos; (b) one frame of `Wait` first (`step`), because the first frame of a move begun
-      straight from `Empty` seems lost, and Skewer's cannon hangs on it (IDEAS): reasoned from the files, the CHECK lines ("cannon drawn", "hits") must show it; (c) Skewer at V's side, rising until 45 while she morphs; (d) range = the game's `OrderArea` + 2 m instead of 8 m (K was often 10 to 17 m away: High Time fell short);
-      (e) Griffon's back attack begins at V's side, so that where he does it no longer hangs on where the summon dropped him (IDEAS).
+   1. **Done, accepted by K (v0.22.6).** Shadow's and Griffon's lock-on + direction moves out of the tattoos, also with V in the air. In the tattoos (state `Empty`) their thinking takes up an arrival but never an attack, so the script gives the order and begins the action;
+      Shadow by way of one frame of `Wait` (a move's first frame is lost straight from `Empty`; Skewer's cannon hangs on it; log: the drill now hits at 147 every time). Whatever leaves an order waiting there for 20 frames is begun, too (`wake`, "was stuck").
+      Shadow is a puddle, goes under the floor to where the move can hit and comes up there (`MOVES`, `plunge`, `diving`, `sink`), as far as the game's `OrderArea` (9 m) + 2 m; Skewer at V's side. Griffon's back attack begins at V's side (K: seems to work; once he ended up high and to the side).
+   1b. **v0.23.0, to be run by K: V on the Skewer** (`src/skewer.lua`, `tools/test_skewer.py`): it stays out for as long as he stands on it, and he is led onto it when he comes down beside it. CHECK lines give where he stands.
+   1c. **Reading in a jump** (K asked; to be settled with K): facts in IDEAS.
       Her attack out of the ground and her air attack led over a near enemy are accepted.
    2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks one of Shadow's attacks on arrival (`AppearNo` 3 or 4) that stays (K: nothing of the game's is to be removed). Recall held + tap stays the plain summon.
    3. The look of Griffon, if K wants more than effect and sound: cut out of his hole (`Em5800WarpHoleShaderAction`: `warpRadiusMatCtrl`, `warpPositionMatCtrl`); two or three speeds for K to pick from.
    - After that: the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's; IDEAS).
-   - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
+   - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/skewer.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
      *A familiar that can't be summoned for a while after a load into the Void* (K, twice; not in his run of v0.21.0). `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead).
      *Air summons near the ground* (K): **cause found.** Shadow called in the air comes as an attack (`AppearNo` 4, `Dart`), but only with 2.5 m under V (`GilverParameter.ServantAppear.Shadow.ConditionsList`, `MyHeight`); a jump's top is about that. `src/arrive.lua` sets it to 0.5 m; the log of v0.22.1 shows `Dart` from 0.65, 1.73 and 2.40 m. K: she came down past an enemy close to V. The blade turns where she is put and only drifts with V's jump, so with a target within 6 m she is now led over him while she takes shape (30 frames) and stays there (`guide`).
    - The crash on starting Genesis is gone with `configs/runtime.args` (K, 2026-12-22); see Lessons.

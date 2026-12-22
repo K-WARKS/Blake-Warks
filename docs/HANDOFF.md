@@ -1,6 +1,7 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.32.0-alpha (script and one new native, on K's PC, **waiting for his run after a full restart**: the ridden Behemoth's second lash, both tongues in the side attacks, a wider backwards charge, the pounce's shock as wide as the cracked ground). **Next: that run; then the last clean-up of the ride (the CHECK lines for its hits in `src/ride.lua`, the test button `src/behemoth.lua`); then Nightmare's own handling, in a new chat, starting with a talk with K (grill-me); then an Empusa Queen as a bare test (IDEAS).** V's glide in one motion is not judged yet. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.32.1-alpha, on K's PC (script and `em0400_ubw_ride.rcol.10`). K's run of v0.32.0: everything about the Behemoth works. v0.32.1 only gives the rampage the same care (below); **not run yet, needs a full restart.**
+**Next: Nightmare** (item 0a). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,11 +10,12 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** all moves done and accepted by K (Over Drive last, v0.15.2). `docs/MIRAGE_EDGE.md` has the design and how it works.
 
-## K's last run (v0.15.2-alpha, 2026-12-21)
-- Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
-
 ## Next
-0. **Now: familiars' moves out of the tattoos** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
+0a. **Now: Nightmare.** K: "it sucks that this thing [the Behemoth] feels more responsive to control than Nightmare". He wants, in this order: what Enhanced V does with Nightmare; what is wrong with Nightmare in the game itself; what of it we fix, with or without Enhanced V's ways. Then a grill-me talk, then small steps.
+   Where to begin, what is there and what to ask: `docs/IDEAS.md`, *Nightmare's handling*.
+0b. **Small, first thing: the rampage of v0.32.1.** Once K has run it, read the log (`CHECK rampage at … (ours) hits`), then take out the hit log in `src/ride.lua` (`ride.told`, `st.seen`, `ride.mine`) and the test button (`src/behemoth.lua`, `tools/test_behemoth.py`, its mark in `build/package.py` and the main file). Both stay only for this.
+0c. After Nightmare: an Empusa Queen as a bare test, then the wishes (IDEAS, *Riding other enemies*). V's glide in one motion (v0.28.0) is not judged yet.
+0. **Familiars' moves out of the tattoos, V in the air, the Behemoth: built, what is left is in 0b, 0c and the CHECK lines below** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
    1. **Done, accepted by K (v0.22.6).** Shadow's and Griffon's lock-on + direction moves out of the tattoos, also with V in the air. In the tattoos (state `Empty`) their thinking takes up an arrival but never an attack, so the script gives the order and begins the action;
       Shadow by way of one frame of `Wait` (a move's first frame is lost straight from `Empty`; Skewer's cannon hangs on it; log: the drill now hits at 147 every time). Whatever leaves an order waiting there for 20 frames is begun, too (`wake`, "was stuck").
       Shadow is a puddle, goes under the floor to where the move can hit and comes up there (`MOVES`, `plunge`, `diving`, `sink`), as far as the game's `OrderArea` (9 m) + 2 m; Skewer at V's side. Griffon's back attack begins at V's side (K: seems to work; once he ended up high and to the side).
@@ -27,8 +29,10 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
        v0.28.0: he stays in his start (0/1311), which goes to and fro between 104 and 120. Not run yet.
        **Riding the Behemoth: works, accepted by K** (design, moves, facts: IDEAS). `src/ride.lua` (steering, attacks, DT, V's place on its jaw, what may hit whom, damage), `src/ride_camera.lua` (K's numbers), `src/ride_hints.lua` (its controls in the game's tutorial boxes); a stand-in test for each.
        Book held + V Attack mounts it, V Attack alone is the plain finisher. DT empty or Jump: the game's finish, which kills it.
-       **Damage (v0.32.0, not judged yet):** tongues 250 a lash (two), side attacks 300, backwards 450, pounce 500 and 300 around where it lands; rush 500 and rampage 350 as they were. `WORTH`, `REST` and `STRIKES` in the script, only while V rides; the shapes are in `em0400_UBW_Ride.rcol` (`build/build_ride.py`), a group of our own beside the game's. A Proto Angelo (3500 health) often took half: its armour, most likely.
-       `src/behemoth.lua` is a TEMPORARY button that spawns one with one point of health; it goes when the ride is done.
+       **Damage and hits (v0.32.0, accepted by K; the log has both lashes, at 58 and 99):** tongues 250 a lash, side attacks 300, backwards 450, pounce 500 and 300 around where it lands; rush 500 and rampage 350 are the game's. `WORTH`, `REST`, `STRIKES` in the script, only while V rides; the shapes are in `em0400_UBW_Ride.rcol` (`build/build_ride.py`), a group of our own beside the game's.
+       **The rampage (v0.32.1, not run yet):** the same faults were there. Its hits stopped four times (160 to 239, 270 to 291, 335 to 355, after 379) while the tongues sweep the floor until about 420; tongues as thin as elsewhere; of the body only the head. Now 57 to 420 without a gap, a demon every 45 frames as before, tongues 0.9 m, the body from hip to head 2 m.
+       The Proto Angelo often takes half: its armour, most likely. The rush (41) has only a 1.35 m ball at the head and the tongues; K never missed with it, so it stays.
+       `src/behemoth.lua` is a TEMPORARY button that spawns one with one point of health (see 0b).
    1c. **Reading in a jump: done, accepted by K (v0.24.3)** (`src/airbook.lua`, `tools/test_airbook.py`): opened in the air, kept over a jump and a landing, falls as ever; closed by the double jump, the glide, Griffon's dodge, attacks, hits. Shadow's dodges to the side leave it open, too (K, v0.24.1: "looks sick").
        The line goes on over an enemy step (K, v0.24.2: works): its motion stops all of V's voices at frame 1; the events are off from the order on, `Player.enemyStep`.
        **Landing while he walks (K, v0.24.3: "the same as his walk and jump and walk").** The game's rule after a jump (`LandingCondition`, 0x141144480): long fall, no stick or stick <= 0.65 = the landing (`FallEnd`, 0/1020), else he runs on. With the book it is always the landing (he walks, but the stick is all the way over).
@@ -80,6 +84,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **Before saying a move hits what it shows:** its joints over time (`tools/joints.py`) beside the shapes and windows of its hits (kit `rc2.py`, `emtab.py`), and check *every* attack of the creature at once. The Behemoth's rampage had the faults of its other attacks and was only looked at when K asked.
+- **A hit that never counts:** the game forgets by the hit's *name* for `HitDisableTime`, whatever `SameAttackID` says (`HitController.isExistHitHistory`).
 - **Texts: a space before a "+" that follows a word** ("back +<ICON ...>", as the game writes it), none between two icons (K: "the same error is everywhere"). Look for `[a-z]\+<ICON` before a build with new texts.
 - **A crash at `+2B71C91` (write to 0, loading a material) is the game's own resource memory being full,** not a broken file: a fixed pool of 820 MB, which big textures and models of other mods fill (our share is about 1 %). The game reads
   `configs/runtime.args` in its folder (UTF-16 with BOM, one switch per line) and its launch options; `/ResourceMemorySize:1610612736` makes it 1.5 GB. Needs a full restart. Read a minidump with the kit's `dmp.py`.

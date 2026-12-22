@@ -85,11 +85,11 @@ local ride, off, wanted = nil, nil, false                               -- the r
 -- What its attacks on demons are worth. The game's own numbers (150 for a lash or a blow, 300 the pounce) are made for demons that hit each other by chance: by K's log 43 damage a second, less than V's cane. DamageValue of its sets "for enemies" while V rides; the rush (41, 500)
 -- and the rampage (48, 350) stay. A demon it has hit is safe from the next hit of the same name for HitDisableTime (HitController.isExistHitHistory looks at the name first, then at SameAttackID): 60 frames for the lashes, and the second comes 33 after the first, so it never counted. Hence REST.
 -- Its shapes for demons are thinner than what one sees (K): in a side attack only one of the two tongues hits, and not for its whole way; the legs push everybody out of the way of the backwards charge; the pounce has no shock. A copy of its collider file has them as they look (build/build_ride.py: 42 both
--- tongues, 46 the body, 49 the ground that breaks), as one more group beside its own, as for Mirage Edge; ours have the names of the game's, so whom one of the two hits is safe from the other
-local LASHES, BACK, POUNCE, SHOCK, BOTH = { 43, 44 }, 46, 47, 49, 42
+-- tongues, 46 the body, 48 both for the rampage, whose own hits stop four times while the tongues sweep on, 49 the ground that breaks), as one more group beside its own, as for Mirage Edge; ours have the names of the game's, so whom one of the two hits is safe from the other
+local LASHES, BACK, POUNCE, RAGE, SHOCK, BOTH = { 43, 44 }, 46, 47, 48, 49, 42
 local WORTH, REST = { tongues = 250.0, sweep = 300.0, back = 450.0, pounce = 500.0, shock = 300.0 }, { tongues = 20.0, sweep = 45.0, back = 45.0 }
 local FILE, SHAPES = "Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol", "via.physics.RequestSetColliderResource"
-local STRIKES = { tongues = { { 56, 70, BOTH }, { 90, 106, BOTH } }, sweepR = { { 72, 98, BOTH } }, sweepL = { { 72, 98, BOTH } }, back = { { 92, 116, BACK } }, landing = { { 0, 3, SHOCK } } }      -- from, until, which of ours
+local STRIKES = { tongues = { { 56, 70, BOTH }, { 90, 106, BOTH } }, sweepR = { { 72, 98, BOTH } }, sweepL = { { 72, 98, BOTH } }, back = { { 92, 116, BACK } }, rampage = { { 57, 420, RAGE } }, landing = { { 0, 3, SHOCK } } }      -- from, until, which of ours
 local changed, file, group = {}, nil, nil                -- group: the last beast's: { of, index }
 local function write(u, k, x) changed[#changed + 1] = { u, k, num(u:get_field(k)) }; u:set_field(k, x) end
 local function weaken() for i = #changed, 1, -1 do local c = changed[i]; pcall(c[1].set_field, c[1], c[2], c[3]) end; changed = {} end
@@ -112,8 +112,8 @@ end
 local function ours()                                    -- the group's index, once the engine has it
     if ride.ours or not group or not ride.lashes then return ride.ours end
     local r = ride.e:call("get_cachedRequestSetCollider"); local function of(id) return r:call("getRequestSetUserData(System.UInt32, System.UInt32)", group.index, id) end
-    local both, body, shock = of(BOTH), of(BACK), of(SHOCK); if not both or not body or not shock then return nil end
-    lash(both:add_ref()); rear(body:add_ref()); write(shock:add_ref(), "DamageValue", WORTH.shock); write(shock, "DmgReactionValue", 200.0); ride.ours, ride.mine = group.index, { [both:get_address()] = true, [body:get_address()] = true, [shock:get_address()] = true }; return ride.ours
+    local both, body, rage, shock = of(BOTH), of(BACK), of(RAGE), of(SHOCK); if not both or not body or not rage or not shock then return nil end
+    lash(both:add_ref()); rear(body:add_ref()); write(shock:add_ref(), "DamageValue", WORTH.shock); write(shock, "DmgReactionValue", 200.0); ride.ours, ride.mine = group.index, { [both:get_address()] = true, [body:get_address()] = true, [rage:get_address()] = true, [shock:get_address()] = true }; return ride.ours
 end
 local function strike(id)
     local i = ours(); if not i then error("its colliders are not ready") end

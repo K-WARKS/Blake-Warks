@@ -1,11 +1,11 @@
 """The hits of the ridden Behemoth that its own file doesn't have: a copy of its collider file under a name of our own, put beside it by src/ride.lua while V rides. The game's file stays as it is. Why: docs/IDEAS.md, "Hits of its own".
 usage: python3 build/build_ride.py <folder with the extracted natives/> <out folder>
 Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol.
-42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
+42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 48 (the rampage): both, the body from hip to head; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
 import math, struct, sys
 from build_sword_colours import native, write
 PATH, OURS = 'Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol', 'Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol'
-TONGUES, BODY = 0.9, 2.4                                 # radius (were 0.65, 0.55, 0.4 from root to tip; 1.1)
+TONGUES, BODY, ROLLING = 0.9, 2.4, 2.0                   # radius (were 0.65, 0.55, 0.4 from root to tip; 1.1; 1.7, around the head alone)
 CRACK, AHEAD, DOWN = 4.2, 2.0, 2.0                       # the cracked ground (efd_03_em0400_006_01): a decal of 5 m each way, visible to 0.85 of it, 2 m before the root. A ball with its middle this far under the floor, so that it is 4.2 m wide there and 2.6 high
 SHAPE, PAR, SPHERE, CAPSULE = 0xA0, 80, 1, 3
 
@@ -15,9 +15,12 @@ def ride(d):
     at = {}
     for i in range(sets): sid, g = struct.unpack_from('<2i', d, ro + 0x30 * i); n, so = G[g]; at[sid] = [so + SHAPE * k for k in range(n)]
     kind = lambda o: struct.unpack_from('<i', d, o + 72)[0]
-    for sid, n, r in ((42, 6, TONGUES), (46, 1, BODY)):
-        assert len(at[sid]) == n, sid
-        for o in at[sid]: assert kind(o) == CAPSULE; struct.pack_into('<4f', d, o + PAR + 32, r, r, r, r)
+    def name(o, end): return bytes(d[struct.unpack_from('<Q', d, o + 48 + 8 * end)[0]:][:12]).decode('utf-16le').split('\0')[0]
+    head, *tongues = at[48]; hip, = at[46]; assert (name(head, 0), name(head, 1), name(hip, 0)) == ('Chest', 'Head', 'Hip')
+    d[head + 48:head + 56] = d[hip + 48:hip + 56]; d[head + 64:head + 68] = d[hip + 64:hip + 68]; struct.pack_into('<3f', d, head + PAR, 0.0, 0.0, 0.0)      # from the hip on, not the chest
+    for shapes, n, r in ((at[42], 6, TONGUES), (at[46], 1, BODY), (tongues, 6, TONGUES), ([head], 1, ROLLING)):
+        assert len(shapes) == n
+        for o in shapes: assert kind(o) == CAPSULE; struct.pack_into('<4f', d, o + PAR + 32, r, r, r, r)
     root, = [o for o in at[14]]; ball, = at[49]; assert kind(root) == kind(ball) == SPHERE and d[struct.unpack_from('<Q', d, root + 48)[0]:][:10] == 'root\0'.encode('utf-16le')
     d[ball + 48:ball + 56] = d[root + 48:root + 56]; d[ball + 64:ball + 68] = d[root + 64:root + 68]; struct.pack_into('<4f', d, ball + PAR, 0.0, -DOWN, AHEAD, math.hypot(CRACK, DOWN)); return bytes(d)
 

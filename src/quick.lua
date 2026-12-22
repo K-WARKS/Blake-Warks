@@ -34,7 +34,7 @@ do
     local NAME, GET, ENABLED = { [1] = "Shadow", [2] = "Griffon" }, { [1] = "get_shadow", [2] = "get_griffon" }, { [1] = "<isEm5801Enable>k__BackingField", [2] = "<isEm5800Enable>k__BackingField" }
     local waits, last, age, seen, air, came = {}, {}, 0, nil, nil, {}
     local function b(k) return "<" .. k .. ">k__BackingField" end
-    local function at(o, layer) local f = o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", layer)) or "?" end
+    local function at(o, layer) local f = o and o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", layer)) or "?" end
     local function height(v) return v:call("get_groundHeight") end      -- over the ground, as the game measures it
     local function told(v, flag)
         local s = v:call(GET[flag]); local c = s and s:call("get_cachedServantController"); if not c then return "no controller" end

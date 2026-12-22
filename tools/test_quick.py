@@ -13,11 +13,10 @@ VM, SM = { bank=0, id=0, f=0, node="BaseMove.Wait" }, { bank=0, id=0, f=0, node=
 PT = track("app.PlayerGilverTrack", { "Command", "Jump", "Provoke", "All" }); ST = track("app.Em5801ServantTrack", { "NormalAttack", "ComboAttack", "CommandAttack" })
 b = function(k) return "<"..k..">k__BackingField" end
 SC = obj("ServantController", { get_cachedMotion=motion(SM), getServantTrack=function(i) assert(i==0); return ST end }, { [b"status"]=0, [b"order"]=obj("OrderInfo", {}, { Enable=false, Type=0 }), [b"reviveTimer"]=0.0, [b"windRetreatBanSummonsTimer"]=0.0, [b"isRetreatReserve"]=false, [b"isSetup"]=true })
-S = obj("Em5801", { get_cachedServantController=SC }, { [b"cachedMotionFSM2"]=fsm(SM) })
+S = obj("Em5801", { get_cachedServantController=SC }, { [b"appearNo"]=3, [b"cachedMotionFSM2"]=fsm(SM) })
 H, G = 0.0, true
-V = obj("PlayerV", { get_cachedMotion=motion(VM), get_playerTrack=PT, get_shadow=S, get_griffon=S, isGround=function() return G end, get_position=function() return { y = 5.0 + H } end, get_groundHeight=5.0 },
-  { [b"cachedMotionFSM2"]=fsm(VM), [b"isEm5801Enable"]=true, [b"isEm5800Enable"]=true, [b"instructionBanTimer"]=0.0,
-    CharacteristicParameter=obj("GilverParameter", {}, { ServantAppear=obj("A", {}, { Shadow=obj("S", {}, { ConditionsList=obj("List", { get_Count=1, get_Item=obj("C", {}, { Appear=3, Action=5, CheckStatus=32, TargetDistance={ s=0.0, r=2.0 }, TargetAngleRange=60.0, MyHeight={ s=0.0, r=9.0 } }) }) }) }) }) })
+V = obj("PlayerV", { get_cachedMotion=motion(VM), get_playerTrack=PT, get_shadow=S, get_griffon=S, isGround=function() return G end, get_position=function() return { y = 5.0 + H } end, get_groundHeight=function() return H end, get_targetLengthXZ=3.0 },
+  { [b"cachedMotionFSM2"]=fsm(VM), [b"isEm5801Enable"]=true, [b"isEm5800Enable"]=true, [b"instructionBanTimer"]=0.0 })
 function getV() return V end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
 re = { on_application_entry=function(n,f) APP[n]=f end, on_pre_application_entry=function(n,f) PRE[n]=f end }
 function clear(t) for k in pairs(t.f) do t.f[k]=false end end

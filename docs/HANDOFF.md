@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.22.0-alpha (on K's PC, not run yet: lock-on moves out of the tattoos, and CHECK lines). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.22.1-alpha (on K's PC, not run yet: lock-on moves out of the tattoos, second attempt, Shadow's air attack from low down, and CHECK lines). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,14 +14,14 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0. **Now: familiars' moves out of the tattoos** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
-   1. **v0.22.0, to be run by K:** Shadow's and Griffon's lock-on + direction moves, on the ground and in the air (there V keeps his summoning pose).
-   2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks Shadow's attack out of the ground (`AppearNo` 3 or 4; K: an enemy too close) that stays. Recall held + tap stays the plain summon.
+   1. **v0.22.1, to be run by K:** Shadow's and Griffon's lock-on + direction moves, on the ground and in the air (there V keeps his summoning pose). v0.22.0 did nothing: it opened the familiar's command window and let the game's code give the order; the log says the order was never given (which check
+      stopped it isn't known). v0.22.1 gives the order itself, as that code does. **v0.22.0 also broke Shadow's attack out of the ground** (K; an enemy near): cause not proven; the only new thing in a plain summon's way was a hook on `summonsServant`, which wasn't needed and is gone. The log now says how each familiar comes (`comes as`).
+   2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks one of Shadow's attacks on arrival (`AppearNo` 3 or 4) that stays (K: nothing of the game's is to be removed). Recall held + tap stays the plain summon.
    3. The look: Shadow out of her melted form, Griffon out of his hole with its sound; two or three speeds for K to pick from.
    - After that: the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's; IDEAS).
    - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
      *A familiar that can't be summoned for a while after a load into the Void* (K, twice; not in his run of v0.21.0). `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead).
-     *Air summons "cut off near the ground"* (K). His run of v0.21.0: 18 of 18 played to frame 62 at least, called from frames 21 to 46 of the jump; so none is cut short. Suspected: a press in the last frames before landing already counts as on the ground, and with the stick pushed the
-     game then summons without a gesture (`get_isInstructionGesture`). v0.22.0 logs those, too.
+     *Air summons near the ground* (K): **cause found.** Shadow called in the air comes as an attack (`AppearNo` 4, `Dart`), but only with 2.5 m under V (`GilverParameter.ServantAppear.Shadow.ConditionsList`, `MyHeight`); a jump's top is about that. `src/arrive.lua` sets it to 0.5 m. To be run by K.
    - The crash on starting Genesis is gone with `configs/runtime.args` (K, 2026-12-22); see Lessons.
    - Seen once in the log, not looked into: `stones` / `stones2 error: effect 949 / 950 did not start` (Million Stab; they look for ground within 0.5 m, perhaps there was none).
 1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,

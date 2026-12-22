@@ -23,13 +23,16 @@ V = obj("PlayerV", { get_shadow=S, get_position=function() return POS end, set_p
 function START(who) local h=HOOK["app.fsm2.player.SequenceTrackMove:start"]; h[1]{0, obj("SequenceTrackMove", { setTargetAngle=function(x) TOLD=x end }, { [b"cachedPlayer"]=who })}; assert(h[2]("own")=="own") end
 function enemy(x,y,z) LOCK=obj("Enemy", { get_isValid=true, get_position=function() return P(x,y,z) end }) end
 WALL, ORDINARY, OFF = false, false, false
-local hit = function() return obj("HitResult", {}, { MaskBits=0x40, MaterialAttribute=OFF and 0x100 or 0 }) end
-CS = obj("CollisionSystem", { castRay=function(a,e,x,y) if y then assert(y=="TerrainCheckPlayerFallStop" and x.made); FAR=math.sqrt((e.x-a.x)^2+(e.z-a.z)^2); return WALL end; assert(x=="TerrainCheckPlayer"); return ORDINARY end })
+CS = obj("CollisionSystem", { castRay=function(a,e,x) if x=="TerrainCheckPlayerFallStop" then FAR=math.sqrt((e.x-a.x)^2+(e.z-a.z)^2); return WALL end; assert(x=="TerrainCheckPlayer"); return ORDINARY end })
+MASK = 0x40
 local KNOWN = { ["MaskBits.Terrain:TbIgnoreFallStop"]=0x40, ["Attribute:TaDisableStingerJump"]=0x100, ["Filter:TerrainCheckPlayerFallStop"]="TerrainCheckPlayerFallStop", ["Filter:TerrainCheckPlayer"]="TerrainCheckPlayer" }
 function getV() return V end; log = { info=function(x) LOG[#LOG+1]=x end }; local store = {}; thread = { get_hook_storage=function() return store end }
 sdk = { to_managed_object=function(x) return x end, to_int64=function(x) return x:get_address() end, create_managed_string=function(x) return x end, get_managed_singleton=function(t) assert(t=="app.Collision.CollisionSystem"); return CS end,
-  create_instance=function(t) local o; o=obj("List", { [".ctor"]=function() o.made=true end, get_Count=1, get_Item=function(i) return hit() end }); return o end,
-  find_type_definition=function(t) return { get_method=function(_,n) return t..":"..n end, get_field=function(_,k) local x=KNOWN[t:gsub("app.Collision.CollisionSystem.","")..":"..k]; assert(x, t..k); return { get_data=function() return x end } end } end, hook=function(m,a,z) HOOK[m]={a,z} end }
+  create_instance=function(t) if BROKEN then return nil end
+    if t=="via.physics.CastRayQuery" then return obj("Query", { clearOptions=0, enableAllHits=0, enableNearSort=0, setRay=0, set_FilterInfo=function(f) assert(f=="TerrainCheckPlayerFallStop"); return 0 end }) end
+    if t=="via.physics.CastRayResult" then return obj("Result", { get_NumContactPoints=1 }) end
+    assert(t=="app.Collision.CollisionSystem.HitResult"); local h; h=obj("HitResult", { setup=function(r,i) assert(i==0); h.f={ MaskBits=MASK, MaterialAttribute=OFF and 0x100 or 0 } end }, {}); return h end,
+  find_type_definition=function(t) return { get_method=function(_,n) if t=="via.physics.System" then return { call=function(_,none,q,r) assert(none==nil and q and r) end } end return t..":"..n end, get_field=function(_,k) local x=KNOWN[t:gsub("app.Collision.CollisionSystem.","")..":"..k]; assert(x, t..k); return { get_data=function() return x end } end } end, hook=function(m,a,z) HOOK[m]={a,z} end }
 local function add(n,f) local was=CB[n]; CB[n]=was and function() was(); f() end or f end
 re = { on_application_entry=add, on_pre_application_entry=function(n,f) add("pre"..n,f) end }
 PLAYING, DASH, LEFT = nil, nil, 0; shared = { edge={ playing=function() return PLAYING end, dash=function() return DASH end, leaves=function() LEFT=LEFT+1 end } }
@@ -62,4 +65,7 @@ L.execute('over(); GROUND, POS, YAW, LOCK = true, P(20,0,0), 0.5, nil; stinger("
 L.execute('WALL=true'); n = ev('stinger("shadow", 25)'); expect('a ledge: off it, on as he went', (n in (11, 12), near(ev('YAW'), 0.5), near(ev('TOLD'), 0.5), ev('LEFT'), near(ev('FAR'), 1.5)), (True, True, True, 1, True))
 L.execute('over(); stinger("alone", 25)'); expect('also with full DT', len(ev('CALLED')), 1); L.execute('over(); ORDINARY=true; stinger("shadow", 25)'); expect('a real wall before it', len(ev('CALLED')), 0)
 L.execute('over(); ORDINARY, OFF = false, true; stinger("shadow", 25)'); expect('switched off by Capcom', len(ev('CALLED')), 0); L.execute('over(); OFF=false; stinger("shadow", 9); PLAYING.met=true; for i=1,9 do frame() end'); expect('someone met: the stab', len(ev('CALLED')), 0)
+L.execute('over(); PLAYING, DASH, MASK = nil, nil, 1; stinger("shadow", 25)'); expect('a wall of another kind', len(ev('CALLED')), 0)
+expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
+L.execute('over(); BROKEN = true; stinger("shadow", 25)'); expect('nothing to ask with: off it all the same, and said so', (len(ev('CALLED')), len([x for x in ev('LOG').values() if 'query error' in x])), (1, 1)); L.execute('LOG = {}')
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

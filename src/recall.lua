@@ -70,6 +70,13 @@ sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), fun
         if raw and not p.down then                       -- a new press: Recall decides now, also pressed in the same frame; from the tattoos it is the game's summon
             p.ours, p.frames, p.done = not home[flag] and (recalling or recallBit ~= 0 and on & recallBit ~= 0), 0, false
             if shared.pressed then shared.pressed(flag, p.ours) end      -- CHECK
+            -- Now and then the game sees a button held, but never that it was pressed: no order comes of it (K: Shadow's; log of v0.25.0, 12:39:21: no trigger in the very frame). If it did look a moment ago, it is a press all the same.
+            local mask, gap = pi:get_field("<isInteractionKeyMask>k__BackingField"), os.clock() - (p.seen or -9.0)
+            if dn & bit == 0 or mask then
+                local mend = dn & bit == 0 and not mask and gap < 0.1
+                L("CHECK %s's button: held, pressed %s, kept for something to interact with %s, last look %.3f s ago%s", WHO[flag].name, tostring(dn & bit ~= 0), tostring(mask), gap, mend and ": counted as pressed" or "")
+                if mend then st.pad, st.on, st.dn, st.up = pi, on, dn, up; pi:set_field(PBD, dn | bit) end
+            end
         end
         if p.ours then
             if raw then
@@ -79,7 +86,7 @@ sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), fun
             st.pad, st.on, st.dn, st.up = pi, on, dn, up
             pi:set_field(PB, on & ~bit); pi:set_field(PBD, dn & ~bit); pi:set_field(PBU, up & ~bit)
         end
-        p.down = raw; if not raw then p.ours = false end
+        p.seen = os.clock(); p.down = raw; if not raw then p.ours = false end
     end)
 end, function(r)
     local st = thread.get_hook_storage(); local pi = st.pad

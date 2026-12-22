@@ -42,6 +42,16 @@ Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJum
   Skewer's end (20/202, 52 long): she hears from 30, attacks from 35.
 - **Where a jump goes:** `SequenceTrackMove.setTargetAngle` (yaw); `JumpFront` sets it from the stick at its start, by `UsePadRotation`.
 
+## Riding the Behemoth (K, 2026-12-22; from Enhanced V by The_Irezumi)
+- **The game has the ride already:** V's finisher on it (`Checkmate.FinishDedicated.Em0400.Normal.Loop`: `Normal`, `LeftAttack`, `RightAttack`; motions 4000/1010 to 1030, the Behemoth's 4000/10 to 30 in `em0400_todome.motlist`). But it stands where it is, and swings left or right (set 39: 300 damage).
+- **Enhanced V** puts the Behemoth's own fighting motions in their place: standing becomes its charge (7.3 m in 80 frames), the swings its turning attacks (each turns it by some 90 degrees), and there are two new ones, a jump back and a long struggle, after which the ride ends. Its enemy hits (41, 43, 44) are changed in its collider file so that they count for V.
+  No steering: in the charge it only goes straight on.
+- **Not to be taken as it is:** it is somebody else's work, and it comes as whole files, V's state machine and all of his motion lists with the rest of that overhaul in them. The way is right, though: the Behemoth's own motions, V held to it. Ours could do it by script and steer with the stick. Not looked at yet: whether its fighting motions are loaded then under a bank of their own, and what turning it does to V's hold (`VTargetConstraintAction`).
+
+## In the air: facts
+- **Glide:** `GlideAction.MoveCurve` is where he has got to by the timer (120 frames: 10 m on, 1.46 m down); past its last key, or with the jump button let go, it is over. `Glide.Loop`, `SwingL`, `SwingR` ask for motions 0/1336 to 1338, which aren't in the list; 0/1330 (loop), 1333, 1334 are there, unused.
+- **Jumps:** `Player.jumpCount` (double jump with less than 2) and `wallJumpCount` (wall kick with less than 1). `wallJump` adds one to both, `checkJumpCancel` then lifts a `jumpCount` of 1 to 2; the double jump adds one to `wallJumpCount`.
+
 ## Open or dropped
 - **Down trick** (out of the air to the ground, taken down by Shadow): K: only with a good animation. She has none made for it: her fall (0/2000 to 2020), melting and appearing. V: his fall and landing (1010, 1020).
 - **Somersault after Gambit** (his air finisher, 20/6200 to 6220): only looks so far.

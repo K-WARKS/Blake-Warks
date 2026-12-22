@@ -18,22 +18,24 @@ local function node(v) local f = v:get_field("<cachedMotionFSM2>k__BackingField"
 
 -- A ledge as Dante's Stinger finds it: the wall that only stops who walks or attacks (it lets through what ignores "fall stops"), 0.3 m up and within 1.5 m, not one where Capcom has switched it off, and no other wall before it.
 local CS = "app.Collision.CollisionSystem"
-local seen = nil
 local function known(class, name) return sdk.find_type_definition(CS .. "." .. class):get_field(name):get_data(nil) end
+-- What the wall is made of only the game's own query says; a list for castRay can't be made from here (create_instance gives nil: v0.25.0). true: no leap here
+local function off(a, e, filter)
+    local q, r, h = sdk.create_instance("via.physics.CastRayQuery"), sdk.create_instance("via.physics.CastRayResult"), sdk.create_instance(CS .. ".HitResult")
+    if not q or not r or not h then error(string.format("nothing to ask with: %s %s %s", tostring(q), tostring(r), tostring(h))) end
+    q:call("clearOptions"); q:call("enableAllHits"); q:call("enableNearSort"); q:call("setRay(via.vec3, via.vec3)", a, e); q:call("set_FilterInfo", filter)
+    sdk.find_type_definition("via.physics.System"):get_method("castRay(via.physics.CastRayQuery, via.physics.CastRayResult)"):call(nil, q, r)
+    local n = r:call("get_NumContactPoints"); local bits, stop, not_ = 0, known("MaskBits.Terrain", "TbIgnoreFallStop"), known("Attribute", "TaDisableStingerJump"); local found, shut = false, false
+    for i = 0, n - 1 do h:call("setup", r, i); bits = h:get_field("MaskBits"); if bits & stop ~= 0 then found = true; shut = shut or h:get_field("MaterialAttribute") & not_ ~= 0 end end
+    L("CHECK a ledge: %d hits, the last one's mask %x, a wall for falls %s, switched off %s", n, bits, tostring(found), tostring(shut)); return shut or n > 0 and not found
+end
 local function ledge(v)
-    if not seen then
-        local list = sdk.create_instance("System.Collections.Generic.List`1<" .. CS .. ".HitResult>"):add_ref(); list:call(".ctor()")
-        seen = { list = list, stop = known("MaskBits.Terrain", "TbIgnoreFallStop"), off = known("Attribute", "TaDisableStingerJump") }
-    end
-    local cs = sdk.get_managed_singleton(CS); local t = v:call("get_GameObject"):call("get_Transform"); local p, z = t:call("get_Position"), t:call("get_AxisZ")
+    local cs = sdk.get_managed_singleton(CS); local t = v:call("get_GameObject"):call("get_Transform"); local p, z = t:call("get_Position"), t:call("get_AxisZ"); local stops, walls = known("Filter", "TerrainCheckPlayerFallStop"), known("Filter", "TerrainCheckPlayer")
     local a, e = Vector3f.new(p.x, p.y + UP, p.z), Vector3f.new(p.x + z.x * AHEAD, p.y + UP, p.z + z.z * AHEAD)
-    if not cs:call("castRay(via.vec3, via.vec3, System.Collections.Generic.List`1<" .. CS .. ".HitResult>, via.physics.FilterInfo)", a, e, seen.list, known("Filter", "TerrainCheckPlayerFallStop")) then return false end
-    if cs:call("castRay(via.vec3, via.vec3, via.physics.FilterInfo)", e, a, known("Filter", "TerrainCheckPlayer")) then return false end
-    local found = false
-    for i = 0, seen.list:call("get_Count") - 1 do local h = seen.list:call("get_Item", i)
-        if h:get_field("MaskBits") & seen.stop ~= 0 then if h:get_field("MaterialAttribute") & seen.off ~= 0 then return false end; found = true end
-    end
-    return found
+    local function hits(from, to, filter) return cs:call("castRay(via.vec3, via.vec3, via.physics.FilterInfo)", from, to, filter) end
+    if not hits(a, e, stops) or hits(a, e, walls) or hits(e, a, walls) then return false end
+    local ok, shut = pcall(off, a, e, stops); if not ok then if not failed.query then failed.query = true; L("query error: %s", tostring(shut)) end; return true end
+    return not shut
 end
 
 local function leap(v, yaw, why)

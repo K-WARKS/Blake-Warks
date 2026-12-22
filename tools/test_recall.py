@@ -25,7 +25,7 @@ function familiar(name)
 end
 SH, SHC = familiar("Shadow"); GR, GRC = familiar("Griffon")
 V = { node={[0]="BaseMove.Wait.Battle", [2]="None"}, frame={[0]=0.0, [2]=0.0}, bank=0, stick=false, ground=true, wait=true, move=false, attack=false, damage=false }
-PAD = obj("app.PadInput", { isNoLeverInputL=function(f) assert(f == 5.0); return not V.stick end }, { ["<padButton>k__BackingField"]=0, ["<padButtonDown>k__BackingField"]=0, ["<padButtonUp>k__BackingField"]=0, ["<buttonOnFlags>k__BackingField"]=0 }); PAD.addr = 0x5000
+PAD = obj("app.PadInput", { isNoLeverInputL=function(f) assert(f == 5.0); return not V.stick end }, { ["<padButton>k__BackingField"]=0, ["<padButtonDown>k__BackingField"]=0, ["<padButtonUp>k__BackingField"]=0, ["<buttonOnFlags>k__BackingField"]=0, ["<isInteractionKeyMask>k__BackingField"]=false }); PAD.addr = 0x5000
 VO = obj("app.PlayerV", {
   get_shadow=function() return SH end, get_griffon=function() return GR end, get_padInput=function() return PAD end,
   get_isDamage=function() return V.damage end, get_isAttack=function() return V.attack end, ["isGround()"]=function() return V.ground end,
@@ -54,11 +54,11 @@ SEEN = {}                                              -- flag: what the game sa
 function frame(held)
   local on = 0; for flag, b in pairs(BUTTON) do if held[flag] then on = on | b end end
   local old = PAD.f["<padButton>k__BackingField"]; PAD.f["<padButton>k__BackingField"] = on
-  PAD.f["<padButtonDown>k__BackingField"] = on & ~old; PAD.f["<padButtonUp>k__BackingField"] = old & ~on
+  PAD.f["<padButtonDown>k__BackingField"] = LOSES and 0 or on & ~old; PAD.f["<padButtonUp>k__BackingField"] = old & ~on
   local flags = 0
   for _, flag in ipairs({1, 2, 0x200}) do
     S = {}; local h = HOOK["app.PadInput:checkButton"]; h[1]({0, PAD, BUTTON[flag], flag})
-    SEEN[flag] = PAD.f["<padButton>k__BackingField"] & BUTTON[flag] ~= 0; if SEEN[flag] then flags = flags | flag end
+    BEGUN = BEGUN or PAD.f["<padButtonDown>k__BackingField"] & BUTTON[1] ~= 0; SEEN[flag] = PAD.f["<padButton>k__BackingField"] & BUTTON[flag] ~= 0; if SEEN[flag] then flags = flags | flag end
     h[2](0)
   end
   assert(PAD.f["<padButton>k__BackingField"] == on, "the pad was not given back")
@@ -210,5 +210,9 @@ ex('frames(105, {}); calls(); VO:call("triggerSE(System.String)", sdk.create_man
 expect('afterwards both are the game\'s', (ev('face(377730114)'), ev('calls()')), (False, 'V line SND_AUTO_PL0200_V_AUTOMODE_OUT'))
 ex('home0(); BROKEN = true; V.node[0], V.stick = "BaseMove.Move.MoveLoop", true; send(); frames(6, {})')
 expect('the state missing: said so, once', len([x for x in ev('LOG').values() if 'installed with Fluffy' in x]), 1)
-expect('no errors, no diagnostics', [x for x in ev('LOG').values() if 'error' in x or 'CHECK' in x], [])
+expect('no errors, no diagnostics', [x for x in ev('LOG').values() if 'error' in x or 'CHECK' in x and 'button: held' not in x], [])
+ex('home0(); frames(5, {}); BEGUN = false; LOSES = true; frame({[1]=true})'); expect('held, but never pressed, as the game has it now and then: a press', (ev('BEGUN'), ev('PAD.f["<padButtonDown>k__BackingField"]')), (True, 0))
+ex('BEGUN = false; frames(5, {[1]=true})'); expect('once only', ev('BEGUN'), False)
+ex('frames(5, {}); PAD.f["<isInteractionKeyMask>k__BackingField"] = true; BEGUN = false; frame({[1]=true})'); expect('the button is wanted for something to interact with: left alone', ev('BEGUN'), False)
+expect('and both are in the log', len([x for x in ev('LOG').values() if "Shadow's button" in x and ('counted' in x or 'interact with true' in x)]), 2)
 print('all passed')

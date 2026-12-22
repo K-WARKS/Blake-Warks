@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-21, v0.21.0-alpha (on K's PC, not run yet: moves that let go sooner, and CHECK lines). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.22.0-alpha (on K's PC, not run yet: lock-on moves out of the tattoos, and CHECK lines). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -13,14 +13,17 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Over Drive accepted: no swing after the wave, a new press leads on, the floor glow violet, Drive aimed as Vergil's, the charge sound heard (the log showed both triggers). v0.15.3 only removes the temporary logging.
 
 ## Next
-0. **Now (K's answers of 2026-12-21, `docs/IDEAS.md`):**
-   - v0.21.0: Griffon's back dodge, the air summons and Shadow's Combo B, second part, let go sooner (`src/quick.lua`, `tools/test_quick.py`; script only). To be run by K.
-   - **CHECK lines in it (`[UBW quick] CHECK`, in `src/quick.lua` and one line in `src/recall.lua`; take them out afterwards)** for two open faults: a familiar that can't be summoned for a while after a load into the Void (K, twice), and
-     air summons that are cut off near the ground (K). Read, not solved: `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead). In the air it always goes through V's gesture (`get_isInstructionGesture`),
-     but only once the track says `AllStart` (a jump: from frame 15; before that the familiar comes without his gesture). The air gesture first sinks 0.22 m until frame 12, then rises.
-   - **Crash on starting Genesis: the game's own fixed memory pool was full,** see Lessons. `configs/runtime.args` is on K's PC; to be confirmed by K.
-   - **Next to build: directional moves of a familiar out of the tattoos** (K). Facts in IDEAS; the grill round has been asked.
-   - Then the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's). Facts in IDEAS.
+0. **Now: familiars' moves out of the tattoos** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
+   1. **v0.22.0, to be run by K:** Shadow's and Griffon's lock-on + direction moves, on the ground and in the air (there V keeps his summoning pose).
+   2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks Shadow's attack out of the ground (`AppearNo` 3 or 4; K: an enemy too close) that stays. Recall held + tap stays the plain summon.
+   3. The look: Shadow out of her melted form, Griffon out of his hole with its sound; two or three speeds for K to pick from.
+   - After that: the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's; IDEAS).
+   - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
+     *A familiar that can't be summoned for a while after a load into the Void* (K, twice; not in his run of v0.21.0). `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead).
+     *Air summons "cut off near the ground"* (K). His run of v0.21.0: 20 of 20 played to frame 62 at least, called from frames 21 to 46 of the jump; so none is cut short. Suspected: a press in the last frames before landing already counts as on the ground, and with the stick pushed the
+     game then summons without a gesture (`get_isInstructionGesture`). v0.22.0 logs those, too.
+   - The crash on starting Genesis is gone with `configs/runtime.args` (K, 2026-12-22); see Lessons.
+   - Seen once in the log, harmless: `stones` / `stones2 error: effect 949 / 950 did not start` (they look for ground within 0.5 m).
 1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,
    title and keyboard menus). **Steps 2 and 3 done**, K accepted v0.19.0 (`src/recall.lua`, `tools/test_recall.py`). His run's log: every tap jumped at frame 10 (Griffon `WarpReturn.Start` → `End`, Shadow `Start` →
    `MeltIn` → `End`); every hold's tattoos 2 frames after the order, on the frame the dissolve state began (`Retreat.Return` / `Retreat.Start`); the game's late `homeServant` left out each time; no errors.
@@ -121,7 +124,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
    `docs/CANES.md`, Item 1. After restoring the kit, copy into `src13`: out55, 59, 60, 61 and `sh/out14/…/pl0200_override.motfsm2.31`, then `tools/unzst.py ../w/src13`.
-5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, the kit's `mock9.py <built script>`.
+5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, `tools/test_arrive.py src/arrive.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.
@@ -131,5 +134,5 @@ Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframew
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
-`src/` eleven Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
+`src/` twelve Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
 MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.

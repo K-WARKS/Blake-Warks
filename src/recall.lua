@@ -51,6 +51,7 @@ local function guarded(what, f, ...)
 end
 
 local pad, recalling, recallBit = nil, false, 0         -- V's pad (address); Recall held last frame; its button, as the game asks for it (checkButton(button, 0x200))
+shared.recallHeld = function() return recalling end      -- for src/arrive.lua
 local press = { [0x1] = {}, [0x2] = {} }                 -- per button: down, ours, frames, done
 local home = {}                                          -- flag: in the tattoos last frame
 local asked = {}                                         -- what the presses asked for, done in UpdateBehavior: { flag, "tap" | "hold" }

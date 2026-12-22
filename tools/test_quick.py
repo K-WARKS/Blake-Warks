@@ -16,7 +16,8 @@ SC = obj("ServantController", { get_cachedMotion=motion(SM), getServantTrack=fun
 S = obj("Em5801", { get_cachedServantController=SC }, { [b"cachedMotionFSM2"]=fsm(SM) })
 H, G = 0.0, true
 V = obj("PlayerV", { get_cachedMotion=motion(VM), get_playerTrack=PT, get_shadow=S, get_griffon=S, isGround=function() return G end, get_position=function() return { y = 5.0 + H } end, get_groundHeight=5.0 },
-  { [b"cachedMotionFSM2"]=fsm(VM), [b"isEm5801Enable"]=true, [b"isEm5800Enable"]=true, [b"instructionBanTimer"]=0.0 })
+  { [b"cachedMotionFSM2"]=fsm(VM), [b"isEm5801Enable"]=true, [b"isEm5800Enable"]=true, [b"instructionBanTimer"]=0.0,
+    CharacteristicParameter=obj("GilverParameter", {}, { ServantAppear=obj("A", {}, { Shadow=obj("S", {}, { ConditionsList=obj("List", { get_Count=1, get_Item=obj("C", {}, { Appear=3, Action=5, CheckStatus=32, TargetDistance={ s=0.0, r=2.0 }, TargetAngleRange=60.0, MyHeight={ s=0.0, r=9.0 } }) }) }) }) }) })
 function getV() return V end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
 re = { on_application_entry=function(n,f) APP[n]=f end, on_pre_application_entry=function(n,f) PRE[n]=f end }
 function clear(t) for k in pairs(t.f) do t.f[k]=false end end
@@ -33,5 +34,5 @@ expect('Combo B, second part', s(20, 11, 'NormalAttack', 110, 111, 116, 140), ['
 if 'CHECK' in src:
     L.execute('for i=1,3 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,50 do APP.UpdateBehavior() end'); expect('not out: told', any('pressed, not out' in x for x in ev('LOG').values()), True)
     L.execute('G=false; H=0.4; VM.node="BaseMove.Fall"; shared.pressed(1, false); APP.UpdateBehavior(); VM.node="SummonShadow.Air.Air-Summon_Shadow"; for i=1,6 do APP.UpdateBehavior() end; H=0; G=true; VM.node="BaseMove.Wait"; APP.UpdateBehavior()')
-    expect('low summon: told', [any(w in x for x in ev('LOG').values()) for w in ('0.40 m up from BaseMove.Fall', 'air summon from 0.40 m')], [True, True])
+    expect('low summon: told', [any(w in x for x in ev('LOG').values()) for w in ('0.40 m up, from BaseMove.Fall', 'air summon from 0.40 m')], [True, True])
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

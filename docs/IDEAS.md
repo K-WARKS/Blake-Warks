@@ -30,13 +30,13 @@ Lock-on + direction + Shadow while she is in the tattoos should bring her straig
 - **V on Skewer:** the drill (part `wp5801_12_02`, `WeaponEm5801CannonShell`) has a floor 1 m wide between its joints `Head` and `whip13` (`WeaponEm5801_12_02`: `FloorSize`, walls), only in the loop (20/201, `NodeTimer` 60) and only solid while V is in a sensor, a tube of 1 m radius some 2 m above it. While he stands there
   the timer runs at `RideTimeSpeedRate` (0.5); it is back at 1 when he leaves the sensor. The drill hits once, at 146-153 of 20/200, never in the loop.
 - **The book in the air:** it plays on V's layer 2, his legs go on below. `DTRecoveryEnd` (`pl0200_override.motfsm2`) closes it when layer 0 has the tag 0x375E62CA (`BaseMove.Jump`, the double jump with it: `DoubleJumpUp`), 0xE8AF7175 (`Avoid`), 0xC628D652 (Shadow's dash) or the layer below ends; `BaseMove.Fall` has none of them.
-  `updateDTRecoveryCancel` opens it on the ground only. A landing while running puts `JumpLandingUpper` on the same layer (`SetActionEvent` on a transition of layer 0). The jump itself is a plain `setAction` on layer 0 and leaves layer 2 alone.
+  `updateDTRecoveryCancel` opens it on the ground only. A landing while running puts `JumpLandingUpper` on the same layer (`SetActionEvent` on a transition of layer 0). The jump itself is a plain `setAction` on layer 0 and leaves layer 2 alone. Shadow's dodges to the side (actions 20, 21) likewise. The landing exists twice: 0/1021 on layer 2, 0/1022 added on layer 1.
 - **How Shadow comes, first that fits** (`ServantAppear.Shadow.ConditionsList`, read in the game; `via.Range` = from, how much): in the air from 2.5 m up `Dart` (attack); on the ground, target within 6 m and 90 degrees, `AppearGroundAttack` (attack); in battle `Quick`; jogging or running `Run`; walking or standing `Walk`; else `Jump`.
 - She has a melted appearing, too (10/20, 10/30), and an attack out of the ground (10/10, 90 long).
 
 ## Next: a jump out of Mirage Edge's Stinger at a ledge (K: as Dante's)
 Dante's three swords and Vergil's Force Edge all have a state `ToLongJump` (action `LongJump`, motions 0/1320 to 1322, 72 frames of flight) in their Stinger, but no transition of the state machine leads to it. It is used, with the condition `StingerJump`, by Dante's
-Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJump` state is empty and he has no motions for it.
+Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJump` state is empty and he has no motions for it. Dante's: he may attack, command or jump from frame 37 of 1320 on (remembered from 27), falls freely from 53, moved by `PositionControllerAction` over 72 frames; 1321 is the fall after it (all open), 1322 the landing. `StingerJump` looks for the ledge with a ray ahead and down.
 
 ## Open or dropped
 - **Down trick** (out of the air to the ground, taken down by Shadow): K: only with a good animation. She has none made for it: her fall (0/2000 to 2020), melting and appearing. V: his fall and landing (1010, 1020).

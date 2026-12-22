@@ -1,10 +1,13 @@
 -- Nightmare's handling (K, 2026-12-22): he may be heavy, not deaf. What was measured and what is settled: docs/NIGHTMARE.md. No file of the game's is replaced.
 --   Ridden: a press counts from the moment his attack lands until he can act, and the newest one is done (the game remembers a press for 5 to 30 frames only and throws away the rest);
 --           a hit no longer slows his time to 0.3 for 25 frames.
+--           Turning on the spot goes faster, and so do the steps that belong to it (they are at 0.9 m/s, his walk at 1.46), so that he doesn't creep out of it.
+--   Unsummoned by hand (K): he breaks off what he does and goes at once; the game lets him finish. With the DT used up he still finishes. His moves cost a fifth less DT, Domination keeps its three bars.
 --   Always: he turns while he walks as fast as the slider says (the game's: 0.45 degrees a frame, 0.25 in the first steps), and walks faster, the whole motion, so that his feet don't slide.
 --   A special arrival (through a wall, from the ceiling, as a meteorite ...) goes before a plain one wherever V stands in the area of one: the game lets most of them out only every second or third time.
 local tune = state.nightmare or {}; state.nightmare = tune
 if type(tune.turn) ~= "number" then tune.turn = 1.0 end      -- degrees a frame
+if type(tune.spot) ~= "number" then tune.spot = 1.6 end      -- times the game's: turning on the spot
 if type(tune.walk) ~= "number" then tune.walk = 1.25 end     -- times his own speed
 local function b(k) return "<" .. k .. ">k__BackingField" end
 local C, M, N, J = "ComboAttackReserve", "CommandAttackReserve", "NormalAttackReserve", "JumpReserve"
@@ -18,6 +21,10 @@ local HEARS = {                                          -- bank, motion: lands,
 local WALKS = { [0] = true, [10] = true, [20] = true }       -- bank 1
 local SLOW = 0.3                                         -- ServantParameter.Damage.HitSlow.Rate
 local PLAIN, JUMPS_IN = { [0] = true, [1] = true }, 5        -- AppearType: Portal and Ground; Jump
+local TURNED, STEPS = 72, 1.5                            -- the turn on the spot is done by this frame; the steps after it, times his walk
+local CHEAPER, ALL = 0.8, 3000.0                         -- the price of his moves; Domination's
+local RETREAT, ACTIVE = 5, 1                             -- OrderInfo.OrderType, ServantController.Status
+local ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
 local him, slowed = {}, nil
 local failed, told = {}, 0
 local function L(fmt, ...) log.info(string.format("[UBW nightmare] " .. fmt, ...)) end
@@ -30,9 +37,17 @@ local function CHECK(...) if told < 60 then told = told + 1; L("%s", "CHECK " ..
 
 local function hitSlow(rate) if him.c and slowed ~= rate then him.c:get_field("CharacteristicParameter"):get_field("Damage"):get_field("HitSlow"):set_field("Rate", rate); slowed = rate end end
 local function pace()
-    local l, on = him.layer, him.bank == 1 and WALKS[him.id]
-    if on then if l:call("get_Speed") ~= tune.walk then l:call("set_Speed", tune.walk) end; him.fast = tune.walk
+    local l, want = him.layer, nil
+    if him.bank == 1 then if WALKS[him.id] then want = tune.walk elseif him.id >= 8000 then want = him.f < TURNED and tune.spot or tune.walk * STEPS end end
+    if want then if math.abs(l:call("get_Speed") - want) > 0.001 then l:call("set_Speed", want) end; him.fast = want
     elseif him.fast then if math.abs(l:call("get_Speed") - him.fast) < 0.001 then l:call("set_Speed", 1.0) end; him.fast = nil end
+end
+local function leave(v)                                  -- V has taken him back: the order waits until his move lets him go
+    local c = him.c; local o = c and c:get_field(b("order")); if not o or not o:get_field("Enable") or o:get_field("Type") ~= RETREAT or c:get_field(b("status")) ~= ACTIVE then return end
+    if v:call("get_devilTriggerGauge") <= 0.0 then return end
+    local n = v:call("get_nightmare"); local m = n:get_field(b("cachedMotionFSM2")); local at = m and tostring(m:call("getCurrentNodeName", 0)) or ""
+    if at == "" or at:find("^Appear") or at:find("^Retreat") or at:find("^Damage") or at == "Empty" then return end
+    CHECK(string.format("breaks off %s at frame %.0f", at, him.f or -1)); n:call(ACT, sdk.create_managed_string("Retreat"), 0, 0.0, 10.0, 1, 0, true, true, false, 0); o:call("reset")
 end
 local function hear()                                    -- what is remembered already is put aside, so that a new press shows
     local t, kinds = him.c:call("getServantTrack", 0), nil; if not t then return end
@@ -50,17 +65,21 @@ re.on_pre_application_entry("UpdateBehavior", function()
         local l = c:call("get_cachedMotion"); l = l and l:call("getLayer", 0); him.layer = l; if not l then return end
         him.bank, him.id, him.f, him.ride = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), v:call("get_isRide") == true
         hitSlow(him.ride and 1.0 or SLOW); pace(); if him.ride then hear() end
-        local st = c:get_field(b("status")); if st == 1 and him.st ~= 1 then CHECK(string.format("he comes, arrival %s%s", tostring(v:get_field(b("nightmareAppearNo"))), him.special and ", special" or "")) end; him.st = st
+        local st = c:get_field(b("status")); if st == 1 and him.st ~= 1 then CHECK("he comes, special place: " .. tostring(him.special)); him.special = nil end; him.st = st
     end)
 end)
 re.on_application_entry("UpdateBehavior", function()
+    local ok, v = pcall(getV); if ok and v then guarded("leave", leave, v) end
     if not him.kept then return end; him.kept = nil
     guarded("remember", function()
         local now = him.c:get_field(b("cancelReserveBit"))
-        if now ~= 0 then CHECK(string.format("%d/%d frame %.0f: press %d remembered%s", him.bank, him.id, him.f, now, him.was ~= 0 and him.was ~= now and ", in place of " .. him.was or ""))
-        elseif him.was ~= 0 then him.c:call("set_cancelReserveBit", him.was) end
+        if now == 0 and him.was ~= 0 then him.c:call("set_cancelReserveBit", him.was) end
     end)
 end)
+sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantDevilTriggerCostAction"):get_method("start"), function(args)      -- only he has them
+    local st = thread.get_hook_storage(); st.a = nil
+    guarded("price", function() local a = sdk.to_managed_object(args[2]); local own = a:get_field("Cost"); if own < ALL then st.a, st.cost = a, own; a:set_field("Cost", own * CHEAPER) end end)
+end, function(r) local st = thread.get_hook_storage(); if st.a then st.a:set_field("Cost", st.cost); st.a = nil end; return r end)
 -- turning: the game reads the speed right here, from the track of the motion
 sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantCommonAction"):get_method("updateHoming"), function(args)
     local st = thread.get_hook_storage(); st.t = nil; if him.bank ~= 1 then return end
@@ -77,7 +96,9 @@ sdk.hook(sdk.find_type_definition("app.NightmareSpecialAppearManager"):get_metho
         local m = sdk.to_managed_object(args[2])
         each(m:get_field("appearCalcDataList"), function(x) if not PLAIN[x:get_field("Type")] then x:set_field("IntervalTimer", 0.0); x:set_field("IntervalCount", 0) end end)
     end)
-end, function(r) him.special = sdk.to_int64(r) ~= 0; return r end)
+end, function(r)
+    him.special = nil; if sdk.to_int64(r) ~= 0 then guarded("which", function() local s = sdk.to_managed_object(r):get_field("AppearSetting"); him.special = s and s:get_field("ActionType") end) end; return r      -- CHECK
+end)
 local tabled = nil
 re.on_application_entry("UpdateBehavior", function()     -- the priorities are read when a level brings its places
     guarded("table", function()
@@ -90,6 +111,7 @@ re.on_script_reset(function() pcall(hitSlow, SLOW); if him.fast then pcall(funct
 return function()
     if not imgui.tree_node("Nightmare") then return end
     local c, x = imgui.slider_float("Turning while he walks (degrees a frame, the game's: 0.45)", tune.turn, 0.45, 1.6, "%.2f"); if c then tune.turn = x; save() end
+    c, x = imgui.slider_float("Turning on the spot (times the game's)", tune.spot, 1.0, 2.6, "%.2f"); if c then tune.spot = x; save() end
     c, x = imgui.slider_float("Walking speed (times the game's)", tune.walk, 1.0, 1.6, "%.2f"); if c then tune.walk = x; save() end
     imgui.tree_pop()
 end

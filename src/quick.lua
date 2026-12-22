@@ -54,11 +54,13 @@ do
             #on > 0 and table.concat(on, "+") or "nothing", math.sqrt(c:call("get_ownerLengthSq")))
     end
     local function hers(v, flag) local ok, x = pcall(hers_, v, flag); return ok and x or "?? " .. tostring(x) end
+    local function idle(n) return n == "?" or n:find("^Wait") ~= nil or n:find("^Move") ~= nil or n:find("^WarpReturn") ~= nil end      -- what she does unasked
+    local function held(c, k) local ok, x = pcall(function() local h = c:call("get_uv" .. k); return tostring(h:call("get_data")) end); return ok and x or "?" end
     local function follow(v)
         for i = #dead, 1, -1 do local d = dead[i]; d.f = d.f + 1; local now = at(v:call(GET[d.flag]), 0)
             if d.f == 1 then d.saw = v:call("get_padInput"):get_field(b("buttonTriggerFlags")) & d.flag ~= 0 end
-            if now ~= d.node then table.remove(dead, i)
-            elseif d.f >= 40 then table.remove(dead, i); if told2 < 60 then told2 = told2 + 1; L("CHECK %s pressed, no answer in 40 frames (the game saw it: %s): %s; V at %s / %s", NAME[d.flag], tostring(d.saw), hers(v, d.flag), at(v, 0), at(v, 2)) end end
+            if not idle(now) then table.remove(dead, i)
+            elseif d.f >= 40 then table.remove(dead, i); if told2 < 60 then told2 = told2 + 1; local c = v:call(GET[d.flag]):call("get_cachedServantController"); L("CHECK %s pressed at %s, no answer in 40 frames (the game saw it: %s): %s; auto %s, attack flag %s, barred %s; V at %s / %s", NAME[d.flag], d.node, tostring(d.saw), hers(v, d.flag), held(c, "AutoModeStartAction"), held(c, "AttackCancel00"), tostring(v:call(GET[d.flag]):call("isTag", 0xfca25e62, 0)), at(v, 0), at(v, 2)) end end
         end
     end
     -- A press the game leaves unanswered while the familiar is in the tattoos (K: Shadow, now and then; log 2026-12-22 10:51 and 10:58: status 0, V free, no gesture, no summon). How far does it get? One line per frame for the frames after such a press.
@@ -76,13 +78,15 @@ do
         local line = string.format("%s%s g%s o%s a%s r%s ges%s wind%s", g.run and "run" or "NOT RUN", g.trig and string.format(" trig %x", g.trig) or "", tostring(g.griffon), tostring(g.order), tostring(g.attack), tostring(g.ret), tostring(v:call("get_isInstructionGesture")), tostring(v:call("get_isWind")))
         for i = #asks, 1, -1 do local a = asks[i]; a.f = a.f + 1; if a.f <= 4 then a[#a + 1] = line end
             local n = at(v, 0)
-            if status(v, a.flag) ~= 0 or n:find("^Summon") then table.remove(asks, i)
-            elseif a.f >= 20 then table.remove(asks, i); if told3 < 20 then told3 = told3 + 1; L("CHECK %s's press lost, V at %s from %s, command %s: %s", NAME[a.flag], n, a.node, tostring(a.cmd), table.concat(a, " | ")) end end
+            if a.out and (status(v, a.flag) == 0 or not idle(at(v:call(GET[a.flag]), 0))) or not a.out and (status(v, a.flag) ~= 0 or n:find("^Summon")) then table.remove(asks, i)
+            elseif a.f >= 20 then table.remove(asks, i); if told3 < 20 then told3 = told3 + 1; L("CHECK %s's press lost%s, V at %s from %s, command %s: %s", NAME[a.flag], a.out and " (she is out)" or "", n, a.node, tostring(a.cmd), table.concat(a, " | ")) end end
         end
     end
     shared.pressed = function(flag, ours)                -- before the game acts on it
         guarded("press", function() local v = getV(); local st = v and status(v, flag)
-            if v and not ours and (st == 1 or st == 2) and #dead < 4 then dead[#dead + 1] = { flag = flag, f = 0, node = at(v:call(GET[flag]), 0) } end
+            if v and not ours and (st == 1 or st == 2) and #dead < 4 and #asks < 4 then
+                local n = at(v:call(GET[flag]), 0); if idle(n) then dead[#dead + 1] = { flag = flag, f = 0, node = n }; asks[#asks + 1] = { flag = flag, f = 0, out = true, node = at(v, 0), cmd = v:call(GET[flag]):call("get_cachedServantController"):get_field(b("commandType")) } end
+            end
             if v and not ours and st == 0 and #asks < 4 then asks[#asks + 1] = { flag = flag, f = 0, node = at(v, 0), cmd = v:call(GET[flag]):call("get_cachedServantController"):get_field(b("commandType")) } end
             if v and not ours and #waits < 8 then
             waits[#waits + 1] = { flag = flag, f = 0, st = status(v, flag), air = not v:call("isGround"), h = height(v), node = at(v, 0), at = v:call("get_cachedMotion"):call("getLayer", 0):call("get_Frame"), all = v:call("get_playerTrack"):get_field("AllStart") }
@@ -100,7 +104,7 @@ do
             guarded("her", follow, v)
             for flag = 1, 2 do                           -- how it came: its first states
                 local s, st = v:call(GET[flag]), status(v, flag); local c = came[flag]
-                if st == 0 or st == 3 then came[flag] = { f = 0 } elseif c and c.f < 8 then c.f = c.f + 1; local x = at(s, 0)
+                if st == 0 or st == 3 then came[flag] = { f = 0 } elseif s and c and c.f < 8 then c.f = c.f + 1; local x = at(s, 0)
                     if x ~= c.n and x ~= "Empty" then c.n = x; L("CHECK   %s comes as %s (appear %s)", NAME[flag], x, tostring(s:get_field(b("appearNo")))) end end
             end
             for i = #waits, 1, -1 do

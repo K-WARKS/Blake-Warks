@@ -12,17 +12,19 @@ M = { bank=20, id=0, f=0, speed=1.0 }; RIDE = true
 T = obj("Em5802ServantTrack", {}, { ComboAttackReserve=false, CommandAttackReserve=false, NormalAttackReserve=false, JumpReserve=false, AllStart=false, RotationSpeed=0.0 })
 SLOWINFO = obj("HitSlowInfo", {}, { Rate=0.3 })
 LAYER = obj("layer", { get_MotionBankID=function() return M.bank end, get_MotionID=function() return M.id end, get_Frame=function() return M.f end, get_Speed=function() return M.speed end, set_Speed=function(x) M.speed=x end })
+DONE, NODE, GAUGE = {}, "Combo.A-01", 2000.0; ORDER = obj("OrderInfo", { reset=function() ORDER.f.Enable=false; DONE[#DONE+1]="reset" end }, { Enable=false, Type=5 }); AN = 0
 C = nil; C = obj("Em5802ServantController", { getServantTrack=function(i) assert(i==0); return T end, get_cachedMotion=obj("Motion", { getLayer=function(i) assert(i==0); return LAYER end }), set_cancelReserveBit=function(x) C.f[b"cancelReserveBit"]=x end },
-  { [b"cancelReserveBit"]=0, [b"status"]=0, CharacteristicParameter=obj("P", {}, { Damage=obj("D", {}, { HitSlow=SLOWINFO }) }) })
+  { [b"cancelReserveBit"]=0, [b"status"]=0, [b"order"]=ORDER, CharacteristicParameter=obj("P", {}, { Damage=obj("D", {}, { HitSlow=SLOWINFO }) }) })
 OTHER = obj("Em5801ServantController", {})
-V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end }, { [b"nightmareAppearNo"]=8 }); NM = obj("Em5802", { get_cachedServantController=function() return C end })
+ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
+V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_devilTriggerGauge=function() return GAUGE end }, { [b"nightmareAppearNo"]=8 }); NM = obj("Em5802", { get_cachedServantController=function() return C end, [ACT]=function(a) DONE[#DONE+1]=a end }, { [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
 function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
 function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count }) end
 CALC = { calc(3, 5.0, 0), calc(7, 20.0, 2), calc(1, 9.0, 1), calc(0, 0.0, 0) }
 ROWS = {}; for i, p in ipairs({ 3, 3, 10, 10, 10, 3, 8, 6, 6, 8, 3 }) do ROWS[i] = obj("Data", {}, { ActionType=i-1, Priority=p }) end
 MAN = obj("Manager", {}, { appearCalcDataList=list(CALC), appearUserData=obj("U", {}, { RoutineData=list(ROWS) }) })
 local store = {}; thread = { get_hook_storage=function() return store end }
-sdk = { to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, get_managed_singleton=function() return MAN end,
+sdk = { create_managed_string=function(x) return x end, to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, get_managed_singleton=function() return MAN end,
   find_type_definition=function(t) return { get_method=function(s,m) return m end } end, hook=function(m,p,q) HK[m]={p,q} end }
 re = { on_application_entry=function(k,f) POST[#POST+1]=f end, on_pre_application_entry=function(k,f) PRE[#PRE+1]=f end, on_script_reset=function(f) RESET[1]=f end }
 function clear() for k, x in pairs(T.f) do T.f[k] = type(x)=="number" and 0.0 or false end end
@@ -52,8 +54,17 @@ fr(20, 0, 10); expect('not in attacks', list(ev('{homing(C, 0.5)}').values()), [
 expect('table: the jump goes before the plain ones', [ev('ROWS[%d].f.Priority' % i) for i in range(1, 12)], [3, 3, 10, 10, 10, 4, 8, 6, 6, 8, 3])
 L.execute('HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](1)')
 expect('no waiting for the special ones', [[ev('CALC[%d].f.%s' % (i, k)) for k in ('IntervalTimer', 'IntervalCount')] for i in (1, 2, 3)], [[0.0, 0], [0.0, 0], [9.0, 1]])
-L.execute('C.f[b"status"]=1'); fr(10, 10, 0); expect('told', any('arrival 8, special' in x for x in ev('LOG').values()), True)
+info = 'obj("AppearInfo", {}, { AppearSetting=obj("S", {}, { ActionType=4 }) })'
+L.execute('HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](%s); C.f[b"status"]=1' % info); fr(10, 10, 0); expect('told', any('special place: 4' in x for x in ev('LOG').values()), True)
+L.execute('C.f[b"status"]=0'); fr(10, 0, 0); L.execute('LOG={}; HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](0); C.f[b"status"]=1'); fr(10, 0, 0); expect('a plain one', any('special place: nil' in x for x in ev('LOG').values()), True)
+expect('turning on the spot, and the steps after it', [(fr(1, 9000, f), round(ev('M.speed'), 3))[1] for f in (10, 71, 72, 200)], [1.6, 1.6, 2.1, 2.1]); fr(20, 0, 0)
+def gone(node, gauge=2000.0, kind=5, on=True):
+    L.execute('DONE={}; NODE="%s"; GAUGE=%f; ORDER.f.Type=%d; ORDER.f.Enable=%s' % (node, gauge, kind, str(on).lower())); fr(20, 0, 30); return list(ev('DONE').values())
+expect('unsummoned: breaks off', [gone('Combo.A-01'), gone('Wait.Wait')], [['Retreat', 'reset']] * 2)
+expect('not while he arrives, goes or is hit; not with the DT used up; no other order', [gone('Appear.Ground'), gone('Retreat.Melt'), gone('Damage.DamageStandS'), gone('Combo.A-01', 0.0), gone('Combo.A-01', kind=1), gone('Combo.A-01', on=False)], [[]] * 6)
+price = lambda x: list(ev('(function() local a = obj("Cost", {}, { Cost=%f }); HK.start[1]({0, a}); local x = a.f.Cost; HK.start[2](0); return { x, a.f.Cost } end)()' % x).values())
+expect('a fifth cheaper, Domination not', [price(250.0), price(3000.0)], [[200.0, 250.0], [3000.0, 3000.0]])
 L.execute('RIDE=true'); fr(1, 0, 0); L.execute('RESET[1]()'); expect('script reset', [ev('SLOWINFO.f.Rate'), ev('M.speed')], [0.3, 1.0])
 L.execute('NM=nil'); fr(1, 0, 0); L.execute('getV=function() end'); fr(1, 0, 0)
-L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end }; MENU()'); expect('menu', ev('HIT'), 2)
+L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end }; MENU()'); expect('menu', ev('HIT'), 3)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

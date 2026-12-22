@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.33.0-alpha, on K's PC (script only since v0.32.1), Reset Scripts is enough. **Not run yet:** v0.32.2 (ride and finish from behind the Behemoth), v0.32.3 (none of our inputs while V rides Nightmare or mounts him), v0.33.0 (Nightmare, step 1).
+_State of 2026-12-22, v0.34.0-alpha, on K's PC (script only since v0.32.1), Reset Scripts is enough. v0.32.2 and v0.32.3 are accepted by K, and v0.33.0 mostly. **Not run yet:** v0.34.0 (Nightmare turns faster on the spot, breaks off when unsummoned, costs less DT).
 **Next: Nightmare** (item 0a). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -12,7 +12,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0a. **Now: Nightmare.** K: "it sucks that this thing [the Behemoth] feels more responsive to control than Nightmare". He wants, in this order: what Enhanced V does with Nightmare; what is wrong with Nightmare in the game itself; what of it we fix, with or without Enhanced V's ways. Then a grill-me talk, then small steps.
-   **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). The design is settled in two rounds and confirmed by K (end of that file, with the order of steps). **Step 1 of 5 is built (v0.33.0), to be judged by K;** then step 2.
+   **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). The design is settled in two rounds and confirmed by K (end of that file, with the order of steps). **Step 1 of 5 is built (v0.33.0, corrected in v0.34.0);** then step 2.
 0b. **The mount from behind (v0.32.2), to be judged by K.** He got neither ride nor finish now and then at its rear. `weakenedNear` (`src/cane_combo.lua`) measured 4 m to its root, but its hip is 1.5 m and its tail up to 4.3 m behind that, and V's catch reaches 2.25 m: he did the combo, which catches nothing. Now also to its joints.
    And the book counts as held when V Attack goes down, not only at the catch 13 to 18 frames later. The hit log and the test button are out.
 0c. After Nightmare: an Empusa Queen as a bare test, then the wishes (IDEAS, *Riding other enemies*). V's glide in one motion (v0.28.0) is not judged yet.
@@ -42,6 +42,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    1d. **Shadow's button dead now and then (K, again in v0.22.6).** The log caught it twice (10:51, 10:58): plain press, familiars in the tattoos, no target, V in `BaseMove.Wait.Battle._Wait` and free, no gesture, no summon; the next press 1.2 s later worked. Not ours by the look of it: the moves need a direction. The game's way: `updateCancel` →
        (Griffon's commands first; any that says yes ends it) → `updateShadowCancelOrder` → `updateShadowAttack` (status 0: needs the trigger flag in that very frame) → gesture. v0.24.0 logs how far a lost press gets ("press lost").
        **Log of v0.25.0 (12:39:21, 3 s after a load): the trigger flag was missing in the very frame of the press,** so nothing of the game's could answer. `PadInput.checkButton` sets it from `padButtonDown` alone; or puts it into `maskedTriggerFlags` if `isInteractionKeyMask` is on and it is the button for interacting. v0.26.0 counts a button that is held but never began as pressed (`src/recall.lua`), and logs which of the two it was ("Shadow's button: held").
+       **v0.34.0: she is out and deaf (K, 2026-12-22, about 22:35:10, no enemies; and in the log 22:34:03: press seen, she in `Wait.Battle.Loop`, free, 38.4 m from V).** With status 1 `updateShadowAttack` (0x1424316e0) says no if her state has the tag 0xfca25e62 or `uvAutoModeStartAction` is on (set by `setAutoMode`, put back by `resetAutoMode`). The old check also dropped presses whenever she walked on meanwhile. Now the log says which gate it was ("no answer", "press lost (she is out)").
       Her attack out of the ground and her air attack led over a near enemy are accepted.
    2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks one of Shadow's attacks on arrival (`AppearNo` 3 or 4) that stays (K: nothing of the game's is to be removed). Recall held + tap stays the plain summon.
    3. The look of Griffon, if K wants more than effect and sound: cut out of his hole (`Em5800WarpHoleShaderAction`: `warpRadiusMatCtrl`, `warpPositionMatCtrl`); two or three speeds for K to pick from.

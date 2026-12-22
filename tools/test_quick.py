@@ -14,7 +14,7 @@ PT = track("app.PlayerGilverTrack", { "Command", "Jump", "Provoke", "All" }); ST
 b = function(k) return "<"..k..">k__BackingField" end
 SC = obj("ServantController", { get_cachedMotion=motion(SM), getServantTrack=function(i) assert(i==0); return ST end, get_ownerLengthSq=4.0 }, { [b"commandType"]=0, [b"cancelBlock"]=false, [b"isCancel"]=false, [b"cancelReserveBit"]=0, [b"battleMode"]=1, [b"status"]=0, [b"order"]=obj("OrderInfo", {}, { Enable=false, Type=0, Action="" }), [b"reviveTimer"]=0.0, [b"windRetreatBanSummonsTimer"]=0.0, [b"isRetreatReserve"]=false, [b"isSetup"]=true })
 PART = obj("GameObject", { get_DrawSelf=true, get_UpdateSelf=true })
-S = obj("Em5801", { get_cachedServantController=SC, get_cachedMotion=motion(SM), get_drawSelf=false, getBlendParts=function(i) return i==9 and PART or nil end }, { [b"appearNo"]=3, [b"cachedMotionFSM2"]=fsm(SM) })
+S = obj("Em5801", { isTag=false, get_cachedServantController=SC, get_cachedMotion=motion(SM), get_drawSelf=false, getBlendParts=function(i) return i==9 and PART or nil end }, { [b"appearNo"]=3, [b"cachedMotionFSM2"]=fsm(SM) })
 H, G = 0.0, true
 HK = {}; local store = {}; thread = { get_hook_storage=function() return store end }
 sdk = { to_int64=function(x) return type(x)=="table" and x:get_address() or x end, find_type_definition=function(t) assert(t=="app.PlayerV"); return { get_method=function(s,n) return n end } end, hook=function(m,x,y) HK[m]={x,y} end }
@@ -38,6 +38,8 @@ if 'CHECK' in src:
     L.execute('G=false; H=0.4; VM.node="BaseMove.Fall"; shared.pressed(1, false); APP.UpdateBehavior(); VM.node="SummonShadow.Air.Air-Summon_Shadow"; for i=1,6 do APP.UpdateBehavior() end; H=0; G=true; VM.node="BaseMove.Wait"; APP.UpdateBehavior()')
     expect('low summon: told', [any(w in x for x in ev('LOG').values()) for w in ('0.40 m up, from BaseMove.Fall', 'air summon from 0.40 m')], [True, True])
 if 'CHECK' in src:
-    L.execute('LOG={}; SC.f[b"status"]=1; SM.node="Appear.AppearGroundAttack.Start"; for i=1,12 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,45 do APP.UpdateBehavior() end')
-    expect('dead button: told', [any(w in x for x in ev('LOG').values()) for w in ('no answer in 40 frames (the game saw it: true)',)], [True])
+    L.execute('LOG={}; SC.f[b"status"]=1; SM.node="Wait.Battle.Loop"; for i=1,12 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,45 do APP.UpdateBehavior() end')
+    expect('dead button: told', [any(w in x for x in ev('LOG').values()) for w in ('at Wait.Battle.Loop, no answer in 40 frames (the game saw it: true)', "press lost (she is out)")], [True, True])
+    L.execute('LOG={}; for i=1,3 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,5 do APP.UpdateBehavior() end; SM.node="Move.Loop"; for i=1,45 do APP.UpdateBehavior() end'); expect('walking on is no answer', any('no answer in 40 frames' in x for x in ev('LOG').values()), True)
+    L.execute('LOG={}; SM.node="Wait.Battle.Loop"; shared.pressed(1, false); for i=1,5 do APP.UpdateBehavior() end; SM.node="Combo.A-01"; for i=1,45 do APP.UpdateBehavior() end'); expect('an attack is one', len(list(ev('LOG').values())), 0)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

@@ -10,7 +10,7 @@ local CANE, LOCK, JUMPS = 0x1000, 0x10, 2                -- PadInput: V's cane, 
 local FREE, BAR, HOLD, RAMPAGE = 300.0, 1000.0, 180.0, 1000.0    -- frames that cost nothing (the game's own time); a bar of DT, and the frames it lasts after that; what the rampage costs
 local BUFFER, TILT, FULL = 24.0, 0.25, 0.85              -- frames a press is remembered; the stick: from where it counts, and from where it is all the way
 local SIDE, BEHIND, SHARP = 45.0, 135.0, 60.0            -- degrees off its nose: a side, behind; from where it takes the turn in its rush
-local WALL, CHEST = 3.2, 1.2                             -- metres before its root at which a wall stops it (its nose is at 1.2); height of the ray
+local WALL, CHEST, DROP = 3.2, 1.2, 0.7                             -- metres before its root at which a wall stops it (its nose is at 1.2); height of the ray; how far down the floor may be
 -- what it plays: bank, motion; speed; turns: degrees a frame, and until which frame; free: from there on something else may begin; next: what follows; loops. Frames and ways: docs/IDEAS.md
 local ACTS = {
     idle      = { BANK, ITS, free = 0.0 },
@@ -91,15 +91,27 @@ local function begin(v)
     if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly"); L("CHECK its chains are off") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
     shared.riding = true; L("CHECK on, %.0f DT", v:call("get_devilTriggerGauge"))
 end
--- Its hits for the player would throw him off (K's run of v0.28.1: each of its attacks did, in the very frame of its first hit). The game has a list for that, each HitController its own: whom it leaves alone. TypeEnum: 1 as the one who hits, 2 as the one who is hit
+-- Its hits for the player would throw him off (K's run of v0.28.1: each of its attacks did, in the very frame of its first hit). The game has a list for that, each HitController its own: whom it leaves alone. TypeEnum: 1 as the one who hits, 2 as the one who is hit,
+-- 4 pushing apart. There is one entry for each other, and a new one takes the old one's place: the hold itself (StandardCatch) has put in the 4, and v0.28.2 lost it with a 1 and a 2; so they pushed each other over the floor, and it slid all over the place. All three, then.
+local ALONE = 7
 local function truce(v)
-    for _, x in ipairs({ { v, ride.e, 2 }, { ride.e, v, 1 } }) do
-        local hc, go = x[1]:call("get_cachedHitController"), x[2]:call("get_GameObject"); if not hc:call("isIgnoreHitObject", go, x[3]) then hc:call("addIgnoreHitObject", go, x[3]) end
+    for _, x in ipairs({ { v, ride.e }, { ride.e, v } }) do
+        local hc, go = x[1]:call("get_cachedHitController"), x[2]:call("get_GameObject"); for _, k in ipairs({ 1, 2, 4 }) do if not hc:call("isIgnoreHitObject", go, k) then hc:call("addIgnoreHitObject", go, ALONE); break end end
     end
 end
+local function war(v, e)                                 -- it got away alive: as if nothing had been
+    for _, x in ipairs({ { v, e }, { e, v } }) do x[1]:call("get_cachedHitController"):call("removeIgnoreHitObject(via.GameObject)", x[2]:call("get_GameObject")) end
+    local hc = e:call("get_cachedHitController"); L("CHECK it got away: %.0f health, weakened %s", hc:call("get_hitPoint"), tostring(hc:call("isStateDying")))
+end
+-- What they are for this frame only. When V leaves the ground, the game starts his fall (PlayerV.notifyTakeOff > BaseMove.Fall): in v0.28.2 that was the third frame of each pounce, and he dropped off. It asks first for NoAutoFall (PlayerStatusTmp), which its own Nightmare ride sets, too.
+-- The beast (TempStatus): Fly keeps the game's gravity (Character.checkFall) out of the pounce; and nobody locks on to the one V rides (K)
+local NOFALL, FLY, NOLOCK = 0x1000000000, 0x2, 0x80000000
+local function flag(x, field, bits) local t = x:get_field(b(field)); t:write_qword(0x10, t:read_qword(0x10) | bits) end
+local function status(v) flag(v, "playerStatusTmp", NOFALL); flag(ride.e, "tempStatus", ACTS[ride.act].flies and (FLY | NOLOCK) or NOLOCK) end
 local function over(v, why)
     L("CHECK over after %.0f frames, for %s, %.0f DT left", ride.t, why, v and v:call("get_devilTriggerGauge") or -1.0)
-    if v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; ride = nil; shared.riding = false
+    if v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; ride = nil; shared.riding = false
+    if v and not why:find("Finish", 1, true) then guarded("war", war, v, e) end
 end
 
 local function set(name, lerp)
@@ -136,6 +148,11 @@ end
 local function wall(yaw)
     local p = ride.e:call("get_position"); local s, c = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)); return hits(p.x, p.y + CHEST, p.z, p.x + s * WALL, p.y + CHEST, p.z + c * WALL)
 end
+local function edge(v)                                   -- it ran off one: it falls as at the end of its pounce
+    local p = ride.e:call("get_position"); if ACTS[ride.act].flies or hits(p.x, p.y + CHEST, p.z, p.x, p.y - DROP, p.z) then return false end
+    local yaw = yawOf(quat(ride.e:call("get_rotation"))); local s, c, last = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)), FLIGHT[#FLIGHT]; local far = last[2] - FLIGHT[1][2]
+    set("fall", 12.0); ride.air = { x = p.x - s * far, y = p.y - last[1], z = p.z - c * far, yaw = yaw, t = (#FLIGHT - 1) * 4.0, ax = p.x, ay = p.y, az = p.z }; status(v); return true
+end
 local function choose(v)                                 -- what comes next, once something may
     local a, l = ACTS[ride.act], layer(ride.e); local yaw = yawOf(quat(ride.e:call("get_rotation"))); local rel = ride.far > 0.0 and wrap(ride.way - yaw) or 0.0
     if ride.f >= a.free then
@@ -162,7 +179,9 @@ end
 local function pay(v, dt)
     if ride.t <= FREE or ride.ending then return end
     local has, cost = v:call("get_devilTriggerGauge"), dt * BAR / HOLD
-    if has > cost then v:call("addDevilTriggerGauge", -cost, 1, false) elseif not ACTS[ride.act].flies and not (ACTS[ride.act].hits and ride.f < ACTS[ride.act].free) then ride.ending = "no DT left"; L("CHECK ending: %s", ride.ending) end
+    if has > cost then
+        v:call("addDevilTriggerGauge", -cost, 1, false); if not ride.paid then ride.paid = true; L("CHECK pays: %.1f, from %.1f to %.1f at once", cost, has, v:call("get_devilTriggerGauge")) end
+    elseif not ACTS[ride.act].flies and not (ACTS[ride.act].hits and ride.f < ACTS[ride.act].free) then ride.ending = "no DT left"; L("CHECK ending: %s", ride.ending) end
 end
 
 -- The time since the last step, in frames of 1/60 s. In the first run the ride did nothing for 24 seconds: not told why yet, but nothing but deltaSec can hold it up; where that says nothing goes by, V's own motion tells
@@ -174,18 +193,18 @@ end
 local function tell(v, n, dt)                            -- CHECK: how it stands, twice a second
     ride.told = (ride.told or 30.0) + dt; if ride.told < 30.0 and dt > 0.0 then return end; ride.told = 0.0; if (ride.lines or 0) > 60 then return end; ride.lines = (ride.lines or 0) + 1
     local pad, l, e = v:call("get_padInput"), layer(v), layer(ride.e)
-    L("CHECK %.0f %s: dt %.3f (deltaSec %.3f), stick %.2f, buttons %x, V %d/%d at %.0f, it %s %d/%d at %.0f, weight %.2f, DT %.0f", ride.t, n:sub(#LOOP + 1), dt, ride.raw_dt, pad:get_field(b("axisMagnitudeL")) or -1.0, pad:get_field(b("buttonOnFlags")) or -1,
-        l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), ride.act, e:call("get_MotionBankID"), e:call("get_MotionID"), e:call("get_Frame"), ride.w, v:call("get_devilTriggerGauge"))
+    L("CHECK %.0f %s: dt %.3f (deltaSec %.3f), stick %.2f, buttons %x, V %d/%d at %.0f, it %s %d/%d at %.0f, weight %.2f, DT %.0f, at %.1f %.1f %.1f", ride.t, n:sub(#LOOP + 1), dt, ride.raw_dt, pad:get_field(b("axisMagnitudeL")) or -1.0, pad:get_field(b("buttonOnFlags")) or -1,
+        l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), ride.act, e:call("get_MotionBankID"), e:call("get_MotionID"), e:call("get_Frame"), ride.w, v:call("get_devilTriggerGauge"), ride.e:call("get_position").x, ride.e:call("get_position").y, ride.e:call("get_position").z)
 end
 -- Before the motions: what it plays, and V's loop under all of it
 local function step(v)
     local n = node(v); if n:sub(1, #LOOP) ~= LOOP then over(v, n); return end
     local dt = ticks(v); tell(v, n, dt); ride.dt = dt; if dt <= 0.0 then return end
-    ride.t, ride.f = ride.t + dt, ride.f + dt; truce(v); pay(v, dt)
+    ride.t, ride.f = ride.t + dt, ride.f + dt; truce(v); pay(v, dt); status(v)
     local l = layer(v)
     if ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return end
     if not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
-    input(v, dt); choose(v)
+    input(v, dt); if not edge(v) then choose(v) end
     local a = ACTS[ride.act]; if a.speed then layer(ride.e):call("set_Speed", a.speed) end
     if a.turns and ride.far > 0.0 and ride.f < (a.till or 1e9) then
         local q = quat(ride.e:call("get_rotation")); local yaw = yawOf(q); local most = a.turns * dt; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(ride.way - yaw))))))
@@ -232,6 +251,7 @@ local function after()
     end
 end
 re.on_pre_application_entry("UpdateBehavior", function()     -- the game's own steps find him upright
+    if ride and not ride.ending then guarded("status", function() local v = getV(); if v then status(v) end end) end
     if ride and ride.at and not ride.ending then guarded("upright", function() local v = getV(); if v then v:call("set_rotation", toQuat(yawed(yawOf(quat(ride.e:call("get_rotation")))))) end end) end
 end)
 re.on_pre_application_entry("UpdateMotion", function()
@@ -297,13 +317,16 @@ end, function(r)
 end)
 -- V can be hurt, but nobody throws him off (K), and his own beast does him nothing
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
-    if not ride then return end
-    guarded("hit", function()
+    local st = thread.get_hook_storage(); st.none = false; if not ride then return end
+    st.none = guarded("hit", function()
         local v = getV(); if not v or sdk.to_int64(args[2]) ~= v:call("get_cachedHitController"):get_address() then return end
-        local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController"); if from and from:get_address() == ride.hc then di:set_field("Damage", 0.0) end
+        local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController"); local own = from ~= nil and from:get_address() == ride.hc
+        if (ride.told_hits or 0) < 6 then ride.told_hits = (ride.told_hits or 0) + 1; L("CHECK hit at %.0f in %s by %s, %.0f damage", ride.t, ride.act, own and "his own beast (left out)" or from and from:call("get_GameObject"):call("get_Name") or "?", di:get_field("Damage")) end
+        if own then return true end
         di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0)
-    end)
-end, function(r) return r end)
+    end) == true
+    if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
+end, function(r) return thread.get_hook_storage().none and sdk.to_ptr(0) or r end)       -- false: as the game says of a hit that did not count
 -- the reaction itself: Player.setDamageReaction by way of V's own. Left out while he rides, whatever hit him
 sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("setDamageReaction"), function(args)
     if not ride then return end

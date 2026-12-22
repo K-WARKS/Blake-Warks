@@ -20,10 +20,10 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    - After that: the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's; IDEAS).
    - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
      *A familiar that can't be summoned for a while after a load into the Void* (K, twice; not in his run of v0.21.0). `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead).
-     *Air summons "cut off near the ground"* (K). His run of v0.21.0: 20 of 20 played to frame 62 at least, called from frames 21 to 46 of the jump; so none is cut short. Suspected: a press in the last frames before landing already counts as on the ground, and with the stick pushed the
+     *Air summons "cut off near the ground"* (K). His run of v0.21.0: 18 of 18 played to frame 62 at least, called from frames 21 to 46 of the jump; so none is cut short. Suspected: a press in the last frames before landing already counts as on the ground, and with the stick pushed the
      game then summons without a gesture (`get_isInstructionGesture`). v0.22.0 logs those, too.
    - The crash on starting Genesis is gone with `configs/runtime.args` (K, 2026-12-22); see Lessons.
-   - Seen once in the log, harmless: `stones` / `stones2 error: effect 949 / 950 did not start` (they look for ground within 0.5 m).
+   - Seen once in the log, not looked into: `stones` / `stones2 error: effect 949 / 950 did not start` (Million Stab; they look for ground within 0.5 m, perhaps there was none).
 1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,
    title and keyboard menus). **Steps 2 and 3 done**, K accepted v0.19.0 (`src/recall.lua`, `tools/test_recall.py`). His run's log: every tap jumped at frame 10 (Griffon `WarpReturn.Start` → `End`, Shadow `Start` →
    `MeltIn` → `End`); every hold's tattoos 2 frames after the order, on the frame the dissolve state began (`Retreat.Return` / `Retreat.Start`); the game's late `homeServant` left out each time; no errors.

@@ -79,6 +79,7 @@ local function hits(ax, ay, az, cx, cy, cz)
     end
     return false
 end
+shared.hits = hits                                      -- for the camera (ride_camera.lua)
 
 local ride, off, wanted = nil, nil, false                               -- the ride: { e: the Behemoth, act, f: frames of the act, t: of the ride, ... }; off: V on the way from the jaw to where the game wants him
 local function begin(v)
@@ -89,7 +90,7 @@ local function begin(v)
              root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root"), his = 0.0, old = 0, w = 0.0 }
     if not ride.jaw or not ride.root then error("no jaw or no root") end
     if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly"); L("CHECK its chains are off") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
-    shared.riding = true; L("CHECK on, %.0f DT", v:call("get_devilTriggerGauge"))
+    shared.riding, shared.ridden = true, ride; L("CHECK on, %.0f DT", v:call("get_devilTriggerGauge"))
 end
 -- Its hits for the player would throw him off (K's run of v0.28.1: each of its attacks did, in the very frame of its first hit). The game has a list for that, each HitController its own: whom it leaves alone. TypeEnum: 1 as the one who hits, 2 as the one who is hit,
 -- 4 pushing apart. There is one entry for each other, and a new one takes the old one's place: the hold itself (StandardCatch) has put in the 4, and v0.28.2 lost it with a 1 and a 2; so they pushed each other over the floor, and it slid all over the place. All three, then.
@@ -110,7 +111,7 @@ local function flag(x, field, bits) local t = x:get_field(b(field)); t:write_qwo
 local function status(v) flag(v, "playerStatusTmp", NOFALL); flag(ride.e, "tempStatus", ACTS[ride.act].flies and (FLY | NOLOCK) or NOLOCK) end
 local function over(v, why)
     L("CHECK over after %.0f frames, for %s, %.0f DT left", ride.t, why, v and v:call("get_devilTriggerGauge") or -1.0)
-    if v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; ride = nil; shared.riding = false
+    if v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; ride = nil; shared.riding, shared.ridden = false, nil
     if v and not why:find("Finish", 1, true) then guarded("war", war, v, e) end
 end
 
@@ -261,7 +262,7 @@ re.on_pre_application_entry("UpdateBehavior", function()     -- the game's own s
     if ride and ride.at and not ride.ending then guarded("upright", function() local v = getV(); if v then v:call("set_rotation", toQuat(yawed(yawOf(quat(ride.e:call("get_rotation")))))) end end) end
 end)
 re.on_pre_application_entry("UpdateMotion", function()
-    if not ride then return end; local ok, v = pcall(getV); if not ok or not v then ride = nil; shared.riding = false; return end
+    if not ride then return end; local ok, v = pcall(getV); if not ok or not v then ride = nil; shared.riding, shared.ridden = false, nil; return end
     local before = failed.step; guarded("step", step, v); if failed.step and not before then over(v, "an error") end      -- broken: the game's ride goes on
 end)
 re.on_application_entry("UpdateMotion", function() if ride or off then guarded("after", after) end end)
@@ -325,7 +326,14 @@ end)
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
     local st = thread.get_hook_storage(); st.none = false; if not ride then return end
     st.none = guarded("hit", function()
-        local v = getV(); if not v or sdk.to_int64(args[2]) ~= v:call("get_cachedHitController"):get_address() then return end
+        local v = getV(); if not v then return end; local whom = sdk.to_int64(args[2])
+        if whom ~= v:call("get_cachedHitController"):get_address() then
+            local from = sdk.to_managed_object(args[3]):call("get_AttackHitController"); if not from or from:get_address() ~= ride.hc then return end
+            for _, n in ipairs({ "shadow", "griffon", "nightmare" }) do                              -- nor does it hurt his familiars (K)
+                local f = v:call("get_" .. n); if f and f:call("get_cachedHitController"):get_address() == whom then if not ride[n] then ride[n] = true; L("CHECK its hit on %s left out", n) end; return true end
+            end
+            return
+        end
         local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController"); local own = from ~= nil and from:get_address() == ride.hc
         if (ride.told_hits or 0) < 6 then ride.told_hits = (ride.told_hits or 0) + 1; L("CHECK hit at %.0f in %s by %s, %.0f damage", ride.t, ride.act, own and "his own beast (left out)" or from and from:call("get_GameObject"):call("get_Name") or "?", di:get_field("Damage")) end
         if own then return true end
@@ -344,5 +352,6 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Behemoth ride") then return end
     local c, x = imgui.checkbox("V steers the Behemoth (off: the game's ride)", tune.enabled); if c then tune.enabled = x; save() end
+    if shared.rideCamera then shared.rideCamera() end
     imgui.tree_pop()
 end

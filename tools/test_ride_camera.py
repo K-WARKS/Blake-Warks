@@ -1,0 +1,30 @@
+"""Stand-in for src/ride_camera.lua : the camera on the ridden Behemoth.   usage: python3 tools/test_ride_camera.py src/ride_camera.lua"""
+import sys, math
+from lupa.lua54 import LuaRuntime
+L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
+L.execute('''
+LOG, HOOK, STORE, state, shared = {}, {}, {}, {}, {}; function save() end
+function obj(m, f) local o; o={ add_ref=function(s) return s end, get_field=function(_,k) assert(f[k]~=nil,k); return f[k] end, set_field=function(_,k,x) assert(f[k]~=nil,k); f[k]=x end, call=function(_,k) local x=m[k]; assert(x~=nil,k); if type(x)=="function" then return x() end; return x end }; return o end
+NUM = { InitialDamping=0.05, AccelerationDamping=0.05, MaxDamping=0.05, FinishLengthRate=0.5 }; MEM = {}
+CAM = obj({ get_deltaSec=1/60 }, { SettingData=obj({}, { NormalBehindCameraParameter=obj({}, NUM) }) }); CAM.read_float=function(_,o) return MEM[o] end; CAM.write_float=function(_,o,x) MEM[o]=x end
+P, YAW = { x=0,y=0,z=0 }, 0; BEAST = obj({ get_position=function() return P end, get_rotation=function() return { x=0,y=math.sin(YAW/2),z=0,w=math.cos(YAW/2) } end }, {})
+WALL, ROOF = -999, 999; shared.hits=function(ax,ay,az,cx,cy,cz) for i=0,60 do local k=i/60; if az+(cz-az)*k < WALL or ay+(cy-ay)*k > ROOF then return true end end; return false end
+sdk = { find_type_definition=function(t) assert(t=="app.PlayerCameraController"); return { get_method=function(_,n) assert(n=="updateDefaultCamera"); return n end } end, hook=function(m,a,z) HOOK={ a, z } end, to_managed_object=function(x) return x end }
+thread = { get_hook_storage=function() return STORE end }; log = { info=function(x) LOG[#LOG+1]=x end }; re = { on_script_reset=function(f) RESET=f end }; imgui = { text=function() end, slider_float=function(_,x) return false,x end, button=function() return false end }
+function frame()          -- the game's: 7 m behind, 2 m over V, level
+  local g = { P.x, P.y+2.9, P.z-6, P.x, P.y+2.9, P.z+1 }; for i=0,2 do MEM[0x790+4*i], MEM[0x6C0+4*i] = g[i+1], g[i+4] end
+  HOOK[1]{ 0, CAM }; X = { MEM[0x790], MEM[0x794], MEM[0x798], MEM[0x6C0], MEM[0x6C4], MEM[0x6C8] }; assert(HOOK[2](5)==5); for i=0,2 do assert(MEM[0x790+4*i]==g[i+1] and MEM[0x6C0+4*i]==g[i+4]) end end
+function frames(n) for i=1,n do frame() end end
+''')
+L.execute('(function() ' + src + '\nend)()'); ev = L.eval
+def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, '|', got); assert got == want, (what, got, want, list(ev('LOG').values()))
+at = lambda: [round(x, 2) for x in ev('X').values()]
+L.execute('frame()'); expect('no ride: the game\'s', at(), [0, 2.9, -6, 0, 2.9, 1])
+L.execute('shared.ridden={ e=BEAST, act="idle" }; frame()'); expect('it begins where the game has it', abs(at()[2] + 6) < 0.1, True); L.execute('frames(60)')
+c, s = math.cos(math.radians(20)), math.sin(math.radians(20)); expect('then from above, 8 m away', at(), [0, round(2.4 + 8 * s, 2), round(1 - 8 * c, 2), 0, 2.4, 1])
+expect('slower behind it, and it does not give up in narrow places', (round(ev('NUM.MaxDamping'), 3), ev('NUM.FinishLengthRate'), ev('NUM.AccelerationDamping')), (0.02, 0.0, 0.05))
+L.execute('WALL=-3; frames(30)'); expect('a wall behind: closer, on the same slope', (-3.0 < at()[2] < -2.4, at()[1] > 3.6), (True, True)); L.execute('WALL=-999; frames(200)'); expect('and back', round(at()[2], 1), round(1 - 8 * c, 1))
+L.execute('ROOF=2.2; frames(40)'); expect('a low roof: under it', (at()[1] < 2.2, at()[4] < 2.2), (True, True)); L.execute('ROOF=999; frames(200)')
+L.execute('shared.ridden.air={}; P={ x=0,y=6,z=0 }; frames(60)'); expect('the pounce: half of its height', at()[4], 5.4); L.execute('shared.ridden.air=nil; P={ x=0,y=0,z=0 }; shared.ridden.act="rampage"; frames(200)'); expect('the rampage: further back', at()[2], round(1 - 10 * c, 2))
+L.execute('shared.ridden.act="idle"; shared.ridden.ending="x"; frames(5)'); expect('its end: the game\'s numbers are back', (ev('NUM.MaxDamping'), ev('NUM.FinishLengthRate')), (0.05, 0.5)); L.execute('shared.ridden=nil; frames(60)'); expect('and the game\'s place', at(), [0, 2.9, -6, 0, 2.9, 1])
+L.execute('shared.ridden={ e=BEAST, act="idle" }; frames(9); RESET()'); expect('Reset Scripts puts the numbers back', ev('NUM.MaxDamping'), 0.05); L.execute('shared.rideCamera()'); expect('errors', list(ev('LOG').values()), [])

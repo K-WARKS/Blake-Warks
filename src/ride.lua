@@ -113,7 +113,7 @@ local function ours()                                    -- the group's index, o
     if ride.ours or not group or not ride.lashes then return ride.ours end
     local r = ride.e:call("get_cachedRequestSetCollider"); local function of(id) return r:call("getRequestSetUserData(System.UInt32, System.UInt32)", group.index, id) end
     local both, body, rage, shock = of(BOTH), of(BACK), of(RAGE), of(SHOCK); if not both or not body or not rage or not shock then return nil end
-    lash(both:add_ref()); rear(body:add_ref()); write(shock:add_ref(), "DamageValue", WORTH.shock); write(shock, "DmgReactionValue", 200.0); ride.ours, ride.mine = group.index, { [both:get_address()] = true, [body:get_address()] = true, [rage:get_address()] = true, [shock:get_address()] = true }; return ride.ours
+    lash(both:add_ref()); rear(body:add_ref()); write(shock:add_ref(), "DamageValue", WORTH.shock); write(shock, "DmgReactionValue", 200.0); ride.ours = group.index; return ride.ours
 end
 local function strike(id)
     local i = ours(); if not i then error("its colliders are not ready") end
@@ -302,9 +302,13 @@ re.on_application_entry("UpdateMotion", function() if ride or off then guarded("
 re.on_script_reset(function() pcall(weaken) end)
 
 -- Whether V rides at all the game draws by lot: its list (Pl0200CheckmateParameter.Dedicateds) can ask for a chance by the style rank, or for the last enemy alive, and else it is the plain finisher. With ours he always may: those two conditions go, for the Behemoth.
--- And only with the book's button held (K, 2026-12-22): V Attack alone is the plain finisher, which kills it; none of the list's then.
+-- And only with the book's button held (K, 2026-12-22): V Attack alone is the plain finisher, which kills it; none of the list's then. Held when V Attack goes down counts: the catch comes 13 to 18 frames later (his swing), later still after his warp to a far one.
 -- Offsets in DedicatedInfo: Last1 0x1d, Lottery (Nullable: there or not, then its value from 4 on) 0x3c
-local spared = {}
+local spared, meant, down = {}, false, false             -- meant: the book was held as V Attack went down
+re.on_pre_application_entry("UpdateBehavior", function()
+    if ride then meant = false; return end
+    guarded("meant", function() local v = getV(); local pad = v and v:call("get_padInput"); local on = pad and pad:get_field(b("buttonOnFlags")) or 0; local cane = on & CANE ~= 0; if cane and not down then meant = on & BOOK ~= 0 end; down = cane end)
+end)
 local function lots(list, on)
     for i = 0, list:call("get_Count") - 1 do
         local d = list:call("get_Item", i); if num(d:get_field("EnemyID")) == 12 then
@@ -320,7 +324,7 @@ sdk.hook(sdk.find_type_definition("app.player.pl0200.Pl0200CheckmateParameter"):
     guarded("lots", function()
         local e = sdk.to_managed_object(args[4]); if not e or e:get_type_definition():get_full_name() ~= "app.Em0400" then return end
         lots(sdk.to_managed_object(args[2]):get_field("Dedicateds"), tune.enabled); if not tune.enabled then return end
-        local v = getV(); local held = v and v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; st.plain = held & BOOK == 0
+        local v = getV(); local held = v and v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; st.plain = held & BOOK == 0 and not meant
     end)
 end, function(r) return thread.get_hook_storage().plain and sdk.to_ptr(0) or r end)
 
@@ -356,7 +360,7 @@ end, function(r)
 end)
 -- V can be hurt, but nobody throws him off (K), and his own beast does him nothing
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
-    local st = thread.get_hook_storage(); st.none, st.seen = false, nil; if not ride then return end
+    local st = thread.get_hook_storage(); st.none = false; if not ride then return end
     st.none = guarded("hit", function()
         local v = getV(); if not v then return end; local whom = sdk.to_int64(args[2])
         if whom ~= v:call("get_cachedHitController"):get_address() then
@@ -364,7 +368,6 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
             for _, n in ipairs({ "shadow", "griffon", "nightmare" }) do                              -- nor does it hurt his familiars (K)
                 local f = v:call("get_" .. n); if f and f:call("get_cachedHitController"):get_address() == whom then return true end
             end
-            if (ride.told or 0) < 80 then ride.told = (ride.told or 0) + 1; local hc = sdk.to_managed_object(args[2]); st.seen = { hc = hc, di = di, by = ride.mine and ride.mine[di:call("get_AttackUserData"):get_address()] and "ours" or "its own", hp = hc:call("get_hitPoint"), act = ride.act, f = layer(ride.e):call("get_Frame") } end       -- CHECK: what its hits do
             return
         end
         local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController"); local own = from ~= nil and from:get_address() == ride.hc
@@ -373,9 +376,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
     end) == true
     if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r)
-    local st = thread.get_hook_storage(); local x = st.seen; st.seen = nil
-    if x then guarded("seen", function() L("CHECK %s at %.0f (%s) hits %s: %.0f damage, health %.0f to %.0f of %.0f", x.act, x.f, x.by, x.hc:call("get_GameObject"):call("get_Name"), x.di:get_field("Damage"), x.hp, x.hc:call("get_hitPoint"), x.hc:call("get_maxHitPoint")) end) end
-    return st.none and sdk.to_ptr(0) or r
+    return thread.get_hook_storage().none and sdk.to_ptr(0) or r
 end)       -- false: as the game says of a hit that did not count
 -- the reaction itself: Player.setDamageReaction by way of V's own. Left out while he rides, whatever hit him
 sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("setDamageReaction"), function(args)

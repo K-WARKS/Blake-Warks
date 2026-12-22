@@ -79,15 +79,21 @@ local function numbers(v, hit)
     end
 end
 
+-- Measured to its skin as well as to its root: V's catch reaches 2.25 m, and its flesh is up to 0.9 m thick around the hip; a Behemoth's hip is 1.5 m behind its root, its tail 2.5 to 4.3 m. By the root alone nobody was near when V stood at its rear,
+-- and he did the combo, which catches nothing (K, v0.32.1: neither the ride nor the finish).
+local BODY, SKIN = { "Hip", "Chest", "Head", "Tail01", "Tail03", "Tail06", "L_Foot", "R_Foot" }, 3.2
 local function weakenedNear(v)                           -- an enemy that V's own attack would finish
     local list = sdk.get_managed_singleton("app.EnemyManager"):call("getAliveEnemyList"); if not list then return false end
     local t = v:call("get_GameObject"):call("get_Transform"); local p, z = t:call("get_Position"), t:call("get_AxisZ")
+    local function near(q, reach)
+        local x, y, w = q.x - p.x, q.y - p.y, q.z - p.z; local d = math.sqrt(x * x + w * w)
+        return d < reach and math.abs(y) < 3.0 and (d < 1.0 or (x * z.x + w * z.z) / d > 0.3)
+    end
     for i = 0, list:call("get_Count") - 1 do
         local e = list:call("get_Item", i); local hc = e and e:call("get_cachedHitController")
         if hc and hc:call("isStateDying") then
-            local q = e:call("get_GameObject"):call("get_Transform"):call("get_Position"); local x, y, w = q.x - p.x, q.y - p.y, q.z - p.z
-            local d = math.sqrt(x * x + w * w)
-            if d < REACH and math.abs(y) < 3.0 and (d < 1.0 or (x * z.x + w * z.z) / d > 0.3) then return true end
+            local its = e:call("get_GameObject"):call("get_Transform"); if near(its:call("get_Position"), REACH) then return true end
+            for _, n in ipairs(BODY) do local j = its:call("getJointByName", n); if j and near(j:call("get_Position"), SKIN) then return true end end
         end
     end
     return false

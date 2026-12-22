@@ -16,7 +16,8 @@ motion = obj{getLayer=layer, hasMotion=function(b,i) return bankIn and b==190 en
   getDynamicMotionBank=function() end, setDynamicMotionBankCount=function(n) slots=n end, setDynamicMotionBank=function(i,b) assert(i<slots and i>0); bankIn=true end}
 UD = {}; for _,id in ipairs{80,81,85,51,55,56,57,58} do UD[id]=obj{}; for _,k in ipairs{"AttackDir","DamageValue","StylishPoint","DevilTriggerAdd","HitDisableTime","DmgReactionValue","DamageType","DamageTypeLean",
   "DamageTypeBlown","HitStopSpeed","HitStopTime","HitMarkAngle","HitEffType","HitSeType","StylishTime","HitBackDir","BlownTransType","SuctionParamID","AttrPhysics","AttackFlag","GuardDmgValue","SameAttackID"} do UD[id].f[k]=-7 end end
-local function at(x,z) return obj{get_Transform=obj{get_Position={x=x,y=0,z=z}, get_AxisZ={x=0,y=0,z=1}}} end
+JOINTS = {}
+local function at(x,z) return obj{get_Transform=obj{get_Position={x=x,y=0,z=z}, get_AxisZ={x=0,y=0,z=1}, getJointByName=function(n) return JOINTS[n] and obj{get_Position={x=x,y=1,z=z-JOINTS[n]}} end}} end
 vhc = obj{}; ehc = obj{isStateDying=function() return DYING end}
 V = obj{get_cachedMotion=motion, get_cachedRequestSetCollider=obj{getRequestSetUserData=function(id) return UD[id] end}, get_GameObject=at(0,0), get_devilTriggerGauge=function() return DT end, get_cachedHitController=vhc}
 enemy = obj{get_cachedHitController=ehc, get_GameObject=function() return at(0,EZ) end}
@@ -51,5 +52,10 @@ g.DT = 1500; L.execute('shared.mirage=true'); g.play(20, 5000); expect('Mirage E
 g.play(20, 5000); L.execute('shared.cane(V, 2)'); g.play(191, 14); g.tick(5); expect('the second', (g.UD[80].f.DamageValue, g.UD[81].f.DamageValue), (-7, 45.0)); g.play(191, 15); g.tick(1); expect('put back', g.UD[81].f.DamageValue, -7); L.execute('shared.mirage=false'); g.play(0, 0)
 g.DT = 3000; g.DYING = False; g.play(20, 6000); expect('in the air with three bars: V\'s own, and it goes through', (now(), g.asks(16), g.asks(6)), ((20, 6000), 0, 1)); expect('somebody is moved by it', (g.UD[51].f.DmgReactionValue, g.UD[51].f.DamageValue), (50.0, -7))
 g.DT = 100; g.tick(5); expect('not changed halfway', g.asks(16), 0); g.play(20, 6000); expect('the next, with less: it bounces off', (g.asks(16), g.UD[51].f.DmgReactionValue), (1, -7)); g.play(0, 0)
+g.DT = 3000; g.DYING = True; g.play(0, 0)
+L.execute('JOINTS={Hip=1.5,Tail01=2.5,Tail03=3.3,Tail06=4.3}')      # a Behemoth from behind (its way from the root, 4000/10)
+g.EZ = 4.6; g.play(20, 5000); expect('at its rear, the root out of reach: V\'s own', now(), (20, 5000)); g.play(0, 0)
+g.EZ = 7.6; g.play(20, 5000); expect('out of reach of the tail, too: the combo', now(), (190, 1)); g.play(0, 0)
+g.EZ = -4.6; L.execute('JOINTS={Hip=-1.5}'); g.play(20, 5000); expect('its rear behind V: the combo', now(), (190, 1)); g.play(0, 0); L.execute('JOINTS={}'); g.EZ = 2; g.DYING = False; g.play(0, 0)
 g.DT = 3000; g.DYING = True; g.play(20, 6000); expect('a weakened one near: its hits left alone', (g.asks(16), g.asks(6), g.UD[51].f.DmgReactionValue), (0, 1, -7)); g.DYING = False; g.play(20, 6000); g.play(20, 5000); expect('over into the combo', (g.asks(16), g.UD[51].f.DmgReactionValue, g.UD[80].f.DamageValue), (1, -7, 36.0)); g.play(0, 0)
 errors = [x for x in g.LOG.values() if 'error' in x or 'no field' in x]; expect('errors', errors, [])

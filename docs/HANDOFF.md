@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.32.1-alpha, on K's PC (script and `em0400_ubw_ride.rcol.10`). K's run of v0.32.0: everything about the Behemoth works. v0.32.1 only gives the rampage the same care (below); **not run yet, needs a full restart.**
+_State of 2026-12-22, v0.32.2-alpha, on K's PC (script only since v0.32.1). The rampage is accepted by K (v0.32.1; log: 63 and 142, both ours). v0.32.2: the ride and the finish also from behind the Behemoth; **not run yet, Reset Scripts is enough.**
 **Next: Nightmare** (item 0a). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -13,7 +13,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 ## Next
 0a. **Now: Nightmare.** K: "it sucks that this thing [the Behemoth] feels more responsive to control than Nightmare". He wants, in this order: what Enhanced V does with Nightmare; what is wrong with Nightmare in the game itself; what of it we fix, with or without Enhanced V's ways. Then a grill-me talk, then small steps.
    Where to begin, what is there and what to ask: `docs/IDEAS.md`, *Nightmare's handling*.
-0b. **Small, first thing: the rampage of v0.32.1.** Once K has run it, read the log (`CHECK rampage at … (ours) hits`), then take out the hit log in `src/ride.lua` (`ride.told`, `st.seen`, `ride.mine`) and the test button (`src/behemoth.lua`, `tools/test_behemoth.py`, its mark in `build/package.py` and the main file). Both stay only for this.
+0b. **The mount from behind (v0.32.2), to be judged by K.** He got neither ride nor finish now and then at its rear. `weakenedNear` (`src/cane_combo.lua`) measured 4 m to its root, but its hip is 1.5 m and its tail up to 4.3 m behind that, and V's catch reaches 2.25 m: he did the combo, which catches nothing. Now also to its joints.
+   And the book counts as held when V Attack goes down, not only at the catch 13 to 18 frames later. The hit log and the test button are out.
 0c. After Nightmare: an Empusa Queen as a bare test, then the wishes (IDEAS, *Riding other enemies*). V's glide in one motion (v0.28.0) is not judged yet.
 0. **Familiars' moves out of the tattoos, V in the air, the Behemoth: built, what is left is in 0b, 0c and the CHECK lines below** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
    1. **Done, accepted by K (v0.22.6).** Shadow's and Griffon's lock-on + direction moves out of the tattoos, also with V in the air. In the tattoos (state `Empty`) their thinking takes up an arrival but never an attack, so the script gives the order and begins the action;
@@ -30,9 +31,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
        **Riding the Behemoth: works, accepted by K** (design, moves, facts: IDEAS). `src/ride.lua` (steering, attacks, DT, V's place on its jaw, what may hit whom, damage), `src/ride_camera.lua` (K's numbers), `src/ride_hints.lua` (its controls in the game's tutorial boxes); a stand-in test for each.
        Book held + V Attack mounts it, V Attack alone is the plain finisher. DT empty or Jump: the game's finish, which kills it.
        **Damage and hits (v0.32.0, accepted by K; the log has both lashes, at 58 and 99):** tongues 250 a lash, side attacks 300, backwards 450, pounce 500 and 300 around where it lands; rush 500 and rampage 350 are the game's. `WORTH`, `REST`, `STRIKES` in the script, only while V rides; the shapes are in `em0400_UBW_Ride.rcol` (`build/build_ride.py`), a group of our own beside the game's.
-       **The rampage (v0.32.1, not run yet):** the same faults were there. Its hits stopped four times (160 to 239, 270 to 291, 335 to 355, after 379) while the tongues sweep the floor until about 420; tongues as thin as elsewhere; of the body only the head. Now 57 to 420 without a gap, a demon every 45 frames as before, tongues 0.9 m, the body from hip to head 2 m.
+       **The rampage (v0.32.1, accepted by K):** the same faults were there. Its hits stopped four times (160 to 239, 270 to 291, 335 to 355, after 379) while the tongues sweep the floor until about 420; tongues as thin as elsewhere; of the body only the head. Now 57 to 420 without a gap, a demon every 45 frames as before, tongues 0.9 m, the body from hip to head 2 m.
        The Proto Angelo often takes half: its armour, most likely. The rush (41) has only a 1.35 m ball at the head and the tongues; K never missed with it, so it stays.
-       `src/behemoth.lua` is a TEMPORARY button that spawns one with one point of health (see 0b).
    1c. **Reading in a jump: done, accepted by K (v0.24.3)** (`src/airbook.lua`, `tools/test_airbook.py`): opened in the air, kept over a jump and a landing, falls as ever; closed by the double jump, the glide, Griffon's dodge, attacks, hits. Shadow's dodges to the side leave it open, too (K, v0.24.1: "looks sick").
        The line goes on over an enemy step (K, v0.24.2: works): its motion stops all of V's voices at frame 1; the events are off from the order on, `Player.enemyStep`.
        **Landing while he walks (K, v0.24.3: "the same as his walk and jump and walk").** The game's rule after a jump (`LandingCondition`, 0x141144480): long fall, no stick or stick <= 0.65 = the landing (`FallEnd`, 0/1020), else he runs on. With the book it is always the landing (he walks, but the stick is all the way over).
@@ -84,6 +84,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
 
 ## Lessons
+- **Distance to an enemy is to its skin, not its root:** big ones reach metres behind it (Behemoth: tail tip 4.3 m). Measure to joints (`getJointByName`).
 - **Before saying a move hits what it shows:** its joints over time (`tools/joints.py`) beside the shapes and windows of its hits (kit `rc2.py`, `emtab.py`), and check *every* attack of the creature at once. The Behemoth's rampage had the faults of its other attacks and was only looked at when K asked.
 - **A hit that never counts:** the game forgets by the hit's *name* for `HitDisableTime`, whatever `SameAttackID` says (`HitController.isExistHitHistory`).
 - **Texts: a space before a "+" that follows a word** ("back +<ICON ...>", as the game writes it), none between two icons (K: "the same error is everywhere"). Look for `[a-z]\+<ICON` before a build with new texts.
@@ -163,5 +164,5 @@ Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframew
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
-`src/` sixteen Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
+`src/` Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
 MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.

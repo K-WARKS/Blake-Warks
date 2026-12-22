@@ -1,0 +1,95 @@
+-- Nightmare's handling (K, 2026-12-22): he may be heavy, not deaf. What was measured and what is settled: docs/NIGHTMARE.md. No file of the game's is replaced.
+--   Ridden: a press counts from the moment his attack lands until he can act, and the newest one is done (the game remembers a press for 5 to 30 frames only and throws away the rest);
+--           a hit no longer slows his time to 0.3 for 25 frames.
+--   Always: he turns while he walks as fast as the slider says (the game's: 0.45 degrees a frame, 0.25 in the first steps), and walks faster, the whole motion, so that his feet don't slide.
+--   A special arrival (through a wall, from the ceiling, as a meteorite ...) goes before a plain one wherever V stands in the area of one: the game lets most of them out only every second or third time.
+local tune = state.nightmare or {}; state.nightmare = tune
+if type(tune.turn) ~= "number" then tune.turn = 1.0 end      -- degrees a frame
+if type(tune.walk) ~= "number" then tune.walk = 1.25 end     -- times his own speed
+local function b(k) return "<" .. k .. ">k__BackingField" end
+local C, M, N, J = "ComboAttackReserve", "CommandAttackReserve", "NormalAttackReserve", "JumpReserve"
+local HEARS = {                                          -- bank, motion: lands, may act (the game's own), and what may follow there
+    [20] = { [0] = { 69, 126, C, M, J }, [1] = { 93, 160, C, M, J }, [2] = { 95, 165, C, M, J },             -- Combo A 1, and out of a turn
+             [10] = { 56, 90, C, M, J }, [20] = { 89, 165, M, N, J }, [52] = { 55, 165, M, N, J },           -- Combo A 2 and 3, Combo B's end
+             [120] = { 7, 192, M, N, J }, [1000] = { 55, 100, M, N, J }, [1010] = { 55, 100, M, N, J },      -- Desperado; Strongpoint, Critical Position: the bursts, 30 behind the beam
+             [1050] = { 65, 105, C, M, N, J }, [2020] = { 0, 234, M, N, J } },                               -- Domination, once it is over
+    [0] = { [1000] = { 40, 60, M, N, J }, [1100] = { 45, 60, M, N, J }, [1020] = { 0, 85, C, M, N, J }, [1120] = { 0, 85, C, M, N, J },      -- off the ground, landing
+            [9060] = { 30, 80, M, N, J }, [9150] = { 40, 75, M, N, J } } }                                   -- Illegal Move
+local WALKS = { [0] = true, [10] = true, [20] = true }       -- bank 1
+local SLOW = 0.3                                         -- ServantParameter.Damage.HitSlow.Rate
+local PLAIN, JUMPS_IN = { [0] = true, [1] = true }, 5        -- AppearType: Portal and Ground; Jump
+local him, slowed = {}, nil
+local failed, told = {}, 0
+local function L(fmt, ...) log.info(string.format("[UBW nightmare] " .. fmt, ...)) end
+local function guarded(what, f, ...)
+    local ok, e = pcall(f, ...)
+    if not ok and not failed[what] then failed[what] = true; L("%s error: %s", what, tostring(e)) end
+    return ok and e
+end
+local function CHECK(...) if told < 60 then told = told + 1; L("%s", "CHECK " .. ...) end end
+
+local function hitSlow(rate) if him.c and slowed ~= rate then him.c:get_field("CharacteristicParameter"):get_field("Damage"):get_field("HitSlow"):set_field("Rate", rate); slowed = rate end end
+local function pace()
+    local l, on = him.layer, him.bank == 1 and WALKS[him.id]
+    if on then if l:call("get_Speed") ~= tune.walk then l:call("set_Speed", tune.walk) end; him.fast = tune.walk
+    elseif him.fast then if math.abs(l:call("get_Speed") - him.fast) < 0.001 then l:call("set_Speed", 1.0) end; him.fast = nil end
+end
+local function hear()                                    -- what is remembered already is put aside, so that a new press shows
+    local t, kinds = him.c:call("getServantTrack", 0), nil; if not t then return end
+    if him.bank == 1 and him.id >= 8000 then if not t:get_field("AllStart") then kinds = { 0, 0, M } end          -- turning on the spot: punch and jump he takes at once, the rest once he may walk on
+    else local m = HEARS[him.bank]; m = m and m[him.id]; if m and him.f >= m[1] and him.f < m[2] then kinds = m end end
+    if not kinds then return end
+    for i = 3, #kinds do t:set_field(kinds[i], true) end
+    him.was = him.c:get_field(b("cancelReserveBit")); if him.was ~= 0 then him.c:call("set_cancelReserveBit", 0) end; him.kept = true
+end
+re.on_pre_application_entry("UpdateBehavior", function()
+    him.kept = nil; local ok, v = pcall(getV); if not ok or not v then him = {}; slowed = nil; return end
+    guarded("him", function()
+        local n = v:call("get_nightmare"); local c = n and n:call("get_cachedServantController"); if not c then him = {}; slowed = nil; return end
+        local a = c:get_address(); if him.addr ~= a then him = { addr = a }; slowed = nil end; him.c = c
+        local l = c:call("get_cachedMotion"); l = l and l:call("getLayer", 0); him.layer = l; if not l then return end
+        him.bank, him.id, him.f, him.ride = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), v:call("get_isRide") == true
+        hitSlow(him.ride and 1.0 or SLOW); pace(); if him.ride then hear() end
+        local st = c:get_field(b("status")); if st == 1 and him.st ~= 1 then CHECK(string.format("he comes, arrival %s%s", tostring(v:get_field(b("nightmareAppearNo"))), him.special and ", special" or "")) end; him.st = st
+    end)
+end)
+re.on_application_entry("UpdateBehavior", function()
+    if not him.kept then return end; him.kept = nil
+    guarded("remember", function()
+        local now = him.c:get_field(b("cancelReserveBit"))
+        if now ~= 0 then CHECK(string.format("%d/%d frame %.0f: press %d remembered%s", him.bank, him.id, him.f, now, him.was ~= 0 and him.was ~= now and ", in place of " .. him.was or ""))
+        elseif him.was ~= 0 then him.c:call("set_cancelReserveBit", him.was) end
+    end)
+end)
+-- turning: the game reads the speed right here, from the track of the motion
+sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantCommonAction"):get_method("updateHoming"), function(args)
+    local st = thread.get_hook_storage(); st.t = nil; if him.bank ~= 1 then return end
+    guarded("turn", function()
+        local c = sdk.to_managed_object(args[2]):get_field(b("cachedServantController")); if not c or c:get_address() ~= him.addr then return end
+        local t = c:call("getServantTrack", 0); local own = t and t:get_field("RotationSpeed"); if own and own > 0.0 and own < tune.turn then st.t, st.own = t, own; t:set_field("RotationSpeed", tune.turn) end
+    end)
+end, function(r) local st = thread.get_hook_storage(); if st.t then st.t:set_field("RotationSpeed", st.own); st.t = nil end; return r end)
+
+-- Special arrivals. The table gives each kind its priority (kinds of the same one are drawn), its timer and how many summonings it sits out after use; a place can have its own
+local function each(list, f) for i = 0, list:call("get_Count") - 1 do local x = list:call("get_Item", i); if x then f(x) end end end
+sdk.hook(sdk.find_type_definition("app.NightmareSpecialAppearManager"):get_method("getAppearInfo"), function(args)
+    guarded("arrivals", function()
+        local m = sdk.to_managed_object(args[2])
+        each(m:get_field("appearCalcDataList"), function(x) if not PLAIN[x:get_field("Type")] then x:set_field("IntervalTimer", 0.0); x:set_field("IntervalCount", 0) end end)
+    end)
+end, function(r) him.special = sdk.to_int64(r) ~= 0; return r end)
+local tabled = nil
+re.on_application_entry("UpdateBehavior", function()     -- the priorities are read when a level brings its places
+    guarded("table", function()
+        local m = sdk.get_managed_singleton("app.NightmareSpecialAppearManager"); local u = m and m:get_field("appearUserData"); if not u or u:get_address() == tabled then return end
+        each(u:get_field("RoutineData"), function(x) if x:get_field("ActionType") == JUMPS_IN and x:get_field("Priority") == 3 then x:set_field("Priority", 4) end end); tabled = u:get_address()
+    end)
+end)
+re.on_script_reset(function() pcall(hitSlow, SLOW); if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
+
+return function()
+    if not imgui.tree_node("Nightmare") then return end
+    local c, x = imgui.slider_float("Turning while he walks (degrees a frame, the game's: 0.45)", tune.turn, 0.45, 1.6, "%.2f"); if c then tune.turn = x; save() end
+    c, x = imgui.slider_float("Walking speed (times the game's)", tune.walk, 1.0, 1.6, "%.2f"); if c then tune.walk = x; save() end
+    imgui.tree_pop()
+end

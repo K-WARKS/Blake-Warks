@@ -22,7 +22,7 @@ _Measured in the game's files and code, 2026-12-22. Nothing here was measured in
 | Domination: start, hold, end (20/2000 to 2020) | beam 292 | end: 224 | 234 | 280 |
 | Jump (0/1000, 1100) / landing (0/1020, 1120) | landing 0 | 55 / **80 (5 frames)** | 60 / 85 | landing 100, 120 |
 | Illegal Move: start 62, then forward / back (0/9060, 9150) | 30 / 40 | 75 / 70 | 80 / 75 | 110 / 140 |
-| Turn on the spot (1/8000 to 8110) | | orders: never | 50 to 60 | 50 to 60 |
+| Turn on the spot (1/9000, 9100, made of 8000 to 8110) | | never | punch (the turning one) and jump at once, the rest from 50 to 60 | 50 to 60 |
 | Arrival out of the ground (10/0), mounting from 129 | 7 | **451** | 461 | 461 |
 | Arrival by portal (10/200 to 202), mounting from 189 | 6 of the landing | landing: 167 | 177 | 177 |
 | Arrival through a wall (10/10, 20, 100 to 102) | | 557, 200, landing 336 | 10 later | 567, 210, 346 |
@@ -82,4 +82,11 @@ _Measured in the game's files and code, 2026-12-22. Nothing here was measured in
 - A press counts from the moment his attack lands until he can act; the newest wins; earlier ones are ignored. Hit slow-down gone while V rides, stays on foot. Walking turn 1.0 degree a frame (slider 0.45 to 1.6). Walk slightly faster.
 - No lock-on: he strikes where the stick points; lock-on: at the target. Orders from 350 out of the ground, one remembered before that; same rule for the other arrivals. A special arrival always goes before a plain one.
 - Desperado's fists hit on the way down; Combo B's loop catches what stands under the arms; total damage not raised. Nothing of Enhanced V's unless a new move is worth it.
-- Open (round 2): Combo B's input and cue, the jump's distance, how much faster he walks, Shoulder Bash.
+- **Round 2:** Combo B: the second punch is split at 90, a press before it is Combo A 3, from 90 to about 150 Combo B, no mashing to start it. A short round flash at his eye at 90, seen from behind; use an effect of the game's. Shoulder Bash as B, pause, B by the same rule after the first punch (from 126), from the game's motion, damage of the second punch, straight back; its DT cost is still open.
+  Jump 7.5 m (slider 4.4 to 10), same height and time; lock-on: he lands at the target if it is nearer; upward stays. Walking 1.25 times his speed (slider 1.0 to 1.6).
+- **Order:** (1) remembered presses, no hit slow-down aboard, turning, walking, special arrivals; (2) attacks follow the stick, jump, orders on arriving; (3) Combo B's rule and the flash; (4) hits of Desperado and Combo B (restart); (5) Shoulder Bash.
+
+## Built
+- **Step 1 (v0.33.0, `src/nightmare.lua`, `tools/test_nightmare.py`), not run yet.** The track's Reserve fields are set from the hit on, before `UpdateBehavior`; the bits kept so far are put aside for V's update, so that a new press replaces them. `HitSlow.Rate` is 1.0 aboard, else 0.3. `RotationSpeed` is set around `ServantCommonAction.updateHoming` (bank 1 only), the walk by the layer's speed.
+  Arrivals: timers and counts of all but Portal and Ground to 0 before `getAppearInfo`; Jump gets priority 4 in the table (read when a level registers its places: after Reset Scripts only from the next load). The list is sorted by priority, highest first; the first valid kind wins.
+  CHECK lines in the log ("[UBW nightmare]": which press was remembered, which arrival came) go out once K has accepted it.

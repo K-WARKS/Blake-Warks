@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.32.3-alpha, on K's PC (script only since v0.32.1). v0.32.2: the ride and the finish also from behind the Behemoth. v0.32.3: while V rides Nightmare (and while he mounts him) none of our inputs take part, the canes and Mirage Edge took his B (K). **Neither has been run yet, Reset Scripts is enough.**
+_State of 2026-12-22, v0.33.0-alpha, on K's PC (script only since v0.32.1), Reset Scripts is enough. **Not run yet:** v0.32.2 (ride and finish from behind the Behemoth), v0.32.3 (none of our inputs while V rides Nightmare or mounts him), v0.33.0 (Nightmare, step 1).
 **Next: Nightmare** (item 0a). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -12,7 +12,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0a. **Now: Nightmare.** K: "it sucks that this thing [the Behemoth] feels more responsive to control than Nightmare". He wants, in this order: what Enhanced V does with Nightmare; what is wrong with Nightmare in the game itself; what of it we fix, with or without Enhanced V's ways. Then a grill-me talk, then small steps.
-   **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). Round 1 of the grill-me talk is settled (end of that file), round 2 is open; nothing is built yet.
+   **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). The design is settled in two rounds and confirmed by K (end of that file, with the order of steps). **Step 1 of 5 is built (v0.33.0), to be judged by K;** then step 2.
 0b. **The mount from behind (v0.32.2), to be judged by K.** He got neither ride nor finish now and then at its rear. `weakenedNear` (`src/cane_combo.lua`) measured 4 m to its root, but its hip is 1.5 m and its tail up to 4.3 m behind that, and V's catch reaches 2.25 m: he did the combo, which catches nothing. Now also to its joints.
    And the book counts as held when V Attack goes down, not only at the catch 13 to 18 frames later. The hit log and the test button are out.
 0c. After Nightmare: an Empusa Queen as a bare test, then the wishes (IDEAS, *Riding other enemies*). V's glide in one motion (v0.28.0) is not judged yet.
@@ -154,7 +154,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
    `docs/CANES.md`, Item 1. After restoring the kit, copy into `src13`: out55, 59, 60, 61, `sh/outride`'s `em0400_behemoth.rcol.10` and `sh/out14/…/pl0200_override.motfsm2.31`, then `tools/unzst.py ../w/src13`.
-5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, `tools/test_arrive.py src/arrive.lua`, `tools/test_skewer.py src/skewer.lua`, `tools/test_airbook.py src/airbook.lua`, `tools/test_leap.py src/leap.lua`, `tools/test_air.py src/air.lua`, the kit's `mock9.py <built script>`.
+5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_nightmare.py src/nightmare.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, `tools/test_arrive.py src/arrive.lua`, `tools/test_skewer.py src/skewer.lua`, `tools/test_airbook.py src/airbook.lua`, `tools/test_leap.py src/leap.lua`, `tools/test_air.py src/air.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.

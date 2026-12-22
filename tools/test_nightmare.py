@@ -1,0 +1,59 @@
+"""Stand-in for src/nightmare.lua: remembered presses, hit slow-down, turning, walking, special arrivals.   usage: python3 tools/test_nightmare.py src/nightmare.lua"""
+import sys
+from lupa import LuaRuntime
+L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
+L.execute('''
+LOG, PRE, POST, HK, RESET = {}, {}, {}, {}, {}; local n = 0
+function obj(kind, m, f) n = n + 1; local a = n; return { f=f or {}, get_address=function() return a end, get_field=function(s,k) local x=s.f[k]; assert(x~=nil, kind.." has no field "..k); return x end,
+  set_field=function(s,k,x) assert(s.f[k]~=nil, kind.." has no field "..k); s.f[k]=x end, call=function(s,k,...) local x=m[k]; assert(x~=nil, kind.." has no method "..k); if type(x)=="function" then return x(...) end return x end } end
+function list(t) return obj("List", { get_Count=function() return #t end, get_Item=function(i) return t[i+1] end }) end
+b = function(k) return "<"..k..">k__BackingField" end
+M = { bank=20, id=0, f=0, speed=1.0 }; RIDE = true
+T = obj("Em5802ServantTrack", {}, { ComboAttackReserve=false, CommandAttackReserve=false, NormalAttackReserve=false, JumpReserve=false, AllStart=false, RotationSpeed=0.0 })
+SLOWINFO = obj("HitSlowInfo", {}, { Rate=0.3 })
+LAYER = obj("layer", { get_MotionBankID=function() return M.bank end, get_MotionID=function() return M.id end, get_Frame=function() return M.f end, get_Speed=function() return M.speed end, set_Speed=function(x) M.speed=x end })
+C = nil; C = obj("Em5802ServantController", { getServantTrack=function(i) assert(i==0); return T end, get_cachedMotion=obj("Motion", { getLayer=function(i) assert(i==0); return LAYER end }), set_cancelReserveBit=function(x) C.f[b"cancelReserveBit"]=x end },
+  { [b"cancelReserveBit"]=0, [b"status"]=0, CharacteristicParameter=obj("P", {}, { Damage=obj("D", {}, { HitSlow=SLOWINFO }) }) })
+OTHER = obj("Em5801ServantController", {})
+V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end }, { [b"nightmareAppearNo"]=8 }); NM = obj("Em5802", { get_cachedServantController=function() return C end })
+function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
+function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count }) end
+CALC = { calc(3, 5.0, 0), calc(7, 20.0, 2), calc(1, 9.0, 1), calc(0, 0.0, 0) }
+ROWS = {}; for i, p in ipairs({ 3, 3, 10, 10, 10, 3, 8, 6, 6, 8, 3 }) do ROWS[i] = obj("Data", {}, { ActionType=i-1, Priority=p }) end
+MAN = obj("Manager", {}, { appearCalcDataList=list(CALC), appearUserData=obj("U", {}, { RoutineData=list(ROWS) }) })
+local store = {}; thread = { get_hook_storage=function() return store end }
+sdk = { to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, get_managed_singleton=function() return MAN end,
+  find_type_definition=function(t) return { get_method=function(s,m) return m end } end, hook=function(m,p,q) HK[m]={p,q} end }
+re = { on_application_entry=function(k,f) POST[#POST+1]=f end, on_pre_application_entry=function(k,f) PRE[#PRE+1]=f end, on_script_reset=function(f) RESET[1]=f end }
+function clear() for k, x in pairs(T.f) do T.f[k] = type(x)=="number" and 0.0 or false end end
+-- one frame: the motion writes its track, we, the game (it adds the bit of a press if a kind that hears is asked), we
+function frame(bank, id, f, press, bit, all) clear(); T.f.AllStart = all == true; M.bank, M.id, M.f = bank, id, f; for _, g in ipairs(PRE) do g() end
+  if press and T.f[press] then C.f[b"cancelReserveBit"] = C.f[b"cancelReserveBit"] | bit end; for _, g in ipairs(POST) do g() end; return C.f[b"cancelReserveBit"] end
+function homing(c, own) T.f.RotationSpeed = own; HK.updateHoming[1]({ 0, obj("Action", {}, { [b"cachedServantController"]=c }) }); local x = T.f.RotationSpeed; HK.updateHoming[2](0); return x, T.f.RotationSpeed end
+''')
+def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, got); assert got == want, (what, got, want)
+L.execute('MENU = (function() ' + src + '\nend)()'); ev = L.eval; fr = ev('frame'); bits = lambda n: L.execute('C.f[b"cancelReserveBit"]=%d' % n)
+C, M, N, J = 'ComboAttackReserve', 'CommandAttackReserve', 'NormalAttackReserve', 'JumpReserve'
+expect('before the punch lands: ignored', [fr(20, 0, 10, C, 4), fr(20, 0, 68.9, C, 4)], [0, 0])
+expect('from the hit: remembered', fr(20, 0, 69, C, 4), 4); expect('kept', [fr(20, 0, 80), fr(20, 0, 125)], [4, 4])
+expect('the newest wins', [fr(20, 0, 100, J, 8), fr(20, 0, 101), fr(20, 0, 102, M, 2), fr(20, 0, 125.9)], [8, 8, 2, 2])
+expect('from then on the game has it', [fr(20, 0, 126), ev('T.f.ComboAttackReserve')], [2, False]); bits(0)
+expect('only what may follow there', [fr(20, 0, 100, N, 1), fr(20, 20, 100, N, 1)], [0, 1]); bits(0)
+expect('Desperado', [fr(20, 120, 6, C, 4), fr(20, 120, 8, M, 2)], [0, 2]); bits(0)
+expect('other motions', fr(20, 50, 100, M, 2), 0)
+expect('turning on the spot', [fr(1, 9000, 10, M, 2), fr(1, 9000, 30), fr(1, 9000, 61, M, 2, True)], [2, 2, 2]); bits(0)
+expect('hit slow-down gone aboard', ev('SLOWINFO.f.Rate'), 1.0)
+L.execute('RIDE=false'); expect('on foot: no presses, slow-down back', [fr(20, 0, 100, C, 4), ev('SLOWINFO.f.Rate')], [0, 0.3])
+fr(1, 0, 10); expect('walks faster', ev('M.speed'), 1.25); L.execute('state.nightmare.walk=1.4'); fr(1, 10, 10); expect('slider', ev('M.speed'), 1.4); fr(20, 0, 0); expect('own speed afterwards', ev('M.speed'), 1.0)
+L.execute('M.speed=0.5'); fr(20, 0, 3); expect('others\' speeds left alone', ev('M.speed'), 0.5); L.execute('M.speed=1.0')
+fr(1, 0, 10); expect('turns faster, the track is given back', ev('{homing(C, 0.45)}').__len__() and list(ev('{homing(C, 0.45)}').values()), [1.0, 0.45])
+expect('no turning where he has none', list(ev('{homing(C, 0.0)}').values()), [0.0, 0.0]); expect('not the others', list(ev('{homing(OTHER, 0.45)}').values()), [0.45, 0.45])
+fr(20, 0, 10); expect('not in attacks', list(ev('{homing(C, 0.5)}').values()), [0.5, 0.5])
+expect('table: the jump goes before the plain ones', [ev('ROWS[%d].f.Priority' % i) for i in range(1, 12)], [3, 3, 10, 10, 10, 4, 8, 6, 6, 8, 3])
+L.execute('HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](1)')
+expect('no waiting for the special ones', [[ev('CALC[%d].f.%s' % (i, k)) for k in ('IntervalTimer', 'IntervalCount')] for i in (1, 2, 3)], [[0.0, 0], [0.0, 0], [9.0, 1]])
+L.execute('C.f[b"status"]=1'); fr(10, 10, 0); expect('told', any('arrival 8, special' in x for x in ev('LOG').values()), True)
+L.execute('RIDE=true'); fr(1, 0, 0); L.execute('RESET[1]()'); expect('script reset', [ev('SLOWINFO.f.Rate'), ev('M.speed')], [0.3, 1.0])
+L.execute('NM=nil'); fr(1, 0, 0); L.execute('getV=function() end'); fr(1, 0, 0)
+L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end }; MENU()'); expect('menu', ev('HIT'), 2)
+expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

@@ -10,12 +10,12 @@ local ACT = "setAction(System.String, System.UInt32, System.Single, System.Singl
 local function b(k) return "<" .. k .. ">k__BackingField" end
 local WHO = {                                            -- move: what this command orders, or nil if it isn't bought; as the game asks (commandType: Shadow's Lever..WS, Griffon's Lever..WL)
     Shadow = { get = "get_shadow", servant = 0, pose = 4, check = "updateShadowCommandCancel", skills = "Shadow", move = {
-        [0x1] = function(s, ground, all) if ground then return (all or s:get_field("Stinger") >= 1) and "Stinger" end return (all or s:get_field("DartSpecial")) and "DartRush" end,
-        [0x2] = function(s, ground, all) if ground then return "HighTime" end return (all or s:get_field("DartSpecial")) and "DartFall" end,
-        [0x10] = function(s, ground, all) return ground and (all or s:get_field("Spear")) and "Skewer" end } },
+        [0x1] = function(s, all) return (all or s:get_field("Stinger") >= 1) and "Stinger" end, [0x2] = function() return "HighTime" end, [0x10] = function(s, all) return (all or s:get_field("Spear")) and "Skewer" end },
+        effects = { { 0, 2, 1 } }, sound = "SND_MOT_EM5801_SHADOW_APPEAR" },                   -- what her and his appearing next to an enemy (10/100) has: frame, container, effect; and its sound
     Griffon = { get = "get_griffon", servant = 1, pose = 3, check = "updateGriffonCommandCancel", skills = "Griffon", move = {
-        [0x4] = function(s, _, all) return (all or s:get_field("Rush")) and "Rush" end, [0x8] = function() return "AmbientElectric" end,
-        [0x20] = function(s, _, all) return (all or s:get_field("ElectricScissors") >= 1) and "ElectricScissors" end } },
+        [0x4] = function(s, all) return (all or s:get_field("Rush")) and "Rush" end, [0x8] = function() return "AmbientElectric" end,
+        [0x20] = function(s, all) return (all or s:get_field("ElectricScissors") >= 1) and "ElectricScissors" end },
+        effects = { { 0, 0, 1 }, { 9, 2, 0 } }, sound = "SND_MOT_EM5800_SUMMON" },
 }
 local failed = {}
 local function L(fmt, ...) log.info(string.format("[UBW arrive] " .. fmt, ...)) end
@@ -25,6 +25,8 @@ local function guarded(what, f, ...)
     return ok and e
 end
 local watch = nil                                        -- CHECK
+local DEEP = 8.0                                         -- metres under V: from here on there is no ground for Shadow
+local fresh = {}                                         -- name: out a moment ago: { f, who, seen }
 local function begin(s, c, action)                       -- as SetOrderAction does with an order it takes up: the action, then the order is done with
     s:call(ACT, sdk.create_managed_string(action), 0, 0.0, 0.0, 1, 0, true, true, false, 0); c:get_field(b("order")):call("reset")
 end
@@ -33,13 +35,19 @@ local function arrive(name, who, this)                   -- true: done, the game
     local s = v:call(who.get); local c = s and s:call("get_cachedServantController"); if not c or c:get_field(b("status")) ~= HOME then return false end
     local move = who.move[tonumber(c:get_field(b("commandType")))]; if not move or shared.recallHeld and shared.recallHeld() then return false end
     local pad = v:call("get_padInput"); if not pad or pad:get_field(b("buttonOnFlags")) & LOCKON == 0 then return false end
-    local ground = v:call("isGround"); local order = move(v:get_field(b("saveData")):get_field(who.skills), ground, v:get_field("_IsSummon")); if not order then return false end
+    local ground, up = v:call("isGround"), v:call("get_groundHeight"); if who == WHO.Shadow and up > DEEP then return false end
+    local order = move(v:get_field(b("saveData")):get_field(who.skills), v:get_field("_IsSummon")); if not order then return false end
     local pose = not ground and v:call("get_isInstructionGesture")
-    v:call("summonsServant", who.servant, false, -2, false); if c:get_field(b("status")) ~= ACTIVE then return false end
+    v:call("summonsServant", who.servant, false, -2, true); if c:get_field(b("status")) ~= ACTIVE then return false end
+    if who == WHO.Shadow and not ground then             -- V in the air: her moves of the ground, there, as when she is out (the game goes by where she is, not he; K: one outcome). The air arrival had put her metres ahead
+        local q, p = v:call("get_position"), s:call("get_position"); local x, z = p.x - q.x, p.z - q.z; local far = math.max(1.0, math.sqrt(x * x + z * z))
+        s:call("set_position", Vector3f.new(q.x + x / far, q.y - up, q.z + z / far))
+    end
     c:set_field(b("isInstruction"), false); v:call("setInstructionAction", c)      -- the summon counts as an instruction; V's gesture asks that there was none
     -- The order for all that hangs on it, then the action itself: in the tattoos (state Empty) her thinking takes up an arrival, but never an attack, and she would stay there, out and unseen, deaf to every button (v0.22.1, log)
     c:call(ORDER, sdk.create_managed_string(order), 0, 10.0, 1, 0, 1); begin(s, c, order)
     if pose then v:call(ACTION, who.pose, 0, 0.0, 10.0, 2, 0, true, true) end
+    fresh[name] = { f = 0, who = who }
     watch = { name = name, who = who, f = 0 }; L("CHECK %s out of the tattoos into %s, %s", name, order, ground and "ground" or pose and "air, pose" or "air")
     return true
 end
@@ -77,6 +85,22 @@ local function guide(v)
     local x, z = blade.x - p.x, blade.z - p.z; local far = math.sqrt(x * x + z * z); if far < 0.01 then return end
     local k = math.min(1.0, STEP / far); s:call("set_position", Vector3f.new(p.x + x * k, p.y, p.z + z * k))
 end
+-- The arrival is what makes a familiar seen and heard; its state never runs here. In the tattoos the model is off (Griffon's stays off, Shadow's goes back to what it was before), so it is switched on here, and the arrival's
+-- own effect and sound come with the move, which doesn't wait for them (K).
+local function shown(s) local m = s:call("get_cachedMesh"); if not s:call("get_drawSelf") then s:call("set_drawSelf", true) end; if m and not m:call("get_Enabled") then m:call("set_Enabled", true) end end
+local function enter(v, name)
+    local a = fresh[name]; local who = a.who; local s = v:call(who.get); local n = s and node(s) or ""
+    if not a.seen then
+        a.f = a.f + 1; if a.f > 10 then fresh[name] = nil; return end
+        if n == "Empty" or n:sub(1, 7) == "Retreat" then return end
+        a.seen, a.f = true, 0; shown(s); guarded("sound", function() s:call("triggerSE(System.String)", sdk.create_managed_string(who.sound)) end)
+        L("CHECK %s to be seen: drawn %s, model %s", name, tostring(s:call("get_drawSelf")), tostring(s:call("get_cachedMesh"):call("get_Enabled")))
+    end
+    for _, e in ipairs(who.effects) do if e[1] == a.f then guarded("effect", function()
+        local c = s:call("get_cachedEffect"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", e[2], e[3], -1); if not c then L("CHECK %s effect %d-%d did not start", name, e[2], e[3]) end end) end end
+    a.f = a.f + 1; if n:sub(1, 4) == "Wait" or n:sub(1, 4) == "Move" then shown(s) end      -- a state of the move's may hide it and give back what it found
+    if a.f > 300 then fresh[name] = nil end
+end
 -- An order she (or he) never takes up in the tattoos leaves a familiar out, unseen and deaf. Should one wait there, whoever gave it, it is begun here.
 local WAIT, EVENT = 20, 16                               -- frames; Character.SystemStatus.Event
 local waiting = {}
@@ -87,8 +111,9 @@ local function wake(v, name, who)
     waiting[name] = nil; L("%s was stuck in the tattoos with the order %s", name, a); begin(s, c, a)
 end
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if not ok or not v then set, watch = nil, nil; return end
-    guarded("guide", guide, v); for name, who in pairs(WHO) do guarded("wake", wake, v, name, who) end
+    local ok, v = pcall(getV); if not ok or not v then set, watch, fresh = nil, nil, {}; return end
+    guarded("guide", guide, v); for name in pairs(WHO) do if fresh[name] then guarded("enter", enter, v, name) end end
+    for name, who in pairs(WHO) do guarded("wake", wake, v, name, who) end
     if set ~= v:get_address() then set = v:get_address(); guarded("height", lower, v) end
     if watch then guarded("check", function()            -- CHECK
         watch.f = watch.f + 1; local s = v:call(watch.who.get); local n = node(s)

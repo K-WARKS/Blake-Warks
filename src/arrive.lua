@@ -24,6 +24,7 @@ local function guarded(what, f, ...)
     if not ok and not failed[what] then failed[what] = true; L("%s error: %s", what, tostring(e)) end
     return ok and e
 end
+local function node(o) local f = o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", 0)) or "" end
 local watch = nil                                        -- CHECK
 local DEEP = 8.0                                         -- metres under V: from here on there is no ground for Shadow
 local fresh = {}                                         -- name: out a moment ago: { f, who, seen }
@@ -31,24 +32,37 @@ local function begin(s, c, action)                       -- as SetOrderAction do
     s:call(ACT, sdk.create_managed_string(action), 0, 0.0, 0.0, 1, 0, true, true, false, 0); c:get_field(b("order")):call("reset")
 end
 -- Shadow comes as what she is in between, a puddle (K: never above the ground between the tattoos and a Stinger, which sinks her first; her appearing blended into the attack). Her moves all begin with a wind-up, so nothing is
--- waited for: while it runs she is under the floor, as in the game's own appearing next to an enemy (10/100, from 1.4 m below), and on her way to where the move can hit at all. High Time's blade and Skewer's drill (which goes up
--- at some 35 degrees) only hit close by; Stinger carries her some 7 m. In a mission she waits next to the enemy, so the game never has this. She begins next to V (K) and stays there if that is near enough.
-local MOVES = {                                          -- reach: metres from the target at which it hits (motions of her and her parts, em5801_05, _06); glide: frames of the way; until which frame of the first motion she isn't drawn;
-    Stinger = { reach = 6.5, glide = 20, hidden = 30 },  -- the motion has faded her out at 26; under until its dash begins
-    HighTime = { reach = 1.8, glide = 11, rise = 6 },    -- crouches until 18, then leaps: she comes up into that
-    Skewer = { reach = 1.8, glide = 20, hidden = 31, last = 50 },      -- faded out at 30, the cannon stands at 50
+-- waited for: while it runs she is under the floor, as in the game's own appearing next to an enemy (10/100, from 1.4 m below), and on her way to where the move can hit at all. High Time's blade only hits close by; Stinger carries
+-- her some 7 m; Skewer's drill is aimed at the target (Em5801SkewerAction, 25 degrees down to 50 up) and some 12 m long, so she stays at V's side for it (K). In a mission she waits next to the enemy, so the game never has this.
+local MOVES = {                                          -- reach: metres from the target at which it hits; glide: frames of the way; up: the frame at which she has come up; soon: the frame from which she does, with no way to go
+    Stinger = { reach = 6.5, glide = 20, hidden = 30 },  -- under until its dash begins; the motion has faded her out at 26
+    HighTime = { reach = 1.8, glide = 11, up = 17 },     -- crouches until 18, then leaps: she comes up into that
+    Skewer = { reach = 10.0, glide = 12, up = 45, soon = 1 },          -- she turns into the cannon until 53, where her own mesh goes off: K wants to see that as she rises
 }
-local DEPTH, FARTHEST = 2.0, 8.0                         -- metres: under the floor; the way at most
+local DEPTH = 2.0                                        -- metres under the floor
+local MORE, UNKNOWN = 2.0, 8.0                           -- metres on top of the game's own range; the range should it not be readable
+-- How far from V she may come up: OrderArea, over which the game measures her from V (ServantController.updateBattleMode: farther off she leaves the fight and is fetched back), and a little more (K).
+local function range(c) local ok, x = pcall(function() return c:get_field("CharacteristicParameter"):call("get_orderAction"):get_field("OrderArea") end); return (ok and x and x > 1.0 and x or UNKNOWN) + MORE, ok and x end
 local dive = nil                                         -- { s, m, order, f, from, to, down, hip, base, wrote }
-local function plunge(v, s, order, up)
+local function plunge(v, s, order, up, c)
     local q, p, m = v:call("get_position"), s:call("get_position"), MOVES[order]; local x, z = p.x - q.x, p.z - q.z; local far = math.max(1.0, math.sqrt(x * x + z * z)); x, z = x / far, z / far
     local a = { x = q.x + x, z = q.z + z }; local to, o = a, v:call("get_lockOnTarget"); local d = 0.0
     if o and o:call("get_isValid") then
-        local t = o:call("get_position"); x, z = t.x - q.x, t.z - q.z; d = math.sqrt(x * x + z * z); local way = math.min(d - m.reach, FARTHEST)
+        local t = o:call("get_position"); x, z = t.x - q.x, t.z - q.z; d = math.sqrt(x * x + z * z); local way = math.min(d - m.reach, (range(c)))
         if way > 1.0 then to = { x = q.x + x / d * way, z = q.z + z / d * way } end
     end
-    s:call("set_position", Vector3f.new(a.x, q.y - up, a.z)); dive = { s = s, m = m, order = order, f = 0, from = a, to = to, down = 1.0 }
-    L("CHECK %s: target %.1f m from V, she goes %.1f m", order, d, math.sqrt((to.x - a.x) ^ 2 + (to.z - a.z) ^ 2))
+    s:call("set_position", Vector3f.new(a.x, q.y - up, a.z)); dive = { s = s, m = m, order = order, f = 0, first = to ~= a and m.glide or m.soon or m.glide, from = a, to = to, down = 1.0 }
+    L("CHECK %s: target %.1f m from V, she goes %.1f m; the game's range %s", order, d, math.sqrt((to.x - a.x) ^ 2 + (to.z - a.z) ^ 2), tostring(select(2, range(c))))
+end
+-- Griffon's back attack has two forms (state AmbientElectric): around V, if an enemy is within 4 m of V, if the target is dying, or if Griffon is more than 5 m from V; else at the target. The summon puts him anywhere from 2 to 12 m
+-- from V, so out of the tattoos it was a matter of luck (K). He begins at V's side: then it only hangs on whether V needs him.
+local function beside(v, s) local q, p = v:call("get_position"), s:call("get_position"); local x, z = p.x - q.x, p.z - q.z; local far = math.max(1.0, math.sqrt(x * x + z * z)); s:call("set_position", Vector3f.new(q.x + x / far, q.y + 2.0, q.z + z / far)) end
+-- Shadow is let out of the tattoos into her Wait for a frame, unseen under the floor, and the move begins from there, as when she is out. Straight out of the state Empty its first frame is lost, and what hangs on that alone: Skewer's
+-- cannon (Em5801BlendPartsTrack, frame 0 of 20/200), so that she went off at 53 with nothing in her place, and the drill came with the next motion, too late to hit.
+local pending = {}                                       -- name: { s, c, order, f }
+local function step(name)
+    local p = pending[name]; p.f = p.f + 1; if node(p.s) == "Empty" and p.f < 5 then return end
+    pending[name] = nil; begin(p.s, p.c, p.order)
 end
 local function arrive(name, who, this)                   -- true: done, the game needn't look any more
     local v = getV(); if not v or this ~= v:get_address() then return false end
@@ -59,10 +73,11 @@ local function arrive(name, who, this)                   -- true: done, the game
     local order = move(v:get_field(b("saveData")):get_field(who.skills), v:get_field("_IsSummon")); if not order then return false end
     local pose = not ground and v:call("get_isInstructionGesture")
     v:call("summonsServant", who.servant, false, -2, true); if c:get_field(b("status")) ~= ACTIVE then return false end
-    if who == WHO.Shadow then guarded("dive", plunge, v, s, order, up) end
+    if who == WHO.Shadow then guarded("dive", plunge, v, s, order, up, c) elseif order == "AmbientElectric" then beside(v, s) end
     c:set_field(b("isInstruction"), false); v:call("setInstructionAction", c)      -- the summon counts as an instruction; V's gesture asks that there was none
     -- The order for all that hangs on it, then the action itself: in the tattoos (state Empty) her thinking takes up an arrival, but never an attack, and she would stay there, out and unseen, deaf to every button (v0.22.1, log)
-    c:call(ORDER, sdk.create_managed_string(order), 0, 10.0, 1, 0, 1); begin(s, c, order); if dive and dive.s == s then s:call("set_drawSelf", false) end
+    c:call(ORDER, sdk.create_managed_string(order), 0, 10.0, 1, 0, 1)
+    if who == WHO.Shadow then begin(s, c, "Wait"); pending[name] = { s = s, c = c, order = order, f = 0 } else begin(s, c, order) end; if dive and dive.s == s then s:call("set_drawSelf", false) end
     if pose then v:call(ACTION, who.pose, 0, 0.0, 10.0, 2, 0, true, true) end
     fresh[name] = { f = 0, who = who }
     watch = { name = name, who = who, f = 0 }; L("CHECK %s out of the tattoos into %s, %s", name, order, ground and "ground" or pose and "air, pose" or "air")
@@ -87,7 +102,6 @@ end
 -- That attack turns where she is put and drifts on with V's jump: past an enemy who stands close (K). With one within reach of her attack out of the ground she goes over to him while she takes shape, and comes down there.
 local NEAR, STEP = 6.0, 0.25                             -- metres; metres per frame: 30 frames of taking shape
 local blade = nil                                        -- { target, x, z }
-local function node(o) local f = o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", 0)) or "" end
 local function guide(v)
     local s = v:call("get_shadow"); local n = s and node(s) or ""
     if n:sub(1, 10) ~= "Dart.Dart." or s:get_field(b("appearNo")) ~= AIR then blade = nil; return end
@@ -108,21 +122,21 @@ local function shown(s) local m = s:call("get_cachedMesh"); if not s:call("get_d
 local function puddle(s) return s:call("get_cachedEffect"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 2, 1, -1) end
 local function diving()                                  -- after the behaviours: her way, and when she comes up
     local d = dive; if not d then return end; local s, m, n = d.s, d.m, node(d.s)
-    if n == "Empty" or n:sub(1, 7) == "Retreat" then d.wait = (d.wait or 0) + 1; if d.wait > 10 then shown(s); dive = nil end; return end
+    if n == "Empty" or n:sub(1, 7) == "Retreat" or d.f == 0 and n:sub(1, 4) == "Wait" then d.wait = (d.wait or 0) + 1; if d.wait > 10 then shown(s); dive = nil end; return end
     d.f = d.f + 1; local l = s:call("get_cachedMotion"):call("getLayer", 0); local f = l:call("get_Frame")
-    local first = n:sub(1, #d.order + 1) == d.order .. "." and (m.rise or n:sub(-6) == ".Start")
-    if d.f <= m.glide and (first or m.rise) then local k = d.f / m.glide; s:call("set_position", Vector3f.new(d.from.x + (d.to.x - d.from.x) * k, s:call("get_position").y, d.from.z + (d.to.z - d.from.z) * k)) end
-    if m.rise then
+    local first = n:sub(1, #d.order + 1) == d.order .. "." and (m.up or n:sub(-6) == ".Start")
+    if d.f <= m.glide and (first or m.up) then local k = d.f / m.glide; s:call("set_position", Vector3f.new(d.from.x + (d.to.x - d.from.x) * k, s:call("get_position").y, d.from.z + (d.to.z - d.from.z) * k)) end
+    if m.up then
         if d.f == m.glide and d.to ~= d.from then guarded("puddle", puddle, s) end
-        d.down = d.f < m.glide and 1.0 or math.max(0.0, 1.0 - (d.f - m.glide) / m.rise); d.down = d.down * d.down * (3.0 - 2.0 * d.down)
-        if d.f >= m.glide then shown(s) end; if d.down <= 0.0 then dive = nil end
+        d.down = d.f < d.first and 1.0 or math.max(0.0, 1.0 - (d.f - d.first) / (m.up - d.first)); d.down = d.down * d.down * (3.0 - 2.0 * d.down)
+        if d.f >= d.first then shown(s) end; if d.down <= 0.0 then dive = nil end
     else
         if not first or f >= m.hidden then shown(s) end      -- drawn again before the dash's state looks what it has to give back
-        if not first or m.last and f >= m.last then dive = nil end
+        if not first then dive = nil end
     end
 end
 local function sink()                                    -- after the motions: her hip, and all that hangs on it, under the floor
-    local d = dive; if not d or not d.f or d.f < 1 then return end
+    local d = dive; if not d or d.f < 1 and node(d.s) == "Empty" then return end      -- from the very frame on which she leaves the tattoos: she was seen for one (K)
     d.hip = d.hip or d.s:call("get_GameObject"):call("get_Transform"):call("getJointByName", "Hip"); if not d.hip then return end
     local p = d.hip:call("get_LocalPosition"); if not (d.wrote and math.abs(p.y - d.wrote) < 1e-4) then d.base = p.y end      -- a motion that stands still doesn't write anew
     d.wrote = d.base - DEPTH * d.down; d.hip:call("set_LocalPosition", Vector3f.new(p.x, d.wrote, p.z))
@@ -151,9 +165,9 @@ local function wake(v, name, who)
     waiting[name] = nil; L("%s was stuck in the tattoos with the order %s", name, a); begin(s, c, a)
 end
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if not ok or not v then set, watch, fresh, dive = nil, nil, {}, nil; return end
-    guarded("guide", guide, v); if dive then guarded("diving", diving) end
-    for name in pairs(WHO) do if fresh[name] then guarded("enter", enter, v, name) end end
+    local ok, v = pcall(getV); if not ok or not v then set, watch, fresh, dive, pending = nil, nil, {}, nil, {}; return end
+    guarded("guide", guide, v); for name in pairs(WHO) do if pending[name] then guarded("step", step, name) end end; if dive then guarded("diving", diving) end
+    for name, who in pairs(WHO) do if fresh[name] and not pending[name] and not (who == WHO.Shadow and dive and dive.f == 0) then guarded("enter", enter, v, name) end end
     for name, who in pairs(WHO) do guarded("wake", wake, v, name, who) end
     if set ~= v:get_address() then set = v:get_address(); guarded("height", lower, v) end
     if watch then guarded("check", function()            -- CHECK
@@ -161,6 +175,10 @@ re.on_application_entry("UpdateBehavior", function()
         if n ~= watch.n and watch.f <= 90 then watch.n = n; local p, q = s:call("get_position"), v:call("get_position")
             local o = v:call("get_lockOnTarget"); local t = o and o:call("get_isValid") and o:call("get_position")
             L("CHECK   frame %d: %s at %s, %.1f m from V, %.1f higher, %.1f m from the target, V at %s", watch.f, watch.name, n, math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2), p.y - q.y, t and math.sqrt((p.x - t.x) ^ 2 + (p.z - t.z) ^ 2) or -1.0, node(v)) end
-        if watch.f > 90 then watch = nil end
+        if n:sub(1, 6) == "Skewer" and (watch.f == 12 or watch.f == 60 or watch.f == 150) then local g = s:call("getBlendParts", 14); L("CHECK   frame %d: her %s, cannon %s", watch.f, s:call("get_drawSelf") and "drawn" or "off", g and (g:call("get_DrawSelf") and "drawn" or "off") or "none") end
+        if watch.f > 240 then L("CHECK   %d hits%s", watch.hits or 0, watch.first and ", the first at frame " .. watch.first or ""); watch = nil end
     end) end
 end)
+for _, t in ipairs({ "app.ServantController", "app.EnemyWeapon" }) do                    -- CHECK: does the move hit
+    sdk.hook(sdk.find_type_definition(t):get_method("onAtkCalcDamageEnd"), function() if watch then watch.hits = (watch.hits or 0) + 1; watch.first = watch.first or watch.f .. " (" .. t .. ")" end end, function(ret) return ret end)
+end

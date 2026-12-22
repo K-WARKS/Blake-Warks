@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.22.5-alpha (on K's PC, not run yet: Shadow comes to her moves as a puddle, under the floor to where they can hit). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.22.6-alpha (on K's PC, not run yet: Shadow's moves out of the tattoos start by way of her Wait; the game's own range). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,10 +14,12 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0. **Now: familiars' moves out of the tattoos** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
-   1. **v0.22.5, to be run by K.** Shadow's and Griffon's lock-on + direction moves out of the tattoos work (K, v0.22.4: seen, heard, also with V in the air; Shadow then does her ground moves). The script gives the order and begins the action, because in the tattoos (state `Empty`) their thinking takes up an arrival but never an attack.
+   1. **v0.22.6, to be run by K.** Shadow's and Griffon's lock-on + direction moves out of the tattoos work (K, v0.22.4: seen, heard, also with V in the air; Shadow then does her ground moves). The script gives the order and begins the action, because in the tattoos (state `Empty`) their thinking takes up an arrival but never an attack.
       Whatever leaves an order waiting there for 20 frames is begun, too (`wake`, logged as "was stuck"): perhaps that is also the old fault after a load into the Void, not proven.
-      New in v0.22.5, after K's notes: she fell out of thin air before a Stinger that only sinks her again, and High Time and Skewer often hit nothing. They only reach some 2 m (Skewer's drill goes up at 35 degrees), Stinger some 7; in a mission she waits next to the enemy, out of the tattoos she began next to V. Now (`MOVES`, `plunge`, `diving`, `sink`)
-      she is a puddle at V's side, goes under the floor to where the move can hit (8 m at most) while its wind-up runs, and comes up there: High Time into its crouch, Stinger and Skewer not at all before they do so themselves. "Under the floor" is her joint `Hip`, set after the motions. This changes "next to V" of the design for enemies farther off: K has been told.
+      Shadow is a puddle at V's side, goes under the floor to where the move can hit while its wind-up runs (`MOVES`, `plunge`, `diving`, `sink`: her joint `Hip`, set after the motions) and comes up there; K likes the reach, and familiars that appear next to the enemy are fine with him.
+      K's run of v0.22.5: seen above the ground for one frame; Skewer unseen during the morph and no hit; High Time not always hitting. New in v0.22.6: (a) under the floor from the very frame she leaves the tattoos; (b) one frame of `Wait` first (`step`), because the first frame of a move begun
+      straight from `Empty` seems lost, and Skewer's cannon hangs on it (IDEAS): reasoned from the files, the CHECK lines ("cannon drawn", "hits") must show it; (c) Skewer at V's side, rising until 45 while she morphs; (d) range = the game's `OrderArea` + 2 m instead of 8 m (K was often 10 to 17 m away: High Time fell short);
+      (e) Griffon's back attack begins at V's side, so that where he does it no longer hangs on where the summon dropped him (IDEAS).
       Her attack out of the ground and her air attack led over a near enemy are accepted.
    2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks one of Shadow's attacks on arrival (`AppearNo` 3 or 4) that stays (K: nothing of the game's is to be removed). Recall held + tap stays the plain summon.
    3. The look of Griffon, if K wants more than effect and sound: cut out of his hole (`Em5800WarpHoleShaderAction`: `warpRadiusMatCtrl`, `warpPositionMatCtrl`); two or three speeds for K to pick from.

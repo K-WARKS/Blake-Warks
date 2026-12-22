@@ -1,9 +1,8 @@
 -- The camera on the ridden Behemoth (K, 2026-12-22): from further up, so that one sees over its back what is before it. The game's own (app.PlayerCameraController; SpecialBehindCameraKind.Behind) stands 7 m behind V, 2 m up and level, and its hip is as high as he sits.
 -- Which way it looks stays the game's: behind the beast by itself, the right stick or mouse, the lock-on; only slower (its damping: the part of the way per frame, 0.05 as the game has it). Where it stands is ours: updateDefaultCamera takes its place (finalPos) and what it looks at
 -- (currentPOG) and hands them on, shakes come after that; both are ours for that one call.
-local tune = state.ride_camera or {}; state.ride_camera = tune
-local FIRST = { away = 8.0, up = 1.5, tilt = 20.0, swing = 2.0 }                 -- metres from the point it looks at; that point over V; degrees down; percent of the way per frame
-for k, x in pairs(FIRST) do if tune[k] == nil then tune[k] = x end end
+local tune = { away = 14.0, up = 1.4, tilt = 14.0, swing = 2.5 }                -- K's pick (2026-12-22): metres from the point it looks at; that point over V; degrees down; percent of the way per frame
+state.ride_camera = nil
 local SEAT, AHEAD, HEAD, NEAR = 0.9, 1.0, 1.6, 0.4                              -- V from the beast's root: up, ahead; from where the rays go; metres it keeps from a wall
 local POS, POG = 0x790, 0x6C0                                                    -- PlayerCameraController.finalPos, currentPOG (via.vec3)
 local MINE = { InitialDamping = true, AccelerationDamping = true, MaxDamping = true, FinishLengthRate = true }     -- of its NormalBehindCameraParameter; the last: from which part of its distance on it gives up in a narrow place
@@ -56,10 +55,3 @@ end, function(r)
     local st = thread.get_hook_storage(); if st.c then guarded("back", function() write(st.c, POS, st.pos); write(st.c, POG, st.pog) end); st.c = nil end; return r
 end)
 re.on_script_reset(function() if saved then pcall(function() for k, x in pairs(saved[2]) do saved[1]:set_field(k, x) end end); saved = nil end end)
-
-shared.rideCamera = function()                                                   -- for K to pick; his choice becomes the default, and they go
-    local function slider(k, label, lo, hi, form) local c, x = imgui.slider_float(label, tune[k], lo, hi, form); if c then tune[k] = x; save() end end
-    imgui.text("Camera while riding"); slider("away", "Distance", 4.0, 16.0, "%.1f m"); slider("up", "Height of the point it looks at, over V", 0.0, 6.0, "%.1f m"); slider("tilt", "Looks down", 0.0, 50.0, "%.0f degrees")
-    slider("swing", "Swings behind the Behemoth (the game: 5)", 0.2, 5.0, "%.1f")
-    if imgui.button("As it came") then for k, x in pairs(FIRST) do tune[k] = x end; save() end
-end

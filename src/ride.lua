@@ -89,8 +89,8 @@ local function begin(v)
     ride = { e = e:add_ref(), act = "idle", f = 0.0, t = 0.0, press = nil, turns = {}, hc = e:call("get_cachedHitController"):get_address(), jaw = e:call("get_GameObject"):call("get_Transform"):call("getJointByName", "JoeU"),
              root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root"), his = 0.0, old = 0, w = 0.0 }
     if not ride.jaw or not ride.root then error("no jaw or no root") end
-    if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly"); L("CHECK its chains are off") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
-    shared.riding, shared.ridden = true, ride; L("CHECK on, %.0f DT", v:call("get_devilTriggerGauge"))
+    if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
+    shared.riding, shared.ridden = true, ride
 end
 -- Its hits for the player would throw him off (K's run of v0.28.1: each of its attacks did, in the very frame of its first hit). The game has a list for that, each HitController its own: whom it leaves alone. TypeEnum: 1 as the one who hits, 2 as the one who is hit,
 -- 4 pushing apart. There is one entry for each other, and a new one takes the old one's place: the hold itself (StandardCatch) has put in the 4, and v0.28.2 lost it with a 1 and a 2; so they pushed each other over the floor, and it slid all over the place. All three, then.
@@ -102,7 +102,6 @@ local function truce(v)
 end
 local function war(v, e)                                 -- it got away alive: as if nothing had been
     for _, x in ipairs({ { v, e }, { e, v } }) do x[1]:call("get_cachedHitController"):call("removeIgnoreHitObject(via.GameObject)", x[2]:call("get_GameObject")) end
-    local hc = e:call("get_cachedHitController"); L("CHECK it got away: %.0f health, weakened %s", hc:call("get_hitPoint"), tostring(hc:call("isStateDying")))
 end
 -- What they are for this frame only. When V leaves the ground, the game starts his fall (PlayerV.notifyTakeOff > BaseMove.Fall): in v0.28.2 that was the third frame of each pounce, and he dropped off. It asks first for NoAutoFall (PlayerStatusTmp), which its own Nightmare ride sets, too.
 -- The beast (TempStatus): Fly keeps the game's gravity (Character.checkFall) out of the pounce; and nobody locks on to the one V rides (K)
@@ -110,7 +109,6 @@ local NOFALL, FLY, NOLOCK = 0x1000000000, 0x2, 0x80000000
 local function flag(x, field, bits) local t = x:get_field(b(field)); t:write_qword(0x10, t:read_qword(0x10) | bits) end
 local function status(v) flag(v, "playerStatusTmp", NOFALL); flag(ride.e, "tempStatus", ACTS[ride.act].flies and (FLY | NOLOCK) or NOLOCK) end
 local function over(v, why)
-    L("CHECK over after %.0f frames, for %s, %.0f DT left", ride.t, why, v and v:call("get_devilTriggerGauge") or -1.0)
     if v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; ride = nil; shared.riding, shared.ridden = false, nil
     if v and not why:find("Finish", 1, true) then guarded("war", war, v, e) end
 end
@@ -118,9 +116,8 @@ end
 local function set(name, lerp)
     local a = ACTS[name]; local l = layer(ride.e); local p, y = ride.e:call("get_position"), yawOf(quat(ride.e:call("get_rotation")))
     if name ~= ride.act or not a.loops and a.again then  -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame)
-        L("CHECK %s -> %s at %.0f of %.0f; %s took %.0f frames, %.1f m, %.0f degrees", ride.act, name, l:call("get_Frame"), l:call("get_EndFrame"), ride.act, ride.f, ride.from and math.sqrt((p.x - ride.from[1]) ^ 2 + (p.z - ride.from[2]) ^ 2) or 0.0, ride.from and wrap(y - ride.from[3]) or 0.0)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
-        ride.act, ride.f, ride.from = name, 0.0, { p.x, p.z, y }; if not a.flies then ride.air = nil end
+        ride.act, ride.f = name, 0.0; if not a.flies then ride.air = nil end
     end
     l:call("changeMotion", a[1], a[2], name == "idle" and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
 end
@@ -144,7 +141,7 @@ local function input(v, dt)
         if lock and circled() then what = "rampage"; ride.turns = {}
         elseif lock and far > 0.0 and (pad:call("isFrontInput", SIDE) or math.abs(rel) < SIDE) then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
-        ride.press = { what, BUFFER }; L("CHECK V Attack: %s (stick %.2f, %.0f degrees off its nose, lock-on %s)", what, far, rel, tostring(lock))
+        ride.press = { what, BUFFER }
     elseif ride.press and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
 end
 local function wall(yaw)
@@ -183,30 +180,20 @@ local function pay(v, dt)
     if ride.t <= FREE or ride.ending then return end
     local has, cost = v:call("get_devilTriggerGauge"), dt * BAR / HOLD
     if has > cost then
-        v:call("addDevilTriggerGauge", -cost, 1, false); if not ride.paid then ride.paid = true; L("CHECK pays: %.1f, from %.1f to %.1f at once", cost, has, v:call("get_devilTriggerGauge")) end
-    elseif not ACTS[ride.act].flies and not (ACTS[ride.act].hits and ride.f < ACTS[ride.act].free) then ride.ending = "no DT left"; L("CHECK ending: %s", ride.ending) end
+        v:call("addDevilTriggerGauge", -cost, 1, false)
+    elseif not ACTS[ride.act].flies and not (ACTS[ride.act].hits and ride.f < ACTS[ride.act].free) then ride.ending = "no DT left" end
 end
 
 -- The time since the last step, in frames of 1/60 s. In the first run the ride did nothing for 24 seconds: not told why yet, but nothing but deltaSec can hold it up; where that says nothing goes by, V's own motion tells
 local function ticks(v)
     local raw = (v:call("get_deltaSec") or 0.0) * 60.0; local now = os.clock(); local real = (now - (ride.clock or now)) * 60.0; ride.clock = now
-    local f = layer(v):call("get_Frame"); local moved = f ~= ride.seen; ride.seen = f; ride.raw_dt = raw
+    local f = layer(v):call("get_Frame"); local moved = f ~= ride.seen; ride.seen = f
     return math.min(raw > 0.0 and raw or moved and real or 0.0, 4.0)
-end
-local function tell(v, n, dt)                            -- CHECK: how it stands, twice a second
-    ride.told = (ride.told or 30.0) + dt; if ride.told < 30.0 and dt > 0.0 then return end; ride.told = 0.0; if (ride.lines or 0) > 60 then return end; ride.lines = (ride.lines or 0) + 1
-    local pad, l, e = v:call("get_padInput"), layer(v), layer(ride.e)
-    L("CHECK %.0f %s: dt %.3f (deltaSec %.3f), stick %.2f, buttons %x, V %d/%d at %.0f, it %s %d/%d at %.0f, weight %.2f, DT %.0f, at %.1f %.1f %.1f", ride.t, n:sub(#LOOP + 1), dt, ride.raw_dt, pad:get_field(b("axisMagnitudeL")) or -1.0, pad:get_field(b("buttonOnFlags")) or -1,
-        l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), ride.act, e:call("get_MotionBankID"), e:call("get_MotionID"), e:call("get_Frame"), ride.w, v:call("get_devilTriggerGauge"), ride.e:call("get_position").x, ride.e:call("get_position").y, ride.e:call("get_position").z)
-    guarded("camera", function()                         -- CHECK: where the game's camera is, for one of our own
-        local t = sdk.get_primary_camera():call("get_GameObject"):call("get_Transform"); local c, p, z = t:call("get_Position"), v:call("get_position"), t:call("get_AxisZ"); local x, h, w = c.x - p.x, c.y - p.y, c.z - p.z
-        L("CHECK camera %.1f m away, %.1f up, %.0f degrees off its tail, looks %.0f down", math.sqrt(x * x + w * w), h, wrap(math.deg(math.atan(-x, -w)) - yawOf(quat(ride.e:call("get_rotation")))), math.deg(math.asin(math.max(-1.0, math.min(1.0, z.y)))))
-    end)
 end
 -- Before the motions: what it plays, and V's loop under all of it
 local function step(v)
     local n = node(v); if n:sub(1, #LOOP) ~= LOOP then over(v, n); return end
-    local dt = ticks(v); tell(v, n, dt); ride.dt = dt; if dt <= 0.0 then return end
+    local dt = ticks(v); ride.dt = dt; if dt <= 0.0 then return end
     ride.t, ride.f = ride.t + dt, ride.f + dt; truce(v); pay(v, dt); status(v)
     local l = layer(v)
     if ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return end
@@ -229,7 +216,7 @@ local function fly(dt)
     if w.stopped or hits(w.ax, w.ay + CHEST, w.az, x + s * WALL, y + CHEST, z + c * WALL) then w.stopped = true; x, z = w.ax, w.az end
     if w.t > 28.0 and y < w.ay and hits(x, w.ay + CHEST, z, x, y, z) then
         local lo, hi = y, w.ay + CHEST; for _ = 1, 7 do local m = (lo + hi) / 2.0; if hits(x, w.ay + CHEST, z, x, m, z) then lo = m else hi = m end end; y = lo; set("landing", 4.0)
-    elseif w.t > 240.0 then L("CHECK pounce: no ground"); set("landing", 4.0) end
+    elseif w.t > 240.0 then set("landing", 4.0) end
     w.ax, w.ay, w.az = x, y, z; e:call("set_speedY", 0.0); e:call("set_position", Vector3f.new(x, y, z))
 end
 local function seat(v)
@@ -240,8 +227,6 @@ local function seat(v)
     local o = turned(jq, p); local rq, rp = mul(jq, q), { jp[1] + o[1], jp[2] + o[2], jp[3] + o[3] }      -- where his joint root belongs
     local lq, lp = quat(ride.root:call("get_LocalRotation")), vec(ride.root:call("get_LocalPosition"))      -- and what it is off himself
     local gq = mul(rq, inverse(lq)); local d = turned(gq, lp); local at = { rp[1] - d[1], rp[2] - d[2], rp[3] - d[3] }
-    if not ride.compared then ride.compared = true; local g, h = v:call("get_position"), quat(v:call("get_rotation")); local d2 = math.abs(h[1] * gq[1] + h[2] * gq[2] + h[3] * gq[3] + h[4] * gq[4])
-        L("CHECK seat: %.2f %.2f %.2f and %.0f degrees from where the game has him; his root is %.2f %.2f %.2f and %.0f degrees off himself", at[1] - g.x, at[2] - g.y, at[3] - g.z, math.deg(2.0 * math.acos(math.min(1.0, d2))), lp[1], lp[2], lp[3], math.deg(2.0 * math.acos(math.min(1.0, math.abs(lq[4]))))) end
     ride.w = math.max(0.0, math.min(1.0, ride.w + (ride.act == "idle" and -1.0 / 15.0 or 1.0 / 6.0) * (ride.dt or 0.0))); if ride.w <= 0.0 then ride.at = nil; return end      -- while it thrashes the game has him right
     local k2, g, h = ride.w, vec(v:call("get_position")), quat(v:call("get_rotation")); for i = 1, 3 do at[i] = g[i] + (at[i] - g[i]) * k2 end; gq = mixed(h, gq, k2)
     ride.at, ride.q = at, gq; v:call("set_position", Vector3f.new(at[1], at[2], at[3])); v:call("set_rotation", toQuat(gq))
@@ -263,7 +248,7 @@ re.on_pre_application_entry("UpdateBehavior", function()     -- the game's own s
 end)
 re.on_pre_application_entry("UpdateMotion", function()
     if not ride then return end; local ok, v = pcall(getV); if not ok or not v then ride = nil; shared.riding, shared.ridden = false, nil; return end
-    local before = failed.step; guarded("step", step, v); if failed.step and not before then over(v, "an error") end      -- broken: the game's ride goes on
+    local fine = false; guarded("step", function() step(v); fine = true end); if not fine and ride then over(v, "an error") end      -- broken: the game's ride goes on
 end)
 re.on_application_entry("UpdateMotion", function() if ride or off then guarded("after", after) end end)
 
@@ -275,23 +260,17 @@ local function lots(list, on)
         local d = list:call("get_Item", i); if num(d:get_field("EnemyID")) == 12 then
             local a = d:get_address(); if not spared[a] then
                 spared[a] = { d:read_byte(0x1d), d:read_byte(0x3c) }
-                L("CHECK the game's ways to finish it: number %d, always %s, last one %s, by lot %s (rank %d to %d, %.2f), V to it %s %.0f to %.0f, it to V %s %.0f to %.0f, on the ground %s %d, it %s %d", d:get_field("CheckmateNo"), tostring(d:get_field("Always")), tostring(d:get_field("Last1")),
-                    d:read_byte(0x3c), d:read_dword(0x40), d:read_dword(0x44), d:read_float(0x48), d:read_byte(0x4c), d:read_float(0x50), d:read_float(0x54), d:read_byte(0x58), d:read_float(0x5c), d:read_float(0x60), d:read_byte(0x28), d:read_dword(0x2c), d:read_byte(0x34), d:read_dword(0x38))
             end
             d:write_byte(0x1d, on and 0 or spared[a][1]); d:write_byte(0x3c, on and 0 or spared[a][2])
         end
     end
 end
 sdk.hook(sdk.find_type_definition("app.player.pl0200.Pl0200CheckmateParameter"):get_method("checkDedicated"), function(args)
-    local st = thread.get_hook_storage(); st.its = false
     guarded("lots", function()
         local e = sdk.to_managed_object(args[4]); if not e or e:get_type_definition():get_full_name() ~= "app.Em0400" then return end
-        st.its = true; lots(sdk.to_managed_object(args[2]):get_field("Dedicateds"), tune.enabled)
+        lots(sdk.to_managed_object(args[2]):get_field("Dedicateds"), tune.enabled)
     end)
-end, function(r)
-    if thread.get_hook_storage().its then guarded("chosen", function() local d = sdk.to_int64(r) ~= 0 and sdk.to_managed_object(r); L("CHECK the finish chosen: %s", d and "number " .. d:get_field("CheckmateNo") or "the plain one") end) end
-    return r
-end)
+end, function(r) return r end)
 
 -- The state asks for the Behemoth's part: the loop begins the ride; what it asks for after that is ours to say, but for the finish
 sdk.hook(sdk.find_type_definition("app.character.Character"):get_method("setCaughtTargetMotion"), function(args)
@@ -330,12 +309,11 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         if whom ~= v:call("get_cachedHitController"):get_address() then
             local from = sdk.to_managed_object(args[3]):call("get_AttackHitController"); if not from or from:get_address() ~= ride.hc then return end
             for _, n in ipairs({ "shadow", "griffon", "nightmare" }) do                              -- nor does it hurt his familiars (K)
-                local f = v:call("get_" .. n); if f and f:call("get_cachedHitController"):get_address() == whom then if not ride[n] then ride[n] = true; L("CHECK its hit on %s left out", n) end; return true end
+                local f = v:call("get_" .. n); if f and f:call("get_cachedHitController"):get_address() == whom then return true end
             end
             return
         end
         local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController"); local own = from ~= nil and from:get_address() == ride.hc
-        if (ride.told_hits or 0) < 6 then ride.told_hits = (ride.told_hits or 0) + 1; L("CHECK hit at %.0f in %s by %s, %.0f damage", ride.t, ride.act, own and "his own beast (left out)" or from and from:call("get_GameObject"):call("get_Name") or "?", di:get_field("Damage")) end
         if own then return true end
         di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0)
     end) == true
@@ -345,13 +323,12 @@ end, function(r) return thread.get_hook_storage().none and sdk.to_ptr(0) or r en
 sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("setDamageReaction"), function(args)
     if not ride then return end
     if guarded("reaction", function() local v = getV(); return v ~= nil and sdk.to_int64(args[2]) == v:get_address() end) == true then
-        if not ride.hurt then ride.hurt = true; L("CHECK hurt at %.0f in %s, stays on", ride.t, ride.act) end; return sdk.PreHookResult.SKIP_ORIGINAL
+        return sdk.PreHookResult.SKIP_ORIGINAL
     end
 end, function(r) return r end)
 
 return function()
     if not imgui.tree_node("Behemoth ride") then return end
     local c, x = imgui.checkbox("V steers the Behemoth (off: the game's ride)", tune.enabled); if c then tune.enabled = x; save() end
-    if shared.rideCamera then shared.rideCamera() end
     imgui.tree_pop()
 end

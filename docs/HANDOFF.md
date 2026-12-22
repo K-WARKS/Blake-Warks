@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.29.0-alpha (script only, on K's PC, **waiting for his run**: the camera of the Behemoth ride, `src/ride_camera.lua`, with sliders for K to pick from; his pick becomes the default, and they go): **the Behemoth ride works** (K's run of v0.28.3). **Next: his run, then the list of its controls on the screen, then Nightmare's own handling.** V's glide in one motion is not judged yet. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.29.1-alpha (script only, on K's PC): **the Behemoth ride and its camera are done, accepted by K** (`src/ride.lua`, `src/ride_camera.lua`; their logging and sliders are out). **Next: the list of its controls on the screen (IDEAS); then the test button goes (`src/behemoth.lua`); then Nightmare's own handling; riding other enemies (IDEAS) if K wants it.** V's glide in one motion is not judged yet. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.

@@ -25,6 +25,7 @@ local function guarded(what, f, ...)
 end
 local watch = nil                                        -- CHECK
 local function arrive(name, who, this)                   -- true: done, the game needn't look any more
+    if shared.arriveOff then return false end            -- CHECK
     local v = getV(); if not v or this ~= v:get_address() then return false end
     local s = v:call(who.get); local c = s and s:call("get_cachedServantController"); if not c or c:get_field(b("status")) ~= HOME then return false end
     local move = who.move[tonumber(c:get_field(b("commandType")))]; if not move or shared.recallHeld and shared.recallHeld() then return false end

@@ -26,7 +26,7 @@ V = obj("PlayerV", { get_shadow=S.go, get_griffon=GR.go, isGround=function() ret
   ["setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"]=function(a) CALLS[#CALLS+1]="pose "..a; VW.node = a==4 and "SummonShadow.Air.Air-Summon_Shadow" or "SummonGriffon.Air.Summon" end },
   { [b"cachedMotionFSM2"]=fsm(VW), _IsSummon=false, [b"saveData"]=obj("VData", {}, { Shadow=SK, Griffon=GK }),
     CharacteristicParameter=obj("GilverParameter", {}, { ServantAppear=obj("A", {}, { Shadow=obj("S", {}, { ConditionsList=obj("List", { get_Count=2, get_Item=function(i) return CO[i+1] end }) }) }) }) })
-function getV() return V end; shared = { recallHeld=function() return RECALLS end }; log = { info=function(x) LOG[#LOG+1]=x end }
+function getV() return V end; shared = { arriveOff=false, recallHeld=function() return RECALLS end }; log = { info=function(x) LOG[#LOG+1]=x end }
 re = { on_application_entry=function(n,f) APP[n]=f end }
 local store
 thread = { get_hook_storage=function() return store end }

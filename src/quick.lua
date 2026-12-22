@@ -44,8 +44,39 @@ do
             tostring(c:get_field(b("isSetup"))), v:get_field(b("instructionBanTimer")), at(v, 0), at(v, 2))
     end
     local function status(v, flag) local s = v:call(GET[flag]); local c = s and s:call("get_cachedServantController"); return c and c:get_field(b("status")) end
+    local ground, dead, told2 = nil, {}, 0
+    local function layer0(o) local c = o:call("get_cachedMotion"); return c and c:call("getLayer", 0) end
+    local function drawn(s)                              -- her body parts that are switched on: number, d = drawn, u = updated
+        local out = {}
+        for i = 1, 26 do local ok, g = pcall(s.call, s, "getBlendParts", i)
+            if ok and g then local d, u = g:call("get_DrawSelf"), g:call("get_UpdateSelf"); if d or u then out[#out + 1] = i .. (d and "d" or "") .. (u and "u" or "") end end end
+        return #out > 0 and table.concat(out, " ") or "none"
+    end
+    local function hers_(v, flag)
+        local s = v:call(GET[flag]); local c, l = s:call("get_cachedServantController"), layer0(s); local o, t = c:get_field(b("order")), c:call("getServantTrack", 0)
+        local on = {}; for _, k in ipairs({ "NormalAttack", "ComboAttack", "CommandAttack", "All" }) do if t and t:get_field(k .. "Start") then on[#on + 1] = k end end
+        return string.format("at %s, motion %d/%d frame %.0f of %.0f, drawn %s, status %s, cancelBlock %s, isCancel %s, reserve %s, mode %s, order '%s' type %s, may %s, %.1f m from V", at(s, 0), l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), l:call("get_EndFrame"),
+            tostring(s:call("get_drawSelf")), tostring(c:get_field(b("status"))), tostring(c:get_field(b("cancelBlock"))), tostring(c:get_field(b("isCancel"))), tostring(c:get_field(b("cancelReserveBit"))), tostring(c:get_field(b("battleMode"))), tostring(o and o:get_field("Action")), tostring(o and o:get_field("Type")),
+            #on > 0 and table.concat(on, "+") or "nothing", math.sqrt(c:call("get_ownerLengthSq")))
+    end
+    local function hers(v, flag) local ok, x = pcall(hers_, v, flag); return ok and x or "?? " .. tostring(x) end
+    local function follow(v)
+        local s = v:call("get_shadow"); local n = s and at(s, 0) or ""
+        if n:find("AppearGroundAttack", 1, true) then ground = ground or { f = 0 }
+            if ground.f % 10 == 0 and ground.f <= 400 then L("CHECK   out of the ground, %d: %s; parts %s", ground.f, hers(v, 1), drawn(s)) end; ground.f = ground.f + 1
+        elseif ground then L("CHECK   out of the ground, over after %d frames: %s; parts %s", ground.f, hers(v, 1), drawn(s)); ground = nil end
+        for i = #dead, 1, -1 do local d = dead[i]; d.f = d.f + 1; local now = at(v:call(GET[d.flag]), 0)
+            if d.f == 1 then d.saw = v:call("get_padInput"):get_field(b("buttonTriggerFlags")) & d.flag ~= 0 end
+            if now ~= d.node then table.remove(dead, i)
+            elseif d.f >= 40 then table.remove(dead, i); if told2 < 60 then told2 = told2 + 1; L("CHECK %s pressed, no answer in 40 frames (the game saw it: %s): %s; V at %s / %s", NAME[d.flag], tostring(d.saw), hers(v, d.flag), at(v, 0), at(v, 2)) end end
+        end
+    end
+    shared.arriveOff = false                             -- a switch for K's comparison
+    re.on_draw_ui(function() local c, x = imgui.checkbox("UBW test: moves out of the tattoos off", shared.arriveOff); if c then shared.arriveOff = x; L("CHECK moves out of the tattoos %s", x and "OFF" or "on") end end)
     shared.pressed = function(flag, ours)                -- before the game acts on it
-        guarded("press", function() local v = getV(); if v and not ours and #waits < 8 then
+        guarded("press", function() local v = getV(); local st = v and status(v, flag)
+            if v and not ours and (st == 1 or st == 2) and #dead < 4 then dead[#dead + 1] = { flag = flag, f = 0, node = at(v:call(GET[flag]), 0) } end
+            if v and not ours and #waits < 8 then
             waits[#waits + 1] = { flag = flag, f = 0, st = status(v, flag), air = not v:call("isGround"), h = height(v), node = at(v, 0), at = v:call("get_cachedMotion"):call("getLayer", 0):call("get_Frame"), all = v:call("get_playerTrack"):get_field("AllStart") }
         end end)
     end
@@ -57,6 +88,7 @@ do
                 local now = tostring(v:get_field(ENABLED[flag])) .. "/" .. tostring(status(v, flag))
                 if last[flag] ~= now then last[flag] = now; L("CHECK %.1f s: %s enabled/status %s", age / 60, NAME[flag], now) end
             end end
+            guarded("her", follow, v)
             for flag = 1, 2 do                           -- how it came: its first states
                 local s, st = v:call(GET[flag]), status(v, flag); local c = came[flag]
                 if st == 0 or st == 3 then came[flag] = { f = 0 } elseif c and c.f < 8 then c.f = c.f + 1; local x = at(s, 0)

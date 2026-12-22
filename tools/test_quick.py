@@ -12,11 +12,13 @@ function fsm(who) return obj("MotionFsm2", { getCurrentNodeName=function(i) retu
 VM, SM = { bank=0, id=0, f=0, node="BaseMove.Wait" }, { bank=0, id=0, f=0, node="Wait" }
 PT = track("app.PlayerGilverTrack", { "Command", "Jump", "Provoke", "All" }); ST = track("app.Em5801ServantTrack", { "NormalAttack", "ComboAttack", "CommandAttack", "All" })
 b = function(k) return "<"..k..">k__BackingField" end
-SC = obj("ServantController", { get_cachedMotion=motion(SM), getServantTrack=function(i) assert(i==0); return ST end, get_ownerLengthSq=4.0 }, { [b"cancelBlock"]=false, [b"isCancel"]=false, [b"cancelReserveBit"]=0, [b"battleMode"]=1, [b"status"]=0, [b"order"]=obj("OrderInfo", {}, { Enable=false, Type=0, Action="" }), [b"reviveTimer"]=0.0, [b"windRetreatBanSummonsTimer"]=0.0, [b"isRetreatReserve"]=false, [b"isSetup"]=true })
+SC = obj("ServantController", { get_cachedMotion=motion(SM), getServantTrack=function(i) assert(i==0); return ST end, get_ownerLengthSq=4.0 }, { [b"commandType"]=0, [b"cancelBlock"]=false, [b"isCancel"]=false, [b"cancelReserveBit"]=0, [b"battleMode"]=1, [b"status"]=0, [b"order"]=obj("OrderInfo", {}, { Enable=false, Type=0, Action="" }), [b"reviveTimer"]=0.0, [b"windRetreatBanSummonsTimer"]=0.0, [b"isRetreatReserve"]=false, [b"isSetup"]=true })
 PART = obj("GameObject", { get_DrawSelf=true, get_UpdateSelf=true })
 S = obj("Em5801", { get_cachedServantController=SC, get_cachedMotion=motion(SM), get_drawSelf=false, getBlendParts=function(i) return i==9 and PART or nil end }, { [b"appearNo"]=3, [b"cachedMotionFSM2"]=fsm(SM) })
 H, G = 0.0, true
-V = obj("PlayerV", { get_cachedMotion=motion(VM), get_playerTrack=PT, get_shadow=S, get_griffon=S, isGround=function() return G end, get_position=function() return { y = 5.0 + H } end, get_groundHeight=function() return H end, get_targetLengthXZ=3.0, get_padInput=obj("PadInput", {}, { [b"buttonTriggerFlags"]=1 }) },
+HK = {}; local store = {}; thread = { get_hook_storage=function() return store end }
+sdk = { to_int64=function(x) return type(x)=="table" and x:get_address() or x end, find_type_definition=function(t) assert(t=="app.PlayerV"); return { get_method=function(s,n) return n end } end, hook=function(m,x,y) HK[m]={x,y} end }
+V = obj("PlayerV", { get_cachedMotion=motion(VM), get_isWind=false, get_isInstructionGesture=true, get_playerTrack=PT, get_shadow=S, get_griffon=S, isGround=function() return G end, get_position=function() return { y = 5.0 + H } end, get_groundHeight=function() return H end, get_targetLengthXZ=3.0, get_padInput=obj("PadInput", {}, { [b"buttonTriggerFlags"]=1 }) },
   { [b"cachedMotionFSM2"]=fsm(VM), [b"isEm5801Enable"]=true, [b"isEm5800Enable"]=true, [b"instructionBanTimer"]=0.0 })
 function getV() return V end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
 re = { on_application_entry=function(n,f) APP[n]=f end, on_pre_application_entry=function(n,f) PRE[n]=f end }
@@ -32,7 +34,7 @@ expect('Shadow called in the air', v(20, 1100, 'Jump', 18, 19, 24), ['', 'kept',
 expect('others are left alone', v(0, 2010, 'Command', 45) + v(20, 2510, 'Command', 45), ['', '']); L.execute('VM.bank, VM.id = 0, 0')
 expect('Combo B, second part', s(20, 11, 'NormalAttack', 110, 111, 116, 140), ['', 'kept', 'free', '']); expect('not the combo command', s(20, 11, 'ComboAttack', 120), [''])
 if 'CHECK' in src:
-    L.execute('for i=1,3 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,50 do APP.UpdateBehavior() end'); expect('not out: told', any('pressed, not out' in x for x in ev('LOG').values()), True)
+    L.execute('for i=1,3 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,50 do APP.UpdateBehavior() end'); expect('not out: told', any('pressed, not out' in x for x in ev('LOG').values()), True); print('    ', *[x for x in ev('LOG').values() if 'lost' in x or 'error' in x]); expect('and how far it got', any("press lost" in x and 'NOT RUN' in x for x in ev('LOG').values()), True)
     L.execute('G=false; H=0.4; VM.node="BaseMove.Fall"; shared.pressed(1, false); APP.UpdateBehavior(); VM.node="SummonShadow.Air.Air-Summon_Shadow"; for i=1,6 do APP.UpdateBehavior() end; H=0; G=true; VM.node="BaseMove.Wait"; APP.UpdateBehavior()')
     expect('low summon: told', [any(w in x for x in ev('LOG').values()) for w in ('0.40 m up, from BaseMove.Fall', 'air summon from 0.40 m')], [True, True])
 if 'CHECK' in src:

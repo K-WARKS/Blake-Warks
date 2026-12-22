@@ -61,9 +61,29 @@ do
             elseif d.f >= 40 then table.remove(dead, i); if told2 < 60 then told2 = told2 + 1; L("CHECK %s pressed, no answer in 40 frames (the game saw it: %s): %s; V at %s / %s", NAME[d.flag], tostring(d.saw), hers(v, d.flag), at(v, 0), at(v, 2)) end end
         end
     end
+    -- A press the game leaves unanswered while the familiar is in the tattoos (K: Shadow, now and then; log 2026-12-22 10:51 and 10:58: status 0, V free, no gesture, no summon). How far does it get? One line per frame for the frames after such a press.
+    local gate, asks, told3 = {}, {}, 0
+    local PV = sdk.find_type_definition("app.PlayerV")
+    local function mine(args) return seen ~= nil and sdk.to_int64(args[2]) == seen end
+    sdk.hook(PV:get_method("updateCancel"), function(args) thread.get_hook_storage().m = mine(args); if #asks > 0 and mine(args) then guarded("gate", function() gate.run = true; gate.trig = getV():call("get_padInput"):get_field(b("buttonTriggerFlags")) end) end end,
+        function(r) if thread.get_hook_storage().m and #asks > 0 then gate.ret = sdk.to_int64(r) & 1 end return r end)
+    for name, m in pairs({ griffon = "updateGriffonCommandCancel", order = "updateShadowCancelOrder", attack = "updateShadowAttack" }) do
+        sdk.hook(PV:get_method(m), function(args) thread.get_hook_storage().m = mine(args) end, function(r) if thread.get_hook_storage().m and #asks > 0 then gate[name] = sdk.to_int64(r) & 1 end return r end)
+    end
+    local function gates(v)                              -- every frame, after the behaviours
+        if #asks == 0 then gate = {}; return end
+        local g = gate; gate = {}
+        local line = string.format("%s%s g%s o%s a%s r%s ges%s wind%s", g.run and "run" or "NOT RUN", g.trig and string.format(" trig %x", g.trig) or "", tostring(g.griffon), tostring(g.order), tostring(g.attack), tostring(g.ret), tostring(v:call("get_isInstructionGesture")), tostring(v:call("get_isWind")))
+        for i = #asks, 1, -1 do local a = asks[i]; a.f = a.f + 1; if a.f <= 4 then a[#a + 1] = line end
+            local n = at(v, 0)
+            if status(v, a.flag) ~= 0 or n:find("^Summon") then table.remove(asks, i)
+            elseif a.f >= 20 then table.remove(asks, i); if told3 < 20 then told3 = told3 + 1; L("CHECK %s's press lost, V at %s from %s, command %s: %s", NAME[a.flag], n, a.node, tostring(a.cmd), table.concat(a, " | ")) end end
+        end
+    end
     shared.pressed = function(flag, ours)                -- before the game acts on it
         guarded("press", function() local v = getV(); local st = v and status(v, flag)
             if v and not ours and (st == 1 or st == 2) and #dead < 4 then dead[#dead + 1] = { flag = flag, f = 0, node = at(v:call(GET[flag]), 0) } end
+            if v and not ours and st == 0 and #asks < 4 then asks[#asks + 1] = { flag = flag, f = 0, node = at(v, 0), cmd = v:call(GET[flag]):call("get_cachedServantController"):get_field(b("commandType")) } end
             if v and not ours and #waits < 8 then
             waits[#waits + 1] = { flag = flag, f = 0, st = status(v, flag), air = not v:call("isGround"), h = height(v), node = at(v, 0), at = v:call("get_cachedMotion"):call("getLayer", 0):call("get_Frame"), all = v:call("get_playerTrack"):get_field("AllStart") }
         end end)
@@ -71,11 +91,12 @@ do
     re.on_application_entry("UpdateBehavior", function()
         local ok, v = pcall(getV); if not ok or not v then waits, seen, air = {}, nil, nil; return end
         guarded("check", function()
-            if seen ~= v:get_address() then seen, age, last = v:get_address(), 0, {} end; age = age + 1
+            if seen ~= v:get_address() then seen, age, last, asks = v:get_address(), 0, {}, {} end; age = age + 1
             if age < 7200 then for flag = 1, 2 do
                 local now = tostring(v:get_field(ENABLED[flag])) .. "/" .. tostring(status(v, flag))
                 if last[flag] ~= now then last[flag] = now; L("CHECK %.1f s: %s enabled/status %s", age / 60, NAME[flag], now) end
             end end
+            guarded("gates", gates, v)
             guarded("her", follow, v)
             for flag = 1, 2 do                           -- how it came: its first states
                 local s, st = v:call(GET[flag]), status(v, flag); local c = came[flag]

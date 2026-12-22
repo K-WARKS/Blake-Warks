@@ -12,10 +12,10 @@ ABOUT = 'V reads Auguries of Innocence from his book, and holding his cane attac
 
 def script(poems):
     text = lambda p: open(p, encoding='utf8').read()
-    main, canes, combo, mirage, drive, trip, gambit, menu, controls, recall, quick, arrive, skewer = (text(os.path.join(SRC, f + '.lua')) for f in ('unlimited_blake_works', 'summoned_canes', 'cane_combo', 'mirage_edge', 'drive', 'round_trip', 'gambit', 'menu', 'controls', 'recall', 'quick', 'arrive', 'skewer'))
+    main, canes, combo, mirage, drive, trip, gambit, menu, controls, recall, quick, arrive, skewer, airbook = (text(os.path.join(SRC, f + '.lua')) for f in ('unlimited_blake_works', 'summoned_canes', 'cane_combo', 'mirage_edge', 'drive', 'round_trip', 'gambit', 'menu', 'controls', 'recall', 'quick', 'arrive', 'skewer', 'airbook'))
     asFunction = lambda code: '(function()\n' + code.rstrip() + '\nend)()'
     table = text(poems); table = table[table.index('return ') + len('return '):].rstrip()
-    for mark, body in (('--@@POEMS@@', table), ('--@@CANES@@', asFunction(canes)), ('--@@COMBO@@', asFunction(combo)), ('--@@MIRAGE@@', asFunction(mirage)), ('--@@DRIVE@@', ';' + asFunction(drive)), ('--@@TRIP@@', ';' + asFunction(trip)), ('--@@GAMBIT@@', ';' + asFunction(gambit)), ('--@@MENU@@', ';' + asFunction(menu)), ('--@@CONTROLS@@', asFunction(controls)), ('--@@RECALL@@', ';' + asFunction(recall)), ('--@@QUICK@@', ';' + asFunction(quick)), ('--@@ARRIVE@@', ';' + asFunction(arrive)), ('--@@SKEWER@@', ';' + asFunction(skewer))):
+    for mark, body in (('--@@POEMS@@', table), ('--@@CANES@@', asFunction(canes)), ('--@@COMBO@@', asFunction(combo)), ('--@@MIRAGE@@', asFunction(mirage)), ('--@@DRIVE@@', ';' + asFunction(drive)), ('--@@TRIP@@', ';' + asFunction(trip)), ('--@@GAMBIT@@', ';' + asFunction(gambit)), ('--@@MENU@@', ';' + asFunction(menu)), ('--@@CONTROLS@@', asFunction(controls)), ('--@@RECALL@@', ';' + asFunction(recall)), ('--@@QUICK@@', ';' + asFunction(quick)), ('--@@ARRIVE@@', ';' + asFunction(arrive)), ('--@@SKEWER@@', ';' + asFunction(skewer)), ('--@@AIRBOOK@@', ';' + asFunction(airbook))):
         assert main.count(mark) == 1, mark; main = main.replace(mark, body)
     return main
 

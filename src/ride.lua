@@ -11,7 +11,7 @@ local FREE, BAR, HOLD, RAMPAGE = 300.0, 1000.0, 180.0, 1000.0    -- frames that 
 local BUFFER, TILT, FULL = 24.0, 0.25, 0.85              -- frames a press is remembered; the stick: from where it counts, and from where it is all the way
 local SIDE, BEHIND, SHARP = 45.0, 135.0, 60.0            -- degrees off its nose: a side, behind; from where it takes the turn in its rush
 local WALL, CHEST, DROP = 3.2, 1.2, 0.7                             -- metres before its root at which a wall stops it (its nose is at 1.2); height of the ray; how far down the floor may be
--- what it plays: bank, motion; speed; turns: degrees a frame, and until which frame; free: from there on something else may begin; next: what follows; loops. Frames and ways: docs/IDEAS.md
+-- what it plays: bank, motion; speed; turns: degrees a frame, and until which frame; free: from there on something else may begin; again: from there on the same, for only then is it back in the pose it begins with (before, the tongues are 9 m out: it jumped, K); next: what follows; loops. Frames and ways: docs/IDEAS.md
 local ACTS = {
     idle      = { BANK, ITS, free = 0.0 },
     walk      = { 1, 50, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
@@ -23,10 +23,10 @@ local ACTS = {
     left      = { 20, 114, speed = 1.2, free = 108.0, next = "rush", goes = true, fast = true, held = true },
     stop      = { 20, 115, speed = 1.2, free = 45.0, next = "idle" },
     crash     = { 20, 103, free = 70.0, next = "idle" },
-    tongues   = { 20, 10, turns = 1.0, till = 113.0, free = 130.0, next = "idle", hits = true },
-    sweepR    = { 20, 20, free = 115.0, next = "idle", hits = true },
-    sweepL    = { 20, 21, free = 115.0, next = "idle", hits = true },
-    back      = { 20, 30, free = 150.0, next = "idle", hits = true },
+    tongues   = { 20, 10, turns = 1.0, till = 113.0, free = 130.0, again = 196.0, next = "idle", hits = true },
+    sweepR    = { 20, 20, free = 115.0, again = 140.0, next = "idle", hits = true },
+    sweepL    = { 20, 21, free = 115.0, again = 140.0, next = "idle", hits = true },
+    back      = { 20, 30, free = 150.0, again = 212.0, next = "idle", hits = true },
     pounce    = { 20, 40, turns = 1.0, till = 67.0, free = 999.0, next = "fall", hits = true, flies = true },
     fall      = { 20, 41, free = 999.0, loops = true, hits = true, flies = true },
     landing   = { 20, 42, free = 80.0, next = "idle", hits = true },
@@ -116,8 +116,9 @@ end
 
 local function set(name, lerp)
     local a = ACTS[name]; local l = layer(ride.e); local p, y = ride.e:call("get_position"), yawOf(quat(ride.e:call("get_rotation")))
-    if name ~= ride.act then
+    if name ~= ride.act or not a.loops and a.again then  -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame)
         L("CHECK %s -> %s at %.0f of %.0f; %s took %.0f frames, %.1f m, %.0f degrees", ride.act, name, l:call("get_Frame"), l:call("get_EndFrame"), ride.act, ride.f, ride.from and math.sqrt((p.x - ride.from[1]) ^ 2 + (p.z - ride.from[2]) ^ 2) or 0.0, ride.from and wrap(y - ride.from[3]) or 0.0)
+        local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
         ride.act, ride.f, ride.from = name, 0.0, { p.x, p.z, y }; if not a.flies then ride.air = nil end
     end
     l:call("changeMotion", a[1], a[2], name == "idle" and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
@@ -143,7 +144,7 @@ local function input(v, dt)
         elseif lock and far > 0.0 and (pad:call("isFrontInput", SIDE) or math.abs(rel) < SIDE) then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
         ride.press = { what, BUFFER }; L("CHECK V Attack: %s (stick %.2f, %.0f degrees off its nose, lock-on %s)", what, far, rel, tostring(lock))
-    elseif ride.press then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
+    elseif ride.press and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
 end
 local function wall(yaw)
     local p = ride.e:call("get_position"); local s, c = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)); return hits(p.x, p.y + CHEST, p.z, p.x + s * WALL, p.y + CHEST, p.z + c * WALL)
@@ -156,7 +157,8 @@ end
 local function choose(v)                                 -- what comes next, once something may
     local a, l = ACTS[ride.act], layer(ride.e); local yaw = yawOf(quat(ride.e:call("get_rotation"))); local rel = ride.far > 0.0 and wrap(ride.way - yaw) or 0.0
     if ride.f >= a.free then
-        local press = ride.press; if press then
+        local press = ride.press; if press and press[1] == ride.act and a.again and ride.f < a.again then return end      -- it waits, and so does everything else
+        if press and not (ride.did and ride.did[1] == press[1] and ride.t < ride.did[2]) then                                   -- nor by way of a step or two
             ride.press = nil; if press[1] == "rampage" then
                 local dt = v:call("get_devilTriggerGauge"); if dt >= RAMPAGE then v:call("addDevilTriggerGauge", -RAMPAGE, 1, false) else shared.refuse(dt, 1); press = nil end
             end
@@ -195,6 +197,10 @@ local function tell(v, n, dt)                            -- CHECK: how it stands
     local pad, l, e = v:call("get_padInput"), layer(v), layer(ride.e)
     L("CHECK %.0f %s: dt %.3f (deltaSec %.3f), stick %.2f, buttons %x, V %d/%d at %.0f, it %s %d/%d at %.0f, weight %.2f, DT %.0f, at %.1f %.1f %.1f", ride.t, n:sub(#LOOP + 1), dt, ride.raw_dt, pad:get_field(b("axisMagnitudeL")) or -1.0, pad:get_field(b("buttonOnFlags")) or -1,
         l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), ride.act, e:call("get_MotionBankID"), e:call("get_MotionID"), e:call("get_Frame"), ride.w, v:call("get_devilTriggerGauge"), ride.e:call("get_position").x, ride.e:call("get_position").y, ride.e:call("get_position").z)
+    guarded("camera", function()                         -- CHECK: where the game's camera is, for one of our own
+        local t = sdk.get_primary_camera():call("get_GameObject"):call("get_Transform"); local c, p, z = t:call("get_Position"), v:call("get_position"), t:call("get_AxisZ"); local x, h, w = c.x - p.x, c.y - p.y, c.z - p.z
+        L("CHECK camera %.1f m away, %.1f up, %.0f degrees off its tail, looks %.0f down", math.sqrt(x * x + w * w), h, wrap(math.deg(math.atan(-x, -w)) - yawOf(quat(ride.e:call("get_rotation")))), math.deg(math.asin(math.max(-1.0, math.min(1.0, z.y)))))
+    end)
 end
 -- Before the motions: what it plays, and V's loop under all of it
 local function step(v)

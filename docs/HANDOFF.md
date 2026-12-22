@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.28.3-alpha (script only, on K's PC, **waiting for his run**: the Behemoth ride, fourth try, with a log twice a second; V's glide in one motion, not judged yet). **Next: his run of the ride; then the list of its controls on the screen (IDEAS).** Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.28.4-alpha (script only, on K's PC): **the Behemoth ride works** (K's run of v0.28.3). **Next: its camera (K's answers first, IDEAS), then the list of its controls on the screen, then Nightmare's own handling.** V's glide in one motion is not judged yet. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -29,8 +29,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
        v0.28.1: he rides every time (the game draws it by lot, `Pl0200CheckmateParameter.Dedicateds`: 0.5 for the Behemoth at any style rank, V within -30 to 60 degrees; taken off), it walks where the stick points and at the pace of its motions (15.4 m in 282 frames), V's seat fits.
        But **its own hits threw V off**, in the frame of the first hit of each attack: v0.28.2 puts both on each other's list of those to leave alone (`HitController.addIgnoreHitObject`) and leaves out `PlayerV.setDamageReaction` while he rides.
        K's run of v0.28.2: it slid all over the place, V fell off at the pounce, and it could not be ridden again. v0.28.3: (1) our entries in those lists had replaced the hold's own (one entry per pair), so they pushed each other; all three types now. (2) `PlayerV.notifyTakeOff` starts his fall as soon as he leaves the ground: `NoAutoFall` while he rides.
-       (3) Its own hits on V are left out whole (`damageProc` answers false). (4) Got away alive: our entries go again; whether it can then be weakened again is not known, the log says its health. (5) No lock-on to it (`NoLockOnTarget`). (6) New: it falls when it runs off an edge, instead of walking on air. Open: his DT stayed at 10000 past the free time (without end by his trainer, or does the payment fail?);
-       why v0.28.0 didn't answer at all (`deltaSec` is fine, 1.0 a frame).
+       (3) Its own hits on V are left out whole (`damageProc` answers false). (4) Got away alive: our entries go again; whether it can then be weakened again is not known, the log says its health. (5) No lock-on to it (`NoLockOnTarget`). (6) New: it falls when it runs off an edge, instead of walking on air. 
+       K's run of v0.28.3: all of it works, the payment too (from 356 to 0 in 65 frames, then the finish; the rides at 10000 were with DT without end). v0.28.4: the same attack no longer cuts itself off (`again`: from there on its pose is near its first one, measured on the motion; the counter also went on from one to the next), and the log says where the camera is.
        `src/behemoth.lua` is a TEMPORARY button that spawns one with one point of health; it goes when the ride is done.
    1c. **Reading in a jump: done, accepted by K (v0.24.3)** (`src/airbook.lua`, `tools/test_airbook.py`): opened in the air, kept over a jump and a landing, falls as ever; closed by the double jump, the glide, Griffon's dodge, attacks, hits. Shadow's dodges to the side leave it open, too (K, v0.24.1: "looks sick").
        The line goes on over an enemy step (K, v0.24.2: works): its motion stops all of V's voices at frame 1; the events are off from the order on, `Player.enemyStep`.

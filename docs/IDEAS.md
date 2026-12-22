@@ -55,6 +55,7 @@ Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJum
   Its chains break when V gets on; Capcom's numbers for other enemies; V can be hurt but not thrown off.
 - **The controls on the screen (K's idea), next:** the game has two things for it. `MenuManager.requestTutorialPanel(TutorialType)` is the big window with pages (`ui7001GUI`, `TutorialData`). `requestTutorialCommand(TutorialCommand)` and `removeTutorialCommand` are the short lines of an input and its name
   (`TutorialCommandData.InfoData`: plate, name, command by message ids), with 20 numbers nobody uses (`Reserve000` 69 to `Reserve019` 88). The second is the one for a ride; not tried: which screen draws it, how many lines at once, whether our own texts go in.
+- **The camera now** (`app.PlayerCameraController`): the state asks for `SpecialBehindCameraKind.Behind` (1), but that works only with a lock-on target (`checkSpecialBehindCamera`: behind V, towards the target). Without one it is the ordinary camera, close to V's head. The beast's hip is 2 m behind its jaw and as high as V sits, so it fills the picture. K: a better angle, if it is to be locked, so that left, right and back stay clear.
 - **Who leaves whom alone:** each `HitController` has a list, one entry per object, and `addIgnoreHitObject` overwrites the type (1 as attacker, 2 as the one hit, 4 pushing; they add up). A hold puts in 4 for both: add to it (7), never replace it, or the two push each other away. `removeIgnoreHitObject(via.GameObject)` takes the entry out.
 - **Leaving the ground:** `Character.checkGroundHit` calls `notifyTakeOff`; for players that is `BaseMove.Fall` at once, unless they are caught, or have `NoAutoFall` (`PlayerStatusTmp`), `Fly` or `Fall` (`TempStatus`) in that frame. The Behemoth's own `notifyTakeOff` does nothing. `Fly` also keeps gravity (`checkFall`) away; `NoLockOnTarget` is in `TempStatus`, too. All are for one frame and have to be set anew each time.
 - **Its moves without chains** (kit `emtab.py`; frames, way, hits): tongues 20/10 (210; 58-67, 91-105), turning attack 20/20 and 21 (168; 90 degrees, 72-89), backwards charge 20/30 (242; 8.7 m back, 96-107), pounce 20/40, 41, 42 (118 + loop 25 + 195; 13.5 m, 6 m high), rampage 20/50, 51 (590; 57-379), rush 20/110 start (99, 4.6 m),
@@ -77,3 +78,6 @@ Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJum
 
 ## Not for him
 No tiredness when he runs without Shadow, healing on summoning, faster and bigger attacks all round, Nightmare rebuilt: they take his weaknesses away, or are only numbers.
+
+## Nightmare's handling (K, 2026-12-22; after the Behemoth is done)
+- "It also sucks that this thing feels more responsive to control than Nightmare, so we'll have to do something about the big guy's gameplay." Nothing looked at yet; its own talk with K.

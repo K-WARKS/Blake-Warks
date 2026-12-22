@@ -12,17 +12,18 @@ LEN={ [4000]={ [0]=120, [1000]=120, [10]=98, [20]=139, [30]=139, [40]=192, [1010
 function lay(M) return obj("Layer", { get_MotionBankID=function() return M.b end, get_MotionID=function() return M.i end, get_Frame=function() return M.f end, get_EndFrame=function() return LEN[M.b][M.i] end, set_Frame=function(f) M.f=f end, set_Speed=function(x) M.s=x end,
   changeMotion=function(b,i,f) assert(LEN[b] and LEN[b][i], b.."/"..i); M.b, M.i, M.f, M.s = b, i, f, 1; M.n=(M.n or 0)+1 end }) end
 VM, EM = { b=4000, i=1000, f=119, s=1 }, { b=4000, i=0, f=119, s=1 }; VP, EP, VQ, EQ = P(0,1,1), P(0,0,0), { w=1,x=0,y=0,z=0 }, { w=1,x=0,y=0,z=0 }
-DS = 1/60; KNOWN = { ["app.Collision.CollisionSystem.Filter"]={ TerrainCheckEnemyLarge=true, TerrainCheckPlayer=true }, ["app.character.Character"]=true, ["app.fsm2.SetBool"]=true, ["app.fsm2.player.ButtonCheckCondition"]=true, ["app.HitController"]=true, ["app.Player"]=true, ["app.player.pl0200.Pl0200CheckmateParameter"]=true }
+DS = 1/60; KNOWN = { ["app.Collision.CollisionSystem.Filter"]={ TerrainCheckEnemyLarge=true, TerrainCheckPlayer=true }, ["app.character.Character"]=true, ["app.fsm2.SetBool"]=true, ["app.fsm2.player.ButtonCheckCondition"]=true, ["app.HitController"]=true, ["app.PlayerV"]=true, ["app.player.pl0200.Pl0200CheckmateParameter"]=true }
 NODE, DT, ARMOR, FLOOR, CLIFF, CLOCK, VAR = "x", 3000.0, 0, 0, 999, 0, true
 JAWT = obj("Joint", { get_Position=function() return P(EP.x,EP.y+1.3,EP.z) end, get_Rotation=function() return EQ end }); ROOT = obj("Joint", { get_LocalPosition=P(0,0,0), get_LocalRotation={ w=1,x=0,y=0,z=0 } })
-EHC = obj("HitController", {}, {}, 70)
+LEAVES={}; function hc(a) return obj("HitController", { isIgnoreHitObject=function(go,k) return LEAVES[a..go.who..k]==true end, addIgnoreHitObject=function(go,k) assert(not LEAVES[a..go.who..k]); LEAVES[a..go.who..k]=true end }, {}, a=="beast" and 70 or 80) end
+EHC = hc("beast")
 E = obj("app.Em0400", { get_cachedMotion=obj("Motion", { getLayer=lay(EM) }), get_position=function() return EP end, set_position=function(p) EP=p end, get_rotation=function() return EQ end, set_rotation=function(q) EQ=q end, get_cachedHitController=EHC, set_speedY=0,
   get_GameObject=obj("GO", { get_Transform=obj("T", { getJointByName=JAWT }) }), setAllBreakCore=function() ARMOR=1 end, setAllBreakPartsControlOnly=0 }, setmetatable({}, { __index=function(_,k) return ARMOR end }), 60)
 PADF = { ["<buttonOnFlags>k__BackingField"]=0, ["<axisMagnitudeL>k__BackingField"]=0, ["<axisRaw_L>k__BackingField"]=P(0,0,0) }; PAD = obj("PadInput", { isFrontInput=function() return FRONT==true end }, PADF)
-VHC = obj("HitController", {}, {}, 80)
+VHC = hc("V"); E.m_go=nil
 V = obj("PlayerV", { get_cachedMotion=obj("Motion", { getLayer=lay(VM) }), get_position=function() return VP end, set_position=function(p) VP=p end, get_rotation=function() return VQ end, set_rotation=function(q) VQ=q end, get_deltaSec=function() return DS end, get_catchTarget=function() return E end, get_padInput=PAD, get_devilTriggerGauge=function() return DT end,
   addDevilTriggerGauge=function(x) DT=math.max(0,DT+x) end, get_cachedHitController=VHC, get_GameObject=obj("GO", { get_Transform=obj("T", { getJointByName=function(n) assert(n=="root"); return ROOT end }) }) }, { ["<cachedMotionFSM2>k__BackingField"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) }, 50)
-function getV() return V end
+E:call("get_GameObject").who="beast"; V:call("get_GameObject").who="V"; function getV() return V end
 CAST = obj("CS", { castRay=function(a,c) local n=20; for k=0,n do local y=a.y+(c.y-a.y)*k/n; local z=a.z+(c.z-a.z)*k/n; if y<FLOOR or z>CLIFF then return true end end return false end })
 EMAN = obj("EM", { getAliveEnemyList=obj("List", { get_Count=1, get_Item=E }) })
 sdk = { get_managed_singleton=function(n) return assert(({ ["app.Collision.CollisionSystem"]=CAST, ["app.EnemyManager"]=EMAN })[n], n) end, find_type_definition=function(t) assert(KNOWN[t], t); return { get_method=function(_,n) return t..":"..n end, get_field=function(_,n) assert(KNOWN[t][n], n); return { get_data=function() return {} end } end } end, hook=function(m,a,z) HOOK[m]={ a, z } end,
@@ -75,7 +76,7 @@ L.execute('mount(0); frames(310)'); expect('no DT: the game\'s five seconds and 
 L.execute('mount(1000); frames(310); push(0,0.5); frames(150); push(0,0); frames(60)'); expect('a bar: three seconds more', ev('NODE').endswith('Finish.Normal'), True)
 L.execute('mount(3000); push(1,0); press(0x1000); push(0,0); frames(20); X=EM.n; SWING=true; frames(5)'); expect('the state\'s own swing changes nothing', (now(), ev('EM.n') == ev('X'), ev('VM.i')), ((20, 20), True, 1010)); L.execute('SWING=nil; DT=0; frames(500)'); expect('and it still ends', ev('NODE').endswith('Finish.Normal'), True)
 L.execute('''mount(3000); function hit(by) DI=obj("Info", { get_AttackHitController=by }, { Damage=50.0, DamageReaction=9.0, DamageReactionSubBelowThreshold=9.0 }); HOOK["app.HitController:damageProc"][1]{ 0, VHC, DI }; return DI:get_field("Damage"), DI:get_field("DamageReaction") end''')
-expect('hurt by others, not thrown off', ev('hit(obj("HC",{},{},99))'), (50.0, 0.0)); expect('its own does him nothing', ev('hit(EHC)'), (0.0, 0.0))
+expect('hurt by others, not thrown off', ev('hit(obj("HC",{},{},99))'), (50.0, 0.0)); expect('they leave each other alone', (ev('LEAVES["Vbeast2"]'), ev('LEAVES["beastV1"]')), (True, True)); expect('no reaction', ev('HOOK["app.PlayerV:setDamageReaction"][1]{ 0, V, DI }'), 'skip'); expect('its own does him nothing', ev('hit(EHC)'), (0.0, 0.0))
 L.execute('frames(5); push(0,1); frames(30); A={ JAWT:call("get_Position"), VP }'); expect('V stands on its jaw', 0.3 < math.dist([ev('A[1].' + k) for k in 'xyz'], [ev('A[2].' + k) for k in 'xyz']) < 0.8, True)
 L.execute('X=#LOG'); L.execute('state.ride.enabled=false; NODE="x"; frame(); mount(3000); frames(20)'); expect('switched off: the game\'s', ev('shared.riding'), False)
 L.execute('''state.ride.enabled=true; MEM={ [0x1d]=1, [0x3c]=1 }; D=obj("Info", {}, { EnemyID=12, CheckmateNo=3, Always=false, Last1=true }, 500); D.read_byte=function(_,o) return MEM[o] or 0 end; D.write_byte=function(_,o,x) MEM[o]=x end; D.read_dword=function() return 0 end; D.read_float=function() return 0.0 end

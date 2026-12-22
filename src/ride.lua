@@ -91,6 +91,12 @@ local function begin(v)
     if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly"); L("CHECK its chains are off") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
     shared.riding = true; L("CHECK on, %.0f DT", v:call("get_devilTriggerGauge"))
 end
+-- Its hits for the player would throw him off (K's run of v0.28.1: each of its attacks did, in the very frame of its first hit). The game has a list for that, each HitController its own: whom it leaves alone. TypeEnum: 1 as the one who hits, 2 as the one who is hit
+local function truce(v)
+    for _, x in ipairs({ { v, ride.e, 2 }, { ride.e, v, 1 } }) do
+        local hc, go = x[1]:call("get_cachedHitController"), x[2]:call("get_GameObject"); if not hc:call("isIgnoreHitObject", go, x[3]) then hc:call("addIgnoreHitObject", go, x[3]) end
+    end
+end
 local function over(v, why)
     L("CHECK over after %.0f frames, for %s, %.0f DT left", ride.t, why, v and v:call("get_devilTriggerGauge") or -1.0)
     if v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; ride = nil; shared.riding = false
@@ -168,14 +174,14 @@ end
 local function tell(v, n, dt)                            -- CHECK: how it stands, twice a second
     ride.told = (ride.told or 30.0) + dt; if ride.told < 30.0 and dt > 0.0 then return end; ride.told = 0.0; if (ride.lines or 0) > 60 then return end; ride.lines = (ride.lines or 0) + 1
     local pad, l, e = v:call("get_padInput"), layer(v), layer(ride.e)
-    L("CHECK %.0f %s: dt %.3f (deltaSec %.3f), stick %.2f, buttons %x, V %d/%d at %.0f, it %s %d/%d at %.0f, weight %.2f", ride.t, n:sub(#LOOP + 1), dt, ride.raw_dt, pad:get_field(b("axisMagnitudeL")) or -1.0, pad:get_field(b("buttonOnFlags")) or -1,
-        l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), ride.act, e:call("get_MotionBankID"), e:call("get_MotionID"), e:call("get_Frame"), ride.w)
+    L("CHECK %.0f %s: dt %.3f (deltaSec %.3f), stick %.2f, buttons %x, V %d/%d at %.0f, it %s %d/%d at %.0f, weight %.2f, DT %.0f", ride.t, n:sub(#LOOP + 1), dt, ride.raw_dt, pad:get_field(b("axisMagnitudeL")) or -1.0, pad:get_field(b("buttonOnFlags")) or -1,
+        l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), ride.act, e:call("get_MotionBankID"), e:call("get_MotionID"), e:call("get_Frame"), ride.w, v:call("get_devilTriggerGauge"))
 end
 -- Before the motions: what it plays, and V's loop under all of it
 local function step(v)
     local n = node(v); if n:sub(1, #LOOP) ~= LOOP then over(v, n); return end
     local dt = ticks(v); tell(v, n, dt); ride.dt = dt; if dt <= 0.0 then return end
-    ride.t, ride.f = ride.t + dt, ride.f + dt; pay(v, dt)
+    ride.t, ride.f = ride.t + dt, ride.f + dt; truce(v); pay(v, dt)
     local l = layer(v)
     if ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return end
     if not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
@@ -298,9 +304,13 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0)
     end)
 end, function(r) return r end)
-sdk.hook(sdk.find_type_definition("app.Player"):get_method("isNoDamageReaction"), function(args)
-    local st = thread.get_hook_storage(); st.v = false; if ride then guarded("reaction", function() local v = getV(); st.v = v ~= nil and sdk.to_int64(args[2]) == v:get_address() end) end
-end, function(r) return ride and thread.get_hook_storage().v and sdk.to_ptr(1) or r end)
+-- the reaction itself: Player.setDamageReaction by way of V's own. Left out while he rides, whatever hit him
+sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("setDamageReaction"), function(args)
+    if not ride then return end
+    if guarded("reaction", function() local v = getV(); return v ~= nil and sdk.to_int64(args[2]) == v:get_address() end) == true then
+        if not ride.hurt then ride.hurt = true; L("CHECK hurt at %.0f in %s, stays on", ride.t, ride.act) end; return sdk.PreHookResult.SKIP_ORIGINAL
+    end
+end, function(r) return r end)
 
 return function()
     if not imgui.tree_node("Behemoth ride") then return end

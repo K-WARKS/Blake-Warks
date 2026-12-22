@@ -13,7 +13,7 @@ local SIDE, BEHIND, SHARP = 45.0, 135.0, 60.0            -- degrees off its nose
 local WALL, CHEST = 3.2, 1.2                             -- metres before its root at which a wall stops it (its nose is at 1.2); height of the ray
 -- what it plays: bank, motion; speed; turns: degrees a frame, and until which frame; free: from there on something else may begin; next: what follows; loops. Frames and ways: docs/IDEAS.md
 local ACTS = {
-    idle      = { BANK, ITS, free = 0.0, loops = true },
+    idle      = { BANK, ITS, free = 0.0 },
     walk      = { 1, 50, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
     run       = { 1, 51, turns = 1.6, free = 0.0, loops = true, goes = true },
     halt      = { 1, 52, free = 0.0, next = "idle" },
@@ -70,11 +70,11 @@ local function vec(p) return { p.x, p.y, p.z } end
 local function yawOf(q) local z = turned(q, { 0.0, 0.0, 1.0 }); return math.deg(math.atan(z[1], z[3])) end
 local function yawed(a) a = math.rad(a) / 2.0; return { 0.0, math.sin(a), 0.0, math.cos(a) } end
 local function toQuat(q) return Quaternion.new(q[4], q[1], q[2], q[3]) end
-local CS = "app.CollisionSystem"
+local CS = "app.Collision.CollisionSystem"
 local filters = {}
 local function hits(ax, ay, az, cx, cy, cz)
-    local cs = sdk.get_managed_singleton(CS); for _, n in ipairs({ "TerrainCheckEnemy", "TerrainCheckPlayer" }) do
-        filters[n] = filters[n] or sdk.find_type_definition(CS .. ".Filter"):get_field(n):get_data(nil)
+    local cs = sdk.get_managed_singleton(CS); for _, n in ipairs({ "TerrainCheckEnemyLarge", "TerrainCheckPlayer" }) do
+        filters[n] = filters[n] or sdk.find_type_definition(CS .. ".Filter"):get_field(n):get_data(nil) or error("no filter " .. n)
         if cs:call("castRay(via.vec3, via.vec3, via.physics.FilterInfo)", Vector3f.new(ax, ay, az), Vector3f.new(cx, cy, cz), filters[n]) then return true end
     end
     return false
@@ -82,12 +82,11 @@ end
 
 local ride, off, wanted = nil, nil, false                               -- the ride: { e: the Behemoth, act, f: frames of the act, t: of the ride, ... }; off: V on the way from the jaw to where the game wants him
 local function begin(v)
-    local list, p = sdk.get_managed_singleton("app.EnemyManager"):call("getAliveEnemyList"), v:call("get_position"); local best, e = 1e9, nil
-    for i = 0, list:call("get_Count") - 1 do local x = list:call("get_Item", i)
-        if x and x:get_type_definition():get_full_name() == "app.Em0400" and plays(layer(x), BANK, ITS) then local q = x:call("get_position"); local d = (q.x - p.x) ^ 2 + (q.z - p.z) ^ 2; if d < best then best, e = d, x end end end
-    if not e then error("no Behemoth that plays the ride's loop") end
+    failed = {}
+    local e = v:call("get_catchTarget"); if e and e:get_type_definition():get_full_name() ~= "app.Em0400" then e = nil end
+    if not e then error("no Behemoth in his hands") end
     ride = { e = e:add_ref(), act = "idle", f = 0.0, t = 0.0, press = nil, turns = {}, hc = e:call("get_cachedHitController"):get_address(), jaw = e:call("get_GameObject"):call("get_Transform"):call("getJointByName", "JoeU"),
-             root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root"), his = 0.0, old = 0 }
+             root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root"), his = 0.0, old = 0, w = 0.0 }
     if not ride.jaw or not ride.root then error("no jaw or no root") end
     if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly"); L("CHECK its chains are off") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
     shared.riding = true; L("CHECK on, %.0f DT", v:call("get_devilTriggerGauge"))
@@ -103,7 +102,7 @@ local function set(name, lerp)
         L("CHECK %s -> %s at %.0f of %.0f; %s took %.0f frames, %.1f m, %.0f degrees", ride.act, name, l:call("get_Frame"), l:call("get_EndFrame"), ride.act, ride.f, ride.from and math.sqrt((p.x - ride.from[1]) ^ 2 + (p.z - ride.from[2]) ^ 2) or 0.0, ride.from and wrap(y - ride.from[3]) or 0.0)
         ride.act, ride.f, ride.from = name, 0.0, { p.x, p.z, y }; if not a.flies then ride.air = nil end
     end
-    l:call("changeMotion", a[1], a[2], 0.0, lerp or 10.0, 2, 1); ride.last = -1.0
+    l:call("changeMotion", a[1], a[2], name == "idle" and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
 end
 -- the stick as a way in the world: how far, and which way (degrees), from the camera
 local function stick(pad)
@@ -160,10 +159,22 @@ local function pay(v, dt)
     if has > cost then v:call("addDevilTriggerGauge", -cost, 1, false) elseif not ACTS[ride.act].flies and not (ACTS[ride.act].hits and ride.f < ACTS[ride.act].free) then ride.ending = "no DT left"; L("CHECK ending: %s", ride.ending) end
 end
 
+-- The time since the last step, in frames of 1/60 s. In the first run the ride did nothing for 24 seconds: not told why yet, but nothing but deltaSec can hold it up; where that says nothing goes by, V's own motion tells
+local function ticks(v)
+    local raw = (v:call("get_deltaSec") or 0.0) * 60.0; local now = os.clock(); local real = (now - (ride.clock or now)) * 60.0; ride.clock = now
+    local f = layer(v):call("get_Frame"); local moved = f ~= ride.seen; ride.seen = f; ride.raw_dt = raw
+    return math.min(raw > 0.0 and raw or moved and real or 0.0, 4.0)
+end
+local function tell(v, n, dt)                            -- CHECK: how it stands, twice a second
+    ride.told = (ride.told or 30.0) + dt; if ride.told < 30.0 and dt > 0.0 then return end; ride.told = 0.0; if (ride.lines or 0) > 60 then return end; ride.lines = (ride.lines or 0) + 1
+    local pad, l, e = v:call("get_padInput"), layer(v), layer(ride.e)
+    L("CHECK %.0f %s: dt %.3f (deltaSec %.3f), stick %.2f, buttons %x, V %d/%d at %.0f, it %s %d/%d at %.0f, weight %.2f", ride.t, n:sub(#LOOP + 1), dt, ride.raw_dt, pad:get_field(b("axisMagnitudeL")) or -1.0, pad:get_field(b("buttonOnFlags")) or -1,
+        l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), ride.act, e:call("get_MotionBankID"), e:call("get_MotionID"), e:call("get_Frame"), ride.w)
+end
 -- Before the motions: what it plays, and V's loop under all of it
 local function step(v)
     local n = node(v); if n:sub(1, #LOOP) ~= LOOP then over(v, n); return end
-    local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); if dt <= 0.0 then return end
+    local dt = ticks(v); tell(v, n, dt); ride.dt = dt; if dt <= 0.0 then return end
     ride.t, ride.f = ride.t + dt, ride.f + dt; pay(v, dt)
     local l = layer(v)
     if ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return end
@@ -197,28 +208,57 @@ local function seat(v)
     local o = turned(jq, p); local rq, rp = mul(jq, q), { jp[1] + o[1], jp[2] + o[2], jp[3] + o[3] }      -- where his joint root belongs
     local lq, lp = quat(ride.root:call("get_LocalRotation")), vec(ride.root:call("get_LocalPosition"))      -- and what it is off himself
     local gq = mul(rq, inverse(lq)); local d = turned(gq, lp); local at = { rp[1] - d[1], rp[2] - d[2], rp[3] - d[3] }
-    if not ride.q then local g = v:call("get_position"); L("CHECK seat: %.2f %.2f %.2f from where the game has him; his root is %.2f %.2f %.2f off himself", at[1] - g.x, at[2] - g.y, at[3] - g.z, lp[1], lp[2], lp[3]) end
+    if not ride.compared then ride.compared = true; local g, h = v:call("get_position"), quat(v:call("get_rotation")); local d2 = math.abs(h[1] * gq[1] + h[2] * gq[2] + h[3] * gq[3] + h[4] * gq[4])
+        L("CHECK seat: %.2f %.2f %.2f and %.0f degrees from where the game has him; his root is %.2f %.2f %.2f and %.0f degrees off himself", at[1] - g.x, at[2] - g.y, at[3] - g.z, math.deg(2.0 * math.acos(math.min(1.0, d2))), lp[1], lp[2], lp[3], math.deg(2.0 * math.acos(math.min(1.0, math.abs(lq[4]))))) end
+    ride.w = math.max(0.0, math.min(1.0, ride.w + (ride.act == "idle" and -1.0 / 15.0 or 1.0 / 6.0) * (ride.dt or 0.0))); if ride.w <= 0.0 then ride.at = nil; return end      -- while it thrashes the game has him right
+    local k2, g, h = ride.w, vec(v:call("get_position")), quat(v:call("get_rotation")); for i = 1, 3 do at[i] = g[i] + (at[i] - g[i]) * k2 end; gq = mixed(h, gq, k2)
     ride.at, ride.q = at, gq; v:call("set_position", Vector3f.new(at[1], at[2], at[3])); v:call("set_rotation", toQuat(gq))
 end
 local function after()
     local v = getV(); if not v then if ride then over(nil, "no V") end; off = nil; return end
     if ride and not ride.ending then
-        local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", fly, dt) end
+        local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", fly, dt) end
         guarded("seat", seat, v)
     elseif off or ride and ride.at then                  -- over to the game's place for him within 10 frames
-        off = off or { n = 0.0, at = ride.at, q = ride.q, e = ride.e }; if ride then ride.at = nil end; off.n = off.n + math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); local k = off.n / 10.0
+        off = off or { n = 0.0, at = ride.at, q = ride.q, e = ride.e }; if ride then ride.at = nil end; off.n = off.n + 1.0; local k = off.n / 10.0
         local g, gq = vec(v:call("get_position")), quat(v:call("get_rotation")); if k >= 1.0 then v:call("set_rotation", toQuat(yawed(yawOf(gq)))); off = nil; return end
         v:call("set_position", Vector3f.new(off.at[1] + (g[1] - off.at[1]) * k, off.at[2] + (g[2] - off.at[2]) * k, off.at[3] + (g[3] - off.at[3]) * k)); v:call("set_rotation", toQuat(mixed(off.q, yawed(yawOf(gq)), k)))
     end
 end
 re.on_pre_application_entry("UpdateBehavior", function()     -- the game's own steps find him upright
-    if ride and ride.q and not ride.ending then guarded("upright", function() local v = getV(); if v then v:call("set_rotation", toQuat(yawed(yawOf(quat(ride.e:call("get_rotation")))))) end end) end
+    if ride and ride.at and not ride.ending then guarded("upright", function() local v = getV(); if v then v:call("set_rotation", toQuat(yawed(yawOf(quat(ride.e:call("get_rotation")))))) end end) end
 end)
 re.on_pre_application_entry("UpdateMotion", function()
     if not ride then return end; local ok, v = pcall(getV); if not ok or not v then ride = nil; shared.riding = false; return end
-    local before = failed.step; guarded("step", step, v); if failed.step and not before then ride = nil; shared.riding = false end      -- broken: the game's ride goes on
+    local before = failed.step; guarded("step", step, v); if failed.step and not before then over(v, "an error") end      -- broken: the game's ride goes on
 end)
 re.on_application_entry("UpdateMotion", function() if ride or off then guarded("after", after) end end)
+
+-- Whether V rides at all the game draws by lot: its list (Pl0200CheckmateParameter.Dedicateds) can ask for a chance by the style rank, or for the last enemy alive, and else it is the plain finisher. With ours he always may: those two conditions go, for the Behemoth.
+-- Offsets in DedicatedInfo: Last1 0x1d, Lottery (Nullable: there or not, then its value from 4 on) 0x3c
+local spared = {}
+local function lots(list, on)
+    for i = 0, list:call("get_Count") - 1 do
+        local d = list:call("get_Item", i); if num(d:get_field("EnemyID")) == 12 then
+            local a = d:get_address(); if not spared[a] then
+                spared[a] = { d:read_byte(0x1d), d:read_byte(0x3c) }
+                L("CHECK the game's ways to finish it: number %d, always %s, last one %s, by lot %s (rank %d to %d, %.2f), V to it %s %.0f to %.0f, it to V %s %.0f to %.0f, on the ground %s %d, it %s %d", d:get_field("CheckmateNo"), tostring(d:get_field("Always")), tostring(d:get_field("Last1")),
+                    d:read_byte(0x3c), d:read_dword(0x40), d:read_dword(0x44), d:read_float(0x48), d:read_byte(0x4c), d:read_float(0x50), d:read_float(0x54), d:read_byte(0x58), d:read_float(0x5c), d:read_float(0x60), d:read_byte(0x28), d:read_dword(0x2c), d:read_byte(0x34), d:read_dword(0x38))
+            end
+            d:write_byte(0x1d, on and 0 or spared[a][1]); d:write_byte(0x3c, on and 0 or spared[a][2])
+        end
+    end
+end
+sdk.hook(sdk.find_type_definition("app.player.pl0200.Pl0200CheckmateParameter"):get_method("checkDedicated"), function(args)
+    local st = thread.get_hook_storage(); st.its = false
+    guarded("lots", function()
+        local e = sdk.to_managed_object(args[4]); if not e or e:get_type_definition():get_full_name() ~= "app.Em0400" then return end
+        st.its = true; lots(sdk.to_managed_object(args[2]):get_field("Dedicateds"), tune.enabled)
+    end)
+end, function(r)
+    if thread.get_hook_storage().its then guarded("chosen", function() local d = sdk.to_int64(r) ~= 0 and sdk.to_managed_object(r); L("CHECK the finish chosen: %s", d and "number " .. d:get_field("CheckmateNo") or "the plain one") end) end
+    return r
+end)
 
 -- The state asks for the Behemoth's part: the loop begins the ride; what it asks for after that is ours to say, but for the finish
 sdk.hook(sdk.find_type_definition("app.character.Character"):get_method("setCaughtTargetMotion"), function(args)
@@ -233,7 +273,7 @@ sdk.hook(sdk.find_type_definition("app.character.Character"):get_method("setCaug
 end, function(r) return r end)
 re.on_pre_application_entry("LateUpdateBehavior", function()
     if not wanted then return end; wanted = false
-    guarded("begin", function() local v = getV(); if v and not ride and node(v):sub(1, #LOOP) == LOOP and not failed.step then begin(v) end end)
+    guarded("begin", function() local v = getV(); if v and not ride and node(v):sub(1, #LOOP) == LOOP then begin(v) end end)
 end)
 -- Its clock: SetBool of the Loop state turns the ride off after 300 frames. It stands still until ours is over
 sdk.hook(sdk.find_type_definition("app.fsm2.SetBool"):get_method("update"), function(args)

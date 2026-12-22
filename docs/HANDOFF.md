@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.22.4-alpha (on K's PC, not run yet: the familiars seen and heard when they come with a move, Shadow's ground moves with V in the air). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.22.5-alpha (on K's PC, not run yet: Shadow comes to her moves as a puddle, under the floor to where they can hit). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -14,11 +14,13 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0. **Now: familiars' moves out of the tattoos** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
-   1. **v0.22.4, to be run by K:** Shadow's and Griffon's lock-on + direction moves out of the tattoos. They work since v0.22.3 (K), all of them; the script gives the order and begins the action, because in the tattoos (state `Empty`) their thinking takes up an arrival but never an attack. Whatever leaves an order waiting there for 20 frames is begun, too
-      (`wake`, logged as "was stuck"): perhaps that is also the old fault after a load into the Void, not proven. New in v0.22.4: they are switched on (`Empty` turns the model off, only an arrival turns it on: Griffon was never seen, Shadow sometimes), with the arrival's own effect and sound; with V in the air Shadow does her ground moves on the ground
-      (K: her air versions weren't consistent; the game goes by where *she* is). Her attack out of the ground is all right (K); so is her air attack led over a near enemy (K: "worked and looked fine").
+   1. **v0.22.5, to be run by K.** Shadow's and Griffon's lock-on + direction moves out of the tattoos work (K, v0.22.4: seen, heard, also with V in the air; Shadow then does her ground moves). The script gives the order and begins the action, because in the tattoos (state `Empty`) their thinking takes up an arrival but never an attack.
+      Whatever leaves an order waiting there for 20 frames is begun, too (`wake`, logged as "was stuck"): perhaps that is also the old fault after a load into the Void, not proven.
+      New in v0.22.5, after K's notes: she fell out of thin air before a Stinger that only sinks her again, and High Time and Skewer often hit nothing. They only reach some 2 m (Skewer's drill goes up at 35 degrees), Stinger some 7; in a mission she waits next to the enemy, out of the tattoos she began next to V. Now (`MOVES`, `plunge`, `diving`, `sink`)
+      she is a puddle at V's side, goes under the floor to where the move can hit (8 m at most) while its wind-up runs, and comes up there: High Time into its crouch, Stinger and Skewer not at all before they do so themselves. "Under the floor" is her joint `Hip`, set after the motions. This changes "next to V" of the design for enemies farther off: K has been told.
+      Her attack out of the ground and her air attack led over a near enemy are accepted.
    2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks one of Shadow's attacks on arrival (`AppearNo` 3 or 4) that stays (K: nothing of the game's is to be removed). Recall held + tap stays the plain summon.
-   3. The look, if K wants more than effect and sound: Griffon cut out of his hole (`Em5800WarpHoleShaderAction`: `warpRadiusMatCtrl`, `warpPositionMatCtrl`), Shadow rising out of her melted form; two or three speeds for K to pick from.
+   3. The look of Griffon, if K wants more than effect and sound: cut out of his hole (`Em5800WarpHoleShaderAction`: `warpRadiusMatCtrl`, `warpPositionMatCtrl`); two or three speeds for K to pick from.
    - After that: the jump out of Mirage Edge's Stinger at a ledge (K: as Dante's; IDEAS).
    - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/quick.lua`, one line in `src/recall.lua`. Two open faults:
      *A familiar that can't be summoned for a while after a load into the Void* (K, twice; not in his run of v0.21.0). `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead).

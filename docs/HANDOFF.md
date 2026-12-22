@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.30.0-alpha (script only, on K's PC, **waiting for his run**: the ride's controls on the screen, `src/ride_hints.lua`, one CHECK line per text in it): the Behemoth ride and its camera are done, accepted by K (`src/ride.lua`, `src/ride_camera.lua`). **Next: his run; then the new input for mounting (IDEAS, "Riding other strong enemies": settled); then the test button goes (`src/behemoth.lua`); then Nightmare's own handling; then the Queen test.** V's glide in one motion is not judged yet. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-22, v0.30.1-alpha (script only, on K's PC, **waiting for his run**): the Behemoth ride and its camera are accepted by K (`src/ride.lua`, `src/ride_camera.lua`). In this build: the texts of the controls on the screen (`src/ride_hints.lua`; sliders for the place, K picks), mounting only with the book's button held, the finish that didn't kill (IDEAS), CHECK lines for each hit on others and for 5 s after a ride. **Next: his run and that log (is its damage any good?); then the test button goes (`src/behemoth.lua`); then Nightmare's own handling; then the Queen test.** V's glide in one motion is not judged yet. Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.

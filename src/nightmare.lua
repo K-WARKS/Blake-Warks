@@ -20,7 +20,17 @@ local HEARS = {                                          -- bank, motion: lands,
             [9060] = { 30, 80, M, N, J }, [9150] = { 40, 75, M, N, J } } }                                   -- Illegal Move
 local LANDED = {                                         -- bank, motion: from here on the blow has landed (or the beam is over). In a motion of these banks that is missing here he doesn't leave: a wind-up, a fall, a beam
     [20] = { [0] = 90, [1] = 121, [2] = 125, [10] = 80, [20] = 98, [52] = 60, [120] = 12, [1000] = 52, [1010] = 52, [1050] = 67, [2020] = 5 },
-    [0] = { [0] = 0, [10] = 0, [20] = 0, [1020] = 5, [1120] = 5, [9010] = 50, [9060] = 45, [9150] = 45 } }      -- idle; landings; Illegal Move
+    [0] = { [1020] = 5, [1120] = 5, [9010] = 50, [9060] = 45, [9150] = 45 } }      -- landings; Illegal Move
+-- How he goes (K picks; the losers go out). The game's melt is a model of its own, baked from the idle pose on (em5802_10: AnimationRate), so out of any other pose it jumps. His own body can do two things in any pose:
+--   1 into his eye: the warp hole of its shader, as in Illegal Move's start (0/9050: radius, effect, sound); Shadow and Griffon go through theirs, too
+--   2 he fades: TransparentMeshController, with the smoke and the sound of the melt        3 the recovery at 2.5 times its speed, idle blended in, then the melt
+local WAYS = { "Into his eye", "He fades", "Quick recovery, then the melt" }
+local HOLE = { { 0, 0.0 }, { 3, 0.844 }, { 6, 2.156 }, { 9, 4.406 }, { 15, 5.793 }, { 20, 6.0 }, { 24, 10.0 } }      -- frame, radius: 0/9050 from 38 on
+local FADE, QUICK, BLEND = 45, 2.5, 20                   -- frames; times; frames
+local CLOSE = { [20] = { [0] = 150, [1] = 215, [2] = 180, [10] = 140, [20] = 205, [52] = 155, [120] = 160, [2020] = 60 }, [0] = { [1020] = 60, [1120] = 60, [9010] = 80, [9060] = 80, [9150] = 100 } }      -- near enough to idle to blend
+local SOUND = { eye = 3028726347, melt = 1116557891 }    -- SND_MOT_EM5802_NIGHTMARE_AIRTRICK_IN, SND_AUTO_EM5802_NIGHTMERE_RETURN
+local JUMP = "setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
+if type(tune.way) ~= "number" then tune.way = 1 end
 local WALKS = { [0] = true, [10] = true, [20] = true }       -- bank 1
 local SLOW = 0.3                                         -- ServantParameter.Damage.HitSlow.Rate
 local PLAIN, JUMPS_IN = { [0] = true, [1] = true }, 5        -- AppearType: Portal and Ground; Jump
@@ -47,21 +57,41 @@ local function pace()
     elseif him.fast then if math.abs(l:call("get_Speed") - him.fast) < 0.001 then l:call("set_Speed", 1.0) end; him.fast = nil end
 end
 local function nodeOf(n) local m = n:get_field(b("cachedMotionFSM2")); return m and tostring(m:call("getCurrentNodeName", 0)) or "" end
+local function part(n, t) return n:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof(t)) end
+local function smoke(n, box, id) part(n, "via.effect.script.ObjectEffectManager"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", box, id, -1) end
+local function hole(n, r)
+    n:call("get_warpRadiusMatCtrl"):call("set_ValueF", r); if r <= 0.0 then return end
+    local p = n:call("get_GameObject"):call("get_Transform"):call("getJointByName", "Eye"):call("get_Position"); n:call("get_warpPositionMatCtrl"):call("set_ValueF4", Vector4f.new(p.x, p.y, p.z, 0.0))
+    local c = n:get_field(b("cachedTargetController")); local q = c and c:get_field(b("TargetPosition")) or p; n:call("get_warpTwistTargetPositionMatCtrl"):call("set_ValueF4", Vector4f.new(q.x, q.y, q.z, 0.0))
+end
+local function along(curve, f)
+    for i = 2, #curve do local p, q = curve[i - 1], curve[i]; if f <= q[1] then return p[2] + (q[2] - p[2]) * (f - p[1]) / (q[1] - p[1]) end end; return curve[#curve][2]
+end
+local function act(n, how, name, blend) n:call(how, sdk.create_managed_string(name), 0, 0.0, blend, 1, 0, true, true, false, 0) end
+local function going(n, at, st)                          -- on his way out, frame by frame
+    local g = him.go; g.f = g.f + 1
+    if st ~= GOING or at:find("^Damage") or at:find("^Retreat") or at == "Empty" then if g.way == 1 then hole(n, 0.0) end; him.go = nil; return end
+    if g.way == 1 then hole(n, along(HOLE, g.f)); if g.f >= 25 then act(n, JUMP, "Retreat.End", 0.0) end
+    elseif g.way == 2 then n:call("get_cachedTransparentMeshCtrl"):call("setAlpha", 2, math.max(0.0, 1.0 - g.f / FADE), 100); if g.f >= FADE then act(n, JUMP, "Retreat.End", 0.0) end
+    elseif not g.blend then
+        local near = (CLOSE[g.bank] or {})[g.id] or 0
+        if him.id ~= g.id or him.f >= near then him.layer:call("set_Speed", 1.0); him.layer:call("changeMotion", 0, 0, 0.0, BLEND + 0.0, 2, 1); g.blend = g.f
+        elseif math.abs(him.layer:call("get_Speed") - QUICK) > 0.001 then him.layer:call("set_Speed", QUICK) end
+    elseif g.f >= g.blend + BLEND then act(n, ACT, "Retreat", 0.0) end
+end
 local function leave(v)                                  -- V has taken him back: setOrder puts his status to 3 and leaves the action "Retreat" with him (its field Enable is never used), which waits for the end of the recovery
     local c, n = him.c, v:call("get_nightmare"); local o = c and c:get_field(b("order")); if not o then return end
-    local st, act = c:get_field(b("status")), o:get_field("Action"); act = act and tostring(act) or ""
-    local pad = v:call("get_padInput")                  -- CHECK: is the press taken at all
-    if pad and st == 1 and shared.night and pad:get_field(b("buttonReleaseFlags")) & shared.night ~= 0 then him.press = 0 end
-    if him.press then him.press = st == 1 and him.press + 1 or nil; if him.press == 20 then him.press = nil; CHECK(string.format("button let go, he stays: %s %d/%d frame %.0f, DT %.0f, barred %s, he arrives %s, V barred %s", nodeOf(n), him.bank, him.id, him.f, v:call("get_devilTriggerGauge"),
-        tostring(v:call("get_isNightmareBanRetreat")), tostring(n:call("isTag", 0xda2a7a5f, 0)), tostring(v:call("isTag", 0xfbb18672, 0)))) end end
-    if st ~= GOING then him.spent = nil; return end
-    if him.spent == nil then                             -- by hand or with the DT used up: only now to be told apart, it fills again at once
-        him.spent = v:call("get_devilTriggerGauge") < 10.0; CHECK(string.format("taken back at %s %d/%d frame %.0f, DT %.0f, order '%s' type %d", nodeOf(n), him.bank, him.id, him.f, v:call("get_devilTriggerGauge"), act, o:get_field("Type")))
-    end
-    if him.spent or act == "" or o:get_field("Type") ~= RETREAT then return end
+    local st, todo = c:get_field(b("status")), o:get_field("Action"); todo = todo and tostring(todo) or ""
+    if st ~= GOING then him.spent = nil; if him.go then going(n, nodeOf(n), st) end; return end
+    if him.spent == nil then him.spent = v:call("get_devilTriggerGauge") < 10.0 end      -- by hand or with the DT used up: only now to be told apart, it fills again at once
+    if him.go then going(n, nodeOf(n), st); return end
+    if him.spent or todo == "" or o:get_field("Type") ~= RETREAT then return end
     local at = nodeOf(n); if at == "" or at == "Empty" or at:find("^Appear") or at:find("^Retreat") or at:find("^Damage") or at:find("^Provoke") then return end
+    if him.bank == 0 and WALKS[him.id] then return end       -- idle: the game melts him at once, and well
     local from = him.bank == 1 and 0 or (LANDED[him.bank] or {})[him.id]; if not from or him.f < from then return end
-    CHECK(string.format("goes from %s %d/%d frame %.0f", at, him.bank, him.id, him.f)); n:call(ACT, sdk.create_managed_string(act), 0, 0.0, 10.0, 1, 0, true, true, false, 0); o:call("reset")
+    CHECK(string.format("goes from %s %d/%d frame %.0f, way %d", at, him.bank, him.id, him.f, tune.way)); o:call("reset"); him.go = { f = 0, way = tune.way, bank = him.bank, id = him.id }
+    local wc = part(n, "via.wwise.WwiseContainer"); if tune.way < 3 and wc then wc:call("trigger(System.UInt32)", tune.way == 1 and SOUND.eye or SOUND.melt) end
+    if tune.way == 1 then smoke(n, 1, 18) elseif tune.way == 2 then smoke(n, 0, 3); smoke(n, 0, 4) end
 end
 local function hear()                                    -- what is remembered already is put aside, so that a new press shows
     local t, kinds = him.c:call("getServantTrack", 0), nil; if not t then return end
@@ -78,7 +108,7 @@ re.on_pre_application_entry("UpdateBehavior", function()
         local a = c:get_address(); if him.addr ~= a then him = { addr = a }; slowed = nil end; him.c = c
         local l = c:call("get_cachedMotion"); l = l and l:call("getLayer", 0); him.layer = l; if not l then return end
         him.bank, him.id, him.f, him.ride = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), v:call("get_isRide") == true
-        hitSlow(him.ride and 1.0 or SLOW); pace(); if him.ride then hear() end
+        hitSlow(him.ride and 1.0 or SLOW); if not him.go then pace() end; if him.ride then hear() end
         local st = c:get_field(b("status")); if st == 1 and him.st ~= 1 then CHECK("he comes, special place: " .. tostring(him.special) .. ", kinds in this level: " .. (him.kinds or "?")); him.special = nil end; him.st = st
     end)
 end)
@@ -129,11 +159,12 @@ sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("Requ
         each(l:get_field("CameraParameterList"), function(x) for _, k in ipairs({ "GroundParameter", "AirParameter" }) do local p = x:get_field(k); if p then p:set_field("PermissionAngle", VIEW); p:set_field("PermissionDistanceMin", NEAR) end end end); seen = l:get_address()
     end)
 end, function(r) return r end)
-re.on_script_reset(function() pcall(hitSlow, SLOW); if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
+re.on_script_reset(function() pcall(hitSlow, SLOW); if him.go then pcall(function() hole(getV():call("get_nightmare"), 0.0); him.layer:call("set_Speed", 1.0) end) end; if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
 
 return function()
     if not imgui.tree_node("Nightmare") then return end
-    local c, x = imgui.slider_float("Turning while he walks (degrees a frame, the game's: 0.45)", tune.turn, 0.45, 1.6, "%.2f"); if c then tune.turn = x; save() end
+    local c, x = imgui.combo("Unsummoned in the middle of a move", tune.way, WAYS); if c then tune.way = x; save() end
+    c, x = imgui.slider_float("Turning while he walks (degrees a frame, the game's: 0.45)", tune.turn, 0.45, 1.6, "%.2f"); if c then tune.turn = x; save() end
     c, x = imgui.slider_float("Turning on the spot (times the game's)", tune.spot, 1.0, 2.6, "%.2f"); if c then tune.spot = x; save() end
     c, x = imgui.slider_float("Walking speed (times the game's)", tune.walk, 1.0, 1.6, "%.2f"); if c then tune.walk = x; save() end
     imgui.tree_pop()

@@ -23,8 +23,9 @@ local SLOW = 0.3                                         -- ServantParameter.Dam
 local PLAIN, JUMPS_IN = { [0] = true, [1] = true }, 5        -- AppearType: Portal and Ground; Jump
 local TURNED, STEPS = 72, 1.5                            -- the turn on the spot is done by this frame; the steps after it, times his walk
 local CHEAPER, ALL = 0.8, 3000.0                         -- the price of his moves; Domination's
-local RETREAT, ACTIVE = 5, 1                             -- OrderInfo.OrderType, ServantController.Status
+local RETREAT, GOING = 5, 3                              -- OrderInfo.OrderType, ServantController.Status: setOrder sets both at once
 local ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
+local VIEW, NEAR = 90.0, 8.0                             -- the camera turns to him as he arrives if he is this near to its view (degrees; the game's 45) and at least this far off (metres; 12.5 to 18)
 local him, slowed = {}, nil
 local failed, told = {}, 0
 local function L(fmt, ...) log.info(string.format("[UBW nightmare] " .. fmt, ...)) end
@@ -42,11 +43,12 @@ local function pace()
     if want then if math.abs(l:call("get_Speed") - want) > 0.001 then l:call("set_Speed", want) end; him.fast = want
     elseif him.fast then if math.abs(l:call("get_Speed") - him.fast) < 0.001 then l:call("set_Speed", 1.0) end; him.fast = nil end
 end
-local function leave(v)                                  -- V has taken him back: the order waits until his move lets him go
-    local c = him.c; local o = c and c:get_field(b("order")); if not o or not o:get_field("Enable") or o:get_field("Type") ~= RETREAT or c:get_field(b("status")) ~= ACTIVE then return end
-    if v:call("get_devilTriggerGauge") <= 0.0 then return end
+local function leave(v)                                  -- V has taken him back: the order would wait until his move, recovery and all, lets him go
+    local c = him.c; local o = c and c:get_field(b("order")); if not o or c:get_field(b("status")) ~= GOING then him.spent = nil; return end
+    if him.spent == nil then him.spent = v:call("get_devilTriggerGauge") < 10.0 end                               -- by hand or with the DT used up: only now to be told apart, it fills again at once
+    if him.spent or not o:get_field("Enable") or o:get_field("Type") ~= RETREAT then return end
     local n = v:call("get_nightmare"); local m = n:get_field(b("cachedMotionFSM2")); local at = m and tostring(m:call("getCurrentNodeName", 0)) or ""
-    if at == "" or at:find("^Appear") or at:find("^Retreat") or at:find("^Damage") or at == "Empty" then return end
+    if at == "" or at == "Empty" or at:find("^Appear") or at:find("^Retreat") or at:find("^Damage") or at:find("^Provoke") then return end
     CHECK(string.format("breaks off %s at frame %.0f", at, him.f or -1)); n:call(ACT, sdk.create_managed_string("Retreat"), 0, 0.0, 10.0, 1, 0, true, true, false, 0); o:call("reset")
 end
 local function hear()                                    -- what is remembered already is put aside, so that a new press shows
@@ -65,7 +67,7 @@ re.on_pre_application_entry("UpdateBehavior", function()
         local l = c:call("get_cachedMotion"); l = l and l:call("getLayer", 0); him.layer = l; if not l then return end
         him.bank, him.id, him.f, him.ride = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), v:call("get_isRide") == true
         hitSlow(him.ride and 1.0 or SLOW); pace(); if him.ride then hear() end
-        local st = c:get_field(b("status")); if st == 1 and him.st ~= 1 then CHECK("he comes, special place: " .. tostring(him.special)); him.special = nil end; him.st = st
+        local st = c:get_field(b("status")); if st == 1 and him.st ~= 1 then CHECK("he comes, special place: " .. tostring(him.special) .. ", kinds in this level: " .. (him.kinds or "?")); him.special = nil end; him.st = st
     end)
 end)
 re.on_application_entry("UpdateBehavior", function()
@@ -94,6 +96,7 @@ local function each(list, f) for i = 0, list:call("get_Count") - 1 do local x = 
 sdk.hook(sdk.find_type_definition("app.NightmareSpecialAppearManager"):get_method("getAppearInfo"), function(args)
     guarded("arrivals", function()
         local m = sdk.to_managed_object(args[2])
+        local k = {}; each(m:get_field("appearCalcDataList"), function(x) local l = x:get_field("appearSettingList"); k[#k + 1] = x:get_field("Type") .. " (" .. (l and l:call("get_Count") or 0) .. ")" end); him.kinds = table.concat(k, " ")      -- CHECK
         each(m:get_field("appearCalcDataList"), function(x) if not PLAIN[x:get_field("Type")] then x:set_field("IntervalTimer", 0.0); x:set_field("IntervalCount", 0) end end)
     end)
 end, function(r)
@@ -106,6 +109,14 @@ re.on_application_entry("UpdateBehavior", function()     -- the priorities are r
         each(u:get_field("RoutineData"), function(x) if x:get_field("ActionType") == JUMPS_IN and x:get_field("Priority") == 3 then x:set_field("Priority", 4) end end); tabled = u:get_address()
     end)
 end)
+-- the camera at his arrival: its rule stands in a list of the camera's, read right after this
+local seen = nil
+sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("RequestNightmareAppearCamera"), function(args)
+    guarded("camera", function()
+        local l = sdk.to_managed_object(args[2]):get_field("_NightmareAppearParameterList"); if not l or l:get_address() == seen then return end
+        each(l:get_field("CameraParameterList"), function(x) for _, k in ipairs({ "GroundParameter", "AirParameter" }) do local p = x:get_field(k); if p then p:set_field("PermissionAngle", VIEW); p:set_field("PermissionDistanceMin", NEAR) end end end); seen = l:get_address()
+    end)
+end, function(r) return r end)
 re.on_script_reset(function() pcall(hitSlow, SLOW); if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
 
 return function()

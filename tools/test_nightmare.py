@@ -19,7 +19,7 @@ OTHER = obj("Em5801ServantController", {})
 ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
 V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_devilTriggerGauge=function() return GAUGE end }, { [b"nightmareAppearNo"]=8 }); NM = obj("Em5802", { get_cachedServantController=function() return C end, [ACT]=function(a) DONE[#DONE+1]=a end }, { [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
 function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
-function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count }) end
+function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count, appearSettingList=list({ 1, 2 }) }) end
 CALC = { calc(3, 5.0, 0), calc(7, 20.0, 2), calc(1, 9.0, 1), calc(0, 0.0, 0) }
 ROWS = {}; for i, p in ipairs({ 3, 3, 10, 10, 10, 3, 8, 6, 6, 8, 3 }) do ROWS[i] = obj("Data", {}, { ActionType=i-1, Priority=p }) end
 MAN = obj("Manager", {}, { appearCalcDataList=list(CALC), appearUserData=obj("U", {}, { RoutineData=list(ROWS) }) })
@@ -55,13 +55,15 @@ expect('table: the jump goes before the plain ones', [ev('ROWS[%d].f.Priority' %
 L.execute('HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](1)')
 expect('no waiting for the special ones', [[ev('CALC[%d].f.%s' % (i, k)) for k in ('IntervalTimer', 'IntervalCount')] for i in (1, 2, 3)], [[0.0, 0], [0.0, 0], [9.0, 1]])
 info = 'obj("AppearInfo", {}, { AppearSetting=obj("S", {}, { ActionType=4 }) })'
-L.execute('HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](%s); C.f[b"status"]=1' % info); fr(10, 10, 0); expect('told', any('special place: 4' in x for x in ev('LOG').values()), True)
+L.execute('HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](%s); C.f[b"status"]=1' % info); fr(10, 10, 0); expect('told', any('special place: 4, kinds in this level: 3 (2) 7 (2) 1 (2) 0 (2)' in x for x in ev('LOG').values()), True)
 L.execute('C.f[b"status"]=0'); fr(10, 0, 0); L.execute('LOG={}; HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](0); C.f[b"status"]=1'); fr(10, 0, 0); expect('a plain one', any('special place: nil' in x for x in ev('LOG').values()), True)
 expect('turning on the spot, and the steps after it', [(fr(1, 9000, f), round(ev('M.speed'), 3))[1] for f in (10, 71, 72, 200)], [1.6, 1.6, 2.1, 2.1]); fr(20, 0, 0)
-def gone(node, gauge=2000.0, kind=5, on=True):
-    L.execute('DONE={}; NODE="%s"; GAUGE=%f; ORDER.f.Type=%d; ORDER.f.Enable=%s' % (node, gauge, kind, str(on).lower())); fr(20, 0, 30); return list(ev('DONE').values())
+def gone(node, gauge=2000.0, kind=5, on=True, status=3):
+    L.execute('C.f[b"status"]=1; GAUGE=2000.0'); fr(20, 0, 29); L.execute('DONE={}; NODE="%s"; GAUGE=%f; ORDER.f.Type=%d; ORDER.f.Enable=%s; C.f[b"status"]=%d' % (node, gauge, kind, str(on).lower(), status)); fr(20, 0, 30); L.execute('GAUGE=500.0'); fr(20, 0, 31); return list(ev('DONE').values())
 expect('unsummoned: breaks off', [gone('Combo.A-01'), gone('Wait.Wait')], [['Retreat', 'reset']] * 2)
-expect('not while he arrives, goes or is hit; not with the DT used up; no other order', [gone('Appear.Ground'), gone('Retreat.Melt'), gone('Damage.DamageStandS'), gone('Combo.A-01', 0.0), gone('Combo.A-01', kind=1), gone('Combo.A-01', on=False)], [[]] * 6)
+expect('not while he arrives, goes or is hit; not with the DT used up, even as it fills again; no other order', [gone('Appear.Ground'), gone('Retreat.Melt'), gone('Damage.DamageStandS'), gone('Combo.A-01', 0.0), gone('Combo.A-01', kind=1, status=1), gone('Combo.A-01', on=False)], [[]] * 6)
+L.execute('P1, P2 = obj("Par", {}, { PermissionAngle=45.0, PermissionDistanceMin=12.5 }), obj("Par", {}, { PermissionAngle=45.0, PermissionDistanceMin=18.0 }); HK.RequestNightmareAppearCamera[1]({0, obj("Cam", {}, { _NightmareAppearParameterList=obj("PL", {}, { CameraParameterList=list({ obj("Agg", {}, { GroundParameter=P1, AirParameter=P2 }) }) }) })})')
+expect('camera at his arrival', [ev('%s.f.%s' % (p, k)) for p in ('P1', 'P2') for k in ('PermissionAngle', 'PermissionDistanceMin')], [90.0, 8.0, 90.0, 8.0])
 price = lambda x: list(ev('(function() local a = obj("Cost", {}, { Cost=%f }); HK.start[1]({0, a}); local x = a.f.Cost; HK.start[2](0); return { x, a.f.Cost } end)()' % x).values())
 expect('a fifth cheaper, Domination not', [price(250.0), price(3000.0)], [[200.0, 250.0], [3000.0, 3000.0]])
 L.execute('RIDE=true'); fr(1, 0, 0); L.execute('RESET[1]()'); expect('script reset', [ev('SLOWINFO.f.Rate'), ev('M.speed')], [0.3, 1.0])

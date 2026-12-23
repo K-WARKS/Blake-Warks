@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-22, v0.34.0-alpha, on K's PC (script only since v0.32.1), Reset Scripts is enough. v0.32.2 and v0.32.3 are accepted by K, and v0.33.0 mostly. **Not run yet:** v0.34.0 (Nightmare turns faster on the spot, breaks off when unsummoned, costs less DT).
+_State of 2026-12-23, v0.34.1-alpha, on K's PC (script only since v0.32.1), Reset Scripts is enough. K has accepted everything up to v0.34.0 but the unsummoning. **Not run yet:** v0.34.1 (unsummoned by hand he breaks off at once; the camera turns to him more often as he arrives).
 **Next: Nightmare** (item 0a). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -12,7 +12,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 0a. **Now: Nightmare.** K: "it sucks that this thing [the Behemoth] feels more responsive to control than Nightmare". He wants, in this order: what Enhanced V does with Nightmare; what is wrong with Nightmare in the game itself; what of it we fix, with or without Enhanced V's ways. Then a grill-me talk, then small steps.
-   **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). The design is settled in two rounds and confirmed by K (end of that file, with the order of steps). **Step 1 of 5 is built (v0.33.0, corrected in v0.34.0);** then step 2.
+   **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). The design is settled in two rounds and confirmed by K (end of that file, with the order of steps). **Step 1 of 5 is built (v0.33.0, corrected in v0.34.0 and v0.34.1);** then step 2.
 0b. **The mount from behind (v0.32.2), to be judged by K.** He got neither ride nor finish now and then at its rear. `weakenedNear` (`src/cane_combo.lua`) measured 4 m to its root, but its hip is 1.5 m and its tail up to 4.3 m behind that, and V's catch reaches 2.25 m: he did the combo, which catches nothing. Now also to its joints.
    And the book counts as held when V Attack goes down, not only at the catch 13 to 18 frames later. The hit log and the test button are out.
 0c. After Nightmare: an Empusa Queen as a bare test, then the wishes (IDEAS, *Riding other enemies*). V's glide in one motion (v0.28.0) is not judged yet.

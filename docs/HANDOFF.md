@@ -13,6 +13,10 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 ## Next
 0a. **Now: Nightmare.** K: "it sucks that this thing [the Behemoth] feels more responsive to control than Nightmare". He wants, in this order: what Enhanced V does with Nightmare; what is wrong with Nightmare in the game itself; what of it we fix, with or without Enhanced V's ways. Then a grill-me talk, then small steps.
    **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). The design is settled in two rounds and confirmed by K (end of that file, with the order of steps). **Step 1 of 5 is done, step 2 is built (v0.36.0), to be judged by K;** then step 3.
+0a2. **V's Controls screen on the shared module (K, 2026-12-23: one way for all his characters).** `src/controls.lua` of DMC5-Power-Chord, accepted by K for Dante, takes the place of ours; only a spec for V is needed (its head says what
+   goes in; Dante's is in `src/dante_power_chord.lua`). It brings: descriptions that follow the rows (ours still show the old order's; V's start at `Options_txt_6000`), icons in them, the pause menu's overview, and a switch between
+   our layout and the player's own vanilla one instead of "Restore V's vanilla controls". To solve there: V's list gets two *new* links (8, 9), the module only moves old ones; and our changed `Default`s have to go back (that overview goes by them).
+   Facts: DMC5-Power-Chord, `docs/NATIVE_NOTES.md`, 4c.
 0b. **The mount from behind (v0.32.2), to be judged by K.** He got neither ride nor finish now and then at its rear. `weakenedNear` (`src/cane_combo.lua`) measured 4 m to its root, but its hip is 1.5 m and its tail up to 4.3 m behind that, and V's catch reaches 2.25 m: he did the combo, which catches nothing. Now also to its joints.
    And the book counts as held when V Attack goes down, not only at the catch 13 to 18 frames later. The hit log and the test button are out.
 0c. After Nightmare: an Empusa Queen as a bare test, then the wishes (IDEAS, *Riding other enemies*). V's glide in one motion (v0.28.0) is not judged yet.

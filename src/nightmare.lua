@@ -2,7 +2,7 @@
 --   Ridden: a press counts from the moment his attack lands until he can act, and the newest one is done (the game remembers a press for 5 to 30 frames only and throws away the rest);
 --           a hit no longer slows his time to 0.3 for 25 frames.
 --           Turning on the spot goes faster, and so do the steps that belong to it (they are at 0.9 m/s, his walk at 1.46), so that he doesn't creep out of it.
---   Unsummoned by hand (K): he breaks off what he does and goes at once; the game lets him finish. With the DT used up he still finishes. His moves cost a fifth less DT, Domination keeps its three bars.
+--   Unsummoned by hand (K): his blow still lands, or the beam ends, then he goes, without the recovery; the game makes him wait for that. With the DT used up he finishes as ever. His moves cost a fifth less DT, Domination keeps its three bars.
 --   Always: he turns while he walks as fast as the slider says (the game's: 0.45 degrees a frame, 0.25 in the first steps), and walks faster, the whole motion, so that his feet don't slide.
 --   A special arrival (through a wall, from the ceiling, as a meteorite ...) goes before a plain one wherever V stands in the area of one: the game lets most of them out only every second or third time.
 local tune = state.nightmare or {}; state.nightmare = tune
@@ -18,6 +18,9 @@ local HEARS = {                                          -- bank, motion: lands,
              [1050] = { 65, 105, C, M, N, J }, [2020] = { 0, 234, M, N, J } },                               -- Domination, once it is over
     [0] = { [1000] = { 40, 60, M, N, J }, [1100] = { 45, 60, M, N, J }, [1020] = { 0, 85, C, M, N, J }, [1120] = { 0, 85, C, M, N, J },      -- off the ground, landing
             [9060] = { 30, 80, M, N, J }, [9150] = { 40, 75, M, N, J } } }                                   -- Illegal Move
+local LANDED = {                                         -- bank, motion: from here on the blow has landed (or the beam is over). In a motion of these banks that is missing here he doesn't leave: a wind-up, a fall, a beam
+    [20] = { [0] = 90, [1] = 121, [2] = 125, [10] = 80, [20] = 98, [52] = 60, [120] = 12, [1000] = 52, [1010] = 52, [1050] = 67, [2020] = 5 },
+    [0] = { [0] = 0, [10] = 0, [20] = 0, [1020] = 5, [1120] = 5, [9010] = 50, [9060] = 45, [9150] = 45 } }      -- idle; landings; Illegal Move
 local WALKS = { [0] = true, [10] = true, [20] = true }       -- bank 1
 local SLOW = 0.3                                         -- ServantParameter.Damage.HitSlow.Rate
 local PLAIN, JUMPS_IN = { [0] = true, [1] = true }, 5        -- AppearType: Portal and Ground; Jump
@@ -43,13 +46,22 @@ local function pace()
     if want then if math.abs(l:call("get_Speed") - want) > 0.001 then l:call("set_Speed", want) end; him.fast = want
     elseif him.fast then if math.abs(l:call("get_Speed") - him.fast) < 0.001 then l:call("set_Speed", 1.0) end; him.fast = nil end
 end
-local function leave(v)                                  -- V has taken him back: the order would wait until his move, recovery and all, lets him go
-    local c = him.c; local o = c and c:get_field(b("order")); if not o or c:get_field(b("status")) ~= GOING then him.spent = nil; return end
-    if him.spent == nil then him.spent = v:call("get_devilTriggerGauge") < 10.0 end                               -- by hand or with the DT used up: only now to be told apart, it fills again at once
-    if him.spent or not o:get_field("Enable") or o:get_field("Type") ~= RETREAT then return end
-    local n = v:call("get_nightmare"); local m = n:get_field(b("cachedMotionFSM2")); local at = m and tostring(m:call("getCurrentNodeName", 0)) or ""
-    if at == "" or at == "Empty" or at:find("^Appear") or at:find("^Retreat") or at:find("^Damage") or at:find("^Provoke") then return end
-    CHECK(string.format("breaks off %s at frame %.0f", at, him.f or -1)); n:call(ACT, sdk.create_managed_string("Retreat"), 0, 0.0, 10.0, 1, 0, true, true, false, 0); o:call("reset")
+local function nodeOf(n) local m = n:get_field(b("cachedMotionFSM2")); return m and tostring(m:call("getCurrentNodeName", 0)) or "" end
+local function leave(v)                                  -- V has taken him back: setOrder puts his status to 3 and leaves the action "Retreat" with him (its field Enable is never used), which waits for the end of the recovery
+    local c, n = him.c, v:call("get_nightmare"); local o = c and c:get_field(b("order")); if not o then return end
+    local st, act = c:get_field(b("status")), o:get_field("Action"); act = act and tostring(act) or ""
+    local pad = v:call("get_padInput")                  -- CHECK: is the press taken at all
+    if pad and st == 1 and shared.night and pad:get_field(b("buttonReleaseFlags")) & shared.night ~= 0 then him.press = 0 end
+    if him.press then him.press = st == 1 and him.press + 1 or nil; if him.press == 20 then him.press = nil; CHECK(string.format("button let go, he stays: %s %d/%d frame %.0f, DT %.0f, barred %s, he arrives %s, V barred %s", nodeOf(n), him.bank, him.id, him.f, v:call("get_devilTriggerGauge"),
+        tostring(v:call("get_isNightmareBanRetreat")), tostring(n:call("isTag", 0xda2a7a5f, 0)), tostring(v:call("isTag", 0xfbb18672, 0)))) end end
+    if st ~= GOING then him.spent = nil; return end
+    if him.spent == nil then                             -- by hand or with the DT used up: only now to be told apart, it fills again at once
+        him.spent = v:call("get_devilTriggerGauge") < 10.0; CHECK(string.format("taken back at %s %d/%d frame %.0f, DT %.0f, order '%s' type %d", nodeOf(n), him.bank, him.id, him.f, v:call("get_devilTriggerGauge"), act, o:get_field("Type")))
+    end
+    if him.spent or act == "" or o:get_field("Type") ~= RETREAT then return end
+    local at = nodeOf(n); if at == "" or at == "Empty" or at:find("^Appear") or at:find("^Retreat") or at:find("^Damage") or at:find("^Provoke") then return end
+    local from = him.bank == 1 and 0 or (LANDED[him.bank] or {})[him.id]; if not from or him.f < from then return end
+    CHECK(string.format("goes from %s %d/%d frame %.0f", at, him.bank, him.id, him.f)); n:call(ACT, sdk.create_managed_string(act), 0, 0.0, 10.0, 1, 0, true, true, false, 0); o:call("reset")
 end
 local function hear()                                    -- what is remembered already is put aside, so that a new press shows
     local t, kinds = him.c:call("getServantTrack", 0), nil; if not t then return end

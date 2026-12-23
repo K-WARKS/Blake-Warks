@@ -12,12 +12,13 @@ M = { bank=20, id=0, f=0, speed=1.0 }; RIDE = true
 T = obj("Em5802ServantTrack", {}, { ComboAttackReserve=false, CommandAttackReserve=false, NormalAttackReserve=false, JumpReserve=false, AllStart=false, RotationSpeed=0.0 })
 SLOWINFO = obj("HitSlowInfo", {}, { Rate=0.3 })
 LAYER = obj("layer", { get_MotionBankID=function() return M.bank end, get_MotionID=function() return M.id end, get_Frame=function() return M.f end, get_Speed=function() return M.speed end, set_Speed=function(x) M.speed=x end })
-DONE, NODE, GAUGE = {}, "Combo.A-01", 2000.0; ORDER = obj("OrderInfo", { reset=function() ORDER.f.Enable=false; DONE[#DONE+1]="reset" end }, { Enable=false, Type=5 }); AN = 0
+DONE, NODE, GAUGE = {}, "Combo.A-01", 2000.0; ORDER = obj("OrderInfo", { reset=function() ORDER.f.Action=""; DONE[#DONE+1]="reset" end }, { Enable=false, Type=5, Action="" }); AN = 0
 C = nil; C = obj("Em5802ServantController", { getServantTrack=function(i) assert(i==0); return T end, get_cachedMotion=obj("Motion", { getLayer=function(i) assert(i==0); return LAYER end }), set_cancelReserveBit=function(x) C.f[b"cancelReserveBit"]=x end },
   { [b"cancelReserveBit"]=0, [b"status"]=0, [b"order"]=ORDER, CharacteristicParameter=obj("P", {}, { Damage=obj("D", {}, { HitSlow=SLOWINFO }) }) })
 OTHER = obj("Em5801ServantController", {})
 ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
-V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_devilTriggerGauge=function() return GAUGE end }, { [b"nightmareAppearNo"]=8 }); NM = obj("Em5802", { get_cachedServantController=function() return C end, [ACT]=function(a) DONE[#DONE+1]=a end }, { [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
+PAD = obj("PadInput", {}, { [b"buttonReleaseFlags"]=0 })
+V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_devilTriggerGauge=function() return GAUGE end, get_isNightmareBanRetreat=false, get_padInput=function() return PAD end, isTag=function(t) return t == 0xda2a7a5f end }, { [b"nightmareAppearNo"]=8 }); NM = obj("Em5802", { isTag=false, get_cachedServantController=function() return C end, [ACT]=function(a) DONE[#DONE+1]=a end }, { [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
 function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
 function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count, appearSettingList=list({ 1, 2 }) }) end
 CALC = { calc(3, 5.0, 0), calc(7, 20.0, 2), calc(1, 9.0, 1), calc(0, 0.0, 0) }
@@ -58,10 +59,15 @@ info = 'obj("AppearInfo", {}, { AppearSetting=obj("S", {}, { ActionType=4 }) })'
 L.execute('HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](%s); C.f[b"status"]=1' % info); fr(10, 10, 0); expect('told', any('special place: 4, kinds in this level: 3 (2) 7 (2) 1 (2) 0 (2)' in x for x in ev('LOG').values()), True)
 L.execute('C.f[b"status"]=0'); fr(10, 0, 0); L.execute('LOG={}; HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](0); C.f[b"status"]=1'); fr(10, 0, 0); expect('a plain one', any('special place: nil' in x for x in ev('LOG').values()), True)
 expect('turning on the spot, and the steps after it', [(fr(1, 9000, f), round(ev('M.speed'), 3))[1] for f in (10, 71, 72, 200)], [1.6, 1.6, 2.1, 2.1]); fr(20, 0, 0)
-def gone(node, gauge=2000.0, kind=5, on=True, status=3):
-    L.execute('C.f[b"status"]=1; GAUGE=2000.0'); fr(20, 0, 29); L.execute('DONE={}; NODE="%s"; GAUGE=%f; ORDER.f.Type=%d; ORDER.f.Enable=%s; C.f[b"status"]=%d' % (node, gauge, kind, str(on).lower(), status)); fr(20, 0, 30); L.execute('GAUGE=500.0'); fr(20, 0, 31); return list(ev('DONE').values())
-expect('unsummoned: breaks off', [gone('Combo.A-01'), gone('Wait.Wait')], [['Retreat', 'reset']] * 2)
-expect('not while he arrives, goes or is hit; not with the DT used up, even as it fills again; no other order', [gone('Appear.Ground'), gone('Retreat.Melt'), gone('Damage.DamageStandS'), gone('Combo.A-01', 0.0), gone('Combo.A-01', kind=1, status=1), gone('Combo.A-01', on=False)], [[]] * 6)
+def gone(node, at=(20, 0, 95), gauge=2000.0, kind=5, act='Retreat', status=3):
+    L.execute('C.f[b"status"]=1; GAUGE=2000.0; ORDER.f.Action=""'); fr(at[0], at[1], at[2]); L.execute('DONE={}; NODE="%s"; GAUGE=%f; ORDER.f.Type=%d; ORDER.f.Action="%s"; C.f[b"status"]=%d' % (node, gauge, kind, act, status)); fr(*at); L.execute('GAUGE=500.0'); fr(*at); return list(ev('DONE').values())
+go = [['Retreat', 'reset']]
+expect('unsummoned: goes once the blow has landed', [gone('Combo.A-01', (20, 0, f)) for f in (10, 80, 89, 90, 200)], [[], [], []] + go * 2)
+expect('Desperado: not in the air, from the shock on', [gone('Hammer.Loop', (20, 110, 0)), gone('Hammer.Finish', (20, 120, 7)), gone('Hammer.Finish', (20, 120, 12))], [[], []] + go)
+expect('beams', [gone('Lazer.Lazer_L2R', (20, 1000, 40)), gone('Lazer.Lazer_L2R', (20, 1000, 52)), gone('WaveCannon.Loop', (20, 2010, 0)), gone('WaveCannon.End', (20, 2020, 5))], [[]] + go + [[]] + go)
+expect('walking, idle: at once; jump: once he lands', [gone('Move.Loop', (1, 10, 3)), gone('Wait.Wait', (0, 0, 3)), gone('Jump.JumpFront.Start', (0, 1100, 50)), gone('Jump.JumpFront.Landing', (0, 1120, 6))], go * 2 + [[]] + go)
+expect('not while he arrives, goes or is hit; not with the DT used up, even as it fills again; no other order', [gone('Appear.Ground'), gone('Retreat.Melt'), gone('Damage.DamageStandS'), gone('Combo.A-01', gauge=0.0), gone('Combo.A-01', kind=1, status=1), gone('Combo.A-01', act='')], [[]] * 6)
+L.execute('LOG={}; shared.night=2; C.f[b"status"]=1; ORDER.f.Action=""; PAD.f[b"buttonReleaseFlags"]=2'); fr(20, 0, 30); L.execute('PAD.f[b"buttonReleaseFlags"]=0'); [fr(20, 0, 31) for _ in range(30)]; expect('a press not taken: told once', len([x for x in ev('LOG').values() if 'he stays' in x]), 1)
 L.execute('P1, P2 = obj("Par", {}, { PermissionAngle=45.0, PermissionDistanceMin=12.5 }), obj("Par", {}, { PermissionAngle=45.0, PermissionDistanceMin=18.0 }); HK.RequestNightmareAppearCamera[1]({0, obj("Cam", {}, { _NightmareAppearParameterList=obj("PL", {}, { CameraParameterList=list({ obj("Agg", {}, { GroundParameter=P1, AirParameter=P2 }) }) }) })})')
 expect('camera at his arrival', [ev('%s.f.%s' % (p, k)) for p in ('P1', 'P2') for k in ('PermissionAngle', 'PermissionDistanceMin')], [90.0, 8.0, 90.0, 8.0])
 price = lambda x: list(ev('(function() local a = obj("Cost", {}, { Cost=%f }); HK.start[1]({0, a}); local x = a.f.Cost; HK.start[2](0); return { x, a.f.Cost } end)()' % x).values())

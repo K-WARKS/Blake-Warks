@@ -40,10 +40,11 @@ local BLISTER = { cost = 1000.0, size = 0.75, gap = 0.2, interval = 0.05, early 
 local RAIN = { cost = 1000.0, size = 0.7, wait = 0.5, interval = 0.02, radius = 3.0, gap = 0.3, height = 5.0, slope = 5.0, stick = 5.0, range = 64.0 }
 local MAX_RANGE = 32.0
 local tune = state.canes or {}; state.canes = tune       -- the settings, saved with the mod's
-for k, x in pairs({ enabled = true, size = 1.0, shadow = true, rumble = true, colour = 1, r = VIOLET[1], g = VIOLET[2], b = VIOLET[3],
-                    line = 3, rain = 12 }) do            -- canes per Blistering line and in Heavy Rain: Vergil's level 2
+for k, x in pairs({ enabled = true, shadow = true, rumble = true, colour = 1, r = VIOLET[1], g = VIOLET[2], b = VIOLET[3] }) do
     if type(tune[k]) ~= type(x) then tune[k] = x end
 end
+tune.size, tune.line, tune.rain = nil, nil, nil
+local LINE, RAINING = 3, 12                              -- canes per Blistering line and in Heavy Rain: Vergil's level 2
 if tune.palette ~= 2 then tune.palette, tune.colour = 2, 1 end      -- v0.16: the colours are V's own now, and his is the default (K)
 if not COLOURS[tune.colour] then tune.colour = 1 end
 
@@ -114,7 +115,7 @@ local function oemWith(shell, e)                         -- the shell's effect m
         if e.follow then el:set_field("RelationType", 0); el:set_field("SeparateParentScale", true) end     -- FollowParent, at its own size
         data:get_field("Elements"):call("Add", el)
     end
-    if e.follow then el:set_field("Scale", Vector3f.new(tune.size, tune.size, tune.size)) end
+    if e.follow then el:set_field("Scale", Vector3f.new(1.0, 1.0, 1.0)) end
     return oem
 end
 local ownLook = false                                    -- inside our own request: V's cane and puncture are not tinted
@@ -192,7 +193,7 @@ local function shadow(s)                                 -- a real cane that is 
     m:call("set_DrawDefault", false); m:call("set_DrawShadowCast", true)
     local tr = go:call("get_Transform"); tr:call("set_Parent", transform(s.shell))
     tr:call("set_LocalPosition", Vector3f.new(0, 0, HANDLE / s.size)); tr:call("set_LocalRotation", Quaternion.new(1, 0, 0, 0))
-    local k = tune.size / s.size; tr:call("set_LocalScale", Vector3f.new(k, k, k))
+    local k = 1.0 / s.size; tr:call("set_LocalScale", Vector3f.new(k, k, k))
 end
 local function dropLook(s)
     if s.fx then try(function() s.fx:call("killAll") end); s.fx = nil end
@@ -363,7 +364,7 @@ local function blisterStart(v)
         s.offset, s.timer, s.through = { a[1] + x * k, a[2] + y * k, a[3] + z * k }, BLISTER.interval * (i - 1), true
         s.shell:call("set_swordType", 1); s.shell:call("set_homingType", 2); s.shell:call("set_isLeftSide", i % 2 == 1)                -- UntilForward
         set(s, "boolean", "IsBlistering", true); set(s, "boolean", "IsPenetrate", true); place(s)
-    end, 2 * tune.line)
+    end, 2 * LINE)
     if not first then blister = nil; return end
     component(first.shell, "via.wwise.WwiseContainer"):call("trigger(System.UInt32, via.vec3)", SND.blister, transform(v):call("get_Position"))
 end
@@ -409,7 +410,7 @@ local function rainStart(v)
         set(s, "boolean", "IsHeavyRain", true); set(s, "boolean", "IsPenetrate", true)
         put(s, x, y, z, math.sin(tilt) * math.sin(a), -math.cos(tilt), math.sin(tilt) * math.cos(a))
         sound(s, SND.rain)
-    end, tune.rain)
+    end, RAINING)
     if not first then rain = nil; return end
 end
 local function rainUpdate(_, dt, held)
@@ -572,9 +573,6 @@ return function()                                        -- the menu
         c, x = imgui.color_edit3("Custom colour", Vector3f.new(tune.r, tune.g, tune.b))
         if c then tune.r, tune.g, tune.b = x.x, x.y, x.z; changed = true end
     end
-    keep("size", imgui.slider_float("Cane size", tune.size, 0.5, 2.0, "%.2f"))
-    keep("line", imgui.slider_int("Blistering: canes per line", tune.line, 2, 4))
-    keep("rain", imgui.slider_int("Heavy Rain: canes", tune.rain, 6, 24))
     keep("shadow", imgui.checkbox("Cane shadows", tune.shadow))
     keep("rumble", imgui.checkbox("Rumble", tune.rumble))
     imgui.text("Changes show on the next summon.")

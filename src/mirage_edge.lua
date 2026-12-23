@@ -193,8 +193,9 @@ local LOOKS = { { 5, "UBW_colou5", { 0.133, 0.036, 0.514 }, { 0.42, 0.3, 1.0 } }
 local CUSTOM = 4
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last", "bright" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
-for k, x in pairs({ enabled = true, blend = 6.0, x = 0.0, y = 0.0, z = 0.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last", "bright", "blend", "x", "y", "z" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+if type(tune.enabled) ~= "boolean" then tune.enabled = true end
+local INTO = 6.0                                         -- frames into the first swing
 
 local time = 0.0
 local function L(fmt, ...) log.info(string.format("[UBW mirage] t=%.2f " .. fmt, time, ...)) end
@@ -230,7 +231,7 @@ local function place(where)                              -- "back" or "hand"
     if where == "hand" then
         t:call("set_ParentJoint", "L_WeaponHand"); t:call("set_LocalPosition", Vector3f.new(0, 0, 0)); t:call("set_LocalRotation", Quaternion.new(1, 0, 0, 0))
     else
-        t:call("set_ParentJoint", "Chest"); t:call("set_LocalPosition", Vector3f.new(BACK.x + tune.x, BACK.y + tune.y, BACK.z + tune.z))
+        t:call("set_ParentJoint", "Chest"); t:call("set_LocalPosition", Vector3f.new(BACK.x, BACK.y, BACK.z))
         t:call("set_LocalRotation", Quaternion.new(table.unpack(BACK.q)))
     end
 end
@@ -506,7 +507,7 @@ local function next(v, was, b, id, f)                    -- the motion to put in
         if at + 1.0 >= PAUSE and shared.skill("comboB") then new = PAUSED end; return new, 7.0
     end
     -- pressed late, the cane's arm has long moved on: 2 frames made it jump by half a metre (K's clip)
-    return new, (was == 17 or new == 17) and 10.0 or new == 12 and 8.0 or new == FIRST and tune.blend or new > ONTO and 6.0 or math.min(tune.blend, 4.0)
+    return new, (was == 17 or new == 17) and 10.0 or new == 12 and 8.0 or new == FIRST and INTO or new > ONTO and 6.0 or 4.0
 end
 local function dashEnd() return dash.drill and 999 or READY + (dash.air and GOES.reach or dash.two and FARTHER or REACH) / STEP end
 -- Vergil's light and black smoke of the dash: in his motion they begin anew every 8 frames, and end with it. With Shadow only the light: her wave is dark enough (K)
@@ -960,11 +961,6 @@ return function()                                        -- the menu
     local changed = false
     local c, x = imgui.checkbox("Mirage Edge on (Change Weapon draws it with three bars of DT)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
-    c, x = imgui.slider_float("Blend into the first swing (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; changed = true end
-    for _, k in ipairs({ "x", "y", "z" }) do
-        c, x = imgui.slider_float(({ x = "On his back: left/right", y = "On his back: up/down", z = "On his back: depth" })[k], tune[k], -0.3, 0.3, "%.3f")
-        if c then tune[k] = x; changed = true; if blade and blade.place == "back" then guarded("place", place, "back") end end
-    end
     if changed then save() end
     imgui.text("For testing:")
     for _, name in ipairs({ "griffon", "shadow" }) do

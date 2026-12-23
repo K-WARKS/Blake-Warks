@@ -24,7 +24,7 @@ enemy in front still gets V's own finish.
 Mirage Edge (in progress): D-pad left or right draws Vergil's spectral blade with three bars of DT, and puts it away again. It stays on V's back
 and goes to his left hand for Combo A; it fades below one bar.
 
-Colour (violet by default, or any RGB), size, cane counts, shadows and rumble are in the REFramework menu.
+Colour (violet by default, or any RGB), shadows and rumble are in the REFramework menu.
 
 Files: `reframework/autorun/unlimited_blake_works.lua` (from `src/`, poem table and canes put in by the build), V's voice bank + event
 list (`natives/x64/sound/...`, `build/build_mod.py`) and the canes' effects (`build/build_cane_efx.py`, `build/build_sword_colours.py`)

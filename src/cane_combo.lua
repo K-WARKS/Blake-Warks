@@ -25,7 +25,8 @@ local BOTH = { DmgReactionValue = 50.0, DamageType = -1, DamageTypeLean = 1, Dam
 local AIR, AIRHITS, REPAIRED, CHECK = 6000, { 51, 55, 56, 57, 58 }, 16, 0x48
 local through = false                                    -- that attack, and it goes through
 local tune = state.combo or {}; state.combo = tune
-for k, x in pairs({ enabled = true, blend = 6.0 }) do if type(tune[k]) ~= type(x) then tune[k] = x end end
+if type(tune.enabled) ~= "boolean" then tune.enabled = true end; tune.blend = nil
+local BLEND = 6.0                                        -- frames into the first hit
 
 local function L(fmt, ...) log.info(string.format("[UBW combo] " .. fmt, ...)) end
 local failed = {}
@@ -118,7 +119,7 @@ re.on_pre_application_entry("UpdateMotion", function()
             local hit = last == ONE and TWO or ONE
             why = string.format("DT %.0f, powered %s, weakened enemy near %s, Mirage Edge %s, on %s", v:call("get_devilTriggerGauge"), tostring(powered(v)), tostring(weakenedNear(v)), tostring(shared.mirage ~= nil and shared.mirage ~= false), tostring(tune.enabled))
             if tune.enabled and not shared.mirage and (v:call("get_devilTriggerGauge") >= MIN_DT or powered(v)) and not weakenedNear(v) then
-                l:call("changeMotion", BANK, hit, 0.0, hit == ONE and tune.blend or math.min(tune.blend, 4.0), 2, 1)       -- CrossFade, Smooth
+                l:call("changeMotion", BANK, hit, 0.0, hit == ONE and BLEND or 4.0, 2, 1)       -- CrossFade, Smooth
                 numbers(v, hit); b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); active = hit
             end
         end
@@ -149,6 +150,5 @@ re.on_script_reset(function() pcall(putBack) end)
 return function()                                        -- the menu
     if not imgui.tree_node("Cane combo") then return end
     local c, x = imgui.checkbox("Cane attack hits like Vergil's scabbard, in the air V's own goes through (three bars of DT, or powered up by his taunt; else it bounces off)", tune.enabled); if c then tune.enabled = x; save() end
-    c, x = imgui.slider_float("Blend into the first hit (frames)", tune.blend, 0.0, 12.0, "%.0f"); if c then tune.blend = x; save() end
     imgui.tree_pop()
 end

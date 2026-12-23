@@ -1,6 +1,6 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.35.0-alpha
+-- v0.36.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -56,8 +56,9 @@ local state = json.load_file(CFG_FILE) or json.load_file(OLD_CFG) or {}
 if type(state.bookmarks) ~= "table" then state.bookmarks = {} end
 state.activationFrames = nil   -- v0.1.0/0.1.1 setting, no longer used
 if type(state.directionDeg) ~= "number" then state.directionDeg = 60 end
-if type(state.turnDelay) ~= "number" then state.turnDelay = 1.5 end   -- seconds from a page key to the page being turned
-if type(state.turnLead) ~= "number" then state.turnLead = -0.3 end   -- page key relative to the end of the line (s; negative = after)
+state.turnDelay, state.turnLead = nil, nil
+local TURN_DELAY = 1.5   -- seconds from a page key to the page being turned
+local TURN_LEAD = 0.0    -- page key relative to the end of the line (s; negative = after)
 state.downtime = state.downtime == true             -- DT for reading outside battle
 state.bookSync = nil   -- v0.1.6 setting, no longer used
 local function save() json.dump_file(CFG_FILE, state) end
@@ -283,7 +284,7 @@ re.on_frame(function()
                 end
             end
             local f, now = layer:call("get_Frame"), clock()
-            local T = speechEnd(); if T then T = T - state.turnLead end
+            local T = speechEnd(); if T then T = T - TURN_LEAD end
             local function speed(x)
                 local cur = layer:call("get_Speed") or 1
                 if math.abs(cur - x) > 0.01 then
@@ -297,14 +298,14 @@ re.on_frame(function()
             end
             if rewound and f >= PAGE2 and f < REWIND_AT then
                 rewound = false
-                pageTurned(state.turnDelay)
+                pageTurned(TURN_DELAY)
             end
             if f < PAGE2 then
                 paceTo(PAGE2)                                   -- Page2 turn, or End when released
             elseif held and stanzasLeft() then
                 speed(1.0)
                 -- early rewind only once this page's line is playing (not queued, past the turn delay)
-                local started = not queued and f >= PAGE2 + state.turnDelay * 60 + 10
+                local started = not queued and f >= PAGE2 + TURN_DELAY * 60 + 10
                 local due = started and (not T or now >= T - (PAGE2 - REWIND_TO) / 60)
                 if f >= REWIND_AT or due then
                     local to = REWIND_TO
@@ -348,7 +349,7 @@ sdk.hook(td:get_method("update"), function(args)
     local a = me:get_address(); local ph = phaseOf(me)
     if ph ~= lastPhase[a] then
         lastPhase[a] = ph
-        if ph == 1 then pageTurned(0) elseif ph == 2 then pageTurned(state.turnDelay) end
+        if ph == 1 then pageTurned(0) elseif ph == 2 then pageTurned(TURN_DELAY) end
     end
 end, function(r) return r end)
 sdk.hook(td:get_method("end"), function(args)
@@ -404,11 +405,7 @@ local nightmareMenu = --@@NIGHTMARE@@
 
 re.on_draw_ui(function()
     if not imgui.tree_node("Unlimited Blake Works") then return end
-    local c, d = imgui.slider_float("Page-turn delay (s)", state.turnDelay, 0.0, 3.0, "%.2f")
-    if c then state.turnDelay = d; save() end
-    c, d = imgui.slider_float("Turn lead (s, + = turn before the line ends)", state.turnLead, -1.5, 2.0, "%.2f")
-    if c then state.turnLead = d; save() end
-    c, d = imgui.checkbox("DT Rhyme Downtime (reading away from enemies fills up to three DT bars)", state.downtime)
+    local c, d = imgui.checkbox("DT Rhyme Downtime (reading away from enemies fills up to three DT bars)", state.downtime)
     if c then state.downtime = d; save() end
     for _, p in ipairs(POEMS) do if p.slot ~= "circle" or state.bookmarks[p.key] then      -- a secret until he has read it
         imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))

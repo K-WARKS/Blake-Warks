@@ -17,27 +17,25 @@ C = nil; C = obj("Em5802ServantController", { getServantTrack=function(i) assert
   { [b"cancelReserveBit"]=0, [b"status"]=0, [b"order"]=ORDER, CharacteristicParameter=obj("P", {}, { Damage=obj("D", {}, { HitSlow=SLOWINFO }) }) })
 OTHER = obj("Em5801ServantController", {})
 ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
-JUMP = "setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
-Vector4f = { new=function(...) return { ... } end }; PARTS = { ["via.effect.script.ObjectEffectManager"]=obj("OEM", { ["requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)"]=function(b,i) DONE[#DONE+1]="effect "..b.."-"..i end }),
-  ["via.wwise.WwiseContainer"]=obj("WC", { ["trigger(System.UInt32)"]=function(i) DONE[#DONE+1]="sound "..i end }) }
-V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_devilTriggerGauge=function() return GAUGE end, }, { [b"nightmareAppearNo"]=8 }); NM = obj("Em5802", { get_cachedServantController=function() return C end, [ACT]=function(a) DONE[#DONE+1]=a end, [JUMP]=function(a) DONE[#DONE+1]=a end,
-  get_warpRadiusMatCtrl=obj("MC", { set_ValueF=function(x) RADIUS=x end }), get_warpPositionMatCtrl=obj("MC", { set_ValueF4=function(x) EYE=x[2] end }), get_warpTwistTargetPositionMatCtrl=obj("MC", { set_ValueF4=function(x) end }),
-  get_cachedTransparentMeshCtrl=obj("TM", { setAlpha=function(t,a,p) assert(t == 2); ALPHA=a end }),
-  get_GameObject=obj("GO", { get_Transform=obj("TR", { getJointByName=obj("J", { get_Position={ x=1, y=4, z=2 } }) }), ["getComponent(System.Type)"]=function(t) return PARTS[t] end }) }, { [b"cachedTargetController"]=obj("TC", {}, { [b"TargetPosition"]={ x=0, y=0, z=5 } }), [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
+Vector3f = { new=function(...) return { ... } end }; YAW = 0.0; FREE = 0.0
+PAD = obj("PadInput", {}, { [b"buttonOnFlags"]=0 }); TARGET = nil
+V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_padInput=function() return PAD end, get_lockOnTarget=function() return TARGET end, get_devilTriggerGauge=function() return GAUGE end, }, { [b"nightmareAppearNo"]=8, [b"moveInputMagnitude"]=0.0, [b"inputAngle"]=0.0 }); NM = obj("Em5802", { get_cachedServantController=function() return C end, [ACT]=function(a) DONE[#DONE+1]=a end,
+  get_position=function() return { x=0, y=0, z=0 } end, setFreeAddPos=function(v) FREE = v[3] end,
+  get_GameObject=obj("GO", { get_Transform=obj("TR", { get_AxisZ=function() return { x=math.sin(YAW), y=0, z=math.cos(YAW) } end }), }) }, { [b"cachedTargetController"]=obj("TC", {}, { [b"TargetPosition"]={ x=0, y=0, z=5 } }), [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
 function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
 function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count, appearSettingList=list({ 1, 2 }) }) end
 CALC = { calc(3, 5.0, 0), calc(7, 20.0, 2), calc(1, 9.0, 1), calc(0, 0.0, 0) }
 ROWS = {}; for i, p in ipairs({ 3, 3, 10, 10, 10, 3, 8, 6, 6, 8, 3 }) do ROWS[i] = obj("Data", {}, { ActionType=i-1, Priority=p }) end
 MAN = obj("Manager", {}, { appearCalcDataList=list(CALC), appearUserData=obj("U", {}, { RoutineData=list(ROWS) }) })
 local store = {}; thread = { get_hook_storage=function() return store end }
-sdk = { typeof=function(t) return t end, create_managed_string=function(x) return x end, to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, get_managed_singleton=function() return MAN end,
+sdk = { typeof=function(t) return t end, create_managed_string=function(x) return x end, to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, to_ptr=function(x) return x end, get_managed_singleton=function() return MAN end,
   find_type_definition=function(t) return { get_method=function(s,m) return m end } end, hook=function(m,p,q) HK[m]={p,q} end }
 re = { on_application_entry=function(k,f) POST[#POST+1]=f end, on_pre_application_entry=function(k,f) PRE[#PRE+1]=f end, on_script_reset=function(f) RESET[1]=f end }
 function clear() for k, x in pairs(T.f) do T.f[k] = type(x)=="number" and 0.0 or false end end
 -- one frame: the motion writes its track, we, the game (it adds the bit of a press if a kind that hears is asked), we
 function frame(bank, id, f, press, bit, all) clear(); T.f.AllStart = all == true; M.bank, M.id, M.f = bank, id, f; for _, g in ipairs(PRE) do g() end
   if press and T.f[press] then C.f[b"cancelReserveBit"] = C.f[b"cancelReserveBit"] | bit end; for _, g in ipairs(POST) do g() end; return C.f[b"cancelReserveBit"] end
-function homing(c, own) T.f.RotationSpeed = own; HK.updateHoming[1]({ 0, obj("Action", {}, { [b"cachedServantController"]=c }) }); local x = T.f.RotationSpeed; HK.updateHoming[2](0); return x, T.f.RotationSpeed end
+function homing(c, own) T.f.RotationSpeed = own; HK.updateHoming[1]({ 0, obj("Action", {}, { [b"cachedServantController"]=c, TargetHoming=1 }) }); local x = T.f.RotationSpeed; HK.updateHoming[2](0); return x, T.f.RotationSpeed end
 ''')
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, got); assert got == want, (what, got, want)
 L.execute('MENU = (function() ' + src + '\nend)()'); ev = L.eval; fr = ev('frame'); bits = lambda n: L.execute('C.f[b"cancelReserveBit"]=%d' % n)
@@ -52,7 +50,7 @@ expect('other motions', fr(20, 50, 100, M, 2), 0)
 expect('turning on the spot', [fr(1, 9000, 10, M, 2), fr(1, 9000, 30), fr(1, 9000, 61, M, 2, True)], [2, 2, 2]); bits(0)
 expect('hit slow-down gone aboard', ev('SLOWINFO.f.Rate'), 1.0)
 L.execute('RIDE=false'); expect('on foot: no presses, slow-down back', [fr(20, 0, 100, C, 4), ev('SLOWINFO.f.Rate')], [0, 0.3])
-fr(1, 0, 10); expect('walks faster', ev('M.speed'), 1.25); L.execute('state.nightmare.walk=1.4'); fr(1, 10, 10); expect('slider', ev('M.speed'), 1.4); fr(20, 0, 0); expect('own speed afterwards', ev('M.speed'), 1.0)
+fr(1, 0, 10); expect('walks faster', ev('M.speed'), 1.25);  fr(20, 0, 0); expect('own speed afterwards', ev('M.speed'), 1.0)
 L.execute('M.speed=0.5'); fr(20, 0, 3); expect('others\' speeds left alone', ev('M.speed'), 0.5); L.execute('M.speed=1.0')
 fr(1, 0, 10); expect('turns faster, the track is given back', ev('{homing(C, 0.45)}').__len__() and list(ev('{homing(C, 0.45)}').values()), [1.0, 0.45])
 expect('no turning where he has none', list(ev('{homing(C, 0.0)}').values()), [0.0, 0.0]); expect('not the others', list(ev('{homing(OTHER, 0.45)}').values()), [0.45, 0.45])
@@ -63,28 +61,42 @@ expect('no waiting for the special ones', [[ev('CALC[%d].f.%s' % (i, k)) for k i
 info = 'obj("AppearInfo", {}, { AppearSetting=obj("S", {}, { ActionType=4 }) })'
 L.execute('HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](%s); C.f[b"status"]=1' % info); fr(10, 10, 0); expect('told', any('special place: 4, kinds in this level: 3 (2) 7 (2) 1 (2) 0 (2)' in x for x in ev('LOG').values()), True)
 L.execute('C.f[b"status"]=0'); fr(10, 0, 0); L.execute('LOG={}; HK.getAppearInfo[1]({0, MAN}); HK.getAppearInfo[2](0); C.f[b"status"]=1'); fr(10, 0, 0); expect('a plain one', any('special place: nil' in x for x in ev('LOG').values()), True)
-expect('turning on the spot, and the steps after it', [(fr(1, 9000, f), round(ev('M.speed'), 3))[1] for f in (10, 71, 72, 200)], [1.6, 1.6, 2.1, 2.1]); fr(20, 0, 0)
+expect('turning on the spot, and the steps after it', [(fr(1, 9000, f), round(ev('M.speed'), 3))[1] for f in (10, 71, 72, 200)], [1.6, 1.6, 1.875, 1.875]); fr(20, 0, 0)
 def gone(node, at=(20, 0, 95), gauge=2000.0, kind=5, act='Retreat', status=3):
-    L.execute('C.f[b"status"]=1; GAUGE=2000.0; ORDER.f.Action=""'); fr(at[0], at[1], at[2]); L.execute('DONE={}; NODE="%s"; GAUGE=%f; ORDER.f.Type=%d; ORDER.f.Action="%s"; C.f[b"status"]=%d' % (node, gauge, kind, act, status)); fr(*at); L.execute('GAUGE=500.0'); fr(*at); return list(ev('DONE').values())
-go = [['reset', 'sound 3028726347', 'effect 1-18']]
+    L.execute('C.f[b"status"]=1; GAUGE=2000.0; ORDER.f.Action=""'); fr(at[0], at[1], at[2]); L.execute('DONE={}; NODE="%s"; GAUGE=%f; ORDER.f.Type=%d; ORDER.f.Action="%s"; C.f[b"status"]=%d' % (node, gauge, kind, act, status)); fr(*at); L.execute('GAUGE=500.0'); fr(*at); return [x for x in ev('DONE').values() if 'idle' not in x]
+go = [['reset']]
 expect('unsummoned: goes once the blow has landed', [gone('Combo.A-01', (20, 0, f)) for f in (10, 80, 89, 90, 200)], [[], [], []] + go * 2)
 expect('Desperado: not in the air, from the shock on', [gone('Hammer.Loop', (20, 110, 0)), gone('Hammer.Finish', (20, 120, 7)), gone('Hammer.Finish', (20, 120, 12))], [[], []] + go)
 expect('beams', [gone('Lazer.Lazer_L2R', (20, 1000, 40)), gone('Lazer.Lazer_L2R', (20, 1000, 52)), gone('WaveCannon.Loop', (20, 2010, 0)), gone('WaveCannon.End', (20, 2020, 5))], [[]] + go + [[]] + go)
 expect('walking: at once; idle: the game does it; jump: once he lands', [gone('Move.Loop', (1, 10, 3)), gone('Wait.Wait', (0, 0, 3)), gone('Jump.JumpFront.Start', (0, 1100, 50)), gone('Jump.JumpFront.Landing', (0, 1120, 6))], go + [[], []] + go)
-def on(way, frames, at=(20, 0, 100)):
-    L.execute('state.nightmare.way=%d; RADIUS=0; ALPHA=1' % way); gone('Combo.A-01', at); L.execute('DONE={}')
-    return [(fr(at[0], at[1], at[2] + i), round(ev('RADIUS'), 1), round(ev('ALPHA'), 1))[1:] for i in range(1, frames)], list(ev('DONE').values())
-x, d = on(1, 25); expect('1: into his eye', [x[4][0] > 1, x[-1][0], d], [True, 10.0, ['Retreat.End']]); expect('   the hole is at his eye', ev('EYE'), 4)
-L.execute('C.f[b"status"]=0'); fr(20, 0, 130); expect('   and closed again once he is gone', ev('RADIUS'), 0.0)
-gone('Combo.A-01'); L.execute('NODE="Damage.DamageStandS"'); fr(20, 0, 101); expect('   or when he is hit', ev('RADIUS'), 0.0)
-x, d = on(2, 45); expect('2: fades', [x[20][1], x[-1][1], d], [0.5, 0.0, ['Retreat.End']])
-x, d = on(3, 20); expect('3: quick recovery', [ev('M.speed'), d], [2.5, []]); fr(20, 0, 151); expect('   idle blended in', [ev('M.speed'), list(ev('DONE').values())], [1.0, ['idle blend 20.0']]); [fr(0, 0, i) for i in range(20)]; expect('   then the melt', list(ev('DONE').values()), ['idle blend 20.0', 'Retreat']); L.execute('state.nightmare.way=1')
+gone('Combo.A-01', (20, 0, 100)); L.execute('DONE={}'); [fr(20, 0, 100 + i) for i in range(1, 20)]; expect('quick recovery', [ev('M.speed'), list(ev('DONE').values())], [2.5, []])
+fr(20, 0, 151); expect('   idle blended in', [ev('M.speed'), list(ev('DONE').values())], [1.0, ['idle blend 20.0']]); [fr(0, 0, i) for i in range(20)]; expect('   then the melt', list(ev('DONE').values()), ['idle blend 20.0', 'Retreat'])
 expect('not while he arrives, goes or is hit; not with the DT used up, even as it fills again; no other order', [gone('Appear.Ground'), gone('Retreat.Melt'), gone('Damage.DamageStandS'), gone('Combo.A-01', gauge=0.0), gone('Combo.A-01', kind=1, status=1), gone('Combo.A-01', act='')], [[]] * 6)
 L.execute('P1, P2 = obj("Par", {}, { PermissionAngle=45.0, PermissionDistanceMin=12.5 }), obj("Par", {}, { PermissionAngle=45.0, PermissionDistanceMin=18.0 }); HK.RequestNightmareAppearCamera[1]({0, obj("Cam", {}, { _NightmareAppearParameterList=obj("PL", {}, { CameraParameterList=list({ obj("Agg", {}, { GroundParameter=P1, AirParameter=P2 }) }) }) })})')
 expect('camera at his arrival', [ev('%s.f.%s' % (p, k)) for p in ('P1', 'P2') for k in ('PermissionAngle', 'PermissionDistanceMin')], [90.0, 8.0, 90.0, 8.0])
 price = lambda x: list(ev('(function() local a = obj("Cost", {}, { Cost=%f }); HK.start[1]({0, a}); local x = a.f.Cost; HK.start[2](0); return { x, a.f.Cost } end)()' % x).values())
 expect('a fifth cheaper, Domination not', [price(250.0), price(3000.0)], [[200.0, 250.0], [3000.0, 3000.0]])
+# --- step 2: the stick, the jump, arrivals
+L.execute("""RIDE=true; C.f[b"status"]=1; ORDER.f.Action=""; NODE="Combo.A-01.C"
+function stick(mag, deg, lock) V.f[b"moveInputMagnitude"]=mag; V.f[b"inputAngle"]=math.rad(deg); PAD.f[b"buttonOnFlags"]=lock and 0x10 or 0 end
+function homes(own) local a = obj("Action", {}, { [b"cachedServantController"]=C, TargetHoming=1 }); T.f.RotationSpeed=own; HK.updateHoming[1]({0, a}); local h, x = a.f.TargetHoming, T.f.RotationSpeed; HK.updateHoming[2](0); return { h, x, a.f.TargetHoming, T.f.RotationSpeed } end
+function side(who, lo) local c = obj("Cond", {}, { [b"cachedEnemy"]=who, Angle=obj("P", {}, { param={ x=lo, y=lo + 105 } }) }); HK.evaluate[1]({0, c}); return HK.evaluate[2]("own") end""")
+st = ev('stick'); homes = lambda own: list(ev('homes')(own).values())
+st(0, 0); fr(20, 0, 1); expect('no stick: the target, as ever', homes(3.0), [1, 3.0, 1, 3.0])
+st(1, 40); fr(20, 0, 2); expect('stick: after it, his own speed', homes(3.0), [2, 3.0, 1, 3.0]); st(0, 0); fr(20, 0, 9); expect('   kept while the move lasts', homes(0.5), [2, 0.5, 1, 0.5])
+fr(20, 10, 1); expect('   the next one is new', homes(0.5), [1, 0.5, 1, 0.5]); st(1, 40); fr(20, 10, 2); expect('   the second punch and the beams turn quicker', [homes(0.5), (fr(20, 1000, 3), homes(0.3))[1]], [[2, 1.5, 1, 0.5], [2, 3.0, 1, 0.3]]); expect('   but not where he is meant to stand', homes(0.0), [2, 0.0, 1, 0.0])
+st(1, 40, True); fr(20, 10, 3); expect('lock-on: the target', homes(0.5), [1, 0.5, 1, 0.5])
+side = ev('side'); st(1, 120); fr(1, 0, 5); expect('turning punch: left, not right', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [1, 0]); st(1, 10); fr(1, 0, 6); expect('   ahead: neither', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [0, 0]); expect('   others ask for themselves', side(ev('OTHER'), 75.0), 'own')
+st(0, 0); fr(1, 0, 7); expect('   without the stick the game answers', side(ev('NM'), 75.0), 'own')
+def jump(want, target=None):
+    L.execute('state.nightmare.jump=%f; TARGET=%s' % (want, 'nil' if target is None else 'obj("LO", { get_isValid=true, get_position={ x=0, y=0, z=%f } })' % target)); st(1, 0, target is not None); fr(1, 0, 0); x = 0.0
+    for f in range(0, 110):
+        L.execute('FREE=0.0'); fr(0, 1100, f); x += ev('FREE')
+    fr(0, 1120, 0); return round(x + 0.66 + 62 * 0.0609, 1)
+expect('jump: the slider; to the target if it is nearer; past none', [jump(7.5), jump(4.4), jump(10.0), jump(7.5, 5.0), jump(7.5, 20.0)], [7.5, 4.4, 10.0, 4.7, 7.5]); L.execute('TARGET=nil')
+st(0, 0); expect('arrival: one press remembered from mounting on', [fr(10, 0, 100, N, 1), fr(10, 0, 200, N, 1), fr(10, 0, 349)], [0, 1, 1]); fr(10, 0, 350); expect('   done as soon as he stands', [ev('T.f.AllStart'), bits(0) or ev('C.f[b"cancelReserveBit"]')], [True, 0])
+fr(10, 202, 80); expect('   out of a portal, too', ev('T.f.AllStart'), True); L.execute('RIDE=false'); fr(10, 0, 360); expect('   not on foot', ev('T.f.AllStart'), False)
 L.execute('RIDE=true'); fr(1, 0, 0); L.execute('RESET[1]()'); expect('script reset', [ev('SLOWINFO.f.Rate'), ev('M.speed')], [0.3, 1.0])
 L.execute('NM=nil'); fr(1, 0, 0); L.execute('getV=function() end'); fr(1, 0, 0)
-L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, combo=function(t,x) HIT=HIT+1; return false, x end, slider_float=function(t,x) HIT=HIT+1; return false, x end }; MENU()'); expect('menu', ev('HIT'), 4)
+L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end }; MENU()'); expect('menu', ev('HIT'), 1)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

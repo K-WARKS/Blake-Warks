@@ -941,7 +941,11 @@ end)
 re.on_script_reset(function() pcall(remove); mute(nil); grown() end)
 
 -- for src/round_trip.lua
-shared.edge = { blade = function() return blade end, playing = function() return playing end, dash = function() return dash end, 
+shared.edge = { look = function()                            -- for src/menu_blade.lua: its place on his back and its glow in the colour of now; nil: Mirage Edge is off
+        if not tune.enabled then return nil end
+        local look, c = LOOKS[state.canes.colour] or LOOKS[1], state.canes; local rgb = c.colour == CUSTOM and { c.r, c.g, c.b } or look.rgb
+        return BACK, { EmissiveColor_Low = rgb and { rgb[1] * 0.514, rgb[2] * 0.514, rgb[3] * 0.514 } or look[3], EmissiveColor_High = rgb or look[4] }
+    end, blade = function() return blade end, playing = function() return playing end, dash = function() return dash end, 
     leaves = function()                                  -- V leaps: her wave is under his feet no longer (K); it ends, and what is left of it a moment later. Whether she is with him, for src/leap.lua
         if not (dash and dash.shadow) then return false end
         leap = time + 1.5; if dash.wave then for _, r in ipairs(running) do if r[1] == dash.wave then try(r[1].call, r[1], "finishAll"); r[2], r[3] = time + 0.1, "killAll" end end end

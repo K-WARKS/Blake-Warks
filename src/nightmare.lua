@@ -2,7 +2,9 @@
 --   Ridden: a press counts from the moment his attack lands until he can act, and the newest one is done (the game remembers a press for 5 to 30 frames only and throws away the rest);
 --           a hit no longer slows his time to 0.3 for 25 frames.
 --           Turning on the spot goes faster, and so do the steps that belong to it (they are at 0.9 m/s, his walk at 1.46), so that he doesn't creep out of it.
---           Without lock-on he strikes where the stick points, with it at his target (the game: always at whatever it takes for his target). A jump forward goes further, with lock-on no further than to the target.
+--           Without lock-on he strikes where the stick points, with it at his target (the game: always at whatever it takes for his target), and turns to either as quickly. A jump forward goes further, with lock-on no further than to the target.
+--           The two punches out of a turn end where he aims. The game's go 60 to 145 degrees past it: the motion swings him round by 180, and the game turns him to his target on top of that.
+--   Always: in a leap his body knocks over whom it touches (K), but for demons in Devil Trigger: a hit of our own, build/build_leap.py. The game's jump only hits where he lands.
 --           As he arrives he takes orders as soon as he stands, one is remembered before that; the game waits until he has straightened up.
 --   Unsummoned by hand (K): his blow still lands, or the beam ends, then he goes, without the recovery; the game makes him wait for that. With the DT used up he finishes as ever. His moves cost a fifth less DT, Domination keeps its three bars.
 --   Always: he turns faster while he walks (the game's: 0.45 degrees a frame, 0.25 in the first steps), and walks faster, the whole motion, so that his feet don't slide.
@@ -22,7 +24,13 @@ local HEARS = {                                          -- bank, motion: lands,
             [9060] = { 30, 80, M, N, J }, [9150] = { 40, 75, M, N, J } },                                    -- Illegal Move
     [10] = { [0] = { 129, 350, M, N, J }, [10] = { 314, 330, M, N, J }, [20] = { 74, 210, M, N, J }, [102] = { 0, 200, M, N, J }, [202] = { 0, 75, M, N, J }, [250] = { 0, 80, M, N, J } } }      -- arrivals: from mounting on; out of the ground, two walls, out of the air, portal, meteorite
 local AIMS = { [10] = 1.5, [20] = 1.5, [1000] = 3.0, [1010] = 3.0, [1050] = 3.0 }      -- bank 20: degrees a frame after the stick, where the game's own turning (0.5; beams about 15 degrees in all) is not enough
+local OWN = {                                            -- bank 20: how far the punches out of a turn have swung him round by themselves, every 10 frames (his left is positive)
+    [1] = { 0, 0, 0, 0, 0, 33, 70, 107, 143, 177, 180 }, [2] = { 0, 0, -7, -30, -52, -75, -98, -121, -143, -166, -180 } }
 local LOCKON, ALWAYS, TARGET = 0x10, 2, 1                -- PadInput; ServantCommonAction.HomingType: Always follows the stick aboard
+local FILE, SHAPES, TACKLE = "Collision/CharacterCollider/Enemy/em5802_UBW_Leap.rcol", "via.physics.RequestSetColliderResource", 88      -- his body in a leap: along both legs from foot to chest, 1.3 m thick, and a ball at the chest
+local AIRBORNE = { [1000] = 47, [1010] = 0, [1100] = 47 }      -- bank 0: jump up, its fall, jump forward: off the ground from here on
+-- 300 points (K): small demons fall at 50, middle ones at 150, strong ones at 200, Proto Angelo at 250; Nobody (400) and bosses stand. Half the damage of his landing. Blown away from him, as far as his landing does it; once in a leap
+local BODY = { DamageValue = 60.0, GuardDmgValue = 60.0, DmgReactionValue = 300.0, DamageTypeLean = 2, DamageTypeBlown = 4, BlownTransType = 1, HitStopTime = 3.0, HitEffType = 7, HitSeType = 4, StylishPoint = 300.0, HitDisableTime = 120.0 }
 local OFF, LANDS, PACE, REST = 47, 109, 0.0609, 0.66     -- jump forward (0/1100): off the ground, down, metres a frame meanwhile, and what he has covered before
 local LANDED = {                                         -- bank, motion: from here on the blow has landed (or the beam is over). In a motion of these banks that is missing here he doesn't leave: a wind-up, a fall, a beam
     [20] = { [0] = 90, [1] = 121, [2] = 125, [10] = 80, [20] = 98, [52] = 60, [120] = 12, [1000] = 52, [1010] = 52, [1050] = 67, [2020] = 5 },
@@ -39,6 +47,7 @@ local RETREAT, GOING = 5, 3                              -- OrderInfo.OrderType,
 local ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
 local VIEW, NEAR = 90.0, 8.0                             -- the camera turns to him as he arrives if he is this near to its view (degrees; the game's 45) and at least this far off (metres; 12.5 to 18)
 local him, slowed = {}, nil
+local file, body = nil, nil                              -- our hits; the last Nightmare's: { of, index, hit }
 local failed, told = {}, 0
 local function L(fmt, ...) log.info(string.format("[UBW nightmare] " .. fmt, ...)) end
 local function guarded(what, f, ...)
@@ -80,14 +89,23 @@ end
 local function off(yaw)                                  -- how far his nose is off a direction, in degrees; his left is positive
     local z = him.n:call("get_GameObject"):call("get_Transform"):call("get_AxisZ"); return (math.deg(yaw - math.atan(z.x, z.z)) + 180.0) % 360.0 - 180.0
 end
+local function goal() return him.aim or him.c:call("get_targetAngle") end      -- where he shall strike: the stick, else his target (with lock-on the game gives him V's; without any it says where he looks)
 local function aim(v)                                    -- him.aim: the stick's direction, without lock-on; kept for the whole move, or he would swing back to his target when it is let go
-    local key = him.bank * 10000 + him.id
-    if v:call("get_padInput"):get_field(b("buttonOnFlags")) & LOCKON ~= 0 then him.aim = nil
+    local key = him.bank * 10000 + him.id; him.lock = v:call("get_padInput"):get_field(b("buttonOnFlags")) & LOCKON ~= 0
+    if him.lock then him.aim = nil
     elseif v:get_field(b("moveInputMagnitude")) > 0.3 then him.aim = v:get_field(b("inputAngle"))
     elseif key ~= him.key or him.bank ~= 20 then him.aim = nil end
-    if key ~= him.key and him.bank == 20 and him.aim then him.was_off = off(him.aim) elseif key ~= him.key then him.was_off = nil end      -- CHECK
-    local m = him.bank == 20 and HEARS[20][him.id]; if him.was_off and him.aim and m and him.f >= m[1] then CHECK(string.format("aimed: 20/%d began %.0f degrees off the stick, strikes %.0f off", him.id, him.was_off, off(him.aim))); him.was_off = nil end
+    if him.bank == 20 then                               -- CHECK
+        local g, m = goal(), HEARS[20][him.id]; if key ~= him.key then him.began = { off(g), g } end
+        if him.began and m and him.f >= m[1] then CHECK(string.format("strikes: 20/%d %s: began %.0f degrees off, strikes %.0f off; the goal went %.0f meanwhile", him.id, him.lock and "lock-on" or him.aim and "stick" or "neither", him.began[1], off(g), (math.deg(g - him.began[2]) + 180.0) % 360.0 - 180.0)); him.began = nil end
+    end
     him.key = key
+end
+local function swing(to)                                 -- a punch out of a turn: what to turn him in this frame (degrees) so that the motion's own swing ends at the goal; none after that
+    local own = OWN[him.id]; local function at(f) local k = math.min(math.max(f, 0.0) / 10.0, 9.999); local i = math.floor(k); return own[i + 1] + (own[i + 2] - own[i + 1]) * (k - i) end
+    local side = own[11] > 0 and 1 or -1; local rest, step = (own[11] - at(him.f)) * side, (at(him.f + him.df) - at(him.f)) * side; if rest < 1.0 then return nil end
+    local left = off(to) * side; if left < -60.0 then left = left + 360.0 end      -- behind him: on round, not back
+    return side * step * (math.min(math.max(left / rest, 0.0), 1.5) - 1.0)
 end
 local function leap(v)
     if him.bank ~= 0 or him.id ~= 1100 or not him.ride then
@@ -101,6 +119,25 @@ local function leap(v)
     end
     local step = math.min(math.max(him.f - j.f, 0.0), 4.0) * PACE * j.k; j.f = him.f
     local z = him.n:call("get_GameObject"):call("get_Transform"):call("get_AxisZ"); him.n:call("setFreeAddPos", Vector3f.new(z.x * step, 0.0, z.z * step))      -- goes the way of his own steps, so walls stop him
+end
+local function tackle()                                  -- his body in a leap
+    local from = him.bank == 0 and AIRBORNE[him.id]; if not from or failed.tackle then return end
+    local r = him.n:call("get_cachedRequestSetCollider"); local n = r:call("getRequestSetGroupsCount")
+    if not body or body.of ~= r:get_address() or n <= body.index then      -- put beside his own as he leaves for it; the engine has it by the time he is off the ground
+        if not file then
+            local x = sdk.create_resource(SHAPES, FILE); if not x then error("file not found: " .. FILE) end
+            file = x:add_ref():create_holder(SHAPES .. "Holder"):add_ref()
+        end
+        body = { of = r:get_address(), index = n, g = sdk.create_instance("via.physics.RequestSetCollider.RequestSetGroup"):add_ref() }
+        body.g:call("set_Resource", file); r:call("setRequestSetGroupsCount", n + 1); r:call("setRequestSetGroups", n, body.g); return
+    end
+    if him.f < from then return end
+    if not body.hit then
+        local u = r:call("getRequestSetUserData(System.UInt32, System.UInt32)", body.index, TACKLE); if not u then return end
+        for k, x in pairs(BODY) do u:set_field(k, x) end; body.hit = u:add_ref()
+    end
+    local hc = him.n:call("get_cachedHitController"); local own = hc:get_field("ColliderAssetIndex"); hc:set_field("ColliderAssetIndex", body.index)
+    local ok, x = pcall(hc.call, hc, "requestCollider", TACKLE, nil); hc:set_field("ColliderAssetIndex", own); if not ok then error(x) end
 end
 local function hear()                                    -- what is remembered already is put aside, so that a new press shows
     local t, kinds = him.c:call("getServantTrack", 0), nil; if not t then return end
@@ -117,13 +154,14 @@ re.on_pre_application_entry("UpdateBehavior", function()
         local n = v:call("get_nightmare"); local c = n and n:call("get_cachedServantController"); if not c then him = {}; slowed = nil; return end
         local a = c:get_address(); if him.addr ~= a then him = { addr = a }; slowed = nil end; him.c, him.n = c, n
         local l = c:call("get_cachedMotion"); l = l and l:call("getLayer", 0); him.layer = l; if not l then return end
-        him.bank, him.id, him.f, him.ride = l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), v:call("get_isRide") == true
-        hitSlow(him.ride and 1.0 or SLOW); if not him.go then pace() end; if him.ride then hear(); aim(v) else him.aim = nil end
+        local id, f = l:call("get_MotionID"), l:call("get_Frame"); him.df = id == him.id and math.min(math.max(f - (him.f or f), 0.0), 2.0) or 1.0      -- frames since the last look
+        him.bank, him.id, him.f, him.ride = l:call("get_MotionBankID"), id, f, v:call("get_isRide") == true
+        hitSlow(him.ride and 1.0 or SLOW); if not him.go then pace() end; if him.ride then hear(); aim(v) else him.aim, him.lock = nil, nil end
         local st = c:get_field(b("status")); if st == 1 and him.st ~= 1 then CHECK("he comes, special place: " .. tostring(him.special) .. ", kinds in this level: " .. (him.kinds or "?")); him.special = nil end; him.st = st
     end)
 end)
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if ok and v and him.c then guarded("leave", leave, v); guarded("leap", leap, v) end
+    local ok, v = pcall(getV); if ok and v and him.c then guarded("leave", leave, v); guarded("leap", leap, v); guarded("tackle", tackle) end
     if not him.kept then return end; him.kept = nil
     guarded("remember", function()
         local now = him.c:get_field(b("cancelReserveBit"))
@@ -134,15 +172,25 @@ sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantDevilTriggerCostActio
     local st = thread.get_hook_storage(); st.a = nil
     guarded("price", function() local a = sdk.to_managed_object(args[2]); local own = a:get_field("Cost"); if own < ALL then st.a, st.cost = a, own; a:set_field("Cost", own * CHEAPER) end end)
 end, function(r) local st = thread.get_hook_storage(); if st.a then st.a:set_field("Cost", st.cost); st.a = nil end; return r end)
--- turning: the game reads the speed right here, from the track of the motion
+-- turning: the game reads the speed right here, from the track of the motion, and with "Always" the stick from V. Aboard his attacks get their goal and their speed here
 sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantCommonAction"):get_method("updateHoming"), function(args)
-    local st = thread.get_hook_storage(); st.t, st.a = nil, nil; local aims = him.bank == 20 and him.aim; if him.bank ~= 1 and not aims then return end
+    local st = thread.get_hook_storage(); st.t, st.a = nil, nil; local hits = him.ride and him.bank == 20; if him.bank ~= 1 and not hits then return end
     guarded("turn", function()
         local a = sdk.to_managed_object(args[2]); local c = a:get_field(b("cachedServantController")); if not c or c:get_address() ~= him.addr then return end
-        local speed = TURN; if aims then if a:get_field("TargetHoming") ~= TARGET then return end; st.a = a; a:set_field("TargetHoming", ALWAYS); speed = AIMS[him.id] or 0.0 end
-        local t = c:call("getServantTrack", 0); local own = t and t:get_field("RotationSpeed"); if own and own > 0.0 and own < speed then st.t, st.own = t, own; t:set_field("RotationSpeed", speed) end
+        local t, speed, exact = c:call("getServantTrack", 0), TURN, false
+        if hits then
+            if a:get_field("TargetHoming") ~= TARGET then return end
+            local to, step = goal(), nil; if OWN[him.id] then step = swing(to) elseif not him.aim and not him.lock then return end
+            speed = AIMS[him.id] or 0.0; if step then to, speed, exact = to - math.rad(off(to) - step), 10.0, true end
+            local v = c:get_field(b("owner")); st.a, st.v, st.angle, st.push = a, v, v:get_field(b("inputAngle")), v:get_field(b("moveInputMagnitude"))
+            a:set_field("TargetHoming", ALWAYS); v:set_field(b("inputAngle"), to); v:set_field(b("moveInputMagnitude"), 1.0)      -- also when the stick has been let go
+        end
+        local own = t and t:get_field("RotationSpeed"); if own and own > 0.0 and (own < speed or exact) then st.t, st.own = t, own; t:set_field("RotationSpeed", speed) end
     end)
-end, function(r) local st = thread.get_hook_storage(); if st.a then st.a:set_field("TargetHoming", TARGET); st.a = nil end; if st.t then st.t:set_field("RotationSpeed", st.own); st.t = nil end; return r end)
+end, function(r)
+    local st = thread.get_hook_storage(); if st.a then st.a:set_field("TargetHoming", TARGET); st.v:set_field(b("inputAngle"), st.angle); st.v:set_field(b("moveInputMagnitude"), st.push); st.a = nil end
+    if st.t then st.t:set_field("RotationSpeed", st.own); st.t = nil end; return r
+end)
 
 -- the first punch turns round for a target more than 75 degrees off (20/1 left, 20/2 right): after the stick, if that is what he aims by. These two are the only ones of these conditions he has
 sdk.hook(sdk.find_type_definition("app.servant.ServantCheckStateBaseCondition"):get_method("evaluate"), function(args)
@@ -154,6 +202,19 @@ end, function(r)
         local d = off(him.aim); local x = c:get_field("Angle"):get_field("param").x; out = x > 0.0 and d >= 75.0 or x < 0.0 and d <= -75.0
     end)
     if type(out) == "boolean" then return sdk.to_ptr(out and 1 or 0) end; return r
+end)
+
+-- the leap: demons in Devil Trigger stay on their feet (K). The game takes 0.3 of a hit's points for them, and that would still fell the small ones
+sdk.hook(sdk.find_type_definition("app.HitController"):get_method("calcDamageReaction"), function(args)
+    local st = thread.get_hook_storage(); st.leapt = nil; if not body or not body.hit then return end
+    guarded("devil", function()
+        local info = sdk.to_managed_object(args[3]); local u = info:call("get_AttackUserData"); if not u or u:get_address() ~= body.hit:get_address() then return end
+        local who = sdk.to_managed_object(args[2]):get_field(b("cachedCharacter")); if not who then return end
+        local devil = who:get_field(b("systemStatus")):read_qword(0x10) & 0x400 ~= 0; if devil then info:set_field("DamageRateReaction", 0.0) end      -- SystemStatus.DevilTrigger
+        st.leapt, st.who = info, who:get_type_definition():get_name() .. (devil and " in Devil Trigger" or "")      -- CHECK
+    end)
+end, function(r)
+    local st = thread.get_hook_storage(); if st.leapt then local i = st.leapt; st.leapt = nil; guarded("told", function() CHECK(string.format("leap %d/%d frame %.0f: his body hits %s, %.0f points", him.bank, him.id, him.f, st.who, i:get_field("DamageReaction"))) end) end; return r      -- CHECK
 end)
 
 -- Special arrivals. The table gives each kind its priority (kinds of the same one are drawn), its timer and how many summonings it sits out after use; a place can have its own

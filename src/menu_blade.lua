@@ -35,7 +35,7 @@ local function step()
     if look then
         local body = shared.edge.look() and find(TITLE) and below(BODY); if mine and (not body or body:get_address() ~= mine.body:get_address()) then drop() end
         -- A mesh that gets its file before the game has loaded it stays empty for good (cold start, K's log: no materials, not ready); by the next look it is loaded, and a new object has it
-        if mine and mine.age > 2 and mine.mesh:call("get_MaterialNum") == 0 then drop(); tries = tries + 1 elseif mine and not mine.told then mine.told = true; say("on V's back, try %d, %d materials", tries, mine.mesh:call("get_MaterialNum")); tries = 1 end
+        if mine and mine.age > 2 and mine.mesh:call("get_MaterialNum") == 0 then drop(); tries = tries + 1 elseif mine then tries = 1 end
         if body and not mine and tries < 30 then make(body) end
     end
     if not mine then return end

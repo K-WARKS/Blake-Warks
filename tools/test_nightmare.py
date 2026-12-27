@@ -13,22 +13,28 @@ T = obj("Em5802ServantTrack", {}, { ComboAttackReserve=false, CommandAttackReser
 SLOWINFO = obj("HitSlowInfo", {}, { Rate=0.3 })
 LAYER = obj("layer", { get_MotionBankID=function() return M.bank end, get_MotionID=function() return M.id end, get_Frame=function() return M.f end, get_Speed=function() return M.speed end, set_Speed=function(x) M.speed=x end, changeMotion=function(b,i,f,n) DONE[#DONE+1]="idle blend "..n end })
 DONE, NODE, GAUGE = {}, "Combo.A-01", 2000.0; ORDER = obj("OrderInfo", { reset=function() ORDER.f.Action=""; DONE[#DONE+1]="reset" end }, { Enable=false, Type=5, Action="" }); AN = 0
-C = nil; C = obj("Em5802ServantController", { getServantTrack=function(i) assert(i==0); return T end, get_cachedMotion=obj("Motion", { getLayer=function(i) assert(i==0); return LAYER end }), set_cancelReserveBit=function(x) C.f[b"cancelReserveBit"]=x end },
+C = nil; C = obj("Em5802ServantController", { getServantTrack=function(i) assert(i==0); return T end, get_cachedMotion=obj("Motion", { getLayer=function(i) assert(i==0); return LAYER end }), set_cancelReserveBit=function(x) C.f[b"cancelReserveBit"]=x end, get_targetAngle=function() return GOAL or YAW end },
   { [b"cancelReserveBit"]=0, [b"status"]=0, [b"order"]=ORDER, CharacteristicParameter=obj("P", {}, { Damage=obj("D", {}, { HitSlow=SLOWINFO }) }) })
 OTHER = obj("Em5801ServantController", {})
 ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
+GROUPS, ADDED, ASKED = 1, 0, {}; HITDATA = obj("AttackUserData", {}, { DamageValue=600.0, GuardDmgValue=600.0, DmgReactionValue=350.0, DamageTypeLean=2, DamageTypeBlown=4, BlownTransType=3, HitStopTime=5.0, HitEffType=8, HitSeType=5, StylishPoint=500.0, HitDisableTime=600.0 }); HITDATA.add_ref=function(s) return s end
+HITS = obj("HitController", { requestCollider=function(id, x) ASKED[#ASKED+1] = { id, HITS.f.ColliderAssetIndex, M.f } end }, { ColliderAssetIndex=0 })
 Vector3f = { new=function(...) return { ... } end }; YAW = 0.0; FREE = 0.0
 PAD = obj("PadInput", {}, { [b"buttonOnFlags"]=0 }); TARGET = nil
 V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_padInput=function() return PAD end, get_lockOnTarget=function() return TARGET end, get_devilTriggerGauge=function() return GAUGE end, }, { [b"nightmareAppearNo"]=8, [b"moveInputMagnitude"]=0.0, [b"inputAngle"]=0.0 }); NM = obj("Em5802", { get_cachedServantController=function() return C end, [ACT]=function(a) DONE[#DONE+1]=a end,
   get_position=function() return { x=0, y=0, z=0 } end, setFreeAddPos=function(v) FREE = v[3] end,
-  get_GameObject=obj("GO", { get_Transform=obj("TR", { get_AxisZ=function() return { x=math.sin(YAW), y=0, z=math.cos(YAW) } end }), }) }, { [b"cachedTargetController"]=obj("TC", {}, { [b"TargetPosition"]={ x=0, y=0, z=5 } }), [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
-function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
+  get_cachedRequestSetCollider=obj("RSC", { getRequestSetGroupsCount=function() return GROUPS end, setRequestSetGroupsCount=function(n) GROUPS=n end, setRequestSetGroups=function(i, g) assert(i==GROUPS-1); ADDED=ADDED+1 end,
+    ["getRequestSetUserData(System.UInt32, System.UInt32)"]=function(i, id) assert(i==GROUPS-1 and id==88); return HITDATA end }),
+  get_cachedHitController=HITS, get_GameObject=obj("GO", { get_Transform=obj("TR", { get_AxisZ=function() return { x=math.sin(YAW), y=0, z=math.cos(YAW) } end }), }) }, { [b"cachedTargetController"]=obj("TC", {}, { [b"TargetPosition"]={ x=0, y=0, z=5 } }), [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
+C.f[b"owner"]=V; function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
 function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count, appearSettingList=list({ 1, 2 }) }) end
 CALC = { calc(3, 5.0, 0), calc(7, 20.0, 2), calc(1, 9.0, 1), calc(0, 0.0, 0) }
 ROWS = {}; for i, p in ipairs({ 3, 3, 10, 10, 10, 3, 8, 6, 6, 8, 3 }) do ROWS[i] = obj("Data", {}, { ActionType=i-1, Priority=p }) end
 MAN = obj("Manager", {}, { appearCalcDataList=list(CALC), appearUserData=obj("U", {}, { RoutineData=list(ROWS) }) })
 local store = {}; thread = { get_hook_storage=function() return store end }
-sdk = { typeof=function(t) return t end, create_managed_string=function(x) return x end, to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, to_ptr=function(x) return x end, get_managed_singleton=function() return MAN end,
+GROUP = obj("Group", { set_Resource=function(x) assert(x=="holder") end }); GROUP.add_ref=function(s) return s end
+sdk = { create_resource=function(k,p) FILE=p; if NOFILE then return nil end; return { add_ref=function(s) return s end, create_holder=function(_, h) assert(h==k.."Holder"); return { add_ref=function() return "holder" end } end } end, create_instance=function(t) assert(t=="via.physics.RequestSetCollider.RequestSetGroup"); return GROUP end,
+  typeof=function(t) return t end, create_managed_string=function(x) return x end, to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, to_ptr=function(x) return x end, get_managed_singleton=function() return MAN end,
   find_type_definition=function(t) return { get_method=function(s,m) return m end } end, hook=function(m,p,q) HK[m]={p,q} end }
 re = { on_application_entry=function(k,f) POST[#POST+1]=f end, on_pre_application_entry=function(k,f) PRE[#PRE+1]=f end, on_script_reset=function(f) RESET[1]=f end }
 function clear() for k, x in pairs(T.f) do T.f[k] = type(x)=="number" and 0.0 or false end end
@@ -79,13 +85,32 @@ expect('a fifth cheaper, Domination not', [price(250.0), price(3000.0)], [[200.0
 # --- step 2: the stick, the jump, arrivals
 L.execute("""RIDE=true; C.f[b"status"]=1; ORDER.f.Action=""; NODE="Combo.A-01.C"
 function stick(mag, deg, lock) V.f[b"moveInputMagnitude"]=mag; V.f[b"inputAngle"]=math.rad(deg); PAD.f[b"buttonOnFlags"]=lock and 0x10 or 0 end
-function homes(own) local a = obj("Action", {}, { [b"cachedServantController"]=C, TargetHoming=1 }); T.f.RotationSpeed=own; HK.updateHoming[1]({0, a}); local h, x = a.f.TargetHoming, T.f.RotationSpeed; HK.updateHoming[2](0); return { h, x, a.f.TargetHoming, T.f.RotationSpeed } end
+function homes(own) local a = obj("Action", {}, { [b"cachedServantController"]=C, TargetHoming=1 }); T.f.RotationSpeed=own; HK.updateHoming[1]({0, a}); SEEN=V.f[b"inputAngle"]; local h, x = a.f.TargetHoming, T.f.RotationSpeed; HK.updateHoming[2](0); return { h, x, a.f.TargetHoming, T.f.RotationSpeed } end
 function side(who, lo) local c = obj("Cond", {}, { [b"cachedEnemy"]=who, Angle=obj("P", {}, { param={ x=lo, y=lo + 105 } }) }); HK.evaluate[1]({0, c}); return HK.evaluate[2]("own") end""")
 st = ev('stick'); homes = lambda own: list(ev('homes')(own).values())
-st(0, 0); fr(20, 0, 1); expect('no stick: the target, as ever', homes(3.0), [1, 3.0, 1, 3.0])
+# the game's homing after what our hook leaves it with, and the motion's own swing: where a move ends that begins d degrees off its goal
+L.execute("""function strike(id, d, till, ours, own)
+  local swing = ({ { 0,0,0,0,0,33,70,107,143,177,180 }, { 0,0,-7,-30,-52,-75,-98,-121,-143,-166,-180 } })[id] or { 0,0,0,0,0,0,0,0,0,0,0 }
+  local function at(f) local i = math.floor(f / 10); return swing[i+1] + ((swing[i+2] or swing[i+1]) - swing[i+1]) * (f / 10 - i) end
+  local a = obj("Action", {}, { [b"cachedServantController"]=C, TargetHoming=1 }); YAW = 0.0; frame(1, 0, 0); if AIMED then V.f[b"inputAngle"] = math.rad(d) else GOAL = math.rad(d) end
+  for f = 0, till - 1 do
+    if LETGO == f then V.f[b"moveInputMagnitude"] = 0.0 end; frame(20, id, f); T.f.RotationSpeed = own or (f < 35 and 3.0 - 2.5 * f / 35 or 0.5); if ours then HK.updateHoming[1]({0, a}) end
+    local to = YAW; if a.f.TargetHoming == 1 then to = GOAL or YAW elseif V.f[b"moveInputMagnitude"] > 0.1 then to = V.f[b"inputAngle"] end
+    local e, r = (math.deg(to - YAW) + 180) % 360 - 180, T.f.RotationSpeed; YAW = YAW + math.rad(math.max(-r, math.min(r, e)) + at(f + 1) - at(f)); if ours then HK.updateHoming[2](0) end
+  end
+  local g = math.rad(d); YAW, GOAL, g = 0.0, nil, (math.deg(g - YAW) + 180) % 360 - 180; return g
+end""")
+strike = lambda *a: int(round(ev('strike')(*a)))
+st(0, 0, True)
+expect('punches out of a turn as the game has them, target 164 left, 134 right (in the game: -79, 92)', [abs(strike(1, 164, 93, False) + 79) < 10, abs(strike(2, -134, 95, False) - 92) < 10], [True, True])
+expect('   with lock-on they end where the target is, left', [abs(strike(1, d, 93, True)) <= 3 for d in (75, 100, 130, 164, 179)], [True] * 5); expect('   right', [abs(strike(2, -d, 95, True)) <= 9 for d in (75, 100, 130, 164, 179)], [True] * 5)
+expect('second and third punch, beams: lock-on turns him as quickly as the stick', [strike(10, 80, 56, True, 0.5), strike(20, 80, 89, True, 0.5), strike(1000, 40, 15, True, 0.3), strike(10, 80, 56, False, 0.5)], [0, 0, 0, 52])
+st(1, 0); L.execute('AIMED=true'); expect('the same after the stick', [abs(strike(1, 164, 93, True)) <= 3, strike(10, 80, 56, True, 0.5)], [True, 0])
+L.execute('LETGO=5'); st(1, 0); expect('   and when it is let go early', [strike(10, 80, 56, True, 0.5)], [0]); L.execute('LETGO=nil; AIMED=nil')
+st(0, 0); fr(1, 0, 0); fr(20, 0, 1); expect('no stick, no lock-on: the target, as ever', homes(3.0), [1, 3.0, 1, 3.0]); expect('V has his stick back', [ev('V.f[b"moveInputMagnitude"]'), ev('V.f[b"inputAngle"]')], [0, 0.0])
 st(1, 40); fr(20, 0, 2); expect('stick: after it, his own speed', homes(3.0), [2, 3.0, 1, 3.0]); st(0, 0); fr(20, 0, 9); expect('   kept while the move lasts', homes(0.5), [2, 0.5, 1, 0.5])
 fr(20, 10, 1); expect('   the next one is new', homes(0.5), [1, 0.5, 1, 0.5]); st(1, 40); fr(20, 10, 2); expect('   the second punch and the beams turn quicker', [homes(0.5), (fr(20, 1000, 3), homes(0.3))[1]], [[2, 1.5, 1, 0.5], [2, 3.0, 1, 0.3]]); expect('   but not where he is meant to stand', homes(0.0), [2, 0.0, 1, 0.0])
-st(1, 40, True); fr(20, 10, 3); expect('lock-on: the target', homes(0.5), [1, 0.5, 1, 0.5])
+st(1, 40, True); fr(20, 10, 3); L.execute('GOAL=1.0'); expect('lock-on: the target, not the stick, as quickly', [homes(0.5), round(ev('SEEN'), 3), round(ev('V.f[b"inputAngle"]'), 3)], [[2, 1.5, 1, 0.5], 1.0, 0.698]); L.execute('GOAL=nil')
 side = ev('side'); st(1, 120); fr(1, 0, 5); expect('turning punch: left, not right', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [1, 0]); st(1, 10); fr(1, 0, 6); expect('   ahead: neither', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [0, 0]); expect('   others ask for themselves', side(ev('OTHER'), 75.0), 'own')
 st(0, 0); fr(1, 0, 7); expect('   without the stick the game answers', side(ev('NM'), 75.0), 'own')
 def jump(want, target=None):
@@ -96,7 +121,17 @@ def jump(want, target=None):
 expect('jump: the slider; to the target if it is nearer; past none', [jump(7.5), jump(4.4), jump(10.0), jump(7.5, 5.0), jump(7.5, 20.0)], [7.5, 4.4, 10.0, 4.7, 7.5]); L.execute('TARGET=nil')
 st(0, 0); expect('arrival: one press remembered from mounting on', [fr(10, 0, 100, N, 1), fr(10, 0, 200, N, 1), fr(10, 0, 349)], [0, 1, 1]); fr(10, 0, 350); expect('   done as soon as he stands', [ev('T.f.AllStart'), bits(0) or ev('C.f[b"cancelReserveBit"]')], [True, 0])
 fr(10, 202, 80); expect('   out of a portal, too', ev('T.f.AllStart'), True); L.execute('RIDE=false'); fr(10, 0, 360); expect('   not on foot', ev('T.f.AllStart'), False)
+# --- his body in a leap
+asked = lambda: [list(x.values()) for x in ev('ASKED').values()]
+L.execute('RIDE=true; ASKED={}; ADDED=0; GROUPS=1; LOG={}; body0=HITS.f.ColliderAssetIndex'); fr(1, 0, 0); [fr(0, 1100, f) for f in range(0, 109)]; fr(0, 1120, 0); a = asked()
+expect('leap: his body hits from the ground on until he lands, once put beside his own file', [ev('ADDED'), a[0], a[-1], len(a), ev('HITS.f.ColliderAssetIndex')], [1, [88, 1, 47], [88, 1, 108], 62, 0])
+expect('   what it does', [ev('HITDATA.f.' + k) for k in ('DmgReactionValue', 'DamageValue', 'DamageTypeBlown', 'BlownTransType', 'HitDisableTime')], [300.0, 60.0, 4, 1, 120.0]); expect('   the file', ev('FILE'), 'Collision/CharacterCollider/Enemy/em5802_UBW_Leap.rcol')
+L.execute('ASKED={}'); [fr(0, 1000, f) for f in (0, 46, 47)]; fr(0, 1010, 0); fr(0, 1020, 0); fr(20, 0, 60); expect('   jump up: too, not on the ground', [x[2] for x in asked()], [47, 0])
+L.execute("""function hurt(dt, ours) local who = obj("Em0000", {}, { [b"systemStatus"]={ read_qword=function(s, o) assert(o==0x10); return dt and 0x401 or 1 end } }); who.get_type_definition=function() return { get_name=function() return "Em0000" end } end
+  local i = obj("DamageInfo", { get_AttackUserData=function() return ours and HITDATA or T end }, { DamageRateReaction=1.0, DamageReaction=300.0 }); HK.calcDamageReaction[1]({ 0, obj("HC", {}, { [b"cachedCharacter"]=who }), i }); HK.calcDamageReaction[2](0); return i.f.DamageRateReaction end""")
+expect('   knocks over whoever is not in Devil Trigger; other hits are left alone', [ev('hurt(false, true)'), ev('hurt(true, true)'), ev('hurt(true, false)')], [1.0, 0.0, 1.0])
 L.execute('RIDE=true'); fr(1, 0, 0); L.execute('RESET[1]()'); expect('script reset', [ev('SLOWINFO.f.Rate'), ev('M.speed')], [0.3, 1.0])
-L.execute('NM=nil'); fr(1, 0, 0); L.execute('getV=function() end'); fr(1, 0, 0)
+L.execute('NM0=NM; NM=nil'); fr(1, 0, 0); L.execute('getV=function() end'); fr(1, 0, 0)
 L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end }; MENU()'); expect('menu', ev('HIT'), 1)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
+L.execute('getV=function() return V end; NM=NM0'); L.execute('NOFILE=true; LOG={}; ASKED={}; MENU2 = (function() ' + src + '\nend)()'); fr(1, 0, 0); [fr(0, 1100, f) for f in range(0, 109)]; expect('the file is missing: said once, the rest goes on', [len([x for x in ev('LOG').values() if 'file not found' in x]), round(ev('FREE'), 3) > 0], [1, True])

@@ -1,8 +1,8 @@
--- MIRAGE EDGE IN THE MAIN MENU (K): on V's back there, too, in the place and the colour it has in the game.
--- The title screen and the main menu are one scene (titlemenu.scn, its object TitleMenuManager), in which V stands as pl0200_ev. In cutscenes he has the same name, so it is asked for the scene first.
+-- MIRAGE EDGE ON THE TITLE SCREEN (K): on V's back there, too, in the place and the colour it has in the game.
+-- Three objects are called pl0200_ev: V on the title screen (titlemenu.scn, in its folder m63_100c: m63_100c_Root > Character), the one of the menus behind it (MenuEnv_pl0200) and the one of the character select. findGameObject gives any of them, so the title's is looked for from its root down.
 -- Only the blade's mesh with its material, both the game's own: the weapon's prefab brings a HitController, colliders and more that belong into a mission. No aura for that reason.
 local MESH, SKIN = "Character/Weapon/wp08_001/wp08_001_00.mesh", "Character/Weapon/wp08_001/wp08_001_Astral.mdf2"
-local TITLE, BODY, EVERY = "TitleMenuManager", "pl0200_ev", 20      -- EVERY: frames between two looks
+local TITLE, BODY, EVERY = "TitleMenuManager", { "m63_100c_Root", "Character", "pl0200_ev" }, 20      -- EVERY: frames between two looks
 local mine, frames, told, held = nil, 0, false, {}       -- { go, mesh, body, shown, age }
 local function say(fmt, ...) log.info(string.format("[UBW menu] " .. fmt, ...)) end
 local function holder(kind, path)
@@ -11,6 +11,14 @@ local function holder(kind, path)
 end
 local function scene() return sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene") end
 local function find(name) local s = scene(); return s and s:call("findGameObject(System.String)", name) end
+local function below(names)                              -- the first by its name in the scene, the others each among the children of the one before
+    local go = find(names[1])
+    for i = 2, #names do
+        local t = go and go:call("get_Transform"):call("get_Child"); go = nil
+        while t do local x = t:call("get_GameObject"); if x:call("get_Name") == names[i] then go = x; break end; t = t:call("get_Next") end
+    end
+    return go
+end
 local function valid(go) local ok, x = pcall(go.call, go, "get_Valid"); return ok and x == true end
 local function drop() local x = mine; mine = nil; if x and valid(x.go) then sdk.find_type_definition("via.GameObject"):get_method("destroy(via.GameObject)"):call(nil, x.go) end end
 local function make(body)
@@ -20,13 +28,13 @@ local function make(body)
     local mesh = go:call("createComponent(System.Type)", sdk.typeof("via.render.Mesh")); if not mesh then error("no mesh") end; mine.mesh = mesh:add_ref()
     mesh:call("set_DrawDefault", false); mesh:call("setMesh", holder("via.render.MeshResource", MESH)); mesh:call("set_Material", holder("via.render.MeshMaterialResource", SKIN))
     local t = go:call("get_Transform"); t:call("set_Parent", tr); t:call("set_ParentJoint", "Chest"); t:call("set_LocalPosition", Vector3f.new(back.x, back.y, back.z)); t:call("set_LocalRotation", Quaternion.new(table.unpack(back.q)))
-    say("on V's back")
+    say("on V's back, %s", tostring(body:call("get_Draw")))
 end
 local function step()
     frames = frames + 1; local look = frames % EVERY == 0
     if mine and not (valid(mine.go) and valid(mine.body)) then drop() end
     if look then
-        local body = shared.edge.look() and find(TITLE) and find(BODY); if mine and (not body or body:get_address() ~= mine.body:get_address()) then drop() end
+        local body = shared.edge.look() and find(TITLE) and below(BODY); if mine and (not body or body:get_address() ~= mine.body:get_address()) then drop() end
         if body and not mine then make(body) end
     end
     if not mine then return end

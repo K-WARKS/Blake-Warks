@@ -1,11 +1,11 @@
 """Mirage Edge behind V in the pictures of the character select (ui2100_30 to 34): the game's own mesh, on his back as in play, as seen in each picture.
 usage: python3 blade_art.py <kit folder> <folder with the pictures as .png> <out folder> [strength ...]      needs outcs.tar and outmm.tar in the kit (sh/), out56.tar for the shoulders
-A picture: where his shoulders are (pixels), which way his chest looks (degrees, + to the right of the picture), pixels to the metre"""
+A picture: where his shoulders are (pixels), which way his chest looks (degrees, + to the right of the picture), pixels to the metre: he is 818 pixels tall in 30, and 1.92 m on the title screen (his head's joint at 1.72, his hair 0.2 over it)"""
 import os, struct, sys, numpy as np
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'), os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'model')]
 from mot import *; from PIL import Image, ImageFilter
 import cv2
-ART = {30: ((444, 242), (605, 284), -18, 447), 31: ((452, 270), (585, 305), 25, 447), 32: ((468, 319), (580, 334), -15, 430), 33: ((468, 319), (580, 334), -15, 430), 34: ((413, 242), (616, 284), -12, 470)}
+ART = {30: ((444, 242), (605, 284), -18, 426), 31: ((452, 270), (585, 305), 25, 426), 32: ((468, 319), (580, 334), -15, 410), 33: ((468, 319), (580, 334), -15, 410), 34: ((413, 242), (616, 284), -12, 448)}
 BACK = np.array([.145, .229, -.125]), np.array([-.096, -.731, .67, .088])      # its place on the joint Chest (src/mirage_edge.lua), x y z w
 LOW, HIGH = np.array([.133, .036, .514]), np.array([.42, .3, 1.])              # the glow in V's violet (LOOKS)
 GOLD = np.array([.30, .17, .03]), np.array([1., .78, .34])                     # 34, the EX colour, is all gold

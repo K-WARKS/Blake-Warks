@@ -28,7 +28,7 @@ local function make(body)
     local mesh = go:call("createComponent(System.Type)", sdk.typeof("via.render.Mesh")); if not mesh then error("no mesh") end; mine.mesh = mesh:add_ref()
     mesh:call("set_DrawDefault", false); mesh:call("setMesh", holder("via.render.MeshResource", MESH)); mesh:call("set_Material", holder("via.render.MeshMaterialResource", SKIN))
     local t = go:call("get_Transform"); t:call("set_Parent", tr); t:call("set_ParentJoint", "Chest"); t:call("set_LocalPosition", Vector3f.new(back.x, back.y, back.z)); t:call("set_LocalRotation", Quaternion.new(table.unpack(back.q)))
-    say("on V's back, %s", tostring(body:call("get_Draw")))
+    say("on V's back")
 end
 local function step()
     frames = frames + 1; local look = frames % EVERY == 0

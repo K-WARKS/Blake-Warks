@@ -53,7 +53,7 @@ local function hold()                                    -- at the end of the fr
     for i, axis in ipairs({ "get_AxisX", "get_AxisY", "get_AxisZ" }) do local a = t:call(axis); miss[i] = (f.x - h.x) * a.x + (f.y - h.y) * a.y + (f.z - h.z) * a.z + GRIP[i]; off = off + miss[i] ^ 2 end
     off = math.sqrt(off); if off > FAR then glide.busy = (glide.busy or 0) + 1; return end
     local by = glide.by; for i = 1, 3 do by[i] = math.max(-FAR, math.min(FAR, by[i] + GAIN * miss[i])) end
-    glide.moved = math.max(glide.moved or 0.0, math.sqrt(by[1] ^ 2 + by[2] ^ 2 + by[3] ^ 2)); if glide.f > 30 then glide.off = math.max(glide.off or 0.0, off) end      -- CHECK
+    glide.moved = math.max(glide.moved or 0.0, math.sqrt(by[1] ^ 2 + by[2] ^ 2 + by[3] ^ 2)); glide.n = (glide.n or 0) + 1; if glide.n > 15 and off > (glide.off or 0.0) then glide.off, glide.when = off, glide.f end      -- CHECK
     local _, roll = pcall(function() return math.abs(math.deg(g:get_field("<cachedBankJointOw>k__BackingField"):get_field("overwriteAngle").z)) end); if type(roll) == "number" then glide.roll = math.max(glide.roll or 0.0, roll) end      -- CHECK
 end
 re.on_application_entry("LateUpdateBehavior", function() if glide then guarded("hold", hold) end end)
@@ -63,7 +63,7 @@ re.on_pre_application_entry("UpdateMotion", function()
     guarded("loop", function()
         local v = getV(); local n = v and node(v) or ""
         if n:sub(1, 6) ~= "Glide." then
-            if v and glide.moved then L("CHECK glide, %d frames: V moved by up to %.2f m to keep his hand on the foot, at most %.2f m off; Griffon rolled up to %.0f degrees; busy hand: %d frames", glide.f, glide.moved, glide.off or 0.0, glide.roll or 0.0, glide.busy or 0) end
+            if v and glide.moved then L("CHECK glide, %d frames: V moved by up to %.2f m to keep his hand on the foot, at most %.2f m off (frame %d); Griffon rolled up to %.0f degrees; busy hand: %d frames", glide.f, glide.moved, glide.off or 0.0, glide.when or 0, glide.roll or 0.0, glide.busy or 0) end
             glide = nil; return
         end
         local l = v:call("get_cachedMotion"):call("getLayer", 0); if l:call("get_MotionBankID") ~= 0 then return end

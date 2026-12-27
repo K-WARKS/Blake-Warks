@@ -4,20 +4,16 @@
 --           Turning on the spot goes faster, and so do the steps that belong to it (they are at 0.9 m/s, his walk at 1.46), so that he doesn't creep out of it.
 --           Without lock-on he strikes where the stick points, with it at his target (the game: always at whatever it takes for his target), and turns to either as quickly. A jump forward goes further, with lock-on no further than to the target.
 --           The two punches out of a turn end where he aims. The game's go 60 to 170 degrees past it: the motion swings him round by 180, and the game turns him to his target on top of that.
+--           Rook Lift (K, 2026-12-27): lock-on + back + B, the uppercut of Combo A at once. The game has no command for back + B, it would begin the combo. So the press goes the game's way, with its windows and its memory, and the combo it begins is swapped for the uppercut.
 --   Always: in a leap his body knocks over whom it touches (K), but for demons in Devil Trigger: a hit of our own, build/build_leap.py. The game's jump only hits where he lands.
 --           As he arrives he takes orders as soon as he stands, one is remembered before that; the game waits until he has straightened up.
 --   Unsummoned by hand (K): his blow still lands, or the beam ends, then he goes, without the recovery; the game makes him wait for that. With the DT used up he finishes as ever. His moves cost a fifth less DT, Domination keeps its three bars.
 --   Always: he turns faster while he walks (the game's: 0.45 degrees a frame, 0.25 in the first steps), and walks faster, the whole motion, so that his feet don't slide.
 --   A special arrival (through a wall, from the ceiling, as a meteorite ...) goes before a plain one wherever V stands in the area of one: the game lets most of them out only every second or third time.
 local tune = state.nightmare or {}; state.nightmare = tune
-tune.turn, tune.spot, tune.walk, tune.way = nil, nil, nil, nil      -- settled (K)
+tune.turn, tune.spot, tune.walk, tune.way, tune.throw = nil, nil, nil, nil, nil      -- settled (K)
 local TURN, SPOT, WALK = 1.0, 1.6, 1.25                  -- degrees a frame while he walks (the game's: 0.45, 0.25 in the first steps); turning on the spot and walking, times the game's
 if type(tune.jump) ~= "number" then tune.jump = 7.5 end      -- metres
-local THROWS = {                                         -- how his leap throws demons, for K to pick; Hell Caina: metres until it touches down, and with the slide in its own landing after that (his run of v0.37.0: size M, 6 and 10)
-    { "short: 2 m, 6 with the slide", { DamageTypeBlown = 4, BlownTransType = 0, CustomTransScaleParamID = 102 } },      -- size S; 102: 0.4 of the way (the game's table, made for Nero's Helm Breaker)
-    { "middle: 5 m, 9 with the slide", { DamageTypeBlown = 4, BlownTransType = 0, CustomTransScaleParamID = -1 } },
-    { "slammed down where it stands", { DamageTypeBlown = 6, BlownTransType = 0, CustomTransScaleParamID = -1 } } }      -- as his landing does it (Slam)
-if type(tune.throw) ~= "number" or not THROWS[tune.throw] then tune.throw = 1 end
 local function b(k) return "<" .. k .. ">k__BackingField" end
 local C, M, N, J = "ComboAttackReserve", "CommandAttackReserve", "NormalAttackReserve", "JumpReserve"
 local HEARS = {                                          -- bank, motion: lands, may act (the game's own), and what may follow there
@@ -31,11 +27,19 @@ local HEARS = {                                          -- bank, motion: lands,
 local AIMS = { [10] = 1.5, [20] = 1.5, [1000] = 3.0, [1010] = 3.0, [1050] = 3.0 }      -- bank 20: degrees a frame after the stick, where the game's own turning (0.5; beams about 15 degrees in all) is not enough
 local OWN = {                                            -- bank 20: how far the punches out of a turn have swung him round by themselves, every 10 frames (his left is positive)
     [1] = { 0, 0, 0, 0, 0, 33, 70, 107, 143, 177, 180 }, [2] = { 0, 0, -7, -30, -52, -75, -98, -121, -143, -166, -180 } }
+local LIFT = {                                           -- Combo A 3 (20/20) by itself
+    from = 40.0, blend = 12.0, strikes = 89, till = 85.0, turn = 2.0,      -- begun with the fist drawn back: strikes after 0.8 s, not 1.5 (K). Turns to the target until its fist comes up, 2 degrees a frame: 90 in all
+    free = 104,                                          -- from here on he may do anything but walk (the game: 165)
+    hit = 32, worth = { DamageValue = 250.0, GuardDmgValue = 250.0, BlownTransType = 1 },      -- damage and price of his first punch; size M: a Hell Caina goes 3.7 m up (the combo's third hit: 550, L, 8.3 m)
+    price = 250.0,
+    left = 10.0, leftBlend = 14.0 }                      -- B after it: the left punch (Combo A 2) from this frame on, so that it meets the demon on its way down
+local ATTACK, BACK = 0x1000, 45.0                        -- PadInput: V's B; the stick's angle, as the game's own commands take it
 local LOCKON, ALWAYS, TARGET = 0x10, 2, 1                -- PadInput; ServantCommonAction.HomingType: Always follows the stick aboard
 local FILE, SHAPES, TACKLE = "Collision/CharacterCollider/Enemy/em5802_UBW_Leap.rcol", "via.physics.RequestSetColliderResource", 88      -- his body in a leap: along both legs from foot to chest, 1.3 m thick, and a ball at the chest
 local AIRBORNE = { [1000] = 47, [1010] = 0, [1100] = 47 }      -- bank 0: jump up, its fall, jump forward: off the ground from here on
--- 300 points (K): small demons fall at 50, middle ones at 150, strong ones at 200, Proto Angelo at 250; Nobody (400) and bosses stand. Half the damage of his landing. Once in a leap
-local BODY = { DamageValue = 60.0, GuardDmgValue = 60.0, DmgReactionValue = 300.0, DamageTypeLean = 2, HitStopTime = 3.0, HitEffType = 7, HitSeType = 4, StylishPoint = 300.0, HitDisableTime = 120.0 }
+-- 300 points (K): small demons fall at 50, middle ones at 150, strong ones at 200, Proto Angelo at 250; Nobody (400) and bosses stand. Half the damage of his landing. Once in a leap.
+-- Thrown short (K, of three): size S and 0.4 of the way (102, an entry of the game's table, made for Nero's Helm Breaker): a Hell Caina is down after 2 m and slides 4 more, in its own landing
+local BODY = { DamageValue = 60.0, GuardDmgValue = 60.0, DmgReactionValue = 300.0, DamageTypeLean = 2, DamageTypeBlown = 4, BlownTransType = 0, CustomTransScaleParamID = 102, HitStopTime = 3.0, HitEffType = 7, HitSeType = 4, StylishPoint = 300.0, HitDisableTime = 120.0 }
 local OFF, LANDS, PACE, REST = 47, 109, 0.0609, 0.66     -- jump forward (0/1100): off the ground, down, metres a frame meanwhile, and what he has covered before
 local LANDED = {                                         -- bank, motion: from here on the blow has landed (or the beam is over). In a motion of these banks that is missing here he doesn't leave: a wind-up, a fall, a beam
     [20] = { [0] = 90, [1] = 121, [2] = 125, [10] = 80, [20] = 98, [52] = 60, [120] = 12, [1000] = 52, [1010] = 52, [1050] = 67, [2020] = 5 },
@@ -50,6 +54,7 @@ local TURNED, STEPS = 72, 1.5                            -- the turn on the spot
 local CHEAPER, ALL = 0.8, 3000.0                         -- the price of his moves; Domination's
 local RETREAT, GOING = 5, 3                              -- OrderInfo.OrderType, ServantController.Status: setOrder sets both at once
 local ACT = "setAction(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
+local FULL = "setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
 local VIEW, NEAR = 90.0, 8.0                             -- the camera turns to him as he arrives if he is this near to its view (degrees; the game's 45) and at least this far off (metres; 12.5 to 18)
 local him, slowed = {}, nil
 local file, body = nil, nil                              -- our hits; the last Nightmare's: { of, index, hit }
@@ -125,6 +130,37 @@ local function leap(v)
     local step = math.min(math.max(him.f - j.f, 0.0), 4.0) * PACE * j.k; j.f = him.f
     local z = him.n:call("get_GameObject"):call("get_Transform"):call("get_AxisZ"); him.n:call("setFreeAddPos", Vector3f.new(z.x * step, 0.0, z.z * step))      -- goes the way of his own steps, so walls stop him
 end
+-- Rook Lift. him.back: the last B was pressed with lock-on and back; him.lift: the uppercut runs, or is about to
+local function unlift() local l = him.lift; him.lift = nil; if l and l.old then for k, x in pairs(l.old) do pcall(l.hit.set_field, l.hit, k, x) end end end
+local function swap(state, from, blend) him.n:call(FULL, sdk.create_managed_string(state), 0, from, blend, 1, 0, true, true, false, 0); him.paid, him.awaits, him.node = 5, 5, state end      -- what it takes the place of has been paid for already; it may take a few frames until he is there
+local function lift()
+    unlift(); local l = { age = 0 }; him.lift = l; swap("Combo.A-03", LIFT.from, LIFT.blend)
+    local hc = him.n:call("get_cachedHitController"); local u = him.n:call("get_cachedRequestSetCollider"):call("getRequestSetUserData(System.UInt32, System.UInt32)", hc:get_field("ColliderAssetIndex"), LIFT.hit); if not u then error("no hit " .. LIFT.hit) end
+    l.hit, l.old = u:add_ref(), {}; for k, x in pairs(LIFT.worth) do local o = u:get_field(k); l.old[k] = type(o) == "number" and o or o:get_field("value__"); u:set_field(k, x) end
+end
+local function pressed(v)                                -- before the game acts on it, and after
+    local pad = v:call("get_padInput"); local on = pad:get_field(b("buttonOnFlags")); local down = on & ATTACK ~= 0
+    if down and not him.b then him.back = him.ride and on & LOCKON ~= 0 and pad:call("isBackInput", BACK) == true; him.since = 0 end; him.b = down
+end
+local STARTS = { "^Combo%.A%-01", "^Combo%.A%-02$", "^Combo%.A%-03$", "^Combo%.B%-01%.Start$" }      -- what a B can begin
+local function combo(v)                                  -- once the game has begun what the press asked for
+    pressed(v); local at = nodeOf(him.n)
+    if him.awaits then if at ~= him.node and him.awaits > 1 then him.awaits = him.awaits - 1; return end; him.awaits = nil end
+    local new = him.node ~= nil and at ~= him.node; him.node = at; if not new or not him.ride then return end
+    local begun = false; for _, x in ipairs(STARTS) do if at:find(x) then begun = true end end; if not begun then return end
+    if him.back then him.back = false; CHECK(string.format("Rook Lift in place of %s, %d frames after the press", at, him.since or -1)); lift()
+    elseif him.lift and at:find(STARTS[1]) then CHECK(string.format("Rook Lift: B after it at frame %.0f, the left punch", him.f)); unlift(); swap("Combo.A-02", LIFT.left, LIFT.leftBlend) end
+end
+local function open()                                    -- the game's own windows, which its commands and the thinking behind him read
+    local l = him.lift; if l and l.seen and him.bank == 20 and him.id == 20 and him.f >= LIFT.free then local t = him.c:call("getServantTrack", 0); if t then for _, k in ipairs({ "NormalAttackStart", "CommandAttackStart", "JumpStart" }) do t:set_field(k, true) end end end
+end
+local function lifting()                                 -- each frame, before the game
+    if him.paid then him.paid = him.paid > 1 and him.paid - 1 or nil end; if him.since then him.since = him.since + 1 end
+    local l = him.lift; if not l then return end; l.age = l.age + 1
+    if him.bank == 20 and him.id == 20 then
+        if him.f < LIFT.strikes then l.seen = true end; open()
+    elseif l.seen or l.age > 10 then unlift() end
+end
 local function tackle()                                  -- his body in a leap
     local from = him.bank == 0 and AIRBORNE[him.id]; if not from or failed.tackle then return end
     local r = him.n:call("get_cachedRequestSetCollider"); local n = r:call("getRequestSetGroupsCount")
@@ -139,7 +175,7 @@ local function tackle()                                  -- his body in a leap
     if him.f < from then return end
     if not body.hit then
         local u = r:call("getRequestSetUserData(System.UInt32, System.UInt32)", body.index, TACKLE); if not u then return end
-        for k, x in pairs(BODY) do u:set_field(k, x) end; for k, x in pairs(THROWS[tune.throw][2]) do u:set_field(k, x) end; body.hit = u:add_ref()
+        for k, x in pairs(BODY) do u:set_field(k, x) end; body.hit = u:add_ref()
     end
     local hc = him.n:call("get_cachedHitController"); local own = hc:get_field("ColliderAssetIndex"); hc:set_field("ColliderAssetIndex", body.index)
     local ok, x = pcall(hc.call, hc, "requestCollider", TACKLE, nil); hc:set_field("ColliderAssetIndex", own); if not ok then error(x) end
@@ -147,7 +183,7 @@ end
 local function hear()                                    -- what is remembered already is put aside, so that a new press shows
     local t, kinds = him.c:call("getServantTrack", 0), nil; if not t then return end
     if him.bank == 1 and him.id >= 8000 then if not t:get_field("AllStart") then kinds = { 0, 0, M } end          -- turning on the spot: punch and jump he takes at once, the rest once he may walk on
-    else local m = HEARS[him.bank]; m = m and m[him.id]; if m and him.f >= m[1] and him.f < m[2] then kinds = m end end
+    else local m = HEARS[him.bank]; m = m and m[him.id]; if m and him.f >= m[1] and him.f < (him.lift and him.id == 20 and him.bank == 20 and LIFT.free or m[2]) then kinds = m end end
     if him.bank == 10 and HEARS[10][him.id] and him.f >= HEARS[10][him.id][2] then t:set_field("AllStart", true) end      -- he stands: orders, and the stick
     if not kinds then return end
     for i = 3, #kinds do t:set_field(kinds[i], true) end
@@ -161,12 +197,13 @@ re.on_pre_application_entry("UpdateBehavior", function()
         local l = c:call("get_cachedMotion"); l = l and l:call("getLayer", 0); him.layer = l; if not l then return end
         local id, f = l:call("get_MotionID"), l:call("get_Frame"); him.df = id == him.id and math.min(math.max(f - (him.f or f), 0.0), 2.0) or 1.0      -- frames since the last look
         him.bank, him.id, him.f, him.ride = l:call("get_MotionBankID"), id, f, v:call("get_isRide") == true
-        hitSlow(him.ride and 1.0 or SLOW); if not him.go then pace() end; if him.ride then hear(); aim(v) else him.aim, him.lock = nil, nil end
+        hitSlow(him.ride and 1.0 or SLOW); if not him.go then pace() end; pressed(v); lifting(); if him.ride then hear(); aim(v) else him.aim, him.lock = nil, nil end
         local st = c:get_field(b("status")); if st == 1 and him.st ~= 1 then CHECK("he comes, special place: " .. tostring(him.special) .. ", kinds in this level: " .. (him.kinds or "?")); him.special = nil end; him.st = st
     end)
 end)
+re.on_application_entry("UpdateMotion", function() if him.lift then guarded("open", open) end end)      -- the motion has just written its own
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if ok and v and him.c then guarded("leave", leave, v); guarded("leap", leap, v); guarded("tackle", tackle) end
+    local ok, v = pcall(getV); if ok and v and him.c then guarded("lift", combo, v); guarded("leave", leave, v); guarded("leap", leap, v); guarded("tackle", tackle) end
     if not him.kept then return end; him.kept = nil
     guarded("remember", function()
         local now = him.c:get_field(b("cancelReserveBit"))
@@ -175,7 +212,8 @@ re.on_application_entry("UpdateBehavior", function()
 end)
 sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantDevilTriggerCostAction"):get_method("start"), function(args)      -- only he has them
     local st = thread.get_hook_storage(); st.a = nil
-    guarded("price", function() local a = sdk.to_managed_object(args[2]); local own = a:get_field("Cost"); if own < ALL then st.a, st.cost = a, own; a:set_field("Cost", own * CHEAPER) end end)
+    guarded("price", function() local a = sdk.to_managed_object(args[2]); local own = a:get_field("Cost"); if own >= ALL then return end
+        st.a, st.cost = a, own; a:set_field("Cost", him.paid and 0.0 or (him.back and (own == 450.0 or own == 550.0) and LIFT.price or own) * CHEAPER); him.paid = nil end)
 end, function(r) local st = thread.get_hook_storage(); if st.a then st.a:set_field("Cost", st.cost); st.a = nil end; return r end)
 -- turning: the game reads the speed right here, from the track of the motion (which has an end: 35 of the first punches, 29 of the second, 49 of the third; after it the speed is 0, so the swing out of a turn needs its own), and with "Always" the stick from V. Aboard his attacks get their goal and their speed here
 sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantCommonAction"):get_method("updateHoming"), function(args)
@@ -185,7 +223,9 @@ sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantCommonAction"):get_me
         local t, speed, exact = c:call("getServantTrack", 0), TURN, false
         if hits then
             if a:get_field("TargetHoming") ~= TARGET then return end
-            local to, step = goal(), nil; if OWN[him.id] then step = swing(to) elseif not him.aim and not him.lock then return end
+            local to, step = goal(), nil
+            if him.lift and him.id == 20 then to = c:call("get_targetAngle"); step = him.f < LIFT.till and math.max(-LIFT.turn, math.min(LIFT.turn, off(to))) * him.df or 0.0      -- never after the stick, which is held back
+            elseif OWN[him.id] then step = swing(to) elseif not him.aim and not him.lock then return end
             speed = AIMS[him.id] or 0.0; if step then to, speed, exact = to - math.rad(off(to) - step), 10.0, true end
             local v = c:get_field(b("owner")); st.a, st.v, st.angle, st.push = a, v, v:get_field(b("inputAngle")), v:get_field(b("moveInputMagnitude"))
             a:set_field("TargetHoming", ALWAYS); v:set_field(b("inputAngle"), to); v:set_field(b("moveInputMagnitude"), 1.0)      -- also when the stick has been let go
@@ -219,7 +259,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("calcDamageRea
         st.leapt, st.who = info, who:get_type_definition():get_name() .. (devil and " in Devil Trigger" or "")      -- CHECK
     end)
 end, function(r)
-    local st = thread.get_hook_storage(); if st.leapt then local i = st.leapt; st.leapt = nil; guarded("told", function() CHECK(string.format("leap %d/%d frame %.0f: his body hits %s, %.0f points, thrown %s/%s/%s", him.bank, him.id, him.f, st.who, i:get_field("DamageReaction"), tostring(body.hit:get_field("DamageTypeBlown")), tostring(body.hit:get_field("BlownTransType")), tostring(body.hit:get_field("CustomTransScaleParamID")))) end) end; return r      -- CHECK
+    local st = thread.get_hook_storage(); if st.leapt then local i = st.leapt; st.leapt = nil; guarded("told", function() CHECK(string.format("leap %d/%d frame %.0f: his body hits %s, %.0f points", him.bank, him.id, him.f, st.who, i:get_field("DamageReaction"))) end) end; return r      -- CHECK
 end)
 
 -- Special arrivals. The table gives each kind its priority (kinds of the same one are drawn), its timer and how many summonings it sits out after use; a place can have its own
@@ -248,12 +288,10 @@ sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("Requ
         each(l:get_field("CameraParameterList"), function(x) for _, k in ipairs({ "GroundParameter", "AirParameter" }) do local p = x:get_field(k); if p then p:set_field("PermissionAngle", VIEW); p:set_field("PermissionDistanceMin", NEAR) end end end); seen = l:get_address()
     end)
 end, function(r) return r end)
-re.on_script_reset(function() pcall(hitSlow, SLOW); if him.go then pcall(function() him.layer:call("set_Speed", 1.0) end) end; if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
+re.on_script_reset(function() pcall(hitSlow, SLOW); pcall(unlift); if him.go then pcall(function() him.layer:call("set_Speed", 1.0) end) end; if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
 
 return function()
     if not imgui.tree_node("Nightmare") then return end
     local c, x = imgui.slider_float("Jump (metres, the game's: 4.4)", tune.jump, 4.4, 10.0, "%.1f"); if c then tune.jump = x; save() end
-    local names = {}; for i, t in ipairs(THROWS) do names[i] = t[1] end
-    c, x = imgui.combo("His leap throws demons", tune.throw, names); if c and THROWS[x] then tune.throw = x; save(); if body and body.hit then pcall(function() for k, y in pairs(THROWS[x][2]) do body.hit:set_field(k, y) end end) end end
     imgui.tree_pop()
 end

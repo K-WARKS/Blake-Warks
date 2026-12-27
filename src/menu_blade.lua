@@ -30,6 +30,23 @@ local function make(body)
     local t = go:call("get_Transform"); t:call("set_Parent", tr); t:call("set_ParentJoint", "Chest"); t:call("set_LocalPosition", Vector3f.new(back.x, back.y, back.z)); t:call("set_LocalRotation", Quaternion.new(table.unpack(back.q)))
     say("on V's back")
 end
+-- TEST, to be removed: K saw no blade in a run in which it was made (2026-12-27). Who is drawn on the title screen, and what is the blade's state; a line for each change
+local heard
+local function tells()
+    local body = below(BODY); local s = scene(); if not body or not s then return end; local function b(x) return x and 1 or 0 end
+    local at = function(p) return string.format("%.1f %.1f %.1f", p.x, p.y, p.z) end
+    local x = string.format("V draw %d self %d update %d", b(body:call("get_Draw")), b(body:call("get_DrawSelf")), b(body:call("get_Update")))
+    if mine then
+        local go, m = mine.go, mine.mesh; x = x .. string.format("; blade: shown %d, draw %d self %d update %d, default %d, on %d, ready %d, %d materials, same V %d", b(mine.shown), b(go:call("get_Draw")), b(go:call("get_DrawSelf")), b(go:call("get_Update")), b(m:call("get_DrawDefault")), b(m:call("get_Enabled")), b(m:call("get_ReadyToDraw")), m:call("get_MaterialNum"), b(mine.body:get_address() == body:get_address()))
+        local p, q = go:call("get_Transform"):call("get_Position"), body:call("get_Transform"):call("getJointByName", "Chest"):call("get_Position"); x = x .. string.format(", %.1f m from his chest", math.sqrt((p.x - q.x) ^ 2 + (p.y - q.y) ^ 2 + (p.z - q.z) ^ 2))
+    else x = x .. "; no blade" end
+    local seen, all = {}, s:call("findComponents(System.Type)", sdk.typeof("via.render.Mesh")); local n = all and all:get_size() or 0
+    for i = 0, n - 1 do
+        local c = all:get_element(i); local go = c and c:call("get_GameObject"); local name = go and go:call("get_Name")
+        if name and name:find("^pl0%d00") and go:call("get_Draw") then local t, top = go:call("get_Transform"), name; while true do local up = t:call("get_Parent"); if not up then break end; t = up; top = t:call("get_GameObject"):call("get_Name") end; seen[#seen + 1] = top .. ">" .. name .. (c:call("get_DrawDefault") and "" or " (mesh off)") end
+    end
+    table.sort(seen); x = x .. "; drawn: " .. table.concat(seen, ", "); if x ~= heard then heard = x; say("test: %s", x) end
+end
 local function step()
     frames = frames + 1; local look = frames % EVERY == 0
     if mine and not (valid(mine.go) and valid(mine.body)) then drop() end
@@ -37,6 +54,7 @@ local function step()
         local body = shared.edge.look() and find(TITLE) and below(BODY); if mine and (not body or body:get_address() ~= mine.body:get_address()) then drop() end
         if body and not mine then make(body) end
     end
+    if frames % 60 == 0 and find(TITLE) then local ok, e = pcall(tells); if not ok and e ~= heard then heard = e; say("test: %s", tostring(e)) end end
     if not mine then return end
     mine.age = mine.age + 1; if mine.age < 2 then return end
     if mine.age == 2 or look then local _, glow = shared.edge.look(); shared.edge.material(glow, mine.mesh) end      -- also when the colour was changed in our menu meanwhile

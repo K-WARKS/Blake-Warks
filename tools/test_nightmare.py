@@ -12,7 +12,7 @@ M = { bank=20, id=0, f=0, speed=1.0 }; RIDE = true
 T = obj("Em5802ServantTrack", {}, { NormalAttackStart=false, CommandAttackStart=false, JumpStart=false, ComboAttackReserve=false, CommandAttackReserve=false, NormalAttackReserve=false, JumpReserve=false, AllStart=false, RotationSpeed=0.0 })
 SLOWINFO = obj("HitSlowInfo", {}, { Rate=0.3 })
 LAYER = obj("layer", { get_MotionBankID=function() return M.bank end, get_MotionID=function() return M.id end, get_Frame=function() return M.f end, get_Speed=function() return M.speed end, set_Speed=function(x) M.speed=x end, changeMotion=function(b,i,f,n) DONE[#DONE+1]="idle blend "..n end })
-SWAPS = {}; DONE, NODE, GAUGE = {}, "Combo.A-01", 2000.0; ORDER = obj("OrderInfo", { reset=function() ORDER.f.Action=""; DONE[#DONE+1]="reset" end }, { Enable=false, Type=5, Action="" }); AN = 0
+OEM = obj("OEM", {}); SWAPS = {}; DONE, NODE, GAUGE = {}, "Combo.A-01", 2000.0; ORDER = obj("OrderInfo", { reset=function() ORDER.f.Action=""; DONE[#DONE+1]="reset" end }, { Enable=false, Type=5, Action="" }); AN = 0
 C = nil; C = obj("Em5802ServantController", { getServantTrack=function(i) assert(i==0); return T end, get_cachedMotion=obj("Motion", { getLayer=function(i) assert(i==0); return LAYER end }), set_cancelReserveBit=function(x) C.f[b"cancelReserveBit"]=x end, get_targetAngle=function() return GOAL or YAW end },
   { [b"cancelReserveBit"]=0, [b"status"]=0, [b"order"]=ORDER, CharacteristicParameter=obj("P", {}, { Damage=obj("D", {}, { HitSlow=SLOWINFO }) }) })
 OTHER = obj("Em5801ServantController", {})
@@ -22,7 +22,7 @@ FULLNAME = "setActionFullName(System.String, System.UInt32, System.Single, Syste
 HITS = obj("HitController", { requestCollider=function(id, x) ASKED[#ASKED+1] = { id, HITS.f.ColliderAssetIndex, M.f } end }, { ColliderAssetIndex=0 })
 Vector3f = { new=function(...) return { ... } end }; YAW = 0.0; FREE = 0.0
 STICKBACK = false; PAD = obj("PadInput", { isBackInput=function(d) assert(d==45.0); return STICKBACK end }, { [b"buttonOnFlags"]=0 }); TARGET = nil
-V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_padInput=function() return PAD end, get_lockOnTarget=function() return TARGET end, get_devilTriggerGauge=function() return GAUGE end, }, { [b"nightmareAppearNo"]=8, [b"moveInputMagnitude"]=0.0, [b"inputAngle"]=0.0 }); NM = obj("Em5802", { get_cachedServantController=function() return C end, [FULLNAME]=function(a, layer, from, blend) SWAPS[#SWAPS+1]={ a, from, blend }; NEXT=a end, [ACT]=function(a) DONE[#DONE+1]=a end,
+V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function() return RIDE end, get_padInput=function() return PAD end, get_lockOnTarget=function() return TARGET end, get_devilTriggerGauge=function() return GAUGE end, }, { [b"nightmareAppearNo"]=8, [b"moveInputMagnitude"]=0.0, [b"inputAngle"]=0.0 }); NM = obj("Em5802", { get_cachedEffect=function() return OEM end, get_cachedServantController=function() return C end, [FULLNAME]=function(a, layer, from, blend) SWAPS[#SWAPS+1]={ a, from, blend }; NEXT=a end, [ACT]=function(a) DONE[#DONE+1]=a end,
   get_position=function() return { x=0, y=0, z=0 } end, setFreeAddPos=function(v) FREE = v[3] end,
   get_cachedRequestSetCollider=obj("RSC", { getRequestSetGroupsCount=function() return GROUPS end, setRequestSetGroupsCount=function(n) GROUPS=n end, setRequestSetGroups=function(i, g) assert(i==GROUPS-1); ADDED=ADDED+1 end,
     ["getRequestSetUserData(System.UInt32, System.UInt32)"]=function(i, id) if i==0 and id==32 then return UPPER end; assert(i==GROUPS-1 and id==88); return HITDATA end }),
@@ -34,7 +34,7 @@ ROWS = {}; for i, p in ipairs({ 3, 3, 10, 10, 10, 3, 8, 6, 6, 8, 3 }) do ROWS[i]
 MAN = obj("Manager", {}, { appearCalcDataList=list(CALC), appearUserData=obj("U", {}, { RoutineData=list(ROWS) }) })
 local store = {}; thread = { get_hook_storage=function() return store end }
 GROUP = obj("Group", { set_Resource=function(x) assert(x=="holder") end }); GROUP.add_ref=function(s) return s end
-sdk = { create_resource=function(k,p) FILE=p; if NOFILE then return nil end; return { add_ref=function(s) return s end, create_holder=function(_, h) assert(h==k.."Holder"); return { add_ref=function() return "holder" end } end } end, create_instance=function(t) assert(t=="via.physics.RequestSetCollider.RequestSetGroup"); return GROUP end,
+SKIP = {}; sdk = { PreHookResult={ SKIP_ORIGINAL=SKIP }, create_resource=function(k,p) FILE=p; if NOFILE then return nil end; return { add_ref=function(s) return s end, create_holder=function(_, h) assert(h==k.."Holder"); return { add_ref=function() return "holder" end } end } end, create_instance=function(t) assert(t=="via.physics.RequestSetCollider.RequestSetGroup"); return GROUP end,
   typeof=function(t) return t end, create_managed_string=function(x) return x end, to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, to_ptr=function(x) return x end, get_managed_singleton=function() return MAN end,
   find_type_definition=function(t) return { get_method=function(s,m) return m end } end, hook=function(m,p,q) HK[m]={p,q} end }
 MOTION = {}; re = { on_application_entry=function(k,f) if k=="UpdateMotion" then MOTION[1]=f; return end; POST[#POST+1]=f end, on_pre_application_entry=function(k,f) PRE[#PRE+1]=f end, on_script_reset=function(f) RESET[1]=f end }
@@ -113,7 +113,7 @@ st(1, 40); fr(20, 0, 2); expect('stick: after it, his own speed', homes(3.0), [2
 fr(20, 10, 1); expect('   the next one is new', homes(0.5), [1, 0.5, 1, 0.5]); st(1, 40); fr(20, 10, 2); expect('   the second punch and the beams turn quicker', [homes(0.5), (fr(20, 1000, 3), homes(0.3))[1]], [[2, 1.5, 1, 0.5], [2, 3.0, 1, 0.3]]); expect('   but not where he is meant to stand', homes(0.0), [2, 0.0, 1, 0.0])
 st(1, 40, True); fr(20, 10, 3); L.execute('GOAL=1.0'); expect('lock-on: the target, not the stick, as quickly', [homes(0.5), round(ev('SEEN'), 3), round(ev('V.f[b"inputAngle"]'), 3)], [[2, 1.5, 1, 0.5], 1.0, 0.698]); L.execute('GOAL=nil')
 side = ev('side'); st(1, 120); fr(1, 0, 5); expect('turning punch: left, not right', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [1, 0]); st(1, 10); fr(1, 0, 6); expect('   ahead: neither', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [0, 0]); expect('   others ask for themselves', side(ev('OTHER'), 75.0), 'own')
-st(0, 0); fr(1, 0, 7); expect('   without the stick the game answers', side(ev('NM'), 75.0), 'own')
+st(0, 0); fr(1, 0, 7); L.execute('GOAL=math.rad(-28)'); a = [side(ev('NM'), 75.0), side(ev('NM'), -180.0)]; L.execute('GOAL=math.rad(-130)'); expect('   without the stick: after the target', a + [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [0, 0, 0, 1]); L.execute('GOAL=nil; RIDE=false'); fr(1, 0, 8); expect('   on foot the game answers', side(ev('NM'), 75.0), 'own'); L.execute('RIDE=true'); fr(1, 0, 9)
 def jump(want, target=None):
     L.execute('state.nightmare.jump=%f; TARGET=%s' % (want, 'nil' if target is None else 'obj("LO", { get_isValid=true, get_position={ x=0, y=0, z=%f } })' % target)); st(1, 0, target is not None); fr(1, 0, 0); x = 0.0
     for f in range(0, 110):
@@ -130,14 +130,17 @@ function cost(own) local a = obj("Cost", {}, { Cost=own }); HK.start[1]({0, a});
 function lifted(back, lock, begins, own) SWAPS, NEXT = {}, nil; NODE="Wait.Wait"; for i=1,8 do frame(0, 0, i) end; B(back, lock); frame(0, 0, 9); local paid = cost(own); NODE = begins; frame(0, 0, 10); up()
   if NEXT then paid = paid + cost(NEXT=="Combo.A-03" and 450.0 or 250.0); frame(0, 0, 11); NODE = NEXT; NEXT = nil end; return paid end""")
 lifted, swaps = ev('lifted'), lambda: [list(x.values()) for x in ev('SWAPS').values()]
-UPPERCUT = ['Combo.A-03', 40.0, 12.0]
+UPPERCUT = ['Combo.A-03', 22.0, 20.0]
 expect('Rook Lift: the uppercut instead of the first punch, at its price, paid once', [lifted(True, True, 'Combo.A-01.C', 250.0), swaps()], [200.0, [UPPERCUT]])
 expect('   damage of the first punch, size M', [ev('UPPER.f.DamageValue'), ev('UPPER.f.BlownTransType')], [250.0, 1])
+def fx(who, c, e): L.execute('SKIPPED = HK.requestEffectFromFsmOrSequence[1]({ 0, %s, %d, %d, -1 }) == SKIP; GOT = HK.requestEffectFromFsmOrSequence[2](7)' % (who, c, e)); return ev('GOT'), ev('SKIPPED')
+fr(20, 20, 85); expect('   the burst out of the ground is left out, the trail and others\' effects are not', [fx('OEM', 1, 11), fx('OEM', 1, 10), fx('T', 1, 11)], [(0, True), (7, False), (7, False)])
 fr(20, 20, 41); expect('   B remembered from the blow on, not before', [fr(20, 20, 88, N, 1), fr(20, 20, 89, N, 1), fr(20, 20, 103)], [0, 1, 1]); bits(0)
 expect('   closed until 104', ev('T.f.NormalAttackStart'), False); fr(20, 20, 104); expect('   then open for all but walking', [ev('T.f.' + k) for k in ('NormalAttackStart', 'CommandAttackStart', 'JumpStart', 'AllStart')], [True, True, True, False])
 L.execute('T.f.JumpStart=false; MOTION[1]()'); expect('   also right after the motion has written its own', ev('T.f.JumpStart'), True)
-L.execute('SWAPS={}; B(false, true); C0=cost(250.0); NODE="Combo.A-01.C"'); fr(20, 20, 106); L.execute('up(); C1=cost(250.0)'); expect('   B after it: the left punch, paid once', [swaps(), ev('C0'), ev('C1')], [[['Combo.A-02', 10.0, 14.0]], 200.0, 0.0])
+L.execute('SWAPS={}; B(false, true); C0=cost(250.0); NODE="Combo.A-01.C"'); fr(20, 0, 0); L.execute('up(); C1=cost(250.0)'); expect('   B after it: the left punch, paid once', [swaps(), ev('C0'), ev('C1')], [[['Combo.A-02', 26.0, 12.0]], 200.0, 0.0])
 expect('   the combo\'s own uppercut has its numbers back', [ev('UPPER.f.DamageValue'), ev('UPPER.f.BlownTransType')], [550.0, 2]); L.execute('NODE="Combo.A-02"'); fr(20, 10, 12); fr(20, 10, 13); expect('   and goes on as ever', [len(swaps()), ev('T.f.NormalAttackStart')], [1, False])
+expect('      and the ground bursts again', fx('OEM', 1, 11), (7, False)); L.execute('SWAPS={}; B(true, true); NODE="Combo.A-03"; Q=cost(450.0)'); fr(20, 20, 0); L.execute('up()'); expect('back + B in the same combo: no second Rook Lift, the third punch at its price', [swaps(), ev('Q')], [[], 360.0]); L.execute('NODE="Combo.A-02"'); fr(20, 10, 60); L.execute('B(false, true)'); fr(20, 10, 61); L.execute('up()')
 L.execute('SWAPS={}; NODE="Combo.A-03"'); p = ev('cost')(450.0); fr(20, 20, 0); fr(20, 20, 104); expect('B again: the third punch of the combo, untouched', [swaps(), p, ev('UPPER.f.DamageValue'), ev('T.f.NormalAttackStart')], [[], 360.0, 550.0, False])
 expect('without lock-on, or the stick elsewhere: the punch', [lifted(True, False, 'Combo.A-01.C', 250.0), swaps(), lifted(False, True, 'Combo.A-01.C', 250.0), swaps()], [200.0, [], 200.0, []])
 expect('out of the first punch (the game would go on to the second), out of the second (third), at a delay (Combo B)', [[lifted(True, True, x, c), swaps()] for x, c in (('Combo.A-02', 250.0), ('Combo.A-03', 450.0), ('Combo.B-01.Start', 550.0))], [[200.0, [UPPERCUT]]] * 3)
@@ -145,9 +148,12 @@ lifted(True, True, 'Combo.A-01.C', 250.0); fr(20, 20, 41); fr(20, 20, 60); fr(1,
 lifted(False, True, 'Combo.B-01.Start', 550.0); L.execute('SWAPS={}; B(true, true)'); fr(20, 51, 5); L.execute('NODE="Combo.B-01.Loop"'); fr(20, 51, 6); L.execute('NODE="Combo.B-01.End"'); fr(20, 52, 0); L.execute('up()'); expect('mashing back + B in Combo B: goes on', swaps(), [])
 L.execute('B(true, true); C0=cost(300.0); up()'); expect('other moves keep their price', ev('C0'), 240.0)
 L.execute("""function turnlift(d) lifted(true, true, "Combo.A-01.L", 250.0); YAW=0.0; GOAL=math.rad(d); V.f[b"moveInputMagnitude"]=1.0; V.f[b"inputAngle"]=math.pi; PAD.f[b"buttonOnFlags"]=0; local a = obj("Action", {}, { [b"cachedServantController"]=C, TargetHoming=1 })
-  for f = 41, 92 do frame(20, 20, f); T.f.RotationSpeed = f < 49 and 0.5 or 0.0; HK.updateHoming[1]({0, a}); local to = a.f.TargetHoming==1 and GOAL or V.f[b"inputAngle"]; local e = (math.deg(to-YAW)+180)%360-180; local r=T.f.RotationSpeed; YAW=YAW+math.rad(math.max(-r, math.min(r, e))); HK.updateHoming[2](0) end
+  for f = 23, 92 do frame(20, 20, f); T.f.RotationSpeed = f < 49 and 0.5 or 0.0; HK.updateHoming[1]({0, a}); local to = a.f.TargetHoming==1 and GOAL or V.f[b"inputAngle"]; local e = (math.deg(to-YAW)+180)%360-180; local r=T.f.RotationSpeed; YAW=YAW+math.rad(math.max(-r, math.min(r, e))); HK.updateHoming[2](0) end
   local x = math.deg(YAW); YAW, GOAL = 0.0, nil; V.f[b"moveInputMagnitude"]=0.0; return x end""")
-expect('turns to the target, 90 degrees at the most, never after the stick held back, even with lock-on let go', [round(ev('turnlift')(d)) for d in (5, 60, -80, 170)], [5, 60, -80, 88]); fr(1, 0, 0); L.execute('NODE="Combo.A-01.C"')
+expect('turns to the target, 90 degrees at the most, never after the stick held back, even with lock-on let go', [round(ev('turnlift')(d)) for d in (5, 60, -80, 170)], [5, 60, -80, 90]); fr(1, 0, 0); L.execute('NODE="Combo.A-01.C"')
+# no infinite
+lifted(True, True, 'Combo.A-01.C', 250.0); fr(20, 20, 41); fr(20, 20, 104); L.execute('SWAPS={}; B(true, true); NODE="Combo.A-01.C"'); fr(20, 0, 0); L.execute('up()'); expect('Rook Lift into itself: the left punch', swaps(), [['Combo.A-02', 26.0, 12.0]])
+expect('   out of the combo: there again', [lifted(True, True, 'Combo.A-01.C', 250.0), swaps()], [200.0, [UPPERCUT]]); L.execute('NODE="Wait.Wait"'); fr(1, 0, 0)
 # --- his body in a leap
 asked = lambda: [list(x.values()) for x in ev('ASKED').values()]
 L.execute('RIDE=true; ASKED={}; ADDED=0; GROUPS=1; LOG={}; body0=HITS.f.ColliderAssetIndex'); fr(1, 0, 0); [fr(0, 1100, f) for f in range(0, 109)]; fr(0, 1120, 0); a = asked()

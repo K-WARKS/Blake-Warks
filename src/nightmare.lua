@@ -30,6 +30,7 @@ local OWN = {                                            -- bank 20: how far the
 local LIFT = {                                           -- Combo A 3 (20/20) by itself
     from = 22.0, blend = 20.0, strikes = 89, till = 85.0, turn = 1.45,     -- begun as the fist goes back: strikes after 1.1 s, not 1.5, about as his first punch (K; from 40, 0.8 s, was too quick, and jerky: his fist had 5 m to go in 12 frames). Turns to the target until the fist comes up, 90 degrees in all
     free = 104,                                          -- from here on he may do anything but walk (the game: 165)
+    again = 165, normal = 1,                             -- anything but itself: that waits for the game's own recovery (K: no infinite). Its bit among what the game remembers: a B that begins a combo
     hit = 32, worth = { DamageValue = 250.0, GuardDmgValue = 250.0, BlownTransType = 1 },      -- damage and price of his first punch; size M: a Hell Caina goes 3.7 m up (the combo's third hit: 550, L, 8.3 m)
     price = 250.0,
     left = 26.0, leftBlend = 12.0,                       -- B after it: the left punch (Combo A 2) from this frame on, where his left is as the uppercut leaves it: strikes after 0.5 s, the demon is at its highest 0.7 s after the blow, back down at 1.2
@@ -131,11 +132,11 @@ local function leap(v)
     local step = math.min(math.max(him.f - j.f, 0.0), 4.0) * PACE * j.k; j.f = him.f
     local z = him.n:call("get_GameObject"):call("get_Transform"):call("get_AxisZ"); him.n:call("setFreeAddPos", Vector3f.new(z.x * step, 0.0, z.z * step))      -- goes the way of his own steps, so walls stop him
 end
--- Rook Lift. him.back: the last B was pressed with lock-on and back; him.lift: the uppercut runs, or is about to; him.used: he has had it in this combo (K: no infinite), so until he is out of it back + B is B
+-- Rook Lift. him.back: the last B was pressed with lock-on and back; him.lift: the uppercut runs, or is about to
 local function unlift() local l = him.lift; him.lift = nil; if l and l.old then for k, x in pairs(l.old) do pcall(l.hit.set_field, l.hit, k, x) end end end
 local function swap(state, from, blend) him.n:call(FULL, sdk.create_managed_string(state), 0, from, blend, 1, 0, true, true, false, 0); him.paid, him.awaits, him.node = 5, 5, state end      -- what it takes the place of has been paid for already; it may take a few frames until he is there
 local function lift()
-    unlift(); local l = { age = 0 }; him.lift, him.used = l, true; swap("Combo.A-03", LIFT.from, LIFT.blend)
+    unlift(); local l = { age = 0 }; him.lift = l; swap("Combo.A-03", LIFT.from, LIFT.blend)
     local hc = him.n:call("get_cachedHitController"); local u = him.n:call("get_cachedRequestSetCollider"):call("getRequestSetUserData(System.UInt32, System.UInt32)", hc:get_field("ColliderAssetIndex"), LIFT.hit); if not u then error("no hit " .. LIFT.hit) end
     l.hit, l.old = u:add_ref(), {}; for k, x in pairs(LIFT.worth) do local o = u:get_field(k); l.old[k] = type(o) == "number" and o or o:get_field("value__"); u:set_field(k, x) end
 end
@@ -147,10 +148,11 @@ local STARTS = { "^Combo%.A%-01", "^Combo%.A%-02$", "^Combo%.A%-03$", "^Combo%.B
 local function combo(v)                                  -- once the game has begun what the press asked for
     pressed(v); local at = nodeOf(him.n)
     if him.awaits then if at ~= him.node and him.awaits > 1 then him.awaits = him.awaits - 1; return end; him.awaits = nil end
-    local new = him.node ~= nil and at ~= him.node; him.node = at; if at:sub(1, 6) ~= "Combo." then him.used = nil end; if not new or not him.ride then return end
+    local new = him.node ~= nil and at ~= him.node; him.node = at; if not new or not him.ride then return end
     local begun = false; for _, x in ipairs(STARTS) do if at:find(x) then begun = true end end; if not begun then return end
-    if him.back and not him.used then him.back = false; CHECK(string.format("Rook Lift in place of %s, %d frames after the press", at, him.since or -1)); lift()
-    elseif him.lift and at:find(STARTS[1]) then CHECK(string.format("Rook Lift: B after it at frame %.0f, the left punch", him.f)); unlift(); swap("Combo.A-02", LIFT.left, LIFT.leftBlend); him.follow = 90 end
+    local l = him.lift; local early = l and l.seen and (l.f or 0.0) < LIFT.again      -- back + B in its own recovery that the hook below didn't get: a B
+    if him.back and not early then him.back = false; CHECK(string.format("Rook Lift in place of %s, %d frames after the press", at, him.since or -1)); lift()
+    elseif l and at:find(STARTS[1]) then CHECK(string.format("Rook Lift: B after it at frame %.0f, the left punch", l.f or -1)); unlift(); swap("Combo.A-02", LIFT.left, LIFT.leftBlend); him.follow = 90 end
 end
 local function open()                                    -- the game's own windows, which its commands and the thinking behind him read
     local l = him.lift; if l and l.seen and him.bank == 20 and him.id == 20 and him.f >= LIFT.free then local t = him.c:call("getServantTrack", 0); if t then for _, k in ipairs({ "NormalAttackStart", "CommandAttackStart", "JumpStart" }) do t:set_field(k, true) end end end
@@ -159,7 +161,8 @@ local function lifting()                                 -- each frame, before t
     if him.paid then him.paid = him.paid > 1 and him.paid - 1 or nil end; if him.since then him.since = him.since + 1 end; if him.follow then him.follow = him.follow > 1 and him.follow - 1 or nil end
     local l = him.lift; if not l then return end; l.age = l.age + 1
     if him.bank == 20 and him.id == 20 then
-        if him.f < LIFT.strikes then l.seen = true end; open()
+        if him.f < LIFT.strikes then l.seen = true end; l.f = him.f; open()
+        if l.waits and him.f >= LIFT.again then l.waits = nil; him.c:call("set_cancelReserveBit", him.c:get_field(b("cancelReserveBit")) | LIFT.normal) end      -- as if the game had remembered it
     elseif l.seen or l.age > 10 then unlift() end
 end
 local function tackle()                                  -- his body in a leap
@@ -214,7 +217,7 @@ end)
 sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantDevilTriggerCostAction"):get_method("start"), function(args)      -- only he has them
     local st = thread.get_hook_storage(); st.a = nil
     guarded("price", function() local a = sdk.to_managed_object(args[2]); local own = a:get_field("Cost"); if own >= ALL then return end
-        st.a, st.cost = a, own; a:set_field("Cost", him.paid and 0.0 or (him.back and not him.used and (own == 450.0 or own == 550.0) and LIFT.price or own) * CHEAPER); him.paid = nil end)
+        st.a, st.cost = a, own; a:set_field("Cost", him.paid and 0.0 or (him.back and (own == 450.0 or own == 550.0) and LIFT.price or own) * CHEAPER); him.paid = nil end)
 end, function(r) local st = thread.get_hook_storage(); if st.a then st.a:set_field("Cost", st.cost); st.a = nil end; return r end)
 -- turning: the game reads the speed right here, from the track of the motion (which has an end: 35 of the first punches, 29 of the second, 49 of the third; after it the speed is 0, so the swing out of a turn needs its own), and with "Always" the stick from V. Aboard his attacks get their goal and their speed here
 sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantCommonAction"):get_method("updateHoming"), function(args)
@@ -246,7 +249,8 @@ end, function(r)
     local st = thread.get_hook_storage(); local c = st.c; st.c = nil; if not c then return r end
     local out; guarded("side", function()
         local who = c:get_field(b("cachedEnemy")); if not who or who:get_address() ~= him.n:get_address() then return end
-        local d = off(goal()); local x = c:get_field("Angle"):get_field("param").x; out = x > 0.0 and d >= 75.0 or x < 0.0 and d <= -75.0
+        local pad = c:get_field(b("cachedEnemy")) and getV():call("get_padInput"); local locked = pad:get_field(b("buttonOnFlags")) & LOCKON ~= 0      -- also when it was pressed together with B
+        local d = off(locked and him.c:call("get_targetAngle") or goal()); local x = c:get_field("Angle"):get_field("param").x; out = x > 0.0 and d >= 75.0 or x < 0.0 and d <= -75.0
     end)
     if type(out) == "boolean" then return sdk.to_ptr(out and 1 or 0) end; return r
 end)
@@ -256,6 +260,16 @@ sdk.hook(sdk.find_type_definition("via.effect.script.ObjectEffectManager"):get_m
     if sdk.to_int64(args[3]) & 0xFFFFFFFF ~= LIFT.ground[1] or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= LIFT.ground[2] then return end
     st.none = guarded("ground", function() return him.n:call("get_cachedEffect"):get_address() == sdk.to_int64(args[2]) end) == true; if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r) local st = thread.get_hook_storage(); if st.none then st.none = false; return sdk.to_ptr(0) end; return r end)
+-- Back + B while Rook Lift recovers from itself: the game doesn't see the press (it would begin a combo at once); it is done once he has recovered, unless something else is pressed after it
+sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
+    local st = thread.get_hook_storage(); st.night = nil; local l = him.lift; if not l or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= ATTACK or him.bank ~= 20 or him.id ~= 20 then return end
+    guarded("wait", function()
+        local pi, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF; local dn = pi:get_field(b("padButtonDown")); if bit == 0 or dn & bit == 0 then return end
+        local v = getV(); if not v or v:call("get_padInput"):get_address() ~= pi:get_address() then return end
+        l.waits = nil; if him.f >= LIFT.again or pi:get_field(b("buttonOnFlags")) & LOCKON == 0 or pi:call("isBackInput", BACK) ~= true then return end
+        st.night, st.dn = pi, dn; pi:set_field(b("padButtonDown"), dn & ~bit); if him.f >= LIFT.strikes then l.waits, him.back, him.since = true, true, 0; him.was = 0; him.c:call("set_cancelReserveBit", 0) end
+    end)
+end, function(r) local st = thread.get_hook_storage(); if st.night then st.night:set_field(b("padButtonDown"), st.dn); st.night = nil end; return r end)
 -- the leap: demons in Devil Trigger stay on their feet (K). The game takes 0.3 of a hit's points for them, and that would still fell the small ones
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("calcDamageReaction"), function(args)
     local st = thread.get_hook_storage(); st.leapt = nil

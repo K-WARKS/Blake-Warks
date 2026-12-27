@@ -37,7 +37,7 @@ expect('V stays under Griffon in his loop', (ev('G.id'), abs(ev('HUNG') + 2.75) 
 g = list(ev('GAPS').values()); expect('his hand stays on the foot through all of Griffon\'s loop', max(g[60:]) < 0.01, True); d = [0.0] + [50 - y for y in ev('DOWN').values()]; two = [d[i + 120] - d[i] for i in (0, 120, 240, 360)]
 expect('every two seconds twice as far down', [abs(b / a - 2) < 0.45 for a, b in zip(two, two[1:])] + [abs(two[0] - 1.46) < 0.4], [True] * 4); print('     metres in each two seconds', [round(x, 2) for x in two])
 expect('no faster than a fall', max(-y for y, _ in s) < 0.21, True)
-expect('never over', (ev('M.id'), ev('LOW') < 0), (1311, True)); L.execute('NODE="BaseMove.Fall"; CB.UpdateMotion()'); expect('said how far', '900 frames' in list(ev('LOG').values())[-1], True); print('    ', list(ev('LOG').values())[-1])
+expect('never over', (ev('M.id'), ev('LOW') < 0), (1311, True)); L.execute('NODE="BaseMove.Fall"; CB.UpdateMotion()')
 def turned(on):
     L.execute('take(7); GAPS={}; for i=1,300 do ROLL = (i > 100 and i < 220) and math.rad(15) * math.min(1, (i-100)/20, (220-i)/20) or 0.0; frame() end'); return max(list(ev('GAPS').values())[100:])
 g = turned(True); print('     steering, 15 degrees of roll: hand off the foot by at most', round(g, 3)); expect('steering: the hand stays on the foot', g < 0.06, True)

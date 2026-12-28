@@ -50,23 +50,21 @@ def quiet(buf, m, mute):
             if t['name'] not in mute: continue
             for i in range(t['pi'], t['pi'] + t['pc']): q = H[1] + 112 * i; struct.pack_into('<ff', buf, q + 4, -1, -1); struct.pack_into('<H', buf, q + 80, 0)
             struct.pack_into('<f', buf, H[0] + 96 * ti + 12, -1.0)
-# Hanging on a demon's shoulder (K, 2026-12-28): his poses of Nightmare's ride (battle list, 3510 on, 3500 the loop), mirrored, for there he hangs at the right shoulder and a Proto Angelo's sword goes through him (kit hang.py). The cane comes along into his left hand.
-# 3: on, 4: the loop, both stretched onto the 98 frames of the Behemoth's motion, whose sequence tracks they get (his body's colliders); the script plays them at 117/98 and 144/98 of that. His root is where the shoulder says (src/ride_angelo.lua)
-ON_, HANG = dict(id=3, base=1010, name='UBW_Hang_Up', frames=98, quiet=lambda b, m: quiet(b, m, MUTE[1010])), dict(id=4, base=1010, name='UBW_Hang', frames=98, quiet=lambda b, m: quiet(b, m, MUTE[1010]))
-def mirrored(ids, battle, no, loops):
-    m = battle[no]; end = m.frames - 0.0; f = np.arange(99.) / ((98 - OVER) if loops else 98) * end; f = np.where(f > end, f - end, f); G = local(m, f); O = local(ids[1010], np.zeros(1)); n = len(f); rep = lambda x: tuple(v.repeat(n, 0) for v in x); P = {}
-    W = world(m.bones, G); rt, rq = G['root']
-    for b in ids[1010].bones:
-        k = b['name']; o = other(k)
-        if k == 'root': P[k] = np.zeros((n, 3)), np.tile([0, 0, 0, 1.], (n, 1))
-        elif k == 'Hip': P[k] = flip((qrot(rq, G[k][0]), qmul(rq, G[k][1])))
-        elif k in ('L_WeaponHand', 'R_WeaponHand') or o not in G: P[k] = rep(O[k]) if k in O else rep(rest_of(b))
-        else: P[k] = (G[k][0] if k in G else rep(O[k])[0]), flip(G[o])[1]
-    V = world(ids[1010].bones, {k: v for k, v in P.items()}); old = mul(inv(W['R_Hand']), W['R_WeaponHand']); cane = mul(V['L_Hand'], flip(old)); P['R_WeaponHand'] = mul(inv(V['R_Hand']), cane); return P
+# Into a Proto Angelo (K, 2026-12-28): his finish on Vergil in the Bloody Palace (pl0300_todome 1000), in which he takes him in his arms and drives the cane through them both. The two finishes begin with the same lunge and turn: frame 42 of the one on the Angelos fits 36 of this one within 15 cm,
+# and there the Angelo is on his knees. So the game's own begins, and this takes over. 3: from 36 to 212 on 98 frames, the middle, where little happens, faster; played at EMBRACE["speed"]. His root goes where the Angelo kneels: he stands 2.2 m off, Vergil stood 1.4 m off, so V goes on by STEP while he steps anyway
+EMBRACE = dict(id=3, base=1010, name='UBW_Embrace', frames=98, speed=98 / 152, quiet=lambda b, m: quiet(b, m, MUTE[1010]))
+PACE, STEP, STEPS = ((0, 36), (64, 100), (105, 165), (152, 212)), 0.42, (40, 95)      # frames of time, frames of his; metres; from which to which of his
+def embrace(ids, angelo, vergil):
+    a, v = angelo[1000], vergil[1000]; hip = lambda m, f: world(m.bones, local(m, np.array([float(f)])))['Hip'][0][0]; f = np.interp(np.arange(99.) / EMBRACE['speed'], *zip(*PACE)); G = local(v, f); O = local(ids[1010], np.zeros(1)); n = len(f); rep = lambda x: tuple(y.repeat(n, 0) for y in x); P = {}
+    on = hip(a, 42) - hip(v, 36); w = smooth((f - STEPS[0]) / (STEPS[1] - STEPS[0]))
+    for b in ids[1010].bones: k = b['name']; P[k] = tuple(np.array(y) for y in G[k]) if k in G else rep(O[k]) if k in O else rep(rest_of(b))
+    P['root'] = P['root'][0] + np.array([[on[0], 0, 1.0]]) * [1, 0, 0] + np.c_[w * 0, w * 0, on[2] + STEP * w], P['root'][1]; return P
 def rest_of(b): return np.array([b['t'][:3]]), np.array([b['q']])
-def chariot(ids, basic, battle):
-    bones = next(m.bones for m in battle.values() if m and m.bones)      # a list's motions without bones of their own go by the first one's
-    for m in battle.values():
+def boned(ids):                                          # a list's motions without bones of their own go by the first one's
+    bones = next(m.bones for m in ids.values() if m and m.bones)
+    for m in ids.values():
         if m and not m.bones: m.bones = bones
-    R, S, high = ride(ids, basic); U_, H = mirrored(ids, battle, 3510, False), mirrored(ids, battle, 3500, True)
-    return motion_list('pl0200_UBW_Ride', [LEAP, RIDE, ON_, HANG], [motion(LEAP, ids, R), motion(RIDE, ids, S), motion(ON_, ids, U_), motion(HANG, ids, H)], ids[1010].col[3]), R, S, high, U_, H
+    return ids
+def chariot(ids, basic, angelo, vergil):
+    R, S, high = ride(ids, basic); E = embrace(ids, boned(angelo), boned(vergil))
+    return motion_list('pl0200_UBW_Ride', [LEAP, RIDE, EMBRACE], [motion(LEAP, ids, R), motion(RIDE, ids, S), motion(EMBRACE, ids, E)], ids[1010].col[3]), R, S, high, E

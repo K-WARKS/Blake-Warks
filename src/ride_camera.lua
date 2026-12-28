@@ -15,8 +15,8 @@ local function write(c, o, p) for i = 0, 2 do c:write_float(o + 4 * i, p[i + 1])
 local function to(a, c, k) return a + (c - a) * k end
 local function numbers(c)                                                        -- the game's own: ours while V rides, then as they were
     local on = shared.ridden and not shared.ridden.ending
-    local ask = on and shared.ridden.k.state ~= nil or false; if ask ~= asked then asked = ask; if ask then c:call("RequestSpecialBehindCamera", 1) else c:call("finishSpecialBehindCamera", false) end end      -- the Behemoth's state asks for it itself
-    if on then
+    local ask = on and shared.ridden.k.state ~= nil and not shared.ridden.k.free or false; if ask ~= asked then asked = ask; if ask then c:call("RequestSpecialBehindCamera", 1) else c:call("finishSpecialBehindCamera", false) end end      -- the Behemoth's state asks for it itself
+    if on and not shared.ridden.k.free then
         if not saved then local p = c:get_field("SettingData"):get_field("NormalBehindCameraParameter"); saved = { p:add_ref(), {} }; for k in pairs(MINE) do saved[2][k] = p:get_field(k) end end
         for k in pairs(MINE) do saved[1]:set_field(k, k == "FinishLengthRate" and 0.0 or k == "AccelerationDamping" and saved[2][k] or tune.swing / 100.0) end
     elseif saved then for k, x in pairs(saved[2]) do saved[1]:set_field(k, x) end; saved = nil end
@@ -24,6 +24,14 @@ end
 local function free(a, c)                                                        -- how much of the way from a to c has no wall
     if not shared.hits(a[1], a[2], a[3], c[1], c[2], c[3]) then return 1.0 end
     local lo, hi = 0.0, 1.0; for _ = 1, 6 do local m = (lo + hi) / 2.0; if shared.hits(a[1], a[2], a[3], to(a[1], c[1], m), to(a[2], c[2], m), to(a[3], c[3], m)) then hi = m else lo = m end end; return lo
+end
+local tall = nil                                         -- { w, by, up }: the game's own free camera, only further off and higher, for one V is in; and by how much
+local function further(c, pos, pog)
+    local dt = math.min((c:call("get_deltaSec") or 0.0) * 60.0, 4.0); local r = shared.ridden; local on = r ~= nil and not r.ending and r.k.free ~= nil; if on and not tall then tall = { w = 0.0, by = r.k.free, up = r.k.lift } end; if not tall then return end
+    tall.w = math.max(0.0, math.min(1.0, tall.w + (on and dt or -dt) / 40.0)); if tall.w <= 0.0 and not on then tall = nil; return end
+    local w = tall.w * tall.w * (3.0 - 2.0 * tall.w); local top = { pog[1], pog[2] + tall.up * w, pog[3] }; local k = 1.0 + (tall.by - 1.0) * w; local at = {}; for i = 1, 3 do at[i] = top[i] + (pos[i] - pog[i]) * k end
+    local n = math.sqrt((at[1] - top[1]) ^ 2 + (at[2] - top[2]) ^ 2 + (at[3] - top[3]) ^ 2); if n > NEAR then local go = free(top, at); if go < 1.0 then go = math.max(0.0, go - NEAR / n); for i = 1, 3 do at[i] = to(top[i], at[i], go) end end end
+    return at, top
 end
 local function place(c, pos, pog)                                                -- from the game's place and point to ours
     local dt = math.min((c:call("get_deltaSec") or 0.0) * 60.0, 4.0); local r = shared.ridden; local on = r ~= nil and not r.ending
@@ -47,10 +55,10 @@ local function place(c, pos, pog)                                               
     for i = 1, 3 do a[i], b[i] = to(pos[i], mine[i], w), to(pog[i], top[i], w) end; return a, b
 end
 sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("updateDefaultCamera"), function(args)
-    local st = thread.get_hook_storage(); st.c = nil; if not shared.ridden and not cam and not saved and not asked then return end
+    local st = thread.get_hook_storage(); st.c = nil; if not shared.ridden and not cam and not saved and not asked and not tall then return end
     guarded("place", function()
-        local c = sdk.to_managed_object(args[2]); numbers(c); if not shared.ridden and not cam then return end
-        local pos, pog = read(c, POS), read(c, POG); local a, b = place(c, pos, pog); if not a then return end
+        local c = sdk.to_managed_object(args[2]); numbers(c); if not shared.ridden and not cam and not tall then return end
+        local pos, pog = read(c, POS), read(c, POG); local a, b; if tall or shared.ridden and shared.ridden.k.free then a, b = further(c, pos, pog) else a, b = place(c, pos, pog) end; if not a then return end
         write(c, POS, a); write(c, POG, b); st.c, st.pos, st.pog = c, pos, pog
     end)
 end, function(r)

@@ -1,4 +1,5 @@
--- A Proto Angelo under V (K, 2026-12-28): V hangs on his left shoulder as on Nightmare's back. What src/ride.lua needs to know of him: motions, hits, what follows what. How it was found: docs/IDEAS.md, "Proto Angelo, what he has"; how well two motions fit: kit links.py.
+-- A Proto Angelo with V in him (K, 2026-12-28): V takes him in his arms as he does Vergil, runs the cane through them both, dissolves into him, and it is he who fights from then on. On his shoulder, the first design, V was thrown about like a ragdoll. What src/ride.lua needs to know of him: motions, hits, what follows what.
+-- How it was found: docs/IDEAS.md, "Proto Angelo, second design"; how well two motions fit: kit links.py. The attacks are still those of the first version but for the second of the combo; K goes through them next.
 -- He is played at the game's own speed: all of his motions run at 1.0 but the turn to the left.
 local TURN = { { 0, 0.5 }, { 11, 0.6 }, { 20, 1.0 } }
 -- How far a motion has carried him, every 2 frames (kit links.py), and where the blade then comes down before him: ride.lua makes the way as long as it takes
@@ -9,26 +10,32 @@ local DASHWAY = { from = 24, settled = 46.0, claws = 2.0, least = -0.2, most = 2
 -- A hit of ours: number of the set, damage, points (from 50 on it flattens the small ones, 400 all but the biggest), what it does (-1: they stagger; 5: up; 6: flat on the ground). His own numbers are for the player, 700 to 1600
 local function hit(damage, points, blown, more) local x = { DamageValue = damage, DmgReactionValue = points, DamageTypeBlown = blown, DamageTypeLean = 2, GuardDmgValue = 0.0 }; for k, y in pairs(more or {}) do x[k] = y end; return x end
 local NEAR, STRIKES, HELD, BEHIND = 6.0, 4.6, 20.0, 135.0      -- metres: up to there forward is the slam at once, else the dash first; from there on he slams out of the dash; frames V Attack is held for the guard; degrees
+local LOCK, FULL = 0x10, 0.85                            -- PadInput: lock-on; from where the stick is all the way
 local LAPS = 240.0                                       -- the longest charge, four laps nearly
-local CHAIN = { slash = "rise2", cut = "rise2", rise2 = "sweep", upcut = "sweep", sweep = "overhead", mend = "overhead" }
+local CHAIN = { slash = "second", cut = "second", second = "sweep", upcut = "sweep", sweep = "overhead", mend = "overhead" }
 
 shared.mounts = shared.mounts or {}
-shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, sits = 1.1, ahead = -0.3, away = 9.0, down = 14.0, bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
-    -- V's place on him: the joint, his root as seen from it (metres, x y z w): kit hang2.py. `grows`: how much bigger he is while V rides (K). `leads`: in his finish the game puts the demon to V, not V to him as with the Queen and the Behemoth (VTargetConstraintAction.Const): turned round, else he would be pulled after his own rider
-    joint = "Chest", hang = { 0.283, -1.401, -0.478, -0.078, 0.249, 0.011, 0.965 }, grows = 1.1, leads = true, acts = {
+shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, takes = true, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
+    -- the camera is the game's, free, only further off and higher: V is where he is, and he is taller. Behind him, as with the others, it turned with every turn of his, and the stick goes by the camera: he walked in circles (K)
+    free = 1.35, lift = 0.55, acts = {
     idle      = { 0, 0, free = 0.0, loops = true, blend = 14.0 },
-    rise      = { 2, 701, free = 20.0, settles = 42.0, next = "idle" },                     -- out of the stun (stun_revive), while V gets a hold
-    walk      = { 1, 0, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
-    run       = { 1, 1, turns = 2.0, free = 0.0, loops = true, goes = true },
+    rise      = { 2, 701, free = 30.0, next = "sworn" },                                     -- off his knees, by the way out of his stun (stun_revive); if K leaves him alone, the sword goes up before his face
+    sworn     = { 0, 11, free = 0.0, next = "dismiss" },
+    walk      = { 1, 0, turns = 4.0, free = 0.0, next = "run", goes = true, starts = true },
+    run       = { 1, 1, turns = 4.0, free = 0.0, loops = true, goes = true },
     halt      = { 1, 2, free = 0.0, next = "idle" },
-    windup    = { 20, 30, from = 88.0, turns = 2.5, free = 0.0, next = "rush", goes = true, fast = true, starts = true, soft = 14.0 },      -- the dash of his slam: he has no run. From where it gets going
-    rush      = { 20, 31, turns = 1.8, free = 0.0, loops = true, goes = true, fast = true },
+    windup    = { 20, 30, from = 88.0, turns = 4.0, free = 0.0, next = "rush", goes = true, fast = true, starts = true, soft = 14.0 },      -- the dash of his slam: he has no run. From where it gets going
+    rush      = { 20, 31, turns = 3.0, free = 0.0, loops = true, goes = true, fast = true },
     stop      = { 1, 2, free = 0.0, next = "idle", soft = 18.0 },
     crash     = { 0, 0, free = 0.0, loops = true, blend = 14.0, soft = 14.0 },
-    retreat   = { 1, 21, speed = 1.2, turns = 1.5, free = 0.0, loops = true, back = true, soft = 12.0 },
+    -- lock-on held: he keeps his eyes on the one it is on (`faces`: degrees a frame) and walks round him. The game has all four ways, but he only does 0.9 m/s to the sides
+    march     = { 1, 1, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
+    retreat   = { 1, 21, speed = 1.2, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
+    sideR     = { 1, 4, speed = 1.5, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
+    sideL     = { 1, 7, speed = 1.5, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
     -- the four of his combo; each goes on from the frame at which his own does
     slash     = { 20, 0, aims = 50.0, strides = SLASHWAY, free = 76.0, settles = 130.0, next = "idle", hits = true, ease = 24.0 },
-    rise2     = { 20, 20, aims = 6.0, free = 41.0, settles = 100.0, next = "idle", hits = true },
+    second    = { 20, 9005, from = 12.0, aims = 24.0, free = 80.0, settles = 150.0, next = "idle", hits = true },      -- his own second (Attack02). The rising slash 20 begins with the sword already below, 4 frames before it hits: after the first it was a flick from nowhere (K). It belongs behind the spin (whirl)
     sweep     = { 20, 10, aims = 26.0, free = 38.0, settles = 110.0, next = "idle", hits = true },
     overhead  = { 20, 15, aims = 80.0, free = 140.0, settles = 200.0, next = "idle", hits = true },
     launch    = { 20, 5, aims = 74.0, ahead = true, strides = UPWAY, free = 130.0, settles = 190.0, next = "idle", hits = true, ease = 24.0 },
@@ -65,7 +72,7 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     behind = "launch", tame = {}, flat = { overhead = "weak", slam = "all", smite = "all", reap = "all", launch = "all", upcut = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
         slash    = { { 62, 67, 16, hit(300.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(300.0, 50.0, -1) } },
-        rise2    = { { 4, 13, 37, hit(200.0, 50.0, -1) } }, upcut = { { 4, 13, 37, hit(350.0, 200.0, 5) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5) } },
+        second   = { { 43, 50, 21, hit(250.0, 50.0, -1) } }, upcut = { { 4, 13, 37, hit(350.0, 200.0, 5) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5) } },
         sweep    = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(450.0, 60.0, 6) } },
         slam     = { { 49, 53, 42, hit(500.0, 400.0, 6) } }, smite = { { 49, 53, 42, hit(500.0, 400.0, 6) } },
         tackle   = { { 0, 64, 11, hit(120.0, 50.0, -1, { HitStopTime = 0.0, HitDisableTime = 24.0 }) } }, reap = { { 63, 72, 38, hit(500.0, 400.0, 6) } } },
@@ -102,9 +109,13 @@ function HIM.special(h, ride, v, a, l, yaw, rel)
         elseif (f >= 14.0 and f <= 20.0 or f >= 44.0 and f <= 52.0) and (not on or stop or ride.f >= LAPS) then set("reap", 3.0); return true end      -- where the sweep fits on to it
     elseif act == "skid" then if f >= 118.0 then set("tackle", 10.0); return true end
     elseif ride.taunts and not ride.press and ride.far <= 0.0 and ride.f >= a.free and act ~= "salute" and act ~= "command" and act ~= "dismiss" then ride.taunts = nil; set("salute", 12.0); return true
-    elseif not ride.press and (a.back or a.free <= 0.0) then
-        if ride.far > 0.0 and math.abs(rel) > (a.back and 110.0 or BEHIND) and not h.wall(yaw + 180.0) then if not a.back then set("retreat", 12.0); return true end; if f < l:call("get_EndFrame") - 1.0 then return true end
-        elseif a.back then set("idle", 14.0); return true end
+    elseif not ride.press and a.free <= 0.0 and act ~= "sworn" then      -- lock-on: round him; a full tilt towards him is the dash all the same
+        if (ride.old or 0) & LOCK ~= 0 and ride.far > 0.0 then
+            local d = h.wrap(ride.way - (h.target(v, true) or yaw)); local to = math.abs(d) <= 50.0 and "march" or math.abs(d) >= 130.0 and "retreat" or d < 0.0 and "sideR" or "sideL"
+            if to ~= "march" or ride.far < FULL then
+                if h.wall(ride.way) then to = "idle" end; if act ~= to then set(to, 12.0) elseif a.loops and f >= l:call("get_EndFrame") - 1.0 then set(to, 2.0) end; return true
+            end
+        elseif a.faces and ride.far <= 0.0 then set("idle", 14.0); return true end
     end
     ride.taunts = nil; return false
 end

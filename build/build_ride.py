@@ -1,6 +1,6 @@
 """The hits of the ridden Behemoth that its own file doesn't have: a copy of its collider file under a name of our own, put beside it by src/ride.lua while V rides. The game's file stays as it is. Why: docs/IDEAS.md, "Hits of its own".
 usage: python3 build/build_ride.py <folder with the extracted natives/> <out folder>
-Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_soldier.rcol, em0601_proto_angelo.rcol, the Behemoth's em0400_Todome.motlist and V's pl0200_basic.motlist and pl0200_battle.motlist.
+Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_soldier.rcol, em0601_proto_angelo.rcol, the Behemoth's em0400_Todome.motlist V's pl0200_basic.motlist, the finishes em0600_Todome.motlist (Angelos) and pl0300_Todome.motlist (Vergil).
 42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 48 (the rampage): both, the body from hip to head; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
 import math, struct, sys
 from build_motions import motlist
@@ -66,5 +66,6 @@ if __name__ == '__main__':
     src, out = sys.argv[1:3]; write(out, OURS, '.10', ride(open(native(src, PATH, '.10'), 'rb').read()))
     write(out, HERS, '.10', queen(open(native(src, QUEEN, '.10'), 'rb').read()))
     write(out, HIS, '.10', proto(open(native(src, PROTO, '.10'), 'rb').read()))
-    lists = [motlist(native(src, p, '.85'))[2] for p in ('Animation/Enemy/em0400/motlist/em0400_Todome.motlist', *('Animation/Player/pl0200/motlist/pl0200_%s.motlist' % n for n in ('basic', 'battle')))]      # V on the backs of other demons
+    finish, basic = 'Animation/%s_Todome.motlist', 'Animation/Player/pl0200/motlist/pl0200_basic.motlist'      # V on the back of other demons, and into a Proto Angelo
+    lists = [motlist(native(src, p, '.85'))[2] for p in (finish % 'Enemy/em0400/motlist/em0400', basic, finish % 'Enemy/em0600/motlist/em0600', finish % 'Player/pl0300/motlist/pl0300')]
     write(out, 'Animation/Player/pl0200/motlist/pl0200_UBW_Ride.motlist', '.85', bytes(chariot(*lists)[0]))

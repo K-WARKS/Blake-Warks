@@ -570,27 +570,33 @@ local fx = {}; do local SOUNDS = { stick = 3557869419, particles = 2180278118, s
 fx.heard = { { 42.0, "stick" }, { 50.0, "particles" }, { 79.0, "stab" }, { 85.0, "warpin" }, { 88.0, "trickin" } }      -- frames of ours; the first three where Vergil's finish has them (its own stab and vanishing are in a list that is only there in his fight)
 function fx.sound(v, n) comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", SOUNDS[n]) end
 -- The shape (app.AfterImageShell, Pl0200) is a body of its own: it is given V's motion and frame once, as it is made, stands still in it and fades evenly. The game makes it with the one shared bank it knows of (PlayerV.createAfterImage), not with ours: so in our motions we make it and give it ours, right after the motion, as the game does
+-- Its own look is a pale grey-blue rim, a ghost (K); what makes it lavender in that finish isn't found (none of his tracks and effects there; `AstralChange` and his astral materials are left over from a move that was cut, his meshes have no such variable any more). So the rim gets V's violet
+function fx.meshes(s)
+    local all = {}; local function walk(t) while t do local m = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.render.Mesh")); if m then all[#all + 1] = m end; walk(t:call("get_Child")); t = t:call("get_Next") end end
+    local t = s:call("get_GameObject"):call("get_Transform"); local m = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.render.Mesh")); if m then all[1] = m end; walk(t:call("get_Child")); return all
+end
+function fx.glow(s)
+    local g, p = state.shape_glow or 1.5, state.shape_pale or 0.6; local function c(f) return Vector4f.new((0.26 + 0.43 * p) * f, (0.07 + 0.40 * p) * f, f, 0.0) end
+    local to, set = { LimColor_Low = c(0.08 * g), LimColor_High = c(0.3 * g) }, 0
+    for _, m in ipairs(fx.meshes(s)) do for i = 0, m:call("get_MaterialNum") - 1 do for k = 0, m:call("getMaterialVariableNum", i) - 1 do local n = tostring(m:call("getMaterialVariableName", i, k)); if to[n] then m:call("setMaterialFloat4", i, k, to[n]); set = set + 1 end end end end
+    return set
+end
 function fx.shade(v)
-    local l = layer(v); if l:call("get_MotionBankID") ~= OURS then v:call("createAfterImage"); return end
-    local s = v:call("get_afterImageTrack"):call("createShell(app.character.Character, via.motion.TreeLayer, System.Single)", v, l, 60.0) or error("no afterimage")      -- 35 in his finish; here there is smoke before it
-    local m = s:add_ref():call("get_cachedMotion"); local n = math.max(m:call("getDynamicMotionBankCount"), 1); m:call("setDynamicMotionBankCount", n + 1); m:call("setDynamicMotionBank", n, shared.bank())
-    local x = m:call("getLayer", 0); if not plays(x, OURS, l:call("get_MotionID")) then x:call("changeMotion", OURS, l:call("get_MotionID"), l:call("get_Frame"), 0.0, 2, 1) end
-    local function hip(x) return vec(x:call("get_GameObject"):call("get_Transform"):call("getJointByName", "Hip"):call("get_Position")) end
-    fx.left = { s = s, n = 0, hip = hip, at = hip(v) }
+    local l = layer(v); local id, f, own = l:call("get_MotionID"), l:call("get_Frame"), l:call("get_MotionBankID"); local bank
+    if own == OURS then bank = shared.bank() else bank = sdk.create_instance("via.motion.DynamicMotionBank"):add_ref(); bank:call("set_MotionBank", v:call("get_cachedDynamicMotionBank")) end
+    local s = v:call("get_afterImageTrack"):call("createShell(app.character.Character, via.motion.TreeLayer, System.Single)", v, l, own == OURS and 60.0 or 35.0) or error("no afterimage")      -- 35 in his finish; as he goes in there is smoke before it
+    local m = s:add_ref():call("get_cachedMotion"); local n = math.max(m:call("getDynamicMotionBankCount"), 1); m:call("setDynamicMotionBankCount", n + 1); m:call("setDynamicMotionBank", n, bank)
+    local x = m:call("getLayer", 0); if not plays(x, own, id) then x:call("changeMotion", own, id, f, 0.0, 2, 1) end
+    fx.left = { s = s, n = 0 }
 end
-function fx.pose()                                       -- CHECK, until K has seen it: is it where V was, in his pose
-    local x = fx.left; x.n = x.n + 1; if x.n ~= 4 and x.n ~= 30 then return end; if x.n == 30 then fx.left = nil end
-    local l, h = layer(x.s), x.hip(x.s); L("CHECK the shape, %d frames on: %d/%d at %.0f, its hip %.2f m off his (height %.2f, his %.2f), seen: %s", x.n, l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), math.sqrt((h[1] - x.at[1]) ^ 2 + (h[2] - x.at[2]) ^ 2 + (h[3] - x.at[3]) ^ 2), h[2], x.at[2], tostring(x.s:call("get_drawSelf")))
-end
+function fx.pose() local x = fx.left; x.n = x.n + 1; if x.n > 3 then fx.left = nil; return end; local n = fx.glow(x.s); if x.n == 3 then local l = layer(x.s); L("CHECK the shape: %d/%d at %.0f, %d colours of its rim set", l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), n) end end      -- its first frames: it sets its materials up a little later
 local puffs = {}
 local function effect(kind, name) puffs[name] = puffs[name] or sdk.find_type_definition(kind):get_field(name):get_data(nil) or error("no effect " .. name); return puffs[name], comp(getV(), "via.effect.script.ObjectEffectManager") end
 -- "Out" for both ways: "In" has a streak of a metre and a half in it, his dash (a mesh and lines; K: a plume off sideways). At his joint root, his own place is metres off
 function fx.puff(v, root) local id, oem = effect("app.PlayerV.Effect.AirTrick", "Out"); oem:call("requestEffect(via.effect.script.EffectID, via.vec3, via.Quaternion, via.GameObject, System.String)", id, root:call("get_Position"), v:call("get_rotation"), nil, nil) end
--- On the demon: what a familiar turns into on its way back into V's tattoos. One of them is over in a third of a second: a few, one after the other (K)
-function fx.ink(e) fx.inks = { e = e, n = 0, t = 0.0 } end
-function fx.flow(v)
-    local x = fx.inks; x.t = x.t - ticks(v, x); if x.t > 0.0 then return end; x.n, x.t = x.n + 1, 9.0; if x.n >= 5 then fx.inks = nil end
-    local id, oem = effect("app.PlayerV.Effect", "TatooReturn"); oem:call("requestEffect(via.effect.script.EffectID, via.GameObject, System.Int32)", id, x.e:call("get_GameObject"), -1)
+-- On the demon: what a familiar turns into on its way back into V's tattoos, slower (K): at its own pace it is over in a third of a second
+function fx.ink(e)
+    local id, oem = effect("app.PlayerV.Effect", "TatooReturn"); local c = oem:call("requestEffect(via.effect.script.EffectID, via.GameObject, System.Int32)", id, e:call("get_GameObject"), -1); if c then c:call("setPlaySpeed", 0.4) end
 end
 end
 local function take(v, m, n, l, le)
@@ -728,8 +734,7 @@ re.on_pre_application_entry("UpdateMotion", function()
     if guarded("pause", paused) == true then ride.quiet = QUIET; return end
     local fine = false; guarded("step", function() step(v); fine = true end); if not fine and ride then over(v, "an error") end      -- broken: the game's ride goes on
 end)
-re.on_application_entry("UpdateMotion", function() if shared.sight or mount or leave then guarded("look", fx.look) end; if fx.left and not guarded("shape", function() fx.pose(); return true end) then fx.left = nil end
-    if fx.inks and not guarded("flow", function() fx.flow(getV()); return true end) then fx.inks = nil end end)
+re.on_application_entry("UpdateMotion", function() if shared.sight or mount or leave then guarded("look", fx.look) end; if fx.left and not guarded("shape", function() fx.pose(); return true end) then fx.left = nil end end)
 re.on_application_entry("UpdateMotion", function() if thrown and not pcall(watch) then thrown = nil end; if ride or off or mount or leave then guarded("after", after) end end)
 re.on_script_reset(function() pcall(weaken); local k = (leave or mount or ride or {}).k; if leave then pcall(function() shown(getV(), true) end) end; if k and k.takes then lead(1); pcall(function() getV():call("set_drawSelf", true) end) end end)
 
@@ -905,5 +910,7 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
+    local a, x = imgui.slider_float("V's shape as he goes in and out: glow", state.shape_glow or 1.5, 0.0, 6.0); local c, y = imgui.slider_float("its colour: violet to lavender", state.shape_pale or 0.6, 0.0, 1.0)      -- until K has picked
+    if a then state.shape_glow = x end; if c then state.shape_pale = y end; if a or c then save() end
     imgui.tree_pop()
 end

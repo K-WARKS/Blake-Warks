@@ -3,7 +3,7 @@
 -- pairs, one for the player and one that Capcom named "for enemies", so they hurt other demons as they are. It ends as the game's: Finish, by the button for jumping or when the time is up.
 -- V stands on its upper jaw. The game puts his root to the Behemoth's root, which fits the ride's own motions alone; in them his feet don't move at all as seen from the joint JoeU. So here he is put to that joint, with his place on it read out of those two motions (SEAT).
 local tune = state.ride or {}; state.ride = tune
-if tune.enabled == nil then tune.enabled = true end; if tune.queen == nil then tune.queen = true end; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away = tune.third or "spin", tune.back or "slam", tune.away or 11.0
+if tune.enabled == nil then tune.enabled = true end; if tune.queen == nil then tune.queen = true end; tune.spot, tune.side = nil, nil; tune.third = nil; tune.back, tune.away, tune.down = tune.back or "turnR", tune.away or 11.0, tune.down or 22.0
 local LOOP = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
 local BANK, HIS, ITS, SWINGS = 4000, 1010, 10, { [20] = true, [30] = true }      -- of the ride: V's loop, the Behemoth's, its swings by the stick, which ours take the place of
 local CANE, LOCK, BOOK, JUMPS = 0x1000, 0x10, 0x2000, 2                -- PadInput: V's cane, lock-on, the book; GameAction of the button for jumping
@@ -41,7 +41,7 @@ local SHORT = { { 0, 1.7 }, { 39, 0.7 }, { 47, 1.25 }, { 74, 1.0 } }
 local SLAM, TURNED = { { 0, 1.0 }, { 8, 1.3 }, { 27, 0.35 }, { 29, 1.15 }, { 46, 1.1 } }, { { 0, 0.9 }, { 31, 1.2 }, { 67, 0.9 }, { 157, 1.0 } }
 local COUNTER = { { 0, 0.8 }, { 21, 0.9 }, { 76, 1.0 }, { 120, 1.1 } }
 -- The Empusa Queen. Her motions strike demons as they are: each asks for two hits, and the second is Capcom's "against EM" (22, 27, 32, 47, 49, 62: 180, both claws 280)
-local QUEEN = { name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = function() return tune.away end, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
+local QUEEN = { name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = function() return tune.away end, down = function() return tune.down end, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
     idle      = { 2, 700, free = 0.0, loops = true, blend = 18.0 },                    -- as she is when she is weakened (stun_loop): she sways and stumbles (K)
     rise      = { 0, 155, speed = 1.6, free = 55.0, settles = 55.0, next = "idle" },                   -- out of the bow in which V gets on (orb_absorb: her head goes down to the ground)
     walk      = { 1, 10, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
@@ -60,15 +60,15 @@ local QUEEN = { name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103",
     slam      = { 20, 102, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", hits = true },
     counterR  = { 20, 60, speeds = COUNTER, aims = when(COUNTER, 44), side = -90.0, free = when(COUNTER, 110), next = "idle", hits = true },
     counterL  = { 20, 61, speeds = COUNTER, aims = when(COUNTER, 44), side = 90.0, free = when(COUNTER, 110), next = "idle", hits = true },
-    spin      = { 20, 60, speeds = COUNTER, aims = when(COUNTER, 44), side = -90.0, free = when(COUNTER, 130), next = "idle", hits = true, blow = 4 },      -- the counter as the last of three: she ends up where she looked, and it throws them away
     turnR     = { 20, 50, speeds = TURNED, aims = when(TURNED, 62), side = -90.0, free = when(TURNED, 190), next = "idle", hits = true },
     turnL     = { 20, 51, speeds = TURNED, aims = when(TURNED, 62), side = 90.0, free = when(TURNED, 190), next = "idle", hits = true } },
-    -- V Attack three times: short claws near, long ones from `far` metres on; the third and the one with the stick back are K's to pick (menu)
+    -- V Attack three times: short claws near, long ones from `far` metres on, then the slam (K); the one with the stick back is his to pick (menu)
     far = 4.5, near = { "clawR", "clawL" }, long = { "farR", "farL" }, after = { clawR = 2, farR = 2, clawL = 3, farL = 3 },
-    -- her hits on demons: all throw them away (DamageTypeBlown 4), and nothing can follow (K): the claws and the counter only stagger now
-    tame = { 22, 27, 47, 49, 62 },
+    -- her hits on demons (id, DamageTypeBlown): all threw them away (4), and nothing could follow (K): the claws, the counter and the turning attack only stagger now (-1). The slam had none, now it flattens (6): whom, is the game's to say, by the demon's class
+    -- (50 points are enough for Caina, Antenora, Empusa, Red Empusa, Scudo Angelo); all others and those in Devil Trigger stagger (K), see getReactionDamageType below
+    tame = { { 22, -1 }, { 27, -1 }, { 47, -1 }, { 49, -1 }, { 62, -1 }, { 75, 6 } }, slam = "slam",
     -- and hits of our own beside hers, thicker (build/build_ride.py): her short claws go over the heads of small demons. From, to (frames of the motion), hit; the names are the game's, so one swing hits a demon once
-    file = "Collision/CharacterCollider/Enemy/em0103_UBW_Ride.rcol", strikes = { clawR = { 57, 69, 22 }, clawL = { 57, 69, 27 }, counterR = { 47, 57, 62 }, counterL = { 47, 57, 62 }, spin = { 47, 57, 62 }, turnR = { 68, 74, 47 }, turnL = { 68, 74, 49 }, claws = { 154, 161, 32 }, slam = { 40, 46, 75 } },
+    file = "Collision/CharacterCollider/Enemy/em0103_UBW_Ride.rcol", strikes = { clawR = { 57, 69, 22 }, clawL = { 57, 69, 27 }, counterR = { 47, 57, 62 }, counterL = { 47, 57, 62 }, turnR = { 68, 74, 47 }, turnL = { 68, 74, 49 }, claws = { 154, 161, 32 }, slam = { 40, 46, 75 } },
     -- V stands on her abdomen as on a chariot (K): the point between his feet, seen from that joint, and how it is turned (tools/model/chariot_look.py)
     joint = "Swollen_Tail1", deck = { -0.044, 0.367, -0.85, 0.249, 0.016, -0.003, 0.968 },
 }
@@ -162,8 +162,8 @@ local function ours()                                    -- the group's index, o
     if ride.ours or not group or not ride.lashes and not ride.k.file then return ride.ours end
     local r = ride.e:call("get_cachedRequestSetCollider"); local function of(id) return r:call("getRequestSetUserData(System.UInt32, System.UInt32)", group.index, id) end
     if ride.k.file then
-        for _, id in ipairs(ride.k.tame) do local u = of(id); if not u then return nil end end
-        for _, id in ipairs(ride.k.tame) do local u = of(id):add_ref(); write(u, "DamageTypeBlown", -1); if id == 62 then ride.spins[2] = u end end; ride.ours = group.index; return ride.ours
+        for _, h in ipairs(ride.k.tame) do local u = of(h[1]); if not u then return nil end end
+        for _, h in ipairs(ride.k.tame) do write(of(h[1]):add_ref(), "DamageTypeBlown", h[2]) end; ride.ours = group.index; return ride.ours
     end
     local both, body, rage, shock = of(BOTH), of(BACK), of(RAGE), of(SHOCK); if not both or not body or not rage or not shock then return nil end
     lash(both:add_ref()); rear(body:add_ref()); write(shock:add_ref(), "DamageValue", WORTH.shock); write(shock, "DmgReactionValue", 200.0); ride.ours = group.index; return ride.ours
@@ -183,8 +183,8 @@ local function begin(v)
     if not ride.jaw or not ride.root then error("no jaw or no root") end
     if k.joint then ride.old = v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; mount = nil; shared.riding, shared.ridden = true, ride; L("CHECK on its back")
         guarded("tame", function()
-            local r = e:call("get_cachedRequestSetCollider"); ride.spins = {}
-            for _, id in ipairs(k.tame) do local u = r:call("getRequestSetUserData(System.UInt32)", id); if u then u = u:add_ref(); write(u, "DamageTypeBlown", -1); if id == 62 then ride.spins[1] = u end end end; join(r, k.file)
+            local r = e:call("get_cachedRequestSetCollider")
+            for _, h in ipairs(k.tame) do local u = r:call("getRequestSetUserData(System.UInt32)", h[1]); if u then write(u:add_ref(), "DamageTypeBlown", h[2]) end end; join(r, k.file)
         end); return
     end
     if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
@@ -219,7 +219,7 @@ local function set(name, lerp)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
         local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
         if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]) end end
-        ride.act, ride.f = name, 0.0; ride.from = y; for _, u in ipairs(ride.spins or {}) do u:set_field("DamageTypeBlown", a.blow or -1) end; if not a.flies then ride.air = nil end
+        ride.act, ride.f = name, 0.0; ride.from = y; if not a.flies then ride.air = nil end
     end
     if a.blend or ride.was then lerp = math.max(lerp or 10.0, a.blend or ride.was) end; ride.was = a.blend      -- her weakened pose is far from all others
     l:call("changeMotion", a[1], a[2], name == "idle" and not ride.k.joint and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
@@ -293,7 +293,7 @@ local function choose(v)                                 -- what comes next, onc
             end
             if press and ride.k.joint then
                 local x = press[1]; if x == "back" then x = tune.back elseif x == "strike" then
-                    local no = ride.k.after[ride.act] or 1; local _, d = target(v); x = no == 3 and tune.third or (d and d > ride.k.far and ride.k.long or ride.k.near)[no]
+                    local no = ride.k.after[ride.act] or 1; local _, d = target(v); x = no == 3 and ride.k.slam or (d and d > ride.k.far and ride.k.long or ride.k.near)[no]
                 end
                 if not ACTS[x] then x = "slam" end; set(x, 10.0); return
             elseif press then set(press[1], 10.0); return end
@@ -585,6 +585,19 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
 end, function(r)
     return thread.get_hook_storage().none and sdk.to_ptr(0) or r
 end)       -- false: as the game says of a hit that did not count
+-- The Queen's slam (K): whom it can't flatten, and who is in Devil Trigger, staggers. DamageTypeEnum: -1 nothing (the demon's class wants more points), 2 a big stagger, 6 flat on the ground
+sdk.hook(sdk.find_type_definition("app.HitController"):get_method("getReactionDamageType"), function(args)
+    local st = thread.get_hook_storage(); st.slam = nil; if not ride or not ride.k.slam or ride.act ~= ride.k.slam then return end
+    guarded("slam", function()
+        local from = sdk.to_managed_object(args[3]):call("get_AttackHitController"); if not from or from:get_address() ~= ride.hc then return end
+        local who = sdk.to_managed_object(args[2]):get_field(b("cachedCharacter")); st.slam = who and who:get_field(b("systemStatus")):read_qword(0x10) & 0x400 ~= 0 and "devil" or "plain"      -- SystemStatus.DevilTrigger
+        st.who = who and who:get_type_definition():get_full_name()
+    end)
+end, function(r)
+    local st = thread.get_hook_storage(); if not st.slam then return r end
+    local was = sdk.to_int64(r) & 0xFFFFFFFF; local now = (was == 0xFFFFFFFF or was == 6 and st.slam == "devil") and 2 or was; L("CHECK slam on %s, %s: %d > %d", tostring(st.who), st.slam, was, now)
+    st.slam = nil; return now == was and r or sdk.to_ptr(now)
+end)
 -- the reaction itself: Player.setDamageReaction by way of V's own. Left out while he rides, whatever hit him
 sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("setDamageReaction"), function(args)
     if not ride and not mount and not (leave and not leave.gone) then return end
@@ -598,9 +611,10 @@ return function()
     local c, x = imgui.checkbox("V steers the Behemoth (off: the game's ride)", tune.enabled); if c then tune.enabled = x; save() end
     if shared.rideHints then shared.rideHints() end
     c, x = imgui.checkbox("Capture an Empusa Queen (test): book held + V Attack on a weakened one", tune.queen); if c then tune.queen = x; save() end
-    for _, o in ipairs({ { "third", "Third V Attack:" }, { "back", "Stick back + V Attack:" } }) do
-        imgui.text(o[2]); for _, y in ipairs({ { "spin", "Counter" }, { "slam", "Slam" }, { "claws", "Both claws" }, { "farR", "Long claw" }, { "turnR", "Turning attack" } }) do imgui.same_line(); if imgui.button((tune[o[1]] == y[1] and "> " or "") .. y[2] .. "##" .. o[1]) then tune[o[1]] = y[1]; save() end end
+    for _, o in ipairs({ { "back", "Stick back + V Attack:" } }) do
+        imgui.text(o[2]); for _, y in ipairs({ { "turnR", "Turning attack" }, { "claws", "Both claws" }, { "farR", "Long claw" } }) do imgui.same_line(); if imgui.button((tune[o[1]] == y[1] and "> " or "") .. y[2] .. "##" .. o[1]) then tune[o[1]] = y[1]; save() end end
     end
     c, x = imgui.slider_float("Camera on the Queen: metres away", tune.away, 6.0, 16.0, "%.1f"); if c then tune.away = x; save() end
+    c, x = imgui.slider_float("Camera on the Queen: degrees down", tune.down, 10.0, 40.0, "%.0f"); if c then tune.down = x; save() end
     imgui.tree_pop()
 end

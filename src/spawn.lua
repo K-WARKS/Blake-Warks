@@ -1,9 +1,10 @@
 -- TEMPORARY, for working on the demon capture (K, 2026-12-28): buttons that put a demon before V, already weakened, and one that weakens every demon near him; keys too. Goes when the capture is done.
 -- The game's own list of enemies (EnemyManager.PrefabManager) loads one if the mission hasn't. Weakened as the game does it (HitController.setForceDying), once it has woken up; where that does nothing, one point of health is left and the next hit of a familiar does it.
 local KINDS = { { id = 6, name = "Empusa Queen", away = 7.0 }, { id = 12, name = "Behemoth", away = 9.0, chains = true } }
-local PATIENCE, NEAR, KEY, WHICH = 1200, 25.0, 0x75, "F6"      -- frames to wait for one; metres; the key that weakens all of them
+local PATIENCE, NEAR, KEY, WHICH = 1200, 25.0, 117, "F6"       -- frames to wait for one; metres; the key that weakens all of them (via.hid.KeyboardKey)
 local function L(fmt, ...) log.info(string.format("[UBW spawn] " .. fmt, ...)) end
-local job, said, down = nil, "", false                   -- { f, k, go: it is there }
+local NONE, KEYS = Vector4f.new(0.0, 0.0, 0.0, 0.0), sdk.find_type_definition("via.hid.Keyboard")      -- "no time given" (a Nullable, 8 bytes of nothing): the game reads it through a pointer, with a plain 0 it failed each time (v0.44.0)
+local job, said = nil, ""                                -- { f, k, go: it is there }
 local function prefabs() return sdk.get_managed_singleton("app.EnemyManager"):get_field("PrefabManager") end
 local function each(f)
     local list = sdk.get_managed_singleton("app.EnemyManager"):call("getAliveEnemyList"); if not list then return end
@@ -12,7 +13,7 @@ end
 local function weaken(e)                                 -- true once there is nothing left to do
     local hc = e:call("get_cachedHitController"); local hp = hc and hc:call("get_hitPoint") or 0.0; if hp <= 0.0 then return false end; if hc:call("isStateDying") then return true end
     if hp > 1.0 then hc:call("addHp", 1.0 - hp, true); return false end      -- while it wakes up nothing is taken from it: again
-    local ok, x = pcall(hc.call, hc, "setForceDying", false, true, 0); L("CHECK %s: weakened %s", e:get_type_definition():get_full_name(), ok and tostring(hc:call("isStateDying")) or tostring(x)); return true
+    local ok, x = pcall(hc.call, hc, "setForceDying", false, true, NONE); L("CHECK %s: weakened %s", e:get_type_definition():get_full_name(), ok and tostring(hc:call("isStateDying")) or tostring(x)); return true
 end
 local function work()
     local v = getV(); if not v then job = nil; return end; job.f = job.f + 1; local k = job.k
@@ -35,11 +36,15 @@ local function everybody()
     all = all - 1; local v = getV(); if not v then return end; local p = v:call("get_position")
     each(function(e) local q = e:call("get_position"); if (q.x - p.x) ^ 2 + (q.z - p.z) ^ 2 < NEAR * NEAR then weaken(e) end end)
 end
+local function pressed()                                 -- from the game's own keyboard: REFramework's is_key_down gets nothing here (F6 in v0.44.0, F7 before)
+    local s = sdk.get_native_singleton("via.hid.Keyboard"); local dev = s and sdk.call_native_func(s, KEYS, "get_MergedDevice"); return dev ~= nil and dev:call("isTrigger", KEY) == true
+end
+local dead = false
 re.on_pre_application_entry("UpdateBehavior", function()
+    if not dead then local ok, x = pcall(pressed); if not ok then dead = true; L("no keyboard: %s", tostring(x)) elseif x then all = 5; said = "weakened all near"; L("CHECK %s", WHICH) end end
     if job then local ok, e = pcall(work); if not ok then L("error: %s", tostring(e)); said, job = "error, see the log", nil end end
     if all > 0 then local ok, e = pcall(everybody); if not ok then L("error: %s", tostring(e)); said, all = "error, see the log", 0 end end
 end)
-re.on_frame(function() local ok, on = pcall(function() return reframework:is_key_down(KEY) end); on = ok and on == true; if on and not down then all = 5; said = "weakened all near"; L("CHECK %s", WHICH) end; down = on end)
 return function()
     if not imgui.tree_node("For testing: demons to capture") then return end
     for _, k in ipairs(KINDS) do

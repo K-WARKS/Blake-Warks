@@ -7,7 +7,7 @@ T=0; os.clock=function() return T end
 LOG={}; log={info=function(s) print(string.format("   %6.2f %s",T,s)) end}
 json={load_file=function() return nil end,dump_file=function(f,s) SAVED=s end}
 imgui=setmetatable({},{__index=function() return function(...) return false end end})
-ValueType={new=function() return {} end}; Vector3f={new=function(x,y,z) return {x=x,y=y,z=z} end}
+ValueType={new=function() return {} end}; Vector4f={new=function(...) return {...} end}; Vector3f={new=function(x,y,z) return {x=x,y=y,z=z} end}
 local function O(name,m,f) local o={_m=m or {},_f=f or {},name=name}
   function o:call(n,...) local x=self._m[n]; if x==nil then error("no "..self.name.."."..n) end; if type(x)=="function" then return x(self,...) end; return x end
   function o:get_field(n) return self._f[n] end; function o:set_field(n,v) self._f[n]=v end

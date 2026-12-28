@@ -36,6 +36,8 @@ local SKILLS = {
       "Launches an enemy skyward. Hold <ICON ACT_BtnR>\r\nto follow: Griffon lifts V up.\r\nWith a full DT Gauge he needs no help." },
     { id = 917, key = "rooklift", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", name = "fc18d64f-db77-42ab-8a1e-6a9cce139500", "ROOK LIFT",      -- Vergil's Beast Uppercut; behind Nightmare Combo B. There from the start (K)
       "Nightmare delivers a quick uppercut,\r\nlaunching enemies into the air.", "During Promotion:\r\nWhile on the ground, press <ICON ACT_RB>+\r\n<ICON ACT_LS> back +<ICON ACT_BtnR>" },
+    { id = 918, key = "comboC", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", sold = 18, price = 9000, name = "6eb341eb-5ec8-4ada-8724-4b4ad98af2df", "NIGHTMARE COMBO C",      -- Vergil's Beowulf Combo B; behind Nightmare Combo B, at its price (K)
+      "A new combo for Nightmare, ending in a\r\nshoulder charge that knocks enemies back.", "During Promotion:\r\nWhile on the ground, press <ICON ACT_BtnR>,\r\nthen <ICON ACT_BtnR> once his eye flashes" },
 }
 -- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
 for _, s in ipairs({
@@ -62,6 +64,7 @@ local TEXTS = {
     aerial = { "6ed5b450-3f53-47ba-bc4a-243688966fed", "a0c216b9-8212-4f8f-ad85-55e26aeded85" },
     roulette = { "8a048c5e-caf1-41c4-94c9-e9c9ddb2b801", "2378b82c-5ebe-4d82-be0f-484984371a9e" },
     rooklift = { "f8b0af7d-60ce-43d0-8b51-cbaa679bed59", "7ace6b69-b3ef-42c3-a4c2-86e54c7b0151" },
+    comboC = { "33b3e0dd-1137-48bc-baed-a7a036a03fac", "590afc3d-ace2-405d-8407-3f8fc64d4f4a" },
     hightime = { "048273b3-8a29-46d4-b196-a6d759890313", "a6fd374e-4091-474f-8067-cdaa0d6fa917" },
 }
 local GAMBIT, LIKE = "851c5b1c-1a1a-4117-9b8e-50f100e42358", "45911be5-6efb-4bcb-84b2-3f5ace0832e5"      -- ReportSkill_V_com_0510: its input. _1040: "lock-on, forward, Griffon", with another button
@@ -123,8 +126,8 @@ local function offer(ui)                                 -- Customize
         if not each(goods, function(p) if p:get_field("SkillID") == s.id then return true end end) then
             local from = each(s.nero and neros or his, function(c) return each(c:get_field("PriceList"), function(p) if p:get_field("SkillID") == s.sold then return p end end) end); if not from then error("nobody sells " .. s.sold) end
             local p = copy("app.SkillPriceParameter", from, 0x60); p:set_field("SkillID", s.id); p:set_field("IsCanTry", false); p:set_field("IsLevelize", false); p:set_field("SuperiorID", -1); if s.needs then p:set_field("UnlockID", s.needs) end
-            if s.nero then p:set_field("Price", s.price); p:set_field("UnlockID", s.needs or -1); for k, t in ipairs({ s.name, TEXTS[s.key][1], TEXTS[s.key][2] }) do put(p, 0x20 + 0x10 * k, t) end end
-            goods:call("Add", p)
+            if s.nero then p:set_field("Price", s.price); p:set_field("UnlockID", s.needs or -1); for k, t in ipairs({ s.name, TEXTS[s.key][1], TEXTS[s.key][2] }) do put(p, 0x20 + 0x10 * k, t) end elseif s.price then p:set_field("Price", s.price) end
+            local at = s.behind and each(goods, function(x, k) if guid(x:get_field("NameID")) == s.behind then return k + 1 end end); if at then goods:call("Insert", at, p) else goods:call("Add", p) end
         end
     end end
 end

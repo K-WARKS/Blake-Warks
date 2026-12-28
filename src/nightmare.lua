@@ -5,6 +5,7 @@
 --           Without lock-on he strikes where the stick points, with it at his target (the game: always at whatever it takes for his target), and turns to either as quickly. A jump forward goes further, with lock-on no further than to the target.
 --           The two punches out of a turn end where he aims. The game's go 60 to 170 degrees past it: the motion swings him round by 180, and the game turns him to his target on top of that.
 --           B after the second punch: before 90 the third one, from 90 to 150 Combo B, one press (K). A flash at his eye says from when on, the game's own with its sound. The game has Combo B from 105 to 134 only, between two punches.
+--           Nightmare Combo C (K, 2026-12-28): the same after the first punch, a charge with his shoulder.
 --           Rook Lift (K, 2026-12-27): lock-on + back + B, the uppercut of Combo A at once. The game has no command for back + B, it would begin the combo. So the press goes the game's way, with its windows and its memory, and the combo it begins is swapped for the uppercut.
 --   Always: in a leap his body knocks over whom it touches (K), but for demons in Devil Trigger: a hit of our own, build/build_leap.py. The game's jump only hits where he lands.
 --           Combo B's arms also hit what stands under them, and his fists hit on their way down in Desperado (K): two more hits of our own in that file.
@@ -40,6 +41,13 @@ local LIFT = {                                           -- Combo A 3 (20/20) by
     ground = { 1, 11 } }                                 -- the effect left out (K): what bursts out of the ground ("launch, ground"); the fist's trail (1-10) is that of his first punch
 local SPLIT = { from = 90.0, till = 150.0 }              -- the second punch (20/10): a B before is the third punch, from here on Combo B (K; the game: third punch to 104, Combo B 105 to 134, then the first punch anew)
 local WINDUP, SWINGS = 90.0, 1.5                         -- Combo B's start (20/50, strikes at 95): turns until here, degrees a frame. The game has it aim at the target as well, and gives it no speed to do so
+local CHARGE = {                                         -- Nightmare Combo C (K): B, pause, B after the first punch, for sale. His arrival through a wall (10/20), which begins about as the first punch ends; it runs in the state of the second punch
+    bank = 10, id = 20, start = 2.0, blend = 14.0,       -- from 2: at 1 the wall breaks, for the ear
+    after = { [0] = { 126, 186, 135 }, [1] = { 160, 220, 180 }, [2] = { 165, 225, 168 } },      -- the first punch, and out of a turn: B counts from here (the game's second punch), until, and the charge begins here at the earliest: by then his pose is within 1.0 to 1.5 m (at 126 still 1.45)
+    till = 18.0,                                         -- turns to the target until he is off (hits from 20 to 39)
+    hit = 87, worth = { DamageValue = 250.0, GuardDmgValue = 350.0, StylishPoint = 350.0, BlownTransType = 1 },      -- damage of the second punch (K); thrown away from him, size M (the arrival: 600, L)
+    hears = { 39, 80, M, N, J }, walks = 110,            -- the windows: he recovers in about the time he takes after his first punch. The arrival's own come at 210
+    solid = 25, hush = 80 }                              -- the arrival has his shapes for being hit and for pushing from here on only; and where his eye lights up in it, with sound: that would say "now"
 local COMBO_B = 339                                      -- app.menu.Skill: without it the second punch is as the game has it
 local EYE = { path = "VFX/EffectEditer/EFD_Enemy/UBW_Eye/efd_03_ubw_eye_own.efx", kind = "via.effect.EffectResource", like = 12, id = 91,      -- the flash that says "from here on": that of "his eye lights up" (element 12 of his effects) without the glow that stays: build/build_eye.py
     sound = 0xE2E66129, ahead = 8.0 }                    -- SND_AUTO_EM5802_NIGHTMERE_NIGHT_EYELIGHT, which the game always plays with it: swells for 0.2 s, so it begins 7 to 10 frames sooner
@@ -57,11 +65,11 @@ local OURS = {                                           -- bank, motion: set, f
         [120] = { SHOCK, 0, 3 } } }                      -- 6 to 3.5 m up. Lower down it is the shock's, from 7 on: who stands there is thrown away as ever
 local OFF, LANDS, PACE, REST = 47, 109, 0.0609, 0.66     -- jump forward (0/1100): off the ground, down, metres a frame meanwhile, and what he has covered before
 local LANDED = {                                         -- bank, motion: from here on the blow has landed (or the beam is over). In a motion of these banks that is missing here he doesn't leave: a wind-up, a fall, a beam
-    [20] = { [0] = 90, [1] = 121, [2] = 125, [10] = 80, [20] = 98, [52] = 60, [120] = 12, [1000] = 52, [1010] = 52, [1050] = 67, [2020] = 5 },
+    [20] = { [0] = 90, [1] = 121, [2] = 125, [10] = 80, [20] = 98, [52] = 60, [120] = 12, [1000] = 52, [1010] = 52, [1050] = 67, [2020] = 5 }, [10] = { [20] = 44 },      -- 10: Combo C; an arrival is left alone
     [0] = { [1020] = 5, [1120] = 5, [9010] = 50, [9060] = 45, [9150] = 45 } }      -- landings; Illegal Move
 -- How he goes (K, 2026-12-23): the game's melt is a model of its own, baked from the idle pose on (em5802_10: AnimationRate), so out of any other pose it jumps. So the recovery runs quicker, idle is blended in, and then he melts.
 local QUICK, BLEND = 2.5, 20                             -- times; frames
-local CLOSE = { [20] = { [0] = 150, [1] = 215, [2] = 180, [10] = 140, [20] = 205, [52] = 155, [120] = 160, [2020] = 60 }, [0] = { [1020] = 60, [1120] = 60, [9010] = 80, [9060] = 80, [9150] = 100 } }      -- near enough to idle to blend
+local CLOSE = { [20] = { [0] = 150, [1] = 215, [2] = 180, [10] = 140, [20] = 205, [52] = 155, [120] = 160, [2020] = 60 }, [0] = { [1020] = 60, [1120] = 60, [9010] = 80, [9060] = 80, [9150] = 100 }, [10] = { [20] = 90 } }      -- near enough to idle to blend
 local WALKS = { [0] = true, [10] = true, [20] = true }       -- bank 1
 local SLOW = 0.3                                         -- ServantParameter.Damage.HitSlow.Rate
 local PLAIN, JUMPS_IN = { [0] = true, [1] = true }, 5        -- AppearType: Portal and Ground; Jump
@@ -118,7 +126,7 @@ local function aim(v)                                    -- him.aim: the stick's
     local key = him.bank * 10000 + him.id; him.lock = v:call("get_padInput"):get_field(b("buttonOnFlags")) & LOCKON ~= 0
     if him.lock then him.aim = nil
     elseif v:get_field(b("moveInputMagnitude")) > 0.3 then him.aim = v:get_field(b("inputAngle"))
-    elseif key ~= him.key or him.bank ~= 20 then him.aim = nil end
+    elseif key ~= him.key or him.bank ~= 20 and not (him.charge and him.charge.on) then him.aim = nil end
     him.key = key
 end
 local function round(to, till, least, most)              -- what to turn him in this frame (degrees) to be there in time
@@ -144,12 +152,15 @@ local function leap(v)
     local z = him.n:call("get_GameObject"):call("get_Transform"):call("get_AxisZ"); him.n:call("setFreeAddPos", Vector3f.new(z.x * step, 0.0, z.z * step))      -- goes the way of his own steps, so walls stop him
 end
 -- Rook Lift. him.back: the last B was pressed with lock-on and back; him.lift: the uppercut runs, or is about to
-local function unlift() local l = him.lift; him.lift = nil; if l and l.old then for k, x in pairs(l.old) do pcall(l.hit.set_field, l.hit, k, x) end end end
+local function worth(l, id, what)                         -- a hit of the game's gets other numbers while a move of ours runs
+    local hc = him.n:call("get_cachedHitController"); local u = him.n:call("get_cachedRequestSetCollider"):call("getRequestSetUserData(System.UInt32, System.UInt32)", hc:get_field("ColliderAssetIndex"), id); if not u then error("no hit " .. id) end
+    l.hit, l.old = u:add_ref(), {}; for k, x in pairs(what) do local o = u:get_field(k); l.old[k] = type(o) == "number" and o or o:get_field("value__"); u:set_field(k, x) end
+end
+local function unworth(l) if l and l.old then for k, x in pairs(l.old) do pcall(l.hit.set_field, l.hit, k, x) end; l.old = nil end end
+local function unlift() local l = him.lift; him.lift = nil; unworth(l) end
 local function swap(state, from, blend) him.n:call(FULL, sdk.create_managed_string(state), 0, from, blend, 1, 0, true, true, false, 0); him.paid, him.awaits, him.node = 5, 5, state end      -- what it takes the place of has been paid for already; it may take a few frames until he is there
 local function lift()
-    unlift(); local l = { age = 0 }; him.lift = l; swap("Combo.A-03", LIFT.from, LIFT.blend)
-    local hc = him.n:call("get_cachedHitController"); local u = him.n:call("get_cachedRequestSetCollider"):call("getRequestSetUserData(System.UInt32, System.UInt32)", hc:get_field("ColliderAssetIndex"), LIFT.hit); if not u then error("no hit " .. LIFT.hit) end
-    l.hit, l.old = u:add_ref(), {}; for k, x in pairs(LIFT.worth) do local o = u:get_field(k); l.old[k] = type(o) == "number" and o or o:get_field("value__"); u:set_field(k, x) end
+    unlift(); local l = { age = 0 }; him.lift = l; swap("Combo.A-03", LIFT.from, LIFT.blend); worth(l, LIFT.hit, LIFT.worth)
 end
 local function pressed(v)                                -- before the game acts on it, and after
     local pad = v:call("get_padInput"); local on = pad:get_field(b("buttonOnFlags")); local down = on & ATTACK ~= 0
@@ -175,6 +186,37 @@ local function lifting()                                 -- each frame, before t
         if him.f < LIFT.strikes then l.seen = true end; l.f = him.f; open()
         if l.waits and him.f >= LIFT.again then l.waits = nil; him.c:call("set_cancelReserveBit", him.c:get_field(b("cancelReserveBit")) | LIFT.normal) end      -- as if the game had remembered it
     elseif l.seen or l.age > 10 then unlift() end
+end
+local function ring(on)
+    local wc = him.n:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")); if not wc then error("no sound container") end
+    if on then wc:call("trigger(System.UInt32)", EYE.sound) else wc:call("stopTriggered(System.UInt32, System.Single)", EYE.sound, 0.1) end
+end
+-- Combo C. him.charge: a B waits for it (waits), or it is on its way, or runs (on)
+local function discharge() local c = him.charge; him.charge = nil; unworth(c)
+    if c and c.on and told < 60 then told = told + 1; local p = him.n:call("get_position"); L("CHECK Combo C out of 20/%d frame %.0f: went %.1f m, %.0f degrees off at the hit; left at frame %.0f for %d/%d", c.from, c.f0, math.sqrt((p.x - c.x) ^ 2 + (p.z - c.z) ^ 2), c.off or 999, c.f, him.bank, him.id) end
+end
+local function recover()                                 -- its windows, which the motion doesn't have that early
+    local c = him.charge; if not c or not c.on or him.f < CHARGE.hears[2] then return end; local t = him.c:call("getServantTrack", 0); if not t then return end
+    for _, k in ipairs({ "NormalAttackStart", "CommandAttackStart", "JumpStart" }) do t:set_field(k, true) end; if him.f >= CHARGE.walks then t:set_field("AllStart", true) end
+end
+local function charging()                                -- each frame, before the game
+    local c = him.charge; if not c then return end
+    if c.waits then
+        local m = him.bank == 20 and CHARGE.after[him.id]; if not m or not him.ride then him.charge = nil; return end; if him.f < m[3] then return end      -- something else came of it
+        c.waits, c.age, c.from, c.f0 = nil, 0, him.id, him.f
+        him.n:call(FULL, sdk.create_managed_string("Combo.A-02"), 0, 0.0, CHARGE.blend, 1, 0, true, true, false, 0); him.awaits, him.node = 5, "Combo.A-02"; return      -- the state takes its price
+    end
+    c.age = c.age + 1
+    if him.bank == CHARGE.bank and him.id == CHARGE.id then
+        if not c.on then c.on = true; local p = him.n:call("get_position"); c.x, c.z = p.x, p.z end; c.f = him.f; recover()
+        if not c.off and him.f >= 20 then c.off = off(goal()) end      -- CHECK
+        if him.f >= CHARGE.hush and him.f < CHARGE.hush + 6 then guarded("hush", ring, false) end
+    elseif c.on or c.age > 10 then discharge()
+    elseif him.bank == 20 and him.id == 10 then him.layer:call("changeMotion", CHARGE.bank, CHARGE.id, CHARGE.start, CHARGE.blend, 2, 1); if not c.old then worth(c, CHARGE.hit, CHARGE.worth) end end
+end
+local function solid()                                   -- he can be hit, and pushes, from the start
+    local c = him.charge; if not c or not c.on or him.f >= CHARGE.solid then return end
+    local hc = him.n:call("get_cachedHitController"); hc:call("requestCollider", 5, nil); hc:call("requestCollider", 11, nil)
 end
 local function tackle()                                  -- hits of our own
     local m = OURS[him.bank]; m = m and m[him.id]; if not m or failed.tackle then return end
@@ -209,25 +251,25 @@ local function flash()
     if failed.light then return end
     if not him.n:call("get_cachedEffect"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 1, EYE.id, -1) then error("did not start") end
 end
-local function ring(on)
-    local wc = him.n:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")); if not wc then error("no sound container") end
-    if on then wc:call("trigger(System.UInt32)", EYE.sound) else wc:call("stopTriggered(System.UInt32, System.Single)", EYE.sound, 0.1) end
-end
-local function split()                                   -- after hear(), before the game looks at the press. It asks for Combo B before it asks for the third punch, so a press remembered from before is still that
-    if him.bank ~= 20 or him.id ~= 10 or him.f < SPLIT.from - EYE.ahead then him.cue = nil; return end; if him.f >= SPLIT.till then return end
-    local q = him.cue; if not q then q = { his = sdk.find_type_definition("app.UserCapabilityManager"):get_method("isCheckSkillMemory"):call(nil, 3, COMBO_B) == true }; him.cue = q end; if not q.his then return end
-    local goes = (him.kept and him.was or him.c:get_field(b("cancelReserveBit"))) ~= 0      -- a press from before leads on at 90: no flash
+local function split()                                   -- after hear(), before the game looks at the press: what a B leads to after the first and the second punch
+    local m = him.bank == 20 and CHARGE.after[him.id]; local from, till = m and m[1] or SPLIT.from, m and m[2] or SPLIT.till
+    if him.bank ~= 20 or not m and him.id ~= 10 or him.f < from - EYE.ahead then him.cue = nil; return end; if him.f >= till then return end
+    local q = him.cue; if not q then q = { from = from, till = till, charge = m ~= nil and m ~= false }; him.cue = q
+        if q.charge then q.his = shared.skill ~= nil and shared.skill("comboC") == true else q.his = sdk.find_type_definition("app.UserCapabilityManager"):get_method("isCheckSkillMemory"):call(nil, 3, COMBO_B) == true end end
+    if not q.his then return end
+    local goes = (him.kept and him.was or him.c:get_field(b("cancelReserveBit"))) ~= 0      -- a press from before leads on: no flash
     if not q.heard then q.heard = true; if not goes then q.rings = true; guarded("ring", ring, true) end
     elseif goes and q.rings then q.rings = nil; guarded("ring", ring, false) end
-    if him.f < SPLIT.from then return end
-    local t = him.c:call("getServantTrack", 0); if not t then return end
-    t:set_field("DelayAttackStart", true); t:set_field("NormalAttackStart", false); t:set_field("NormalAttackReserve", false)
+    if him.f < from then return end
     if not q.lit then q.lit = true; if not goes then guarded("flash", flash) end end
+    if q.charge then return end                          -- the hook of the button does it
+    local t = him.c:call("getServantTrack", 0); if not t then return end      -- the game asks for Combo B before it asks for the third punch, so a press remembered from before is still that
+    t:set_field("DelayAttackStart", true); t:set_field("NormalAttackStart", false); t:set_field("NormalAttackReserve", false)
 end
 local function hear()                                    -- what is remembered already is put aside, so that a new press shows
     local t, kinds = him.c:call("getServantTrack", 0), nil; if not t then return end
     if him.bank == 1 and him.id >= 8000 then if not t:get_field("AllStart") then kinds = { 0, 0, M } end          -- turning on the spot: punch and jump he takes at once, the rest once he may walk on
-    else local m = HEARS[him.bank]; m = m and m[him.id]; if m and him.f >= m[1] and him.f < (him.lift and him.id == 20 and him.bank == 20 and LIFT.free or m[2]) then kinds = m end end
+    else local m = HEARS[him.bank]; m = him.charge and him.charge.on and CHARGE.hears or m and m[him.id]; if m and him.f >= m[1] and him.f < (him.lift and him.id == 20 and him.bank == 20 and LIFT.free or m[2]) then kinds = m end end
     if him.bank == 10 and HEARS[10][him.id] and him.f >= HEARS[10][him.id][2] then t:set_field("AllStart", true) end      -- he stands: orders, and the stick
     if not kinds then return end
     for i = 3, #kinds do t:set_field(kinds[i], true) end
@@ -241,12 +283,12 @@ re.on_pre_application_entry("UpdateBehavior", function()
         local l = c:call("get_cachedMotion"); l = l and l:call("getLayer", 0); him.layer = l; if not l then return end
         local id, f = l:call("get_MotionID"), l:call("get_Frame"); him.df = id == him.id and math.min(math.max(f - (him.f or f), 0.0), 2.0) or 1.0      -- frames since the last look
         him.bank, him.id, him.f, him.ride = l:call("get_MotionBankID"), id, f, v:call("get_isRide") == true
-        hitSlow(him.ride and 1.0 or SLOW); if not him.go then pace() end; combo(v); lifting(); if him.ride then hear(); split(); aim(v) else him.aim, him.lock = nil, nil end
+        hitSlow(him.ride and 1.0 or SLOW); if not him.go then pace() end; combo(v); lifting(); charging(); if him.ride then hear(); split(); aim(v) else him.aim, him.lock = nil, nil end
     end)
 end)
-re.on_application_entry("UpdateMotion", function() if him.lift then guarded("open", open) end end)      -- the motion has just written its own
+re.on_application_entry("UpdateMotion", function() if him.lift then guarded("open", open) end; if him.charge then guarded("recover", recover) end end)      -- the motion has just written its own
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if ok and v and him.c then guarded("lift", combo, v); guarded("leave", leave, v); guarded("leap", leap, v); guarded("tackle", tackle) end
+    local ok, v = pcall(getV); if ok and v and him.c then guarded("lift", combo, v); guarded("leave", leave, v); guarded("leap", leap, v); guarded("tackle", tackle); guarded("solid", solid) end
     if not him.kept then return end; him.kept = nil
     guarded("remember", function()
         local now = him.c:get_field(b("cancelReserveBit"))
@@ -260,14 +302,15 @@ sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantDevilTriggerCostActio
 end, function(r) local st = thread.get_hook_storage(); if st.a then st.a:set_field("Cost", st.cost); st.a = nil end; return r end)
 -- turning: the game reads the speed right here, from the track of the motion (which has an end: 35 of the first punches, 29 of the second, 49 of the third; after it the speed is 0, so the swing out of a turn needs its own), and with "Always" the stick from V. Aboard his attacks get their goal and their speed here
 sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantCommonAction"):get_method("updateHoming"), function(args)
-    local st = thread.get_hook_storage(); st.t, st.a = nil, nil; local hits = him.ride and him.bank == 20; if him.bank ~= 1 and not hits then return end
+    local st = thread.get_hook_storage(); st.t, st.a = nil, nil; local hits = him.ride and (him.bank == 20 or him.charge ~= nil and him.charge.on); if him.bank ~= 1 and not hits then return end
     guarded("turn", function()
         local a = sdk.to_managed_object(args[2]); local c = a:get_field(b("cachedServantController")); if not c or c:get_address() ~= him.addr then return end
         local t, speed, exact = c:call("getServantTrack", 0), TURN, false
         if hits then
             if a:get_field("TargetHoming") ~= TARGET then return end
             local to, step = goal(), nil
-            if him.lift and him.id == 20 then step = round(to, LIFT.till, LIFT.turn, LIFT.most)
+            if him.bank ~= 20 then if not him.aim and not him.lock then return end; step = round(to, CHARGE.till, SWINGS, LIFT.most)
+            elseif him.lift and him.id == 20 then step = round(to, LIFT.till, LIFT.turn, LIFT.most)
             elseif him.follow and him.id == 10 then step = round(to, LIFT.leftTill, SWINGS, LIFT.most)
             elseif him.id == 50 and (him.aim or him.lock) then step = round(to, WINDUP, SWINGS, SWINGS)
             elseif OWN[him.id] then step = swing(to) elseif not him.aim and not him.lock then return end
@@ -297,31 +340,37 @@ end, function(r)
 end)
 
 sdk.hook(sdk.find_type_definition("via.effect.script.ObjectEffectManager"):get_method("requestEffectFromFsmOrSequence"), function(args)      -- also what a motion's track asks for; the game copes with one that doesn't start
-    local st = thread.get_hook_storage(); st.none = false; if not him.lift or him.bank ~= 20 or him.id ~= 20 then return end
-    if sdk.to_int64(args[3]) & 0xFFFFFFFF ~= LIFT.ground[1] or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= LIFT.ground[2] then return end
+    local st = thread.get_hook_storage(); st.none = false; local c = him.charge and him.charge.on and him.bank == CHARGE.bank; if not c and (not him.lift or him.bank ~= 20 or him.id ~= 20) then return end
+    if sdk.to_int64(args[3]) & 0xFFFFFFFF ~= 1 or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= (c and EYE.like or LIFT.ground[2]) then return end
     st.none = guarded("ground", function() return him.n:call("get_cachedEffect"):get_address() == sdk.to_int64(args[2]) end) == true; if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r) local st = thread.get_hook_storage(); if st.none then st.none = false; return sdk.to_ptr(0) end; return r end)
 -- Back + B while Rook Lift recovers from itself: the game doesn't see the press (it would begin a combo at once); it is done once he has recovered, unless something else is pressed after it
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
-    local st = thread.get_hook_storage(); st.night = nil; local l = him.lift; if not l or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= ATTACK or him.bank ~= 20 or him.id ~= 20 then return end
+    local st = thread.get_hook_storage(); st.night = nil; if him.bank ~= 20 or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= ATTACK then return end
+    local l, q = him.lift, him.cue; local lifts = l and him.id == 20; local charge = q and q.charge and q.his and him.ride and CHARGE.after[him.id] and him.f >= q.from and him.f < q.till; if not lifts and not charge then return end
     guarded("wait", function()
         local pi, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF; local dn = pi:get_field(b("padButtonDown")); if bit == 0 or dn & bit == 0 then return end
         local v = getV(); if not v or v:call("get_padInput"):get_address() ~= pi:get_address() then return end
-        l.waits = nil; if him.f >= LIFT.again or pi:get_field(b("buttonOnFlags")) & LOCKON == 0 or pi:call("isBackInput", BACK) ~= true then return end
-        st.night, st.dn = pi, dn; pi:set_field(b("padButtonDown"), dn & ~bit); if him.f >= LIFT.strikes then l.waits, him.back = true, true; him.was = 0; him.c:call("set_cancelReserveBit", 0) end
+        local on = pi:get_field(b("buttonOnFlags")) & LOCKON ~= 0
+        if lifts then
+            l.waits = nil; if him.f >= LIFT.again or not on or pi:call("isBackInput", BACK) ~= true then return end
+            if him.f >= LIFT.strikes then l.waits, him.back = true, true; him.was = 0; him.c:call("set_cancelReserveBit", 0) end
+        elseif on and v:get_field(b("moveInputMagnitude")) > 0.3 then if him.charge and him.charge.waits then him.charge = nil end; return      -- Rook Lift and the beams
+        elseif not him.charge or him.charge.waits then him.charge = { waits = true }; him.was = 0; him.c:call("set_cancelReserveBit", 0) end
+        st.night, st.dn = pi, dn; pi:set_field(b("padButtonDown"), dn & ~bit)
     end)
 end, function(r) local st = thread.get_hook_storage(); if st.night then st.night:set_field(b("padButtonDown"), st.dn); st.night = nil end; return r end)
 -- the leap: demons in Devil Trigger stay on their feet (K). The game takes 0.3 of a hit's points for them, and that would still fell the small ones
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("calcDamageReaction"), function(args)
-    if not body or not him.n then return end
+    if not him.n then return end
     guarded("devil", function()
         local info = sdk.to_managed_object(args[3]); local u = info:call("get_AttackUserData"); if not u then return end; local a = u:get_address()
         local who = sdk.to_managed_object(args[2]):get_field(b("cachedCharacter")); if not who then return end
-        if told < 60 and him.bank == 20 and him.id and him.id >= 50 and him.id <= 120 then guarded("told", function()      -- CHECK: who is hit by what in Combo B and Desperado
-            local mine; for k, x in pairs(body.hits) do if x:get_address() == a then mine = k end end; local p, q = who:call("get_position"), him.n:call("get_position"); told = told + 1
-            L("CHECK %s hit by %s at 20/%d frame %.0f: %.0f damage, %.1f m from him, %.1f m up", who:get_type_definition():get_name(), mine and "OUR " .. mine or "the game's", him.id, him.f, u:get_field("DamageValue"), math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2), p.y - q.y)
+        if told < 60 and him.charge and him.charge.on then guarded("told", function()      -- CHECK: whom Combo C hits
+            local p, q = who:call("get_position"), him.n:call("get_position"); told = told + 1
+            L("CHECK Combo C hits %s at frame %.0f: %.0f damage, %.1f m from him", who:get_type_definition():get_name(), him.f, u:get_field("DamageValue"), math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2))
         end) end
-        local leapt = body.hits[TACKLE]; if not leapt or a ~= leapt:get_address() then return end
+        local leapt = body and body.hits[TACKLE]; if not leapt or a ~= leapt:get_address() then return end
         if who:get_field(b("systemStatus")):read_qword(0x10) & 0x400 ~= 0 then info:set_field("DamageRateReaction", 0.0) end      -- SystemStatus.DevilTrigger
     end)
 end, function(r) return r end)
@@ -349,7 +398,7 @@ sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("Requ
         each(l:get_field("CameraParameterList"), function(x) for _, k in ipairs({ "GroundParameter", "AirParameter" }) do local p = x:get_field(k); if p then p:set_field("PermissionAngle", VIEW); p:set_field("PermissionDistanceMin", NEAR) end end end); seen = l:get_address()
     end)
 end, function(r) return r end)
-re.on_script_reset(function() pcall(hitSlow, SLOW); pcall(unlift); if him.go then pcall(function() him.layer:call("set_Speed", 1.0) end) end; if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
+re.on_script_reset(function() pcall(hitSlow, SLOW); pcall(unlift); pcall(discharge); if him.go then pcall(function() him.layer:call("set_Speed", 1.0) end) end; if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
 
 return function()
     if not imgui.tree_node("Nightmare") then return end

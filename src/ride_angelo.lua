@@ -23,7 +23,8 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     free = 1.35, lift = 0.55, acts = {
     idle      = { 0, 0, free = 0.0, loops = true, blend = 14.0 },
     rise      = { 2, 701, speed = 1.8, free = 20.0, settles = 20.0, next = "sworn", ease = 12.0 },      -- off his knees, by the way out of his stun (stun_revive); if K leaves him alone, the sword goes up before his face at once
-    sworn     = { 0, 11, free = 0.0, settles = 94.0, next = "idle", ease = 34.0 },      -- as far as the flash (90, his sign to the Scudos), then down again into his stance (K)
+    sworn     = { 0, 11, free = 0.0, next = "dismiss" },      -- up to the flash (90, his sign to the Scudos), and on as he does it: the sword comes down in a wide sweep into his guard, and out of that he stands up. The four meet to the centimetre (kit links.py); broken off anywhere before it had no weight (K)
+    dismiss   = { 0, 13, free = 0.0, settles = 100.0, next = "lower", ease = 6.0 },
     walk      = { 1, 0, turns = 4.0, free = 0.0, next = "run", goes = true, starts = true },
     run       = { 1, 1, turns = 4.0, free = 0.0, loops = true, goes = true },
     halt      = { 1, 2, free = 0.0, next = "idle" },
@@ -68,7 +69,7 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     whirl     = { 20, 91, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "upcut", hits = true, safe = true },
     upcut     = { 20, 5, from = 70.0, free = 52.0, settles = 120.0, next = "idle", hits = true, ease = 24.0 },      -- the launcher from its last wind-up on, which is where the spin ends; so it goes on into the sweep, too
     -- the taunt: his command to the Scudos
-    salute    = { 0, 11, free = 30.0, settles = 94.0, next = "idle", ease = 34.0 } },
+    salute    = { 0, 11, free = 30.0, next = "dismiss" } },
     behind = "launch", tame = {}, flat = { overhead = "weak", slam = "all", smite = "all", reap = "all", launch = "all", upcut = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
         slash    = { { 62, 67, 16, hit(300.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(300.0, 50.0, -1) } },

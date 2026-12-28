@@ -64,4 +64,25 @@ sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("upda
 end, function(r)
     local st = thread.get_hook_storage(); if st.c then guarded("back", function() write(st.c, POS, st.pos); write(st.c, POG, st.pog) end); st.c = nil end; return r
 end)
+-- V into a demon and out again: what the camera takes for his place (fx.look in ride.lua)
+local PLACE = 0x720                                                              -- PlayerCameraController.playerPosition (via.vec3)
+sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("updatePlayerPosition"), function(args)
+    local st = thread.get_hook_storage(); st.at = shared.sight and args[2] or nil
+end, function(r)
+    local st = thread.get_hook_storage(); local s = shared.sight; if not st.at or not s then return r end
+    guarded("sight", function()
+        local c = sdk.to_managed_object(st.at); local p = read(c, PLACE); if not s.x then s.x, s.z, s.vx, s.vz = p[1], p[3], 0.0, 0.0 end; local w = s.w or 1.0
+        c:write_float(PLACE, to(p[1], s.x, w)); c:write_float(PLACE + 8, to(p[3], s.z, w))
+    end)
+    st.at = nil; return r
+end)
+-- CHECK, until K sees no jump any more: where the picture itself still leaps
+local eye, lines = nil, 0
+re.on_application_entry("LateUpdateBehavior", function()
+    if not shared.sight then eye, lines = nil, 0; return end
+    guarded("leaps", function()
+        local cam = sdk.get_primary_camera(); local p, f = cam:call("get_GameObject"):call("get_Transform"):call("get_Position"), cam:call("get_FOV"); local was = eye; eye = { p.x, p.y, p.z, f }; if not was then return end
+        local d = math.sqrt((p.x - was[1]) ^ 2 + (p.y - was[2]) ^ 2 + (p.z - was[3]) ^ 2); if (d > 0.15 or math.abs(f - was[4]) > 1.5) and lines < 14 then lines = lines + 1; log.info(string.format("[UBW ride camera] CHECK %s: the camera goes %.2f m in a frame, view %.1f > %.1f", tostring(shared.sight.stage), d, was[4], f)) end
+    end)
+end)
 re.on_script_reset(function() if saved then pcall(function() for k, x in pairs(saved[2]) do saved[1]:set_field(k, x) end end); saved = nil end end)

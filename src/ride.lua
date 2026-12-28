@@ -571,13 +571,15 @@ fx.heard = { { 42.0, "stick" }, { 50.0, "particles" }, { 79.0, "stab" }, { 85.0,
 function fx.sound(v, n) comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", SOUNDS[n]) end
 function fx.shade(v) v:call("createAfterImage") end
 local puffs = {}
-function fx.puff(p, q, which)                          -- V's own effects for it, at a place
-    puffs[which] = puffs[which] or sdk.find_type_definition("app.PlayerV.Effect.AirTrick"):get_field(which):get_data(nil) or error("no effect " .. which)
-    comp(getV(), "via.effect.script.ObjectEffectManager"):call("requestEffect(via.effect.script.EffectID, via.vec3, via.Quaternion, via.GameObject, System.String)", puffs[which], p, q, nil, nil)
+function fx.puff(x, which)                             -- V's own effects for it, on somebody's body: their layers hang on the joints Chest and root, and at a mere place one of them blew off sideways (K). "Ink": what a familiar turns into on its way back into his tattoos
+    local kind, name = "app.PlayerV.Effect.AirTrick", which; if which == "Ink" then kind, name = "app.PlayerV.Effect", "TatooReturn" end
+    puffs[which] = puffs[which] or sdk.find_type_definition(kind):get_field(name):get_data(nil) or error("no effect " .. which)
+    comp(getV(), "via.effect.script.ObjectEffectManager"):call("requestEffect(via.effect.script.EffectID, via.GameObject, System.Int32)", puffs[which], x:call("get_GameObject"), -1)
 end
 -- And those of the finish on Vergil (list 9 of his): the cane goes in, it glows, his chest glows as Vergil dissolves
+fx.dim = 0.45                                           -- how bright they are: as they are they were too much (K)
 fx.lit = { { 41.0, 11 }, { 77.0, 15 }, { 84.0, 12 } }
-function fx.light(v, id) local c = comp(v, "via.effect.script.ObjectEffectManager"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 9, id, -1); if c then fx.on = fx.on or {}; fx.on[#fx.on + 1] = c:add_ref() end end
+function fx.light(v, id) local c = comp(v, "via.effect.script.ObjectEffectManager"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 9, id, -1); if c then guarded("dim", shared.tint, c, { fx.dim, fx.dim, fx.dim }); fx.on = fx.on or {}; fx.on[#fx.on + 1] = c:add_ref() end end
 function fx.dark() for _, c in ipairs(fx.on or {}) do pcall(c.call, c, "finishAll") end; fx.on = nil end
 end
 local function take(v, m, n, l, le)
@@ -593,11 +595,20 @@ local function take(v, m, n, l, le)
     if not plays(l, OURS, TAKE.embrace) then l:call("changeMotion", OURS, TAKE.embrace, m.last, 0.0, 2, 1) end; m.last = l:call("get_Frame"); l:call("set_Speed", TAKE.speed); le:call("set_Speed", le:call("get_Frame") >= TAKE.kneels and 0.0 or TAKE.slow)
     for i, h in ipairs(fx.lit) do if m.last >= h[1] and (m.lit or 0) < i then m.lit = i; guarded("light", fx.light, v, h[2]) end end
     for i, h in ipairs(fx.heard) do if m.last >= h[1] and (m.heard or 0) < i then m.heard = i; guarded("sound", fx.sound, v, h[2]) end end
-    if not m.hid and m.last >= TAKE.fades then m.hid = true; guarded("shade", fx.shade, v); guarded("puff", fx.puff, m.root:call("get_Position"), v:call("get_rotation"), "In"); guarded("puff", fx.puff, m.base:call("get_Position"), v:call("get_rotation"), "Out"); fx.dark(); v:call("set_drawSelf", false) end      -- smoke where he goes and where he goes to (K)
+    if not m.hid and m.last >= TAKE.fades then m.hid = true; guarded("shade", fx.shade, v); guarded("puff", fx.puff, v, "In"); guarded("puff", fx.puff, m.e, "Ink"); fx.dark(); v:call("set_drawSelf", false) end      -- smoke where he goes and where he goes to (K)
     if m.last >= TAKE.his then
         local p, y = vec(m.base:call("get_Position")), yawOf(quat(m.base:call("get_Rotation"))); p[2] = m.e:call("get_position").y; le:call("changeMotion", m.k.bow[1], m.k.bow[2], 0.0, TAKE.up, 2, 1); le:call("set_Speed", 1.0); lead(0)
         local base = m.base; begin(v); ride.base, ride.pin = base, { p = p, q = yawed(y), t = 0.0 }
     end
+end
+-- What the camera looks at while the two change places. It goes by V's own place, and by a slow average of how far his head is off it (PlayerCameraController.updatePlayerPosition): that place is metres off his body in the finish, goes to him as ours begins, to the demon as V is in him, and out before him again, and with each step the camera jumped (K).
+-- So for that time it gets a point that goes smoothly from where it looked to his body, and to the demon's; a second and a half after the last step it is the game's own again. src/ride_camera.lua puts it in
+function fx.look()
+    local x = mount and mount.on and mount or leave; local on = x and x.k.takes; if on and not shared.sight then shared.sight = {} end; local s = shared.sight; if not s then return end
+    if on then s.rest = 90.0 elseif not ride or ride.k.takes then s.rest = (s.rest or 90.0) - 1.0 else s.rest = 0.0 end; if s.rest <= 0.0 then shared.sight = nil; return end
+    local v = getV(); if not v then shared.sight = nil; return end; s.root = x and x.root or s.root
+    local q = ride and ride.e:call("get_position") or leave and not leave.gone and leave.e:call("get_position") or s.root and s.root:call("get_Position") or v:call("get_position")
+    s.stage = mount and (mount.holds and string.format("embrace %.0f", mount.last or 0.0) or "his finish") or ride and "in him" or leave and "out" or "after"; s.w = math.min(1.0, s.rest / 40.0); if s.x then s.vx, s.vz = s.vx + (q.x - s.x) * 0.0144 - s.vx * 0.24, s.vz + (q.z - s.z) * 0.0144 - s.vz * 0.24; s.x, s.z = s.x + s.vx, s.z + s.vz end      -- a spring that doesn't swing over: it sets off softly too
 end
 local function unmount() fx.dark(); if mount and mount.hid then pcall(function() getV():call("set_drawSelf", true) end) end; if mount and mount.k.takes then lead(1) end; mount = nil end
 local function mounting(v)                               -- before the motions
@@ -648,7 +659,7 @@ local function emerge(v, x, l)                           -- before the motions
         v:call("set_position", Vector3f.new(x.o[1], x.o[2], x.o[3])); v:call("set_rotation", toQuat(yawed(x.oy))); l:call("changeMotion", BANK, 1000, 0.0, 0.0, 2, 1); l:call("set_Speed", 1.0); le:call("changeMotion", BANK, 0, 0.0, 10.0, 2, 1); le:call("set_Speed", 1.0); if cap then cap.done = true end
         guarded("sound", fx.sound, v, "warpout"); return
     end
-    if not x.steps then x.steps = true; v:call("set_drawSelf", true); guarded("shade", fx.shade, v); guarded("puff", fx.puff, x.root:call("get_Position"), v:call("get_rotation"), "Out"); guarded("puff", fx.puff, x.e:call("get_position"), v:call("get_rotation"), "In"); guarded("sound", fx.sound, v, "trickout") end      -- a frame later, when he has his pose
+    if not x.steps then x.steps = true; v:call("set_drawSelf", true); guarded("shade", fx.shade, v); guarded("puff", fx.puff, v, "Out"); guarded("puff", fx.puff, x.e, "Ink"); guarded("sound", fx.sound, v, "trickout") end      -- a frame later, when he has his pose
     if x.t - x.t0 > SETTLES then L("CHECK the execution, at %s, his frame %.0f, the demon's %.0f", node(v), l:call("get_Frame"), le:call("get_Frame")); leave = nil end
 end
 local function settle(v, x)                              -- after them
@@ -709,6 +720,7 @@ re.on_pre_application_entry("UpdateMotion", function()
     if guarded("pause", paused) == true then ride.quiet = QUIET; return end
     local fine = false; guarded("step", function() step(v); fine = true end); if not fine and ride then over(v, "an error") end      -- broken: the game's ride goes on
 end)
+re.on_application_entry("UpdateMotion", function() if shared.sight or mount or leave then guarded("look", fx.look) end end)
 re.on_application_entry("UpdateMotion", function() if thrown and not pcall(watch) then thrown = nil end; if ride or off or mount or leave then guarded("after", after) end end)
 re.on_script_reset(function() pcall(weaken); local k = (leave or mount or ride or {}).k; if leave then pcall(function() shown(getV(), true) end) end; if k and k.takes then lead(1); pcall(function() getV():call("set_drawSelf", true) end) end end)
 

@@ -6,10 +6,10 @@ tune.hints_x, tune.hints_y = nil, nil
 local ENTRIES = { 29, 35 }                               -- app.menu.TutorialCommand: AutoMode, DemonDante2
 local STICK, CANE, LOCK, JUMP = "<ICON ACT_LS>", "<ICON ACT_BtnR>", "<ICON ACT_RB>", "<ICON ACT_BtnD>"       -- the game's names for them, as in its own texts
 local HELD = 0x10                                        -- lock-on, PadInput
--- The Queen's are K's own words (2026-12-28), and the pattern for all others: "<DEMON> <what became of it>", how to steer and to end it; ATTACK; with lock-on the special ones, "<input>: <name>"; spaces around the "+"
-local MORE, COST = "\r\nHold " .. LOCK .. " for additional attack options", "\r\nConsume 1 stock of DT Gauge when performed."
-local PAGES = { ["app.Em0400"] = {                       -- after K's pattern, not read by him yet
-    free = { { "BEHEMOTH BRIDLED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish it" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. "\r\nto the sides or back" } },
+-- The Queen's are K's own words (2026-12-28), and the pattern for all others: "<DEMON> <what became of it>", how to steer and to end it; ATTACK; with lock-on the special ones, "<input>: <name>"; spaces around the "+"; no full stops, as in all the game's hints
+local MORE, COST = "\r\nHold " .. LOCK .. " for additional attack options", "\r\nConsumes 1 stock of DT Gauge when performed"
+local PAGES = { ["app.Em0400"] = {                       -- after K's pattern, read by him
+    free = { { "BEHEMOTH BONDAGE", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish it" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. "\r\nto the sides or back" } },
     lock = { { "SPECIAL ATTACK", STICK .. " forward + " .. CANE .. ": Pounce" }, { "RAMPAGE", STICK .. " full circle + " .. CANE .. COST } },
 }, ["app.Em0103"] = {                                    -- hers go the same way with and without lock-on (K): it only turns the page
     free = { { "EMPUSA QUEEN DETHRONED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish her" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. " to the sides\r\nHold " .. CANE .. " to grab and devour a demon" } },

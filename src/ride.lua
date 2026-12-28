@@ -3,7 +3,8 @@
 -- pairs, one for the player and one that Capcom named "for enemies", so they hurt other demons as they are. It ends as the game's: Finish, by the button for jumping or when the time is up.
 -- V stands on its upper jaw. The game puts his root to the Behemoth's root, which fits the ride's own motions alone; in them his feet don't move at all as seen from the joint JoeU. So here he is put to that joint, with his place on it read out of those two motions (SEAT).
 local tune = state.ride or {}; state.ride = tune
-if tune.enabled == nil then tune.enabled = true end; if tune.queen == nil then tune.queen = true end; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew = nil, nil, nil, nil, nil, nil; tune.chews = tune.chews or 6
+tune.enabled, tune.queen, tune.chews = nil, nil, nil; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew = nil, nil, nil, nil, nil, nil
+local function able() return shared.skill("capture") end   -- the ability of that name (src/menu.lua), bought and switched on: without it all of this is the game's own, its ride on the Behemoth, too (K)
 local LOOP = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
 local BANK, HIS, ITS, SWINGS = 4000, 1010, 10, { [20] = true, [30] = true }      -- of the ride: V's loop, the Behemoth's, its swings by the stick, which ours take the place of
 local CANE, LOCK, BOOK, JUMPS = 0x1000, 0x10, 0x2000, 2                -- PadInput: V's cane, lock-on, the book; GameAction of the button for jumping
@@ -158,8 +159,8 @@ local function weaken() for i = #changed, 1, -1 do local c = changed[i]; pcall(c
 local function lash(u) write(u, "DamageValue", WORTH.tongues); write(u, "HitDisableTime", REST.tongues); ride.lashes[#ride.lashes + 1] = u end
 local function rear(u) write(u, "DamageValue", WORTH.back); write(u, "HitDisableTime", REST.back) end
 -- Her chewing, SND_MOT_EM0103_VO_EAT_BITE: her motion has it once in three bites. The bite's hit stays without a sound of its own (K, of three of the game's: "all pretty horrible"). It is soft (-17 dB, her cries -8), and her sounds fade to nothing at 50 m, about 6 dB at the 14 m of the camera.
--- So it sounds from just before the camera, in her direction, and several of its four recordings at once: her voices are limited to one at a time per object, but the engine makes an object of its own for each trigger with a place. Four were still a little soft (K); how many, he picks
-local CHEW, EAR = 1714280320, 1.5
+-- So it sounds from just before the camera, in her direction, and several of its four recordings at once: her voices are limited to one at a time per object, but the engine makes an object of its own for each trigger with a place. Eight by K's ear
+local CHEW, CHEWS, EAR = 1714280320, 8, 1.5
 local function join(r, path)                              -- a collider file of ours as one more group beside its own
     if not file[path] then
         local x = sdk.create_resource(SHAPES, path); if not x then error("file not found: " .. path) end
@@ -198,7 +199,7 @@ local function begin(v)
     failed = {}
     local e = v:call("get_catchTarget"); local name = e and e:get_type_definition():get_full_name(); local k = name == BEAST.name and BEAST or cap and name == cap.k.name and cap.k
     if not k then error("nothing to ride in his hands") end; ACTS = k.acts
-    ride = { e = e:add_ref(), k = k, act = k.joint and "rise" or "idle", f = 0.0, t = 0.0, press = nil, turns = {}, hc = e:call("get_cachedHitController"):get_address(), jaw = e:call("get_GameObject"):call("get_Transform"):call("getJointByName", k.joint or "JoeU"),
+    ride = { e = e:add_ref(), it = e:get_address(), k = k, act = k.joint and "rise" or "idle", f = 0.0, t = 0.0, press = nil, turns = {}, hc = e:call("get_cachedHitController"):get_address(), jaw = e:call("get_GameObject"):call("get_Transform"):call("getJointByName", k.joint or "JoeU"),
              root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root"), his = 0.0, old = 0, w = k.joint and 1.0 or 0.0, quiet = 0.0, deaf = 0 }
     if not ride.jaw or not ride.root then error("no jaw or no root") end
     if k.joint then ride.old = v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; mount = nil; shared.riding, shared.ridden = true, ride; L("CHECK on its back")
@@ -414,7 +415,7 @@ end
 local function chew()
     local wc = comp(ride.e, "via.wwise.WwiseContainer")
     local c, h = vec(sdk.get_primary_camera():call("get_GameObject"):call("get_Transform"):call("get_Position")), vec(ride.e:call("get_position")); local d = { h[1] - c[1], h[2] + 3.0 - c[2], h[3] - c[3] }; local n = math.max(0.1, math.sqrt(d[1] * d[1] + d[2] * d[2] + d[3] * d[3])); local k = math.min(1.0, EAR / n)
-    for _ = 1, tune.chews do wc:call("trigger(System.UInt32, via.vec3)", CHEW, Vector3f.new(c[1] + d[1] * k, c[2] + d[2] * k, c[3] + d[3] * k)) end
+    for _ = 1, CHEWS do wc:call("trigger(System.UInt32, via.vec3)", CHEW, Vector3f.new(c[1] + d[1] * k, c[2] + d[2] * k, c[3] + d[3] * k)) end
 end
 -- What the table of her acts can't say. True: decided for this frame
 local function special(v, a, l, yaw, rel)
@@ -630,12 +631,12 @@ re.on_script_reset(function() pcall(weaken); if leave then pcall(function() show
 local spared, meant, down = {}, false, false             -- meant: the book was held as V Attack went down
 re.on_pre_application_entry("UpdateBehavior", function()
     if ride then meant = false; return end
-    guarded("meant", function() local v = getV(); local pad = v and v:call("get_padInput"); local on = pad and pad:get_field(b("buttonOnFlags")) or 0; local cane = on & CANE ~= 0; if cane and not down then meant = on & BOOK ~= 0; if meant and tune.queen then shared.ready(v) end end; down = cane end)
+    guarded("meant", function() local v = getV(); local pad = v and v:call("get_padInput"); local on = pad and pad:get_field(b("buttonOnFlags")) or 0; local cane = on & CANE ~= 0; if cane and not down then meant = on & BOOK ~= 0; if meant and able() then shared.ready(v) end end; down = cane end)
 end)
 -- Another demon: with the book held it is always the finish that belongs to it, whatever the lot says; the ride is put into that
 local function prey(e)                                   -- can it be ridden
-    local n = e and e:get_type_definition():get_full_name(); if n == BEAST.name then return tune.enabled and BEAST end
-    return n == QUEEN.name and tune.queen and QUEEN or nil
+    local n = e and e:get_type_definition():get_full_name(); if not able() then return nil end
+    return n == BEAST.name and BEAST or n == QUEEN.name and QUEEN or nil
 end
 -- A capture costs a bar, the Behemoth too (K). Without one V doesn't strike at all, so the demon stays weakened: the game doesn't see the press
 local denied = false
@@ -669,7 +670,7 @@ sdk.hook(sdk.find_type_definition("app.player.pl0200.Pl0200CheckmateParameter"):
             local list = sdk.to_managed_object(args[2]):get_field("Dedicateds"); for i = 0, list:call("get_Count") - 1 do local d = list:call("get_Item", i); if num(d:get_field("EnemyID")) == k.id then st.k, st.e, st.d, st.from = k, e:add_ref(), d, vec(v:call("get_position")); return end end
         end
         if not e or e:get_type_definition():get_full_name() ~= "app.Em0400" then return end
-        lots(sdk.to_managed_object(args[2]):get_field("Dedicateds"), tune.enabled); if not tune.enabled then return end
+        lots(sdk.to_managed_object(args[2]):get_field("Dedicateds"), able()); if not able() then return end
         local v = getV(); local held = v and v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; st.plain = held & BOOK == 0 and not meant; st.pays = not st.plain
     end)
 end, function(r)
@@ -682,7 +683,7 @@ end)
 
 -- The state asks for the Behemoth's part: the loop begins the ride; what it asks for after that is ours to say, but for the finish
 sdk.hook(sdk.find_type_definition("app.character.Character"):get_method("setCaughtTargetMotion"), function(args)
-    if not tune.enabled and not cap then return end
+    if not cap and not ride and not able() then return end
     local skip = guarded("asked", function()
         local v = getV(); if not v or sdk.to_int64(args[2]) ~= v:get_address() then return false end
         local bank, id = sdk.to_int64(args[3]) & 0xFFFFFFFF, sdk.to_int64(args[4]) & 0xFFFFFFFF; if bank ~= BANK then return false end
@@ -730,6 +731,10 @@ end, function(r)
     if ACTS[ride.act].flies then if sdk.to_int64(r) & 1 == 1 then ride.leave = true end; return sdk.to_ptr(0) end
     return ride.leave and sdk.to_ptr(1) or r
 end)
+-- The game turns every demon to whom it is after, as fast as its motion's track says (RotateSpeed): the one V rides is after V, who stands on its back. Once our aim was done, some 0.2 s before the claws came down, she turned 13 degrees off her target (K's log, v0.49.1: always the same side)
+sdk.hook(sdk.find_type_definition("app.Enemy"):get_method("updateRotateY"), function(args)
+    if ride and sdk.to_int64(args[2]) == ride.it then return sdk.PreHookResult.SKIP_ORIGINAL end
+end, function(r) return r end)
 -- V can be hurt, but nobody throws him off (K), and his own beast does him nothing
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
     local st = thread.get_hook_storage(); st.none = false; local x = ride or mount or leave; if not x then return end
@@ -779,11 +784,7 @@ sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("setDamageReaction")
 end, function(r) return r end)
 
 return function()
-    if not imgui.tree_node("Behemoth ride") then return end
-    local c, x = imgui.checkbox("V steers the Behemoth (off: the game's ride)", tune.enabled); if c then tune.enabled = x; save() end
+    if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
-    c, x = imgui.checkbox("Capture an Empusa Queen (test): book held + V Attack on a weakened one", tune.queen); if c then tune.queen = x; save() end
-
-    imgui.text("Queen, chewing:"); for _, x in ipairs({ 4, 6, 8 }) do imgui.same_line(); if imgui.button((tune.chews == x and "> " or "") .. x .. " times") then tune.chews = x; save() end end
     imgui.tree_pop()
 end

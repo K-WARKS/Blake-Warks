@@ -20,8 +20,8 @@ function frame() CB(); if #LIST>0 and not GUI then A,TA=box(); B,TB=box(); GUI={
 L.execute('(function() ' + src + '\nend)()'); ev = L.eval
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, '|', got); assert got == want, (what, got, want, list(ev('LOG').values()))
 L.execute('frame()'); expect('nothing without a ride', ev('#LIST'), 0)
-L.execute('shared.ridden={ k={}, old=0 }; frame(); frame()'); expect('a ride: two boxes, our titles, the rest left', (ev('#LIST'), ev('TA[3].msg'), ev('TB[3].msg'), ev('TA[1].msg'), ev('TA[4].msg')), (2, 'BEHEMOTH BRIDLED', 'ATTACK', 'TUTORIAL', '')); expect('two lines', ev('TA[5].msg').count('\r\n'), 1)
-L.execute('shared.ridden.old=0x1010; frame()'); expect('lock-on held', (ev('TA[3].msg'), ev('TB[3].msg')), ('SPECIAL ATTACK', 'RAMPAGE')); L.execute('shared.ridden.old=0; frame()'); expect('and let go', ev('TA[3].msg'), 'BEHEMOTH BRIDLED')
+L.execute('shared.ridden={ k={}, old=0 }; frame(); frame()'); expect('a ride: two boxes, our titles, the rest left', (ev('#LIST'), ev('TA[3].msg'), ev('TB[3].msg'), ev('TA[1].msg'), ev('TA[4].msg')), (2, 'BEHEMOTH BONDAGE', 'ATTACK', 'TUTORIAL', '')); expect('two lines', ev('TA[5].msg').count('\r\n'), 1)
+L.execute('shared.ridden.old=0x1010; frame()'); expect('lock-on held', (ev('TA[3].msg'), ev('TB[3].msg')), ('SPECIAL ATTACK', 'RAMPAGE')); L.execute('shared.ridden.old=0; frame()'); expect('and let go', ev('TA[3].msg'), 'BEHEMOTH BONDAGE')
 L.execute('shared.ridden.ending="x"; frame()'); expect('its end: gone', ev('#LIST'), 0)
 L.execute('LIST={ 28 }; GUI=nil; shared.ridden={ k={}, old=0 }; frame()'); expect('the game has its own there: left alone', (ev('#LIST'), ev('TA[3].msg')), (1, ''))
 L.execute('LIST={}; GUI=nil; frame(); state.ride.hints=false; frame()'); expect('switched off', ev('#LIST'), 0); L.execute('state.ride.hints=true; frame(); RESET()'); expect('Reset Scripts takes them away', ev('#LIST'), 0)

@@ -84,6 +84,7 @@ def claws(x, z, more=''): L.execute(f'on(9000); tick(250); EP, EQ = P(0,0,0), {{
 for x, z in ((0, 8), (0, 5), (0, 3), (0, 2), (2, 4), (-3, 3), (0, 9)):
     i, cx, cz = claws(x, z); expect(f'both claws, he is at {x}, {z}: they come down on him', (i, math.hypot(cx - x, cz - z) < 0.35), (5, True))
 i, cx, cz = claws(0, 25); expect('too far off: a longer stride, but no flight', (i, 8.5 < cz < 9.7), (5, True)); i, cx, cz = claws(0, None); expect('nobody there: as the motion has it', (i, abs(cz - 8.05) < 0.15), (5, True)); L.execute('TARGET=nil')
+RY='"app.Enemy:updateRotateY"'; expect('while he rides the game does not turn her to him, others it does', (ev(f'HOOK[{RY}][1]{{ 0, QUEEN:get_address() }}'), ev(f'HOOK[{RY}][1]{{ 0, 77 }}')), ('skip', None))
 # the rush: lock-on, back to front
 RUSH='on({}); tick(250); D0=DT; TARGET=LOCKED and P(0,0,EP.z+30) or nil; PADF[K]=LK; push(0,-1); tick(8); push(0,1); tick(4); PADF[K]=0x1000|LK; tick(2); D1=DT; R1=QM.i; RF=QM.f; SEQ={{}}; W=-1; for i=1,{} do if i=={} then PADF[K]=LK end; tick(); if QM.i~=W then SEQ[#SEQ+1]=QM.i end; W=QM.i end; push(0,0); PADF[K]=0'
 L.execute('LOCKED=true; LK=0x10'); L.execute(RUSH.format(5000, 160, 5)); expect('lock-on, back to front: the rush, for a bar, out of the end of its wind-up', (ev('R1'), ev('RF') >= 82, ev('D0') - ev('D1') >= 1000), (100, True, True)); expect('one lap at least, and the slam', [*ev('SEQ').values()][:3], [100, 101, 102])
@@ -102,7 +103,7 @@ BITE='CHEWED=0; HP=HP0 or 500; PM.s=1; on({}); tick(250); TARGET=nil; HERE=true;
 L.execute(BITE.format(9000, 4.5, 330, 60)); expect('held: claw, grab, up, bites, the throw', [*ev('SEQ').values()], [2, 102, 110, 111, 112])
 expect('he hangs in her claws, before her mouth, kept from thinking, and faces her', (ev('LOWEST') > 1.2, abs(ev('FX')) < 0.4, 1.7 < ev('FZ') < 2.6, ev('STATUS') & 0x820, ev('HM'), ev('HN')), (True, True, True, 0x820, 3010, 'Damages.DamageCaught'))
 expect('no jump in his place but the throw itself', (ev('BIG') < 1.0, ev('HIGH') > 4.5), (True, True)); expect('and down he goes, by his own slam', (ev('PN'), [*ev('ORDERS').values()]), ('Damages.DamageSlam', ['Damages.DamageCaught', 'Damages.DamageSlam']))
-expect('her chewing with every bite, six times at once, from near the camera', (ev('CHEWED'), ev('NEAR') is not None), (18, True)); L.execute('state.ride.chews=8; ' + BITE.format(9000, 4.5, 330, 60) + '; state.ride.chews=6'); expect('or eight', ev('CHEWED'), 24); expect('three bites and the ground', sorted({x[1] for x in ev('SHOTS').values()}), [53, 70]); expect('upright again, and nothing of ours left on him', (abs(ev('PQ.x')) < 1e-6, ev('RELEASE')), (True, None))
+expect('her chewing with every bite, eight times at once, from near the camera', (ev('CHEWED'), ev('NEAR') is not None), (24, True)); L.execute(BITE.format(9000, 4.5, 330, 60)); expect('three bites and the ground', sorted({x[1] for x in ev('SHOTS').values()}), [53, 70]); expect('upright again, and nothing of ours left on him', (abs(ev('PQ.x')) < 1e-6, ev('RELEASE')), (True, None))
 L.execute(BITE.format(9000, 4.5, 620, 999)); expect('held on: four times as long at most, then the throw all the same', ([*ev('SEQ').values()][:5], len(ev('ORDERS'))), ([2, 102, 110, 111, 112], 2))
 L.execute('SPEND=0; DT=9000'); L.execute('EAT=10; ' + BITE.format(5000, 4.5, 620, 999) + '; EAT=nil'); fed=ev('DT'); L.execute('NODE="BaseMove.Wait"; tick(90)'); L.execute(BITE.format(5000, 4.5, 620, 999)); hungry=ev('DT'); expect('each bite that goes home feeds V: three a second, as much as the ride costs', 1200 < fed - hungry < 1450, True)
 L.execute('EAT=200; ' + BITE.format(9000, 4.5, 620, 999) + '; EAT=nil; LAPS=0'); expect('nothing left of him: thrown down at once', (ev('HP'), ev('PN'), [*ev('SEQ').values()][:5]), (1, 'Damages.DamageSlam', [2, 102, 110, 111, 112]))
@@ -131,5 +132,5 @@ L.execute('NODE="BaseMove.Wait"; tick(90); NM={}; A1=commands("SummonNightmare")
 CB = '"app.PadInput:checkButton"'
 L.execute(f'NODE="BaseMove.Wait"; tick(90); REFUSED=0; function sees(dt, on) DT=dt; PADF[K]=on; PADF["<padButtonDown>k__BackingField"]=4; STORE={{}}; local a={{ 0, PAD, 4, 0x1000 }}; HOOK[{CB}][1](a); return a[3], PADF["<padButtonDown>k__BackingField"] end')
 expect('under a bar with the book: no strike, the bars flash once', (ev('sees(900, 0x3000)'), ev('sees(900, 0x3000)'), ev('REFUSED')), ((0, 4), (0, 4), 1)); expect('without the book, or with a bar: as ever', (ev('sees(900, 0x1000)'), ev('sees(1000, 0x3000)')), ((4, 4), (4, 4)))
-L.execute('state.ride.queen=false'); expect('switched off', ev('strike(0x3000)'), 7)
+L.execute('UNABLE=true'); expect('without the ability: the game\'s', ev('strike(0x3000)'), 7)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

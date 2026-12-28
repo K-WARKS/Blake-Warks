@@ -3,7 +3,7 @@
 -- pairs, one for the player and one that Capcom named "for enemies", so they hurt other demons as they are. It ends as the game's: Finish, by the button for jumping or when the time is up.
 -- V stands on its upper jaw. The game puts his root to the Behemoth's root, which fits the ride's own motions alone; in them his feet don't move at all as seen from the joint JoeU. So here he is put to that joint, with his place on it read out of those two motions (SEAT).
 local tune = state.ride or {}; state.ride = tune
-if tune.enabled == nil then tune.enabled = true end; if tune.queen == nil then tune.queen = true end; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite = nil, nil, nil, nil, nil; tune.chew = tune.chew or 3
+if tune.enabled == nil then tune.enabled = true end; if tune.queen == nil then tune.queen = true end; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew = nil, nil, nil, nil, nil, nil; tune.chews = tune.chews or 6
 local LOOP = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
 local BANK, HIS, ITS, SWINGS = 4000, 1010, 10, { [20] = true, [30] = true }      -- of the ride: V's loop, the Behemoth's, its swings by the stick, which ours take the place of
 local CANE, LOCK, BOOK, JUMPS = 0x1000, 0x10, 0x2000, 2                -- PadInput: V's cane, lock-on, the book; GameAction of the button for jumping
@@ -57,7 +57,7 @@ local QUEEN = { name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103",
     farL      = { 20, 1, speeds = CLAW, aims = when(CLAW, 66), free = when(CLAW, 110), next = "idle", hits = true },
     clawR     = { 20, 2, speeds = SHORT, aims = when(SHORT, 54), free = when(SHORT, 105), next = "idle", hits = true },
     clawL     = { 20, 3, speeds = SHORT, aims = when(SHORT, 54), free = when(SHORT, 105), next = "idle", hits = true },
-    claws     = { 20, 5, ahead = true, speeds = BOTHCLAWS, aims = when(BOTHCLAWS, 140), free = when(BOTHCLAWS, 330), next = "idle", hits = true },
+    claws     = { 20, 5, ahead = true, strides = true, speeds = BOTHCLAWS, aims = when(BOTHCLAWS, 140), free = when(BOTHCLAWS, 330), next = "idle", hits = true },
     slam      = { 20, 102, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", hits = true },
     counterR  = { 20, 60, speeds = COUNTER, aims = when(COUNTER, 44), side = -90.0, free = when(COUNTER, 110), next = "idle", hits = true },
     counterL  = { 20, 61, speeds = COUNTER, aims = when(COUNTER, 44), side = 90.0, free = when(COUNTER, 110), next = "idle", hits = true },
@@ -158,8 +158,8 @@ local function weaken() for i = #changed, 1, -1 do local c = changed[i]; pcall(c
 local function lash(u) write(u, "DamageValue", WORTH.tongues); write(u, "HitDisableTime", REST.tongues); ride.lashes[#ride.lashes + 1] = u end
 local function rear(u) write(u, "DamageValue", WORTH.back); write(u, "HitDisableTime", REST.back) end
 -- Her chewing, SND_MOT_EM0103_VO_EAT_BITE: her motion has it once in three bites. The bite's hit stays without a sound of its own (K, of three of the game's: "all pretty horrible"). It is soft (-17 dB, her cries -8), and her sounds fade to nothing at 50 m, about 6 dB at the 14 m of the camera.
--- So it sounds from just before the camera, in her direction, and several of its four recordings at once. For K to pick: how many, 1 as the game has it
-local CHEW, CHEWS, EAR = 1714280320, { 1, 1, 2, 4 }, 1.5
+-- So it sounds from just before the camera, in her direction, and several of its four recordings at once: her voices are limited to one at a time per object, but the engine makes an object of its own for each trigger with a place. Four were still a little soft (K); how many, he picks
+local CHEW, EAR = 1714280320, 1.5
 local function join(r, path)                              -- a collider file of ours as one more group beside its own
     if not file[path] then
         local x = sdk.create_resource(SHAPES, path); if not x then error("file not found: " .. path) end
@@ -336,6 +336,20 @@ function vault(dt, v)
     if w.t > 32.0 and y < w.ay and hits(x, w.ay + CHEST, z, x, y, z) then y = w.ay + CHEST - clear(x, w.ay + CHEST, z, x, y, z) * (w.ay + CHEST - y); set("land", 2.0) elseif w.t > 240.0 then set("land", 2.0) end
     w.ay = y; e:call("set_speedY", 0.0); e:call("set_position", Vector3f.new(x, y, z))
 end
+-- Both claws: one long stride at 130 to 160 takes her 3.6 m on, and they come down 3.7 m before where she then stands, 8 m from where she began. Whoever was nearer she ran into and pushed aside, and he lay beside her (K, v0.49.0). So the stride is as long as it takes for them to come down on him: shorter, on the spot, even
+-- back, or somewhat longer. WAY: how far the motion has taken her by then, every 2 frames; until `settled` she goes by where he is
+local STRIDE = { from = 130, settled = 150.0, claws = 3.7, least = -0.8, most = 1.4, 0.74, 0.77, 0.81, 0.86, 0.98, 1.08, 1.25, 1.47, 1.8, 2.22, 2.72, 3.25, 3.71, 4.04, 4.23, 4.35 }
+local function gone(f) local i = math.max(0.0, math.min((f - STRIDE.from) / 2.0, #STRIDE - 1.001)); local k = math.floor(i); return STRIDE[k + 1] + (STRIDE[k + 2] - STRIDE[k + 1]) * (i - k) end
+local function stride(v)                                 -- after the motions: the game has moved her by its own length, here comes the difference
+    local a, l, e = ACTS[ride.act], layer(ride.e), ride.e; local f = plays(l, a[1], a[2]) and l:call("get_Frame") or 0.0; local was = ride.strode; ride.strode = f; if not was or f <= was or f < STRIDE.from then ride.pace = 1.0; return end
+    local yaw, n = yawOf(quat(e:call("get_rotation"))), gone(f) - gone(was)
+    if f < STRIDE.settled then
+        local y, d = target(v, true); local k = 1.0; if y then k = math.max(STRIDE.least, math.min(STRIDE.most, (d * math.cos(math.rad(wrap(y - yaw))) + n - STRIDE.claws) / (STRIDE[#STRIDE] - gone(was)))) end
+        if k > 1.0 and wall(yaw) then k = 1.0 elseif k < 0.0 and wall(yaw + 180.0) then k = 0.0 end; ride.pace = k
+    end
+    local more = (ride.pace - 1.0) * n; if more ~= 0.0 then local p = e:call("get_position"); e:call("set_position", Vector3f.new(p.x + math.sin(math.rad(yaw)) * more, p.y, p.z + math.cos(math.rad(yaw)) * more)) end
+    for _, x in ipairs({ STRIDE.from, 154, 162 }) do if was < x and f >= x then local y, d = target(v, true); if y then local o = math.rad(wrap(y - yaw)); L("CHECK both claws at %d: he is %.1f m ahead, %.1f to the left; stride %.2f", x, d * math.cos(o), d * math.sin(o), ride.pace) end end end
+end
 -- The bite (K: V Attack held). By the game her slam is a grab (capture_attack), and whom she has caught she lifts up, bites and throws. She has it for the four players only, so here a demon is put into the state each of them has for being held (DamageCaught: it stays there until somebody
 -- takes it out) and into her claws, by the way V goes there when she has him: his hip as seen from her root, and how far he is tilted (em0103_other: 20, 21, 23). It hangs as in Nero's fist (2/3010, each has it), swaying a little, with a jolt at each bite. The game's own hold (CatchManager) isn't used: she has one place for the other
 -- one of a hold, and that is V's. At the end of the throw the demon is in its own slam (DamageSlam).
@@ -398,9 +412,9 @@ local function watch()                                   -- CHECK: what becomes 
     if x.t == 20.0 and n:find("DamageCaught", 1, true) and not n:find("Release", 1, true) then order(x.p, "DamageCaughtRelease") end; if x.t > 45.0 then thrown = nil end
 end
 local function chew()
-    local wc = comp(ride.e, "via.wwise.WwiseContainer"); if tune.chew == 1 then wc:call("trigger(System.UInt32)", CHEW); return end
+    local wc = comp(ride.e, "via.wwise.WwiseContainer")
     local c, h = vec(sdk.get_primary_camera():call("get_GameObject"):call("get_Transform"):call("get_Position")), vec(ride.e:call("get_position")); local d = { h[1] - c[1], h[2] + 3.0 - c[2], h[3] - c[3] }; local n = math.max(0.1, math.sqrt(d[1] * d[1] + d[2] * d[2] + d[3] * d[3])); local k = math.min(1.0, EAR / n)
-    for _ = 1, CHEWS[tune.chew] do wc:call("trigger(System.UInt32, via.vec3)", CHEW, Vector3f.new(c[1] + d[1] * k, c[2] + d[2] * k, c[3] + d[3] * k)) end
+    for _ = 1, tune.chews do wc:call("trigger(System.UInt32, via.vec3)", CHEW, Vector3f.new(c[1] + d[1] * k, c[2] + d[2] * k, c[3] + d[3] * k)) end
 end
 -- What the table of her acts can't say. True: decided for this frame
 local function special(v, a, l, yaw, rel)
@@ -411,7 +425,7 @@ local function special(v, a, l, yaw, rel)
     if act ~= "bite" then ride.chewed = nil end
     if act == "grab" and f >= 38.0 and f <= 46.0 and not ride.prey and seize(v) then set("lift", 8.0); return true
     elseif act == "lift" and f >= 60.0 then set("bite", 8.0); return true
-    elseif act == "bite" and math.floor(f / 20.0) ~= ride.chewed then ride.chewed = math.floor(f / 20.0); if ride.chewed > 0 or tune.chew > 1 then guarded("chew", chew) end
+    elseif act == "bite" and math.floor(f / 20.0) ~= ride.chewed then ride.chewed = math.floor(f / 20.0); guarded("chew", chew)
     elseif act == "bite" and ride.prey and hpOf(ride.prey.e) <= 1.0 then set("fling", 6.0); return true      -- nothing left of him (K)
     elseif act == "bite" and ride.f >= 45.0 and (not on or stop or ride.f >= 235.0) then set("fling", 4.0); return true
     elseif act == "rake" and (wall(yaw) or f >= 56.0 and (not on or stop or ride.f >= 230.0)) then set("slam", 8.0); return true
@@ -579,7 +593,7 @@ local function after()
     if mount then guarded("climb", climb, v); return end
     if leave then guarded("sail", sail, v); return end
     if ride and not ride.ending then
-        local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", ride.k.joint and vault or fly, dt, v) end; if ride.prey then guarded("hold", hold, dt) end
+        local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", ride.k.joint and vault or fly, dt, v) end; if ride.prey then guarded("hold", hold, dt) end; if ACTS[ride.act].strides then guarded("stride", stride, v) else ride.strode = nil end
         if dt > 0.0 then guarded("ours", ours); local own = ride.k.strikes and ride.ours and ride.k.strikes[ride.act]; local at = own and layer(ride.e):call("get_Frame") or 0.0; for _, h in ipairs(own or {}) do if at >= h[1] and at <= h[2] then guarded("strike", strike, h[3]) end end
             for _, h in ipairs(not ride.k.file and STRIKES[ride.act] or {}) do if ride.f >= h[1] and ride.f <= h[2] then guarded("strike", strike, h[3]) end end end
         guarded("seat", seat, v)
@@ -770,6 +784,6 @@ return function()
     if shared.rideHints then shared.rideHints() end
     c, x = imgui.checkbox("Capture an Empusa Queen (test): book held + V Attack on a weakened one", tune.queen); if c then tune.queen = x; save() end
 
-    imgui.text("Queen, chewing:"); for i, x in ipairs({ "As the game has it", "Nearer", "Nearer, twice", "Nearer, four times" }) do imgui.same_line(); if imgui.button((tune.chew == i and "> " or "") .. x) then tune.chew = i; save() end end
+    imgui.text("Queen, chewing:"); for _, x in ipairs({ 4, 6, 8 }) do imgui.same_line(); if imgui.button((tune.chews == x and "> " or "") .. x .. " times") then tune.chews = x; save() end end
     imgui.tree_pop()
 end

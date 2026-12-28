@@ -6,12 +6,14 @@ tune.hints_x, tune.hints_y = nil, nil
 local ENTRIES = { 29, 35 }                               -- app.menu.TutorialCommand: AutoMode, DemonDante2
 local STICK, CANE, LOCK, JUMP = "<ICON ACT_LS>", "<ICON ACT_BtnR>", "<ICON ACT_RB>", "<ICON ACT_BtnD>"       -- the game's names for them, as in its own texts
 local HELD = 0x10                                        -- lock-on, PadInput
-local PAGES = { ["app.Em0400"] = {
-    free = { { "BEHEMOTH", "Steer with " .. STICK .. ", tilt fully to charge\r\nHold " .. LOCK .. " for more, " .. JUMP .. " to jump off" }, { "ATTACK", CANE .. " alone, or with " .. STICK .. " to the side\r\nor away from where it faces" } },
-    lock = { { "POUNCE", LOCK .. "+" .. STICK .. " forward +" .. CANE }, { "RAMPAGE", LOCK .. "+" .. STICK .. " full circle +" .. CANE .. "\r\nUses 1 stock of DT Gauge" } },
+-- The Queen's are K's own words (2026-12-28), and the pattern for all others: "<DEMON> <what became of it>", how to steer and to end it; ATTACK; with lock-on the special ones, "<input>: <name>"; spaces around the "+"
+local MORE, COST = "\r\nHold " .. LOCK .. " for additional attack options", "\r\nConsume 1 stock of DT Gauge when performed."
+local PAGES = { ["app.Em0400"] = {                       -- after K's pattern, not read by him yet
+    free = { { "BEHEMOTH BRIDLED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish it" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. "\r\nto the sides or back" } },
+    lock = { { "SPECIAL ATTACK", STICK .. " forward + " .. CANE .. ": Pounce" }, { "RAMPAGE", STICK .. " full circle + " .. CANE .. COST } },
 }, ["app.Em0103"] = {                                    -- hers go the same way with and without lock-on (K): it only turns the page
-    free = { { "EMPUSA QUEEN", "Steer with " .. STICK .. ", hold it back to retreat\r\nHold " .. LOCK .. " for more, " .. JUMP .. " to jump off" }, { "ATTACK", CANE .. " alone, or with " .. STICK .. " to the side\r\nHold " .. CANE .. " to grab and bite a demon" } },
-    lock = { { "HEAVY ATTACKS", STICK .. " forward +" .. CANE .. ": jump and press\r\n" .. STICK .. " back +" .. CANE .. ": both claws" }, { "RUSH", STICK .. " back, then forward +" .. CANE .. ", hold to go on\r\nUses 1 stock of DT Gauge" } },
+    free = { { "EMPUSA QUEEN DETHRONED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish her" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. " to the sides\r\nHold " .. CANE .. " to grab and devour a demon" } },
+    lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Queen's Leap\r\n" .. STICK .. " back + " .. CANE .. ": Inverse Impale" }, { "ROYAL RUSHDOWN", STICK .. " back to forward + " .. CANE .. ", hold to extend" .. COST } },
 } }
 local function pagesOf(r) return PAGES[r.k.name or "app.Em0400"] end
 local on, boxes, shown = false, {}, nil

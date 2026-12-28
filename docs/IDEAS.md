@@ -119,6 +119,21 @@ No tiredness when he runs without Shadow, healing on summoning, faster and bigge
 - **First test (v0.42.0): the game takes her, and she obeys (K).** V was sent into the Behemoth's scene then (its entry in `Dedicateds`, `EmID` answered with 12, a motion bank of ours for 4000). It works, but K saw what comes with it: V's shaking is that of the Behemoth's ride, its loop has the sound `SND_MOT_PL0200_FINISH_STICK_BEHIMOS_BLOOD_GIRIGIRI`, and she just vanished after the stab.
 - **As it is now (v0.43.0, `src/ride.lua`, `build/chariot.py`): V is in the demon's own finish all the time,** and our motions stand in for its until the end. `checkDedicated` answers with her own entry whatever the lot says; the state plays 4000/1000, we put 192/1 (up) and 192/2 (standing) in its place; at the end 4000/1000 goes on where it belongs. No pretending, and it goes for every demon that has a finish.
   A motion that comes to its end throws him out of the state (`ReturnToWait`), so ours never end. *V's colliders are asked for by the motions themselves* (`ColliderReqTracks` 5, 6, 11, 12): a motion without that track leaves him without a body to be hit. Ours are built on the Behemoth's, minus sounds.
+- **The Queen's attacks to pick from** (times at the game's speed; metres before her where she started, blades included):
+
+  | Attack | Motion | Lasts | Hits after | Moves | Where | Damage |
+  |---|---|---|---|---|---|---|
+  | Claw, long | 0, 1 | 3.0 s | 0.75 s | 4.1 m | 4 to 7 m ahead, straight down, narrow | 180 |
+  | Claw, short | 2, 3 | 2.7 s | 0.72 s | 2.9 m | beside her to 4 m ahead, 6 m wide | 180 |
+  | Both claws | 5 | 5.5 s | 1.78 s | 6.3 m | 6 to 9 m ahead, narrow | 280 |
+  | Counter | 60, 61 | 3.2 s | 0.93 s | turns 90 | all round, 4 m | 180 |
+  | Turning attack | 50, 51 | 4.8 s | 1.1 s | turns 90 | to that side | 180 |
+  | Slam | 102 | 3.9 s | 0.63 s | 2.0 m | 4 to 6 m ahead | 240, no throw |
+  | Rush | 100, 101, 102 | open | 2.1 s, then every 0.5 s | 4 m/s | a slash left, right, then the slam | 180 each, 240 |
+  | Bite | 110 to 112 | 3.3 s and more | 1.7 s, then every 0.33 s | - | right before her | needs hits of our own, hers are the grab's |
+  | Jump and press | 150 to 154 | 4.8 s | 1.5, 2.3, 2.35 s | needs a flight of ours | rising, falling, landing | 320, 200, 350 |
+- **Shown and hit (v0.44.0, measured on the model):** her hits are 0.8 m round hand and forearm, the blades stand out up to 0.7 m beyond. The short claws swing 1.7 m and more over the ground, the counter 1.1: over the heads of small demons. So `em0103_ubw_ride.rcol` (`build/build_ride.py`, `queen`) has the same hits 1.5 to 1.6 m thick, asked for beside hers in the same frames; the name is the same, so a swing counts once.
+- **No throwing while he rides:** all her hits but the slam throw (`DamageTypeBlown` 4). -1 while he rides, hers and ours, given back after; only the counter as the last of three throws. She turns to the locked-on target (else the nearest within 9 m, 80 degrees) until just before the hit; short claws near, long ones from 4.5 m on.
 - **On a chariot (K):** on her abdomen, 1.35 m behind her root, flat there; joint `Swollen_Tail1`. His pose is that of the Behemoth's ride at frame 0 with both feet put flat, legs still, the upper body with a fifth of the shaking at 0.4 of its speed. He leans half as far as she does.
   *Getting on:* from afar the game takes V through `Air.Start` and `WarpToFinish` (K's log: both times): he appears 2.6 m from her back on the side he came from, never less than 75 degrees off her nose. She bows ("kino", K).
   *Weakened:* standing she plays 2/700, `stun_loop`, as a weakened demon does.

@@ -6,7 +6,7 @@ from build_motions import *
 UP, LEAP, RIDE = 0.76, dict(id=1, base=1000, name='UBW_Ride_Up', frames=120, quiet=lambda b, m: quiet(b, m, MUTE[1000])), dict(id=2, base=1010, name='UBW_Ride_Stand', frames=98, quiet=lambda b, m: quiet(b, m, MUTE[1010]))
 SWAY, OVER, ON = 0.2, 6, (84, 114)                       # how much of the shaking stays; frames at the end that are the first ones again; from where to where the leap goes over into the pose
 FEET = {'L': (0.27, 0.26), 'R': (-0.27, -0.24)}          # his feet from the deck: to his left, ahead
-MUTE = {1000: ('app.WwiseFacialTriggerTracks',), 1010: ('via.wwise.WwiseManualTriggerTracks',)}
+MUTE = {1000: ('app.WwiseFacialTriggerTracks', 'app.PlayerSkillCameraTrack'), 1010: ('via.wwise.WwiseManualTriggerTracks', 'app.PlayerSkillCameraTrack')}      # the camera's says FOV 60, and other finishes than the Behemoth's add that to what there is (K: far too far away, dark corners)
 q1 = lambda q: q / np.linalg.norm(q)
 def between(a, b): a, b = q1(a), q1(b); return q1(np.array([*np.cross(a, b), 1 + a @ b]))
 def one(P, k=0): return {n: (t[k:k + 1], q[k:k + 1]) for n, (t, q) in P.items()}

@@ -33,7 +33,7 @@ sdk={PreHookResult={},typeof=function(t) return t end,to_managed_object=function
  get_managed_singleton=function(n) if n=="app.PlayerManager" then return O("pm",{get_manualPlayer=v}) elseif n=="app.GameManager" then return O("gm",{get_isPause=function() return PAUSED end}) end end,
  find_type_definition=function(t) return {get_field=function(_,f) return {get_data=function() return 2 end} end,get_method=function(_,m) return {key=t.."."..m,call=function(_,...) local s=statics[t.."."..m]; if not WORKS or not s then error("no "..t.."."..m) end; return s(...) end} end} end,
  hook=function(m,a,b) HOOK[m.key]={a,b} end}
-re=setmetatable({on_frame=function(f) CB.frame=f end},{__index=function() return function() end end})
+re=setmetatable({on_frame=function(f) local was=CB.frame; CB.frame=was and function() was(); f() end or f end},{__index=function() return function() end end})
 BOOK=O("book",{get_phase=function() return PHASE end,get_cachedBookMotion=motion}); PHASE=0
 function B(n) local h=HOOK["app.fsm2.player.pl0200.VBookAction."..n]; h[1]({0,BOOK}); h[2](0) end
 function GIVE() local h=HOOK["app.fsm2.player.PlayerDevilTriggerRecoveryAction.checkAddCondition"]; h[1]({}); return h[2](0) end

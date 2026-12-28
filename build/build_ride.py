@@ -1,6 +1,6 @@
 """The hits of the ridden Behemoth that its own file doesn't have: a copy of its collider file under a name of our own, put beside it by src/ride.lua while V rides. The game's file stays as it is. Why: docs/IDEAS.md, "Hits of its own".
 usage: python3 build/build_ride.py <folder with the extracted natives/> <out folder>
-Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, the Behemoth's em0400_Todome.motlist and V's pl0200_basic.motlist.
+Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_soldier.rcol, the Behemoth's em0400_Todome.motlist and V's pl0200_basic.motlist.
 42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 48 (the rampage): both, the body from hip to head; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
 import math, struct, sys
 from build_motions import motlist
@@ -26,7 +26,25 @@ def ride(d):
     root, = [o for o in at[14]]; ball, = at[49]; assert kind(root) == kind(ball) == SPHERE and d[struct.unpack_from('<Q', d, root + 48)[0]:][:10] == 'root\0'.encode('utf-16le')
     d[ball + 48:ball + 56] = d[root + 48:root + 56]; d[ball + 64:ball + 68] = d[root + 64:root + 68]; struct.pack_into('<4f', d, ball + PAR, 0.0, -DOWN, AHEAD, math.hypot(CRACK, DOWN)); return bytes(d)
 
+# The Empusa Queen's hits on demons are 0.8 m around hand and forearm. Her short claws swing 1.7 m and more above the ground, over the heads of small demons, the counter hardly lower: so they are as thick as it takes to reach down to a demon's chest; slam and both claws a little wider than what one sees
+QUEEN, HERS = 'Collision/CharacterCollider/Enemy/em0103_empusa_soldier.rcol', 'Collision/CharacterCollider/Enemy/em0103_UBW_Ride.rcol'
+WIDTH = {22: 1.6, 27: 1.6, 62: 1.5, 47: 1.4, 49: 1.4, 32: 1.4, 75: 1.4}
+def queen(d):
+    d = bytearray(d); groups, _, _, sets = struct.unpack_from('<4i', d, 4); go, _, ro = struct.unpack_from('<3Q', d, 32); G = [(struct.unpack_from('<i', d, go + 0x50 * g + 32)[0], struct.unpack_from('<Q', d, go + 0x50 * g + 40)[0]) for g in range(groups)]; seen = {}
+    for i in range(sets):
+        sid, g = struct.unpack_from('<2i', d, ro + 0x30 * i)
+        if sid not in WIDTH: continue
+        r = max(WIDTH[sid], seen.get(g, 0)); seen[g] = r      # two hits may share a group of shapes
+        for k in range(G[g][0]):
+            o = G[g][1] + SHAPE * k; assert max(abs(x - 0.8) for x in struct.unpack_from('<4f', d, o + PAR + 32)) < 1e-4, sid
+    for i in range(sets):
+        sid, g = struct.unpack_from('<2i', d, ro + 0x30 * i)
+        if sid in WIDTH:
+            for k in range(G[g][0]): struct.pack_into('<4f', d, G[g][1] + SHAPE * k + PAR + 32, *[seen[g]] * 4)
+    return bytes(d)
+
 if __name__ == '__main__':
     src, out = sys.argv[1:3]; write(out, OURS, '.10', ride(open(native(src, PATH, '.10'), 'rb').read()))
+    write(out, HERS, '.10', queen(open(native(src, QUEEN, '.10'), 'rb').read()))
     lists = [motlist(native(src, p, '.85'))[2] for p in ('Animation/Enemy/em0400/motlist/em0400_Todome.motlist', 'Animation/Player/pl0200/motlist/pl0200_basic.motlist')]      # V on the backs of other demons
     write(out, 'Animation/Player/pl0200/motlist/pl0200_UBW_Ride.motlist', '.85', bytes(chariot(*lists)[0]))

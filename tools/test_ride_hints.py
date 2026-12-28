@@ -25,4 +25,6 @@ L.execute('shared.ridden.old=0x1010; frame()'); expect('lock-on held', (ev('TA[3
 L.execute('shared.ridden.ending="x"; frame()'); expect('its end: gone', ev('#LIST'), 0)
 L.execute('LIST={ 28 }; GUI=nil; shared.ridden={ k={}, old=0 }; frame()'); expect('the game has its own there: left alone', (ev('#LIST'), ev('TA[3].msg')), (1, ''))
 L.execute('LIST={}; GUI=nil; frame(); state.ride.hints=false; frame()'); expect('switched off', ev('#LIST'), 0); L.execute('state.ride.hints=true; frame(); RESET()'); expect('Reset Scripts takes them away', ev('#LIST'), 0)
+L.execute('GUI=nil; LIST={}; state.ride.hints=true; shared.ridden=nil; frame(); shared.ridden={ k={ name="app.Em0103", joint="x" }, old=0 }; frame(); frame()'); expect('the Queen: her own', (ev('TA[3].msg'), ev('TB[3].msg')), ('EMPUSA QUEEN', 'ATTACK')); L.execute('shared.ridden.old=0x10; frame()'); expect('and her second page', (ev('TA[3].msg'), ev('TB[3].msg'), ev('TA[5].msg').count('\n')), ('HEAVY ATTACKS', 'RUSH', 1))
+L.execute('shared.ridden=nil; frame(); GUI=nil; shared.ridden={ k={ name="app.Em0500" }, old=0 }; frame()'); expect('a demon without texts: nothing', ev('#LIST'), 0)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

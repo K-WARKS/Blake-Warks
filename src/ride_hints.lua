@@ -1,4 +1,4 @@
--- What the buttons do while V rides the Behemoth, on the screen (K, 2026-12-22): in the game's own two boxes for that, the ones of its first missions (app.ui7002GUI). It opens them for as long as there is something in MenuManager's list of tutorial commands, and takes them away when that is empty again.
+-- What the buttons do while V rides a captured demon, on the screen (K, 2026-12-22): in the game's own two boxes for that, the ones of its first missions (app.ui7002GUI). It opens them for as long as there is something in MenuManager's list of tutorial commands, and takes them away when that is empty again.
 -- Two of the game's entries are asked for, with room for two lines each (Area Long), and their texts replaced. While the lock-on is held, they show what goes with it.
 local tune = state.ride or {}; state.ride = tune
 if tune.hints == nil then tune.hints = true end
@@ -6,10 +6,14 @@ tune.hints_x, tune.hints_y = nil, nil
 local ENTRIES = { 29, 35 }                               -- app.menu.TutorialCommand: AutoMode, DemonDante2
 local STICK, CANE, LOCK, JUMP = "<ICON ACT_LS>", "<ICON ACT_BtnR>", "<ICON ACT_RB>", "<ICON ACT_BtnD>"       -- the game's names for them, as in its own texts
 local HELD = 0x10                                        -- lock-on, PadInput
-local PAGES = {
+local PAGES = { ["app.Em0400"] = {
     free = { { "BEHEMOTH", "Steer with " .. STICK .. ", tilt fully to charge\r\nHold " .. LOCK .. " for more, " .. JUMP .. " to jump off" }, { "ATTACK", CANE .. " alone, or with " .. STICK .. " to the side\r\nor away from where it faces" } },
     lock = { { "POUNCE", LOCK .. "+" .. STICK .. " forward +" .. CANE }, { "RAMPAGE", LOCK .. "+" .. STICK .. " full circle +" .. CANE .. "\r\nUses 1 stock of DT Gauge" } },
-}
+}, ["app.Em0103"] = {                                    -- hers go the same way with and without lock-on (K): it only turns the page
+    free = { { "EMPUSA QUEEN", "Steer with " .. STICK .. ", hold it back to retreat\r\nHold " .. LOCK .. " for more, " .. JUMP .. " to jump off" }, { "ATTACK", CANE .. " alone, or with " .. STICK .. " to the side\r\nHold " .. CANE .. " to grab and bite a demon" } },
+    lock = { { "HEAVY ATTACKS", STICK .. " forward +" .. CANE .. ": jump and press\r\n" .. STICK .. " back +" .. CANE .. ": both claws" }, { "RUSH", STICK .. " back, then forward +" .. CANE .. ", hold to go on\r\nUses 1 stock of DT Gauge" } },
+} }
+local function pagesOf(r) return PAGES[r.k.name or "app.Em0400"] end
 local on, boxes, shown = false, {}, nil
 local failed = {}
 local function guarded(what, f, ...) local ok, e = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; log.info("[UBW ride hints] " .. what .. " error: " .. tostring(e)) end; return ok and e end
@@ -23,7 +27,7 @@ end
 local function away() on, boxes, shown = false, {}, nil; local m = menus(); if m then for _, x in ipairs(ENTRIES) do m:call("removeTutorialCommand", x) end end
 end
 re.on_application_entry("LateUpdateBehavior", function()
-    local r = shared.ridden; local want = tune.hints and r ~= nil and not r.ending and not r.k.joint      -- the Queen's come later
+    local r = shared.ridden; local want = tune.hints and r ~= nil and not r.ending and pagesOf(r) ~= nil
     if want and not on then guarded("ask", ask) elseif on and not want then guarded("away", away) end
 end)
 -- the game has filled in a box: find its two texts
@@ -42,10 +46,10 @@ end, function(r)
     st.ui = nil; return r
 end)
 sdk.hook(sdk.find_type_definition("app.ui7002GUI"):get_method("doUpdate"), function()
-    if not on then return end; local r = shared.ridden; local page = r and (r.old or 0) & HELD ~= 0 and "lock" or "free"; if page == shown or not boxes[1] then return end
+    if not on then return end; local r = shared.ridden; local pages = r and pagesOf(r); if not pages then return end; local page = (r.old or 0) & HELD ~= 0 and "lock" or "free"; if page == shown or not boxes[1] then return end
     shown = page
     guarded("texts", function()
-        for i, x in ipairs(PAGES[page]) do
+        for i, x in ipairs(pages[page]) do
             local box = boxes[i]; if box and box.title then box.title:call("set_Message", sdk.create_managed_string(x[1])) end; if box and box.text then box.text:call("set_Message", sdk.create_managed_string(x[2])) end
         end
     end)

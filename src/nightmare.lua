@@ -17,7 +17,6 @@ local tune = state.nightmare or {}; state.nightmare = tune
 tune.turn, tune.spot, tune.walk, tune.way, tune.throw = nil, nil, nil, nil, nil      -- settled (K)
 local TURN, SPOT, WALK = 1.0, 1.6, 1.25                  -- degrees a frame while he walks (the game's: 0.45, 0.25 in the first steps); turning on the spot and walking, times the game's
 if type(tune.jump) ~= "number" then tune.jump = 7.5 end      -- metres
-if type(tune.charge) ~= "number" then tune.charge = 2 end    -- Combo C's sound (K picks)
 local function b(k) return "<" .. k .. ">k__BackingField" end
 local C, M, N, J = "ComboAttackReserve", "CommandAttackReserve", "NormalAttackReserve", "JumpReserve"
 local HEARS = {                                          -- bank, motion: lands, may act (the game's own), and what may follow there
@@ -49,10 +48,10 @@ local CHARGE = {                                         -- Nightmare Combo C (K
     till = 18.0,                                         -- turns to the target until he is off (hits from 20 to 39)
     hit = 87, worth = { DamageValue = 250.0, GuardDmgValue = 350.0, StylishPoint = 350.0, BlownTransType = 1 },      -- damage of the second punch (K); thrown away from him, size M (the arrival: 600, L)
     hears = { 39, 80, M, N, J }, walks = 110,            -- the windows: he recovers in about the time he takes after his first punch. The arrival's own come at 210
-    -- The motion has the crash of the wall and a roar that takes 77 frames to be heard, nothing that goes with a blow (K: no sound at all). So by the script: frame, sound. The whooshes of his punches begin 24 and 28 frames before those land and are loud from 8 and 11 on;
-    -- his short cry (as in the uppercut) is loud after 17 to 21, the shout is that of his tackle out of a wall in the air. At 18 his left foot kicks off, at 48 his right one lands
-    sounds = { { { 2, 0x8bee9ad9 }, { 2, 0xf798b079 } }, { { 2, 0x8bee9ad9 }, { 2, 0xf798b079 }, { 17, 0xd1db828d }, { 47, 0x923404cf } }, { { 2, 0x950d54bd }, { 2, 0xeaea774d }, { 17, 0xd1db828d } } },      -- ATK_WSH2_LH, V_ATK_L_SHORT; and GND_HIT_DEBRIADD, JUMP_LANDING; ATK_WSH1_RH, V_SHOUT_01, GND_HIT_DEBRIADD
-    names = { "Punch", "Punch, heavier", "Shout" }, roar = 0x44704b9f,      -- SND_AUTO_EM5802_V_ROAR_L1, at 6
+    -- The motion has the crash of the wall and a roar that takes 77 frames to be heard, nothing that goes with a blow (K: no sound at all). So by the script: frame, sound. The whooshes of his punches begin 24 to 28 frames before those land; this one is loud from 8 on;
+    -- his short cry (as in the uppercut) is loud after 17 to 21. At 18 his left foot kicks off, at 48 his right one lands
+    sounds = { { 2, 0x8bee9ad9 }, { 2, 0xf798b079 }, { 17, 0xd1db828d }, { 47, 0x923404cf } },      -- ATK_WSH2_LH, V_ATK_L_SHORT, GND_HIT_DEBRIADD, JUMP_LANDING (K's pick of three)
+    roar = 0x44704b9f,                                   -- SND_AUTO_EM5802_V_ROAR_L1, at 6
     solid = 25, hush = 80 }                              -- the arrival has his shapes for being hit and for pushing from here on only; and where his eye lights up in it, with sound: that would say "now"
 local COMBO_B = 339                                      -- app.menu.Skill: without it the second punch is as the game has it
 local EYE = { path = "VFX/EffectEditer/EFD_Enemy/UBW_Eye/efd_03_ubw_eye_own.efx", kind = "via.effect.EffectResource", like = 12, id = 91,      -- the flash that says "from here on": that of "his eye lights up" (element 12 of his effects) without the glow that stays: build/build_eye.py
@@ -87,7 +86,7 @@ local FULL = "setActionFullName(System.String, System.UInt32, System.Single, Sys
 local VIEW, NEAR = 90.0, 8.0                             -- the camera turns to him as he arrives if he is this near to its view (degrees; the game's 45) and at least this far off (metres; 12.5 to 18)
 local him, slowed = {}, nil
 local file, body = nil, nil                              -- our hits; the last Nightmare's: { of, index, hit }
-local failed, told = {}, 0
+local failed = {}
 local function L(fmt, ...) log.info(string.format("[UBW nightmare] " .. fmt, ...)) end
 local function guarded(what, f, ...)
     local ok, e = pcall(f, ...)
@@ -200,9 +199,7 @@ end
 local function ring(on) sound(EYE.sound, not on) end
 local function chargeable() if him.bank ~= 20 then return end; if him.id == 20 then return him.lift and him.lift.seen and CHARGE.lift or nil end; return CHARGE.after[him.id] end      -- the first punch, or Rook Lift in its place
 -- Combo C. him.charge: a B waits for it (waits), or it is on its way, or runs (on)
-local function discharge() local c = him.charge; him.charge = nil; unworth(c)
-    if c and c.on and told < 60 then told = told + 1; local p = him.n:call("get_position"); L("CHECK Combo C out of 20/%d frame %.0f: went %.1f m, %.0f degrees off at the hit; left at frame %.0f for %d/%d", c.from, c.f0, math.sqrt((p.x - c.x) ^ 2 + (p.z - c.z) ^ 2), c.off or 999, c.f, him.bank, him.id) end
-end
+local function discharge() local c = him.charge; him.charge = nil; unworth(c) end
 local function recover()                                 -- its windows, which the motion doesn't have that early
     local c = him.charge; if not c or not c.on or him.f < CHARGE.hears[2] then return end; local t = him.c:call("getServantTrack", 0); if not t then return end
     for _, k in ipairs({ "NormalAttackStart", "CommandAttackStart", "JumpStart" }) do t:set_field(k, true) end; if him.f >= CHARGE.walks then t:set_field("AllStart", true) end
@@ -211,14 +208,13 @@ local function charging()                                -- each frame, before t
     local c = him.charge; if not c then return end
     if c.waits then
         local m = chargeable(); if not m or not him.ride then him.charge = nil; return end; if him.f < m[3] then return end      -- something else came of it
-        c.waits, c.age, c.from, c.f0, c.blend, c.heard = nil, 0, him.id, him.f, m == CHARGE.lift and CHARGE.slow or CHARGE.blend, {}; unlift(); him.back = false
+        c.waits, c.age, c.blend, c.heard = nil, 0, m == CHARGE.lift and CHARGE.slow or CHARGE.blend, {}; unlift(); him.back = false
         him.n:call(FULL, sdk.create_managed_string("Combo.A-02"), 0, 0.0, c.blend, 1, 0, true, true, false, 0); him.awaits, him.node = 5, "Combo.A-02"; return      -- the state takes its price
     end
     c.age = c.age + 1
     if him.bank == CHARGE.bank and him.id == CHARGE.id then
-        if not c.on then c.on = true; local p = him.n:call("get_position"); c.x, c.z = p.x, p.z end; c.f = him.f; recover()
-        if not c.off and him.f >= 20 then c.off = off(goal()) end      -- CHECK
-        for i, x in ipairs(CHARGE.sounds[tune.charge] or {}) do if him.f >= x[1] and not c.heard[i] then c.heard[i] = true; guarded("sound", sound, x[2]) end end
+        c.on = true; recover()
+        for i, x in ipairs(CHARGE.sounds) do if him.f >= x[1] and not c.heard[i] then c.heard[i] = true; guarded("sound", sound, x[2]) end end
         if him.f >= 6.0 and him.f < 12.0 then guarded("hush", sound, CHARGE.roar, true) elseif him.f >= CHARGE.hush and him.f < CHARGE.hush + 6 then guarded("hush", ring, false) end
     elseif c.on or c.age > 10 then discharge()
     elseif him.bank == 20 and him.id == 10 then him.layer:call("changeMotion", CHARGE.bank, CHARGE.id, CHARGE.start, c.blend, 2, 1); if not c.old then worth(c, CHARGE.hit, CHARGE.worth) end end
@@ -376,10 +372,6 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("calcDamageRea
     guarded("devil", function()
         local info = sdk.to_managed_object(args[3]); local u = info:call("get_AttackUserData"); if not u then return end; local a = u:get_address()
         local who = sdk.to_managed_object(args[2]):get_field(b("cachedCharacter")); if not who then return end
-        if told < 60 and him.charge and him.charge.on then guarded("told", function()      -- CHECK: whom Combo C hits
-            local p, q = who:call("get_position"), him.n:call("get_position"); told = told + 1
-            L("CHECK Combo C hits %s at frame %.0f: %.0f damage, %.1f m from him", who:get_type_definition():get_name(), him.f, u:get_field("DamageValue"), math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2))
-        end) end
         local leapt = body and body.hits[TACKLE]; if not leapt or a ~= leapt:get_address() then return end
         if who:get_field(b("systemStatus")):read_qword(0x10) & 0x400 ~= 0 then info:set_field("DamageRateReaction", 0.0) end      -- SystemStatus.DevilTrigger
     end)
@@ -413,6 +405,5 @@ re.on_script_reset(function() pcall(hitSlow, SLOW); pcall(unlift); pcall(dischar
 return function()
     if not imgui.tree_node("Nightmare") then return end
     local c, x = imgui.slider_float("Jump (metres, the game's: 4.4)", tune.jump, 4.4, 10.0, "%.1f"); if c then tune.jump = x; save() end
-    c, x = imgui.combo("Sound of Combo C", tune.charge, CHARGE.names); if c then tune.charge = x; save() end
     imgui.tree_pop()
 end

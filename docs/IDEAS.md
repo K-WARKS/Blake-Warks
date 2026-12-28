@@ -91,7 +91,7 @@ Coyote-A Gun Stinger and Cavaliere and by Vergil's Rapid Slash. V's own `LongJum
 ## Not for him
 No tiredness when he runs without Shadow, healing on summoning, faster and bigger attacks all round, Nightmare rebuilt: they take his weaknesses away, or are only numbers.
 
-## Riding other strong enemies (K's idea, 2026-12-22; not decided)
+## Riding other strong enemies: demon capture (K's idea, 2026-12-22; next, see HANDOFF, item 1)
 - K: the Behemoth's mechanics for others, too, "like an Empusa Queen": V Attack with directions for their attacks, his pose from the Behemoth or from Nightmare's ride.
 - **Settled (K):** after the Behemoth and Nightmare's handling; first an Empusa Queen as a bare test. **Input, for the Behemoth too: hold the book's button + tap V Attack = capture a weakened demon and ride it; V Attack alone = the plain finisher that kills it** (mirrors Nightmare's: hold his button + V Attack). Built for the Behemoth (v0.30.1): `checkDedicated` answers nothing unless 0x2000 (GameAction 13) is held.
 - **Wishes (K), later:** a line of V's for each demon as he mounts it; a Proto Angelo, V on its shoulder with Nightmare's ride pose, the Angelo 10 % bigger while he rides.

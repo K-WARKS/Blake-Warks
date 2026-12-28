@@ -226,7 +226,7 @@ L.execute("""function hurt(dt, ours) local who = obj("Em0000", { get_position=fu
 expect('   knocks over whoever is not in Devil Trigger; other hits are left alone', [ev('hurt(false, true)'), ev('hurt(true, true)'), ev('hurt(true, false)')], [1.0, 0.0, 1.0])
 L.execute('RIDE=true'); fr(1, 0, 0); L.execute('RESET[1]()'); expect('script reset', [ev('SLOWINFO.f.Rate'), ev('M.speed')], [0.3, 1.0])
 L.execute('NM0=NM; NM=nil'); fr(1, 0, 0); L.execute('getV=function() end'); fr(1, 0, 0)
-L.execute('HIT=0; imgui={ combo=function(_, i, t) assert(#t==3 and t[i]); return false, i end, tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end}; MENU()'); expect('menu', ev('HIT'), 1)
+L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end}; MENU()'); expect('menu', ev('HIT'), 1)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
 L.execute('getV=function() return V end; NM=NM0'); L.execute('for k in pairs(PRE) do PRE[k]=nil end; for k in pairs(POST) do POST[k]=nil end; ELS={ [12]=ELS[12] }; STARTED={}; NOFILE=true; LOG={}; ASKED={}; MENU2 = (function() ' + src + '\nend)()'); fr(1, 0, 0); [fr(0, 1100, f) for f in range(0, 109)]; expect('the file is missing: each said once, the rest goes on', [len([x for x in ev('LOG').values() if 'file not found' in x]), round(ev('FREE'), 3) > 0], [2, True])
 L.execute('RIDE=true; NODE="Combo.A-02"; C.f[b"cancelReserveBit"]=0'); fr(20, 10, 60); fr(20, 10, 91); expect('   without the flash Combo B is there all the same', [len(ev('STARTED')), ev('T.f.DelayAttackStart'), len([x for x in ev('LOG').values() if 'error' in x])], [0, True, 2])

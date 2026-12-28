@@ -1,7 +1,7 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-27, v0.36.5-alpha, on K's PC (0.36.3 and the cure for the blade on the title screen, which stayed empty after a cold start; STATUS, last entry; K: it is back). K has the full zip (`Unlimited-Blake-Works-0.36.3-alpha.zip`), the first since 0.20.0; it has V's five pictures of the character select with Mirage Edge on his back (accepted by K; `tools/art/`). Mirage Edge on V's back on the title screen (`src/menu_blade.lua`; there and nowhere else in the menus): accepted by K, too. K has accepted step 1 for Nightmare and picked how he goes. **Not run yet:** v0.36.0: step 2 (stick, jump, orders on arriving), and settled options are out of the menu (page turning, blends, Mirage Edge's place on his back, size and number of the canes, Nightmare's walk). Left in it, to be gone over with K: the switches of the features, colours, shadows, rumble, the ride's hints, the jump's distance, the test buttons that kill Griffon and Shadow, the bookmarks.
-**Next: Nightmare** (item 0a). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-28, v0.41.2-alpha, on K's PC and as a full zip (`Unlimited-Blake-Works-0.41.2-alpha.zip`, in the `Unlimited Blake Works` folder beside the scratch folder; built from this repo, all 132 native files the same as in his game). Nothing in it waits for a test: since K's last run only the log lines and the sounds he didn't pick came out.
+**Next: demon capture** (item 1). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -9,89 +9,47 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Summoned canes** (Vergil's four formations): done. `docs/CANES.md`.
 - **Cane combo** (tap = two scabbard hits): done. `docs/CANE_COMBO.md`.
 - **Mirage Edge:** all moves done and accepted by K (Over Drive last, v0.15.2). `docs/MIRAGE_EDGE.md` has the design and how it works.
+- **Nightmare:** done, all accepted by K (v0.34 to v0.41). `docs/NIGHTMARE.md`: his faults in the game and what was done, press memory, turning, windows, hits, Rook Lift, Combo B's rule, Nightmare Combo C, the flash at his eye.
+- **Familiars out of the tattoos, V in the air, riding the Behemoth:** done. `docs/FAMILIARS.md`, `docs/IDEAS.md`.
+- **Controls screen, Recall Familiar, Change Weapon:** done. `docs/CONTROLS.md`.
+- **Shop and list of skills:** done; new entries are a table row (`src/menu.lua`).
 
 ## Next
-0a. **Now: Nightmare.** K: "it sucks that this thing [the Behemoth] feels more responsive to control than Nightmare". He wants, in this order: what Enhanced V does with Nightmare; what is wrong with Nightmare in the game itself; what of it we fix, with or without Enhanced V's ways. Then a grill-me talk, then small steps.
-   **Steps 1 and 2 are done: `docs/NIGHTMARE.md`** (all moves measured in the files, Enhanced V compared). The design is settled in two rounds and confirmed by K (end of that file, with the order of steps). **Step 1 of 5 is done, step 2 is built (v0.36.0), to be judged by K;** then step 3.
-0a2. **V's Controls screen on the shared module (K, 2026-12-23: one way for all his characters).** `src/controls.lua` of DMC5-Power-Chord, accepted by K for Dante, takes the place of ours; only a spec for V is needed (its head says what
-   goes in; Dante's is in `src/dante_power_chord.lua`). It brings: descriptions that follow the rows (ours still show the old order's; V's start at `Options_txt_6000`), icons in them, the pause menu's overview, and a switch between
-   our layout and the player's own vanilla one instead of "Restore V's vanilla controls". To solve there: V's list gets two *new* links (8, 9), the module only moves old ones; and our changed `Default`s have to go back (that overview goes by them).
-   Facts: DMC5-Power-Chord, `docs/NATIVE_NOTES.md`, 4c.
-0b. **The mount from behind (v0.32.2), to be judged by K.** He got neither ride nor finish now and then at its rear. `weakenedNear` (`src/cane_combo.lua`) measured 4 m to its root, but its hip is 1.5 m and its tail up to 4.3 m behind that, and V's catch reaches 2.25 m: he did the combo, which catches nothing. Now also to its joints.
-   And the book counts as held when V Attack goes down, not only at the catch 13 to 18 frames later. The hit log and the test button are out.
-0c. After Nightmare: an Empusa Queen as a bare test, then the wishes (IDEAS, *Riding other enemies*). V's glide in one motion (v0.28.0) is not judged yet.
-0. **Familiars' moves out of the tattoos, V in the air, the Behemoth: built, what is left is in 0b, 0c and the CHECK lines below** (`src/arrive.lua`, `tools/test_arrive.py`; design settled with K, 2026-12-22: `docs/IDEAS.md`). Steps:
-   1. **Done, accepted by K (v0.22.6).** Shadow's and Griffon's lock-on + direction moves out of the tattoos, also with V in the air. In the tattoos (state `Empty`) their thinking takes up an arrival but never an attack, so the script gives the order and begins the action;
-      Shadow by way of one frame of `Wait` (a move's first frame is lost straight from `Empty`; Skewer's cannon hangs on it; log: the drill now hits at 147 every time). Whatever leaves an order waiting there for 20 frames is begun, too (`wake`, "was stuck").
-      Shadow is a puddle, goes under the floor to where the move can hit and comes up there (`MOVES`, `plunge`, `diving`, `sink`), as far as the game's `OrderArea` (9 m) + 2 m; Skewer at V's side. Griffon's back attack begins at V's side (K: seems to work; once he ended up high and to the side).
-   1b. **V on the Skewer: accepted by K (v0.23.0)** (`src/skewer.lua`, `tools/test_skewer.py`): out for as long as he stands on it, led onto it. He can't walk off its sides (the game's walls; K: good).
-       **The leap out of Stinger off the drill: accepted by K (v0.25.0)** (`src/leap.lua`, `tools/test_leap.py`): (1) with or without full DT the drill is the wave, he runs to its end and leaps off; (2) an enemy before that: the stab as ever (hard to test, she pushes them away); (3) target more than 30 degrees off its line: off its side;
-       (4) Dante's timing: remembered from 27, free from 37. The motion is V's own (1/2150, his leap out of Shadow's sprint) in the state of his jump forward; over its own state stands a transition to the sprint's end (`ShadowDashEnd`), which most likely asks for her as his sprint.
-       Log: the floor ends some 2 m before `whip13` (at 10 of 12.4 m), so the leap comes by "no ground"; her loop begins anew every 30 frames and with it `WeaponEm5801_12_02.start`.
-       **At a ledge: accepted by K (v0.26.0).** New in v0.27.0: her wave under V ends when he leaps (K: the puddle stayed at his feet), and Shadow leaps ahead of him along the same track (K: "works great", landing good). Her own puddle came along as a floating disc: v0.27.1 sends her straight into `AvoidanceSupport.End`, past `Melt` (not run yet): `her` in `src/leap.lua`, facts in MIRAGE_EDGE, *Shadow's leap ahead of V*.
-   1f. **In the air** (`src/air.lua`, `tools/test_air.py`): a wall kick leaves the double jump: accepted by K (v0.26.0). The glide has no end but the ground: K saw V on top of Griffon from the third second on. **Cause:** V hangs on Griffon's joint `Null_Offset`, 2.75 m under his root in his
-       start (0/1100), at the root in his loop (0/1110), which the game never gets to. v0.27.0 keeps the joint where it was, and the sink doubles every two seconds: "feels great" (K). V's loop (0/1330) has an open hand and another pose: K wants him the same all the way.
-       v0.28.0: he stays in his start (0/1311), which goes to and fro between 104 and 120. Not run yet.
-       **Riding the Behemoth: works, accepted by K** (design, moves, facts: IDEAS). `src/ride.lua` (steering, attacks, DT, V's place on its jaw, what may hit whom, damage), `src/ride_camera.lua` (K's numbers), `src/ride_hints.lua` (its controls in the game's tutorial boxes); a stand-in test for each.
-       Book held + V Attack mounts it, V Attack alone is the plain finisher. DT empty or Jump: the game's finish, which kills it.
-       **Damage and hits (v0.32.0, accepted by K; the log has both lashes, at 58 and 99):** tongues 250 a lash, side attacks 300, backwards 450, pounce 500 and 300 around where it lands; rush 500 and rampage 350 are the game's. `WORTH`, `REST`, `STRIKES` in the script, only while V rides; the shapes are in `em0400_UBW_Ride.rcol` (`build/build_ride.py`), a group of our own beside the game's.
-       **The rampage (v0.32.1, accepted by K):** the same faults were there. Its hits stopped four times (160 to 239, 270 to 291, 335 to 355, after 379) while the tongues sweep the floor until about 420; tongues as thin as elsewhere; of the body only the head. Now 57 to 420 without a gap, a demon every 45 frames as before, tongues 0.9 m, the body from hip to head 2 m.
-       The Proto Angelo often takes half: its armour, most likely. The rush (41) has only a 1.35 m ball at the head and the tongues; K never missed with it, so it stays.
-   1c. **Reading in a jump: done, accepted by K (v0.24.3)** (`src/airbook.lua`, `tools/test_airbook.py`): opened in the air, kept over a jump and a landing, falls as ever; closed by the double jump, the glide, Griffon's dodge, attacks, hits. Shadow's dodges to the side leave it open, too (K, v0.24.1: "looks sick").
-       The line goes on over an enemy step (K, v0.24.2: works): its motion stops all of V's voices at frame 1; the events are off from the order on, `Player.enemyStep`.
-       **Landing while he walks (K, v0.24.3: "the same as his walk and jump and walk").** The game's rule after a jump (`LandingCondition`, 0x141144480): long fall, no stick or stick <= 0.65 = the landing (`FallEnd`, 0/1020), else he runs on. With the book it is always the landing (he walks, but the stick is all the way over).
-       `FallEnd` lets him walk from frame 5 by its own `AllStart` (`MoveCancel`); with the book the flags come from layer 2 (`ChangeSequenceLayer`), whose motions have no `AllStart`, so he stood for all 80 frames: most likely K's "lost control for a second or two" after an enemy step (higher fall). Now frame 5 with the book, too; the log agrees (left at 6), and K hasn't lost control since.
-       Open, small: with the stick tilted only a little he doesn't walk at all while he reads (K). Nothing of ours reads the stick there; not checked yet whether the game does the same without the mod.
-   1e. **The cane in the air** goes through with three bars, too (accepted by K, v0.27.0, `src/cane_combo.lua`). The state bounces off when `VFinishAttackCondition` finds `JudgmentType.Repaired` (FinishCheck 16): that one answer is no. Its hits keep the game's damage (70, 100 powered up) and get the reaction of the combo's.
-   1d. **Shadow's button dead now and then (K, again in v0.22.6).** The log caught it twice (10:51, 10:58): plain press, familiars in the tattoos, no target, V in `BaseMove.Wait.Battle._Wait` and free, no gesture, no summon; the next press 1.2 s later worked. Not ours by the look of it: the moves need a direction. The game's way: `updateCancel` →
-       (Griffon's commands first; any that says yes ends it) → `updateShadowCancelOrder` → `updateShadowAttack` (status 0: needs the trigger flag in that very frame) → gesture. v0.24.0 logs how far a lost press gets ("press lost").
-       **Log of v0.25.0 (12:39:21, 3 s after a load): the trigger flag was missing in the very frame of the press,** so nothing of the game's could answer. `PadInput.checkButton` sets it from `padButtonDown` alone; or puts it into `maskedTriggerFlags` if `isInteractionKeyMask` is on and it is the button for interacting. v0.26.0 counts a button that is held but never began as pressed (`src/recall.lua`), and logs which of the two it was ("Shadow's button: held").
-       **v0.34.0: she is out and deaf (K, 2026-12-22, about 22:35:10, no enemies; and in the log 22:34:03: press seen, she in `Wait.Battle.Loop`, free, 38.4 m from V).** With status 1 `updateShadowAttack` (0x1424316e0) says no if her state has the tag 0xfca25e62 or `uvAutoModeStartAction` is on (set by `setAutoMode`, put back by `resetAutoMode`). The old check also dropped presses whenever she walked on meanwhile. Now the log says which gate it was ("no answer", "press lost (she is out)").
-      Her attack out of the ground and her air attack led over a near enemy are accepted.
-   2. The button without a direction: in battle (`Player.isBattle`) the attack it gives when they are out; else the plain summon with his gesture. Where the game itself picks one of Shadow's attacks on arrival (`AppearNo` 3 or 4) that stays (K: nothing of the game's is to be removed). Recall held + tap stays the plain summon.
-   3. The look of Griffon, if K wants more than effect and sound: cut out of his hole (`Em5800WarpHoleShaderAction`: `warpRadiusMatCtrl`, `warpPositionMatCtrl`); two or three speeds for K to pick from.
-   - **CHECK lines, to be taken out afterwards:** in `src/arrive.lua`, `src/skewer.lua`, `src/leap.lua`, `src/air.lua`, `src/cane_combo.lua`, `src/quick.lua`, two in `src/recall.lua`. Two open faults:
-     *A familiar that can't be summoned for a while after a load into the Void* (K, twice; not in his run of v0.21.0). `PlayerV.updateShadowAttack` summons at status 0 or 5 only, gives orders at 1 and 2, does nothing at 3 (Retreat) and 4 (dead).
-     *Air summons near the ground* (K): **cause found.** Shadow called in the air comes as an attack (`AppearNo` 4, `Dart`), but only with 2.5 m under V (`GilverParameter.ServantAppear.Shadow.ConditionsList`, `MyHeight`); a jump's top is about that. `src/arrive.lua` sets it to 0.5 m; the log of v0.22.1 shows `Dart` from 0.65, 1.73 and 2.40 m. K: she came down past an enemy close to V. The blade turns where she is put and only drifts with V's jump, so with a target within 6 m she is now led over him while she takes shape (30 frames) and stays there (`guide`).
-   - The crash on starting Genesis is gone with `configs/runtime.args` (K, 2026-12-22); see Lessons.
-   - Seen once in the log, not looked into: `stones` / `stones2 error: effect 949 / 950 did not start` (Million Stab; they look for ground within 0.5 m, perhaps there was none).
-1. **V's Controls screen and Recall Familiar (K, 2026-12-21; design settled and confirmed by K).** **Step 1 done** (v0.17.4, `src/controls.lua`, `tools/test_controls.py`; K's run of v0.17.3: rows, names, count right in pause,
-   title and keyboard menus). **Steps 2 and 3 done**, K accepted v0.19.0 (`src/recall.lua`, `tools/test_recall.py`). His run's log: every tap jumped at frame 10 (Griffon `WarpReturn.Start` → `End`, Shadow `Start` →
-   `MeltIn` → `End`); every hold's tattoos 2 frames after the order, on the frame the dissolve state began (`Retreat.Return` / `Retreat.Start`); the game's late `homeServant` left out each time; no errors.
-   The clean-up after it is in (v0.19.1).
-   **Come Back over walking: done, v0.20.0, accepted by K.** The arm only, a state of ours on his upper layer: `build/build_come_back.py` (`ComeBackU`), motion 190/90, `src/recall.lua`, method in `docs/STATE_MACHINES.md`. While he reads neither gesture nor line, the poem has priority.
-   _His four hold lines were never heard_ (K, 2026-12-21; "accepted" in v0.19.0 didn't cover them): Come Back's motion says `SND_AUTO_PL0200_V_ORDER_BACK` at frame 6 through `WwiseFacialController.trigger`, and cut ours off; the end of Auto Attack
-   (`resetAutoMode` at the Retreat's end) says another. Both are left out for 105 frames.
-   Hold = 20 frames. Facts: MIRAGE_EDGE, *Sending a familiar back*, *Held buttons*, *V's upper layer*. The mouse icons: Auto Attack (key 6, XButton2) shows "4", Recall (5) "5": which thumb button is which, not yet checked. How the game builds the list and saves it:
-   `docs/MIRAGE_EDGE.md` Facts, *Button menu*, *Sending a familiar back*.
-   - Rows, pad and keyboard: Shadow; Griffon; Jump; V Attack / Finisher; Nightmare; Read Book (Charge DT); Lock-On; Change Target; Reset Camera; Auto Attack; Recall Familiar;
-     Change Weapon (keyboard then Taunt, movement, camera as the game has them). Auto Attack stays GameAction 14; Change Weapon and Recall take GameActions 8 and 9 (flags 0x100, 0x200).
-   - Defaults: pad Auto D-pad Up, Recall D-pad Down, Change Weapon LT (D-pad Left / Right free); keyboard Change Weapon Q, Auto mouse 5, Recall mouse 4. Built by a hook on
-     `KeyAssign.init` / `KeyboardAssign.init` for V, so the menu's default button gives them too.
-   - In the save, the game's way. Old saves once: K's own buttons stay; Auto moves only if still on its old default; new actions take their buttons only if free, else unbound.
-     Our menu: "Restore V's vanilla controls" (for uninstalling). Two actions on one button: the game's own warning.
-   - Change Weapon toggles cane / Mirage Edge as the D-pad does now; the raw D-pad code goes; the setting becomes "Mirage Edge on".
-   - Recall (free, not Nightmare), as built: held + tap Griffon / Shadow out of the tattoos: `WarpReturn` beside V at once, with the Auto Attack end line. Held + hold (20 frames):
-     `Retreat` (the game's effect and sound), V's tattoos at once, V's Come Back (only when he is free). A familiar in the tattoos: the game's own summon. Downed: nothing.
-     No motion plays when Auto Attack runs out (K), only the line. The hold says K's lines.
-   - Steps: (1) both lists and Change Weapon, with a short check of the row cap and where row names come from (script only); (2) Recall, tap and hold; (3) lines for the hold, K's recordings.
-   After that: the text audit and the videos. Never tested: High Time under a low ceiling (K tests later).
-   The ten single lines are PCM for now; levelled .wav files for K's Wwise are in his `wwise_input` (all current, 2026-12-21).
-   The Tyger, the easter egg and the two lines are PCM; when K likes he converts `wwise_input/ubw_tyger_NN.wav`, `ubw_trish_pasta_NN.wav` and `ubw_get_thee_*.wav` in Wwise as he did Auguries: the poems' `.wem` go to `build_mod.py`'s wem folder, the two single lines to `build/lines`.
-   All texts in the menus are placeholders: K audits them once the moves are in.
-- Mirage Edge is complete.
-   Design: `docs/MIRAGE_EDGE.md`, "What is still to come"; Vergil's numbers under Facts there. **Read `docs/ANIMATION.md` first:** setup in a minute, tools, and how a motion is made and checked on V's own model.
-   Combo A (two cane hits, three of Nero's swings) and Combo B (two cane hits, a pause, Vergil's three; 6000) are done and accepted by K, v0.11.6, with the "stoic arm" in A's last blow. New in v0.11.7, not commented on by K yet: after Combo B's second swing the cane goes round him instead of through him.
-   Confirmed by K and the log: Shadow not seen any more; she attacks sooner (leave it: before 28 her paws aren't down); all of Nero's DT with Roulette (80, 64, 96). Pencilled in: a line of K's own for Roulette.
-2. The shop is done. (The native button menu: see item 1.)
-3. Never tested: High Time under a low ceiling. The canes are bought but switched off in K's file (told).
-4. Ideas of K's: Mirage Edge unlocked by beating a boss (K is thinking about it; until then it is there); clips of V's own; something extra, perhaps flames, for full DT Stinger, now that it is clean.
-5. Idea of K's, not looked into: a weapon carousel in V's HUD. V has no weapon system, so it could only be for show.
+1. **Demon capture (K, 2026-12-28: "we should probably make it an Ability in the Skill List, probably purchasable too, expensively so").** Begin with the grill-me skill: nothing below under *Open* is decided.
+   - *There already:* book held + V Attack mounts a weakened Behemoth, V Attack alone kills it (K's input for all demons). `src/ride.lua` (its head explains it; `ACTS` is the table of its motions), `src/ride_camera.lua`, `src/ride_hints.lua`, `build/build_ride.py`; the choice between the two is the hook of `Pl0200CheckmateParameter.checkDedicated` in `ride.lua`, who counts as weakened near is `weakenedNear` in `src/cane_combo.lua`.
+   - *Settled by K:* an Empusa Queen first, as a bare test. Wishes for later: a line of V's per demon as he mounts it; a Proto Angelo, V on its shoulder in Nightmare's ride pose, 10 % bigger while he rides.
+   - *Facts:* IDEAS, *Riding other strong enemies* (what carries over, what doesn't: hits of our own per enemy, a state to stay in, V's pose) and the Queen's motions. Her files: kit `outride.tar`.
+     An ability is a row in `SKILLS` of `src/menu.lua` with `page = ABILITIES` (id 919 on; `sold` = one of Vergil's to copy, `price`); `shared.skill(key)` asks for it. A picture or clip needs an entry in `build/build_menu.py` (page 22).
+     V's dearest: Royal Fork, Domination, Get More Orbs 50000; Shadow / Griffon Vigor 2, Enemy Step 45000; Skewer 35000; Promotion, the first Vigors 20000.
+     The game's own word for riding Nightmare is *Promotion*, a pawn's: *capture* is chess as well (and *en passant* a special one).
+   - *Open (for the grill):* one ability for all demons or one each; does the Behemoth's ride, free today, need it from then on (and what V Attack with the book does without it); price and name; which demons after the Queen; what a captured demon costs (the Behemoth: the first five seconds free, then DT), and its end (the game's finish kills it).
+   - *Before a captured demon's attacks go to K,* compare what each shows with what it hits (Lessons): the Behemoth and Nightmare both had arms that hit nothing.
+
+## Finishing touches, when K says so
+- **Clips of K's own** for the skills: Rook Lift and Nightmare Combo C (now with Combo A's), the formations, Mirage Edge, Gambit's page (`build/build_menu.py`; the game's are `.mov` in `streaming/ui/gui/ui2000/movie/shop_v`).
+- **All our texts in the menus:** K audits them. His own already: Rook Lift. **Names for Mirage Edge's moves after chess:** K wants two or three suggestions each.
+- **The script menu, to be gone over with K:** the switches of the features, colours, shadows, rumble, the ride's hints, the jump's distance, the test buttons that kill Griffon and Shadow, the bookmarks.
+- V's Controls screen onto the module shared with Dante (`docs/CONTROLS.md`).
+- Lines still PCM (The Tyger, the easter egg, single lines): K converts them in Wwise when he likes (`docs/CONTROLS.md`, end).
+
+## Open
+- **Log lines (CHECK) still in:** `src/arrive.lua`, `src/leap.lua`, `src/quick.lua`, `src/cane_combo.lua`, `src/skewer.lua`, `src/air.lua`, two in `src/recall.lua`. All but those for the faults below have served and can go. *Reading them:* a line "Shadow pressed, not out" with "NOT RUN" is a press in the pause menu, one right after 0.0 s a button held while the scripts were reset.
+- **A familiar that can't be summoned for a while after a load into the Void** (K, twice; not since v0.21.0), and **Shadow's button dead now and then** (not caught again since v0.34.0): facts and gates in `docs/FAMILIARS.md`, 1d.
+- With the stick tilted only a little V doesn't walk while he reads (K). Not checked whether the game does so without the mod.
+- Never tested: High Time under a low ceiling. Seen once: `stones` error, effects 949 / 950 (Million Stab).
+- Ideas of K's: Mirage Edge unlocked by beating a boss; flames for full DT Stinger; a line of his own for Roulette; a weapon carousel in V's HUD (only for show, V has no weapon system).
 
 ## Lessons
 - **Distance to an enemy is to its skin, not its root:** big ones reach metres behind it (Behemoth: tail tip 4.3 m). Measure to joints (`getJointByName`).
 - **Before saying a move hits what it shows:** its joints over time (`tools/joints.py`) beside the shapes and windows of its hits (kit `rc2.py`, `emtab.py`), and check *every* attack of the creature at once. The Behemoth's rampage had the faults of its other attacks and was only looked at when K asked.
 - **A hit that never counts:** the game forgets by the hit's *name* for `HitDisableTime`, whatever `SameAttackID` says (`HitController.isExistHitHistory`).
+- **Sums before a suggestion:** I told K to try Rook Lift, jump, Desperado; the frames add up to 2 s, the demon is down after 1.3 (K: "wonky"). Add the windows, the wind-up and the enemy's time in the air first.
+- **A sequence track's value holds only from its first to its last key, after that it is 0:** Nightmare's turning (`RotationSpeed`) ends at 29 of the second punch, so begun at 26 he had none.
+- **A motion borrowed from another place brings its sounds, effects, windows and shapes with it, or lacks them:** list all its tracks (kit `trk.py`) before using it (Combo C: a wall's crash, a roar loud after 77 frames, windows at 210).
+- **When does a sound become loud?** Measure it per frame (kit `w_scripts/snd_env.py`): whooshes begin 24 to 28 frames before the blow, cries 17 to 56.
+- **A layer of an `.efx` hangs on the joint its `ParentOptions` names, whatever the entry says;** the name can be replaced by one with as many letters.
+- **Joining two motions:** compare the poses (kit `mot.py`). The game itself joins at 1.3 to 2.3 m (mean over 17 joints); with 14 to 20 frames of blending 1.0 to 1.8 looked right to K.
+- **Whether our script gets a press before the game does:** `PadInput.checkButton`, pre-hook, clear the bit in `padButtonDown`, put it back in the post-hook (`src/nightmare.lua`, `src/recall.lua`).
 - **Texts: a space before a "+" that follows a word** ("back +<ICON ...>", as the game writes it), none between two icons (K: "the same error is everywhere"). Look for `[a-z]\+<ICON` before a build with new texts.
 - **A crash at `+2B71C91` (write to 0, loading a material) is the game's own resource memory being full,** not a broken file: a fixed pool of 820 MB, which big textures and models of other mods fill (our share is about 1 %). The game reads
   `configs/runtime.args` in its folder (UTF-16 with BOM, one switch per line) and its launch options; `/ResourceMemorySize:1610612736` makes it 1.5 GB. Needs a full restart. Read a minidump with the kit's `dmp.py`.
@@ -159,16 +117,17 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
    `../funcs.tsv`, run `bash setup.sh`: disassembler, type dump, readers for prefabs, effects, colliders, motions and state machines, all files extracted so far, and the inputs of
    `build/package.py`. Don't extract or write these again; put new ones back with `make.sh`.
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
-   `docs/CANES.md`, Item 1. The kit's `ubw_art.tar` goes into `w/build/art`. After restoring the kit, copy into `src13`: out55, 59, 60, 61, `sh/outride`'s `em0400_behemoth.rcol.10` and `sh/out14/…/pl0200_override.motfsm2.31`, then `tools/unzst.py ../w/src13`.
+   `docs/CANES.md`, Item 1. The kit's `ubw_art.tar` goes into `w/build/art`. After restoring the kit, copy into `src13`: out55, 59, 60, 61, `sh/outride`'s `em0400_behemoth.rcol.10` and `sh/out14/…/pl0200_override.motfsm2.31`, then `tools/unzst.py ../w/src13`; since v0.37 also the kit's `src13_nightmare.tar` (unpack into `w/`). Done in one go on 2026-12-28; `setup.sh <another folder>` puts the kit beside a workspace that is in use.
+   For the script alone: kit `w_scripts/mk.py` (needs only `build/poems.lua` of `build.tgz`).
 5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_nightmare.py src/nightmare.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, `tools/test_arrive.py src/arrive.lua`, `tools/test_skewer.py src/skewer.lua`, `tools/test_airbook.py src/airbook.lua`, `tools/test_leap.py src/leap.lua`, `tools/test_air.py src/air.lua`, `tools/test_menu_blade.py src/menu_blade.lua`, the kit's `mock9.py <built script>`.
-6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder with `tar xf … --overwrite`. Check the version line and
+6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder. The bridge can't delete or replace files there: `tar` fails on what exists, so unpack elsewhere in the shell's home and `cat` each file over the old one. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.
-8. Before every push: `git add -A`, then scan the index for K's names, drive letters and user folders. Nothing that identifies K or his machine goes in.
+8. Before every push: `git add -A`, then scan the index for K's names, drive letters and user folders. Nothing that identifies K or his machine goes in. The kit's `w_scripts/push.sh "message"` does it and stops on a hit. Run the tests first.
 
 Don't touch: `reframework/autorun/dante_power_chord.lua` and its json, `reframework/plugins/sssiyan.dll`, `coop_trainer.dll`. Installed beside this: REFramework nightly, Fluffy.
 K's rules for working are in the claude.ai Project's instructions.
 
 ## The repo
 `src/` Lua modules (the main file has the book; `shared` connects them) · `build/` makes the natives and the zip · `tools/` readers and stand-in tests · `docs/` this, STATUS (history),
-MIRAGE_EDGE, CANE_COMBO, CANES · `research/` dumps of V's sounds.
+NIGHTMARE, MIRAGE_EDGE, CANE_COMBO, CANES, FAMILIARS, CONTROLS, IDEAS (what is still to come, the game's numbers), ANIMATION, STATE_MACHINES · `research/` dumps of V's sounds.

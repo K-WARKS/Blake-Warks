@@ -5,7 +5,7 @@
 --           Without lock-on he strikes where the stick points, with it at his target (the game: always at whatever it takes for his target), and turns to either as quickly. A jump forward goes further, with lock-on no further than to the target.
 --           The two punches out of a turn end where he aims. The game's go 60 to 170 degrees past it: the motion swings him round by 180, and the game turns him to his target on top of that.
 --           B after the second punch: before 90 the third one, from 90 to 150 Combo B, one press (K). A flash at his eye says from when on, the game's own with its sound. The game has Combo B from 105 to 134 only, between two punches.
---           Nightmare Combo C (K, 2026-12-28): the same after the first punch, a charge with his shoulder.
+--           Nightmare Combo C (K, 2026-12-28): the same after the first punch, and after Rook Lift, a charge with his shoulder.
 --           Rook Lift (K, 2026-12-27): lock-on + back + B, the uppercut of Combo A at once. The game has no command for back + B, it would begin the combo. So the press goes the game's way, with its windows and its memory, and the combo it begins is swapped for the uppercut.
 --   Always: in a leap his body knocks over whom it touches (K), but for demons in Devil Trigger: a hit of our own, build/build_leap.py. The game's jump only hits where he lands.
 --           Combo B's arms also hit what stands under them, and his fists hit on their way down in Desperado (K): two more hits of our own in that file.
@@ -17,6 +17,7 @@ local tune = state.nightmare or {}; state.nightmare = tune
 tune.turn, tune.spot, tune.walk, tune.way, tune.throw = nil, nil, nil, nil, nil      -- settled (K)
 local TURN, SPOT, WALK = 1.0, 1.6, 1.25                  -- degrees a frame while he walks (the game's: 0.45, 0.25 in the first steps); turning on the spot and walking, times the game's
 if type(tune.jump) ~= "number" then tune.jump = 7.5 end      -- metres
+if type(tune.charge) ~= "number" then tune.charge = 2 end    -- Combo C's sound (K picks)
 local function b(k) return "<" .. k .. ">k__BackingField" end
 local C, M, N, J = "ComboAttackReserve", "CommandAttackReserve", "NormalAttackReserve", "JumpReserve"
 local HEARS = {                                          -- bank, motion: lands, may act (the game's own), and what may follow there
@@ -44,9 +45,14 @@ local WINDUP, SWINGS = 90.0, 1.5                         -- Combo B's start (20/
 local CHARGE = {                                         -- Nightmare Combo C (K): B, pause, B after the first punch, for sale. His arrival through a wall (10/20), which begins about as the first punch ends; it runs in the state of the second punch
     bank = 10, id = 20, start = 2.0, blend = 14.0,       -- from 2: at 1 the wall breaks, for the ear
     after = { [0] = { 126, 186, 135 }, [1] = { 160, 220, 180 }, [2] = { 165, 225, 168 } },      -- the first punch, and out of a turn: B counts from here (the game's second punch), until, and the charge begins here at the earliest: by then his pose is within 1.0 to 1.5 m (at 126 still 1.45)
+    lift = { 124, 184, 128 }, slow = 20.0,               -- after Rook Lift (K): a B before 124 is the left punch, as in Combo A, from there on the charge. It meets the enemy on his way down (thrown up at 89, 3.7 m at 129, on the ground at about 169; the charge hits from 146). His fist is still up, so a longer blend
     till = 18.0,                                         -- turns to the target until he is off (hits from 20 to 39)
     hit = 87, worth = { DamageValue = 250.0, GuardDmgValue = 350.0, StylishPoint = 350.0, BlownTransType = 1 },      -- damage of the second punch (K); thrown away from him, size M (the arrival: 600, L)
     hears = { 39, 80, M, N, J }, walks = 110,            -- the windows: he recovers in about the time he takes after his first punch. The arrival's own come at 210
+    -- The motion has the crash of the wall and a roar that takes 77 frames to be heard, nothing that goes with a blow (K: no sound at all). So by the script: frame, sound. The whooshes of his punches begin 24 and 28 frames before those land and are loud from 8 and 11 on;
+    -- his short cry (as in the uppercut) is loud after 17 to 21, the shout is that of his tackle out of a wall in the air. At 18 his left foot kicks off, at 48 his right one lands
+    sounds = { { { 2, 0x8bee9ad9 }, { 2, 0xf798b079 } }, { { 2, 0x8bee9ad9 }, { 2, 0xf798b079 }, { 17, 0xd1db828d }, { 47, 0x923404cf } }, { { 2, 0x950d54bd }, { 2, 0xeaea774d }, { 17, 0xd1db828d } } },      -- ATK_WSH2_LH, V_ATK_L_SHORT; and GND_HIT_DEBRIADD, JUMP_LANDING; ATK_WSH1_RH, V_SHOUT_01, GND_HIT_DEBRIADD
+    names = { "Punch", "Punch, heavier", "Shout" }, roar = 0x44704b9f,      -- SND_AUTO_EM5802_V_ROAR_L1, at 6
     solid = 25, hush = 80 }                              -- the arrival has his shapes for being hit and for pushing from here on only; and where his eye lights up in it, with sound: that would say "now"
 local COMBO_B = 339                                      -- app.menu.Skill: without it the second punch is as the game has it
 local EYE = { path = "VFX/EffectEditer/EFD_Enemy/UBW_Eye/efd_03_ubw_eye_own.efx", kind = "via.effect.EffectResource", like = 12, id = 91,      -- the flash that says "from here on": that of "his eye lights up" (element 12 of his effects) without the glow that stays: build/build_eye.py
@@ -187,10 +193,12 @@ local function lifting()                                 -- each frame, before t
         if l.waits and him.f >= LIFT.again then l.waits = nil; him.c:call("set_cancelReserveBit", him.c:get_field(b("cancelReserveBit")) | LIFT.normal) end      -- as if the game had remembered it
     elseif l.seen or l.age > 10 then unlift() end
 end
-local function ring(on)
+local function sound(id, stop)
     local wc = him.n:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")); if not wc then error("no sound container") end
-    if on then wc:call("trigger(System.UInt32)", EYE.sound) else wc:call("stopTriggered(System.UInt32, System.Single)", EYE.sound, 0.1) end
+    if stop then wc:call("stopTriggered(System.UInt32, System.Single)", id, 0.1) else wc:call("trigger(System.UInt32)", id) end
 end
+local function ring(on) sound(EYE.sound, not on) end
+local function chargeable() if him.bank ~= 20 then return end; if him.id == 20 then return him.lift and him.lift.seen and CHARGE.lift or nil end; return CHARGE.after[him.id] end      -- the first punch, or Rook Lift in its place
 -- Combo C. him.charge: a B waits for it (waits), or it is on its way, or runs (on)
 local function discharge() local c = him.charge; him.charge = nil; unworth(c)
     if c and c.on and told < 60 then told = told + 1; local p = him.n:call("get_position"); L("CHECK Combo C out of 20/%d frame %.0f: went %.1f m, %.0f degrees off at the hit; left at frame %.0f for %d/%d", c.from, c.f0, math.sqrt((p.x - c.x) ^ 2 + (p.z - c.z) ^ 2), c.off or 999, c.f, him.bank, him.id) end
@@ -202,17 +210,18 @@ end
 local function charging()                                -- each frame, before the game
     local c = him.charge; if not c then return end
     if c.waits then
-        local m = him.bank == 20 and CHARGE.after[him.id]; if not m or not him.ride then him.charge = nil; return end; if him.f < m[3] then return end      -- something else came of it
-        c.waits, c.age, c.from, c.f0 = nil, 0, him.id, him.f
-        him.n:call(FULL, sdk.create_managed_string("Combo.A-02"), 0, 0.0, CHARGE.blend, 1, 0, true, true, false, 0); him.awaits, him.node = 5, "Combo.A-02"; return      -- the state takes its price
+        local m = chargeable(); if not m or not him.ride then him.charge = nil; return end; if him.f < m[3] then return end      -- something else came of it
+        c.waits, c.age, c.from, c.f0, c.blend, c.heard = nil, 0, him.id, him.f, m == CHARGE.lift and CHARGE.slow or CHARGE.blend, {}; unlift(); him.back = false
+        him.n:call(FULL, sdk.create_managed_string("Combo.A-02"), 0, 0.0, c.blend, 1, 0, true, true, false, 0); him.awaits, him.node = 5, "Combo.A-02"; return      -- the state takes its price
     end
     c.age = c.age + 1
     if him.bank == CHARGE.bank and him.id == CHARGE.id then
         if not c.on then c.on = true; local p = him.n:call("get_position"); c.x, c.z = p.x, p.z end; c.f = him.f; recover()
         if not c.off and him.f >= 20 then c.off = off(goal()) end      -- CHECK
-        if him.f >= CHARGE.hush and him.f < CHARGE.hush + 6 then guarded("hush", ring, false) end
+        for i, x in ipairs(CHARGE.sounds[tune.charge] or {}) do if him.f >= x[1] and not c.heard[i] then c.heard[i] = true; guarded("sound", sound, x[2]) end end
+        if him.f >= 6.0 and him.f < 12.0 then guarded("hush", sound, CHARGE.roar, true) elseif him.f >= CHARGE.hush and him.f < CHARGE.hush + 6 then guarded("hush", ring, false) end
     elseif c.on or c.age > 10 then discharge()
-    elseif him.bank == 20 and him.id == 10 then him.layer:call("changeMotion", CHARGE.bank, CHARGE.id, CHARGE.start, CHARGE.blend, 2, 1); if not c.old then worth(c, CHARGE.hit, CHARGE.worth) end end
+    elseif him.bank == 20 and him.id == 10 then him.layer:call("changeMotion", CHARGE.bank, CHARGE.id, CHARGE.start, c.blend, 2, 1); if not c.old then worth(c, CHARGE.hit, CHARGE.worth) end end
 end
 local function solid()                                   -- he can be hit, and pushes, from the start
     local c = him.charge; if not c or not c.on or him.f >= CHARGE.solid then return end
@@ -252,9 +261,9 @@ local function flash()
     if not him.n:call("get_cachedEffect"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 1, EYE.id, -1) then error("did not start") end
 end
 local function split()                                   -- after hear(), before the game looks at the press: what a B leads to after the first and the second punch
-    local m = him.bank == 20 and CHARGE.after[him.id]; local from, till = m and m[1] or SPLIT.from, m and m[2] or SPLIT.till
+    local m = chargeable(); local from, till = m and m[1] or SPLIT.from, m and m[2] or SPLIT.till
     if him.bank ~= 20 or not m and him.id ~= 10 or him.f < from - EYE.ahead then him.cue = nil; return end; if him.f >= till then return end
-    local q = him.cue; if not q then q = { from = from, till = till, charge = m ~= nil and m ~= false }; him.cue = q
+    local q = him.cue; if not q then q = { from = from, till = till, charge = m ~= nil }; him.cue = q
         if q.charge then q.his = shared.skill ~= nil and shared.skill("comboC") == true else q.his = sdk.find_type_definition("app.UserCapabilityManager"):get_method("isCheckSkillMemory"):call(nil, 3, COMBO_B) == true end end
     if not q.his then return end
     local goes = (him.kept and him.was or him.c:get_field(b("cancelReserveBit"))) ~= 0      -- a press from before leads on: no flash
@@ -347,14 +356,15 @@ end, function(r) local st = thread.get_hook_storage(); if st.none then st.none =
 -- Back + B while Rook Lift recovers from itself: the game doesn't see the press (it would begin a combo at once); it is done once he has recovered, unless something else is pressed after it
 sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
     local st = thread.get_hook_storage(); st.night = nil; if him.bank ~= 20 or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= ATTACK then return end
-    local l, q = him.lift, him.cue; local lifts = l and him.id == 20; local charge = q and q.charge and q.his and him.ride and CHARGE.after[him.id] and him.f >= q.from and him.f < q.till; if not lifts and not charge then return end
+    local l, q = him.lift, him.cue; local lifts = l and him.id == 20; local charge = q and q.charge and q.his and him.ride and chargeable() and him.f >= q.from and him.f < q.till; if not lifts and not charge then return end
     guarded("wait", function()
         local pi, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF; local dn = pi:get_field(b("padButtonDown")); if bit == 0 or dn & bit == 0 then return end
         local v = getV(); if not v or v:call("get_padInput"):get_address() ~= pi:get_address() then return end
-        local on = pi:get_field(b("buttonOnFlags")) & LOCKON ~= 0
-        if lifts then
-            l.waits = nil; if him.f >= LIFT.again or not on or pi:call("isBackInput", BACK) ~= true then return end
+        local on = pi:get_field(b("buttonOnFlags")) & LOCKON ~= 0; if lifts then l.waits = nil end
+        if lifts and on and him.f < LIFT.again and pi:call("isBackInput", BACK) == true then      -- Rook Lift into itself
+            if him.charge and him.charge.waits then him.charge = nil end
             if him.f >= LIFT.strikes then l.waits, him.back = true, true; him.was = 0; him.c:call("set_cancelReserveBit", 0) end
+        elseif not charge then return
         elseif on and v:get_field(b("moveInputMagnitude")) > 0.3 then if him.charge and him.charge.waits then him.charge = nil end; return      -- Rook Lift and the beams
         elseif not him.charge or him.charge.waits then him.charge = { waits = true }; him.was = 0; him.c:call("set_cancelReserveBit", 0) end
         st.night, st.dn = pi, dn; pi:set_field(b("padButtonDown"), dn & ~bit)
@@ -403,5 +413,6 @@ re.on_script_reset(function() pcall(hitSlow, SLOW); pcall(unlift); pcall(dischar
 return function()
     if not imgui.tree_node("Nightmare") then return end
     local c, x = imgui.slider_float("Jump (metres, the game's: 4.4)", tune.jump, 4.4, 10.0, "%.1f"); if c then tune.jump = x; save() end
+    c, x = imgui.combo("Sound of Combo C", tune.charge, CHARGE.names); if c then tune.charge = x; save() end
     imgui.tree_pop()
 end

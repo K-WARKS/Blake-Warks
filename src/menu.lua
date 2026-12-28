@@ -37,7 +37,7 @@ local SKILLS = {
     { id = 917, key = "rooklift", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", name = "fc18d64f-db77-42ab-8a1e-6a9cce139500", "ROOK LIFT",      -- Vergil's Beast Uppercut; behind Nightmare Combo B. There from the start (K)
       "Nightmare delivers a quick uppercut,\r\nlaunching enemies into the air.", "During Promotion:\r\nWhile on the ground, press <ICON ACT_RB>+\r\n<ICON ACT_LS> back +<ICON ACT_BtnR>" },
     { id = 918, key = "comboC", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", sold = 18, price = 9000, name = "6eb341eb-5ec8-4ada-8724-4b4ad98af2df", "NIGHTMARE COMBO C",      -- Vergil's Beowulf Combo B; behind Nightmare Combo B, at its price (K)
-      "A new combo for Nightmare, ending in a\r\nshoulder charge that knocks enemies back.", "During Promotion:\r\nWhile on the ground, press <ICON ACT_BtnR>,\r\nthen <ICON ACT_BtnR> once his eye flashes" },
+      "A new combo for Nightmare, ending in a\r\nshoulder charge that knocks enemies back.", "During Promotion:\r\nOn the ground, press <ICON ACT_BtnR> (or Rook Lift),\r\nthen <ICON ACT_BtnR> once his eye flashes" },
 }
 -- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
 for _, s in ipairs({

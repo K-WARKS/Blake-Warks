@@ -12,11 +12,13 @@ local function hit(damage, points, blown, more) local x = { DamageValue = damage
 local NEAR, STRIKES, HELD, BEHIND = 6.0, 4.6, 20.0, 135.0      -- metres: up to there forward is the slam at once, else the dash first; from there on he slams out of the dash; frames V Attack is held for the guard; degrees
 local LOCK, FULL = 0x10, 0.85                            -- PadInput: lock-on; from where the stick is all the way
 local LAPS = 240.0                                       -- the longest charge, four laps nearly
-local CHAIN = { slash = "second", cut = "second", second = "sweep", upcut = "sweep", sweep = "overhead", mend = "overhead" }
+local CHAIN = { slash = "sweep", cut = "sweep", launch = "sweep", upcut = "sweep", sweep = "overhead", mend = "overhead" }
 
 shared.mounts = shared.mounts or {}
-shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, takes = true, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
+shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, takes = true, locks = true, buffer = 45.0, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
     -- the camera is the game's, free, only further off and higher: V is where he is, and he is taller. Behind him, as with the others, it turned with every turn of his, and the stick goes by the camera: he walked in circles (K)
+    -- `locks`: the attacks with a direction need lock-on held, as everybody's in DMC. He goes where the stick points, so without it forward was always held and there was no combo out of a walk
+    -- `buffer`: his swings are long, so a press is remembered for longer
     free = 1.35, lift = 0.55, acts = {
     idle      = { 0, 0, free = 0.0, loops = true, blend = 14.0 },
     rise      = { 2, 701, free = 30.0, next = "sworn" },                                     -- off his knees, by the way out of his stun (stun_revive); if K leaves him alone, the sword goes up before his face
@@ -33,16 +35,15 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     retreat   = { 1, 21, speed = 1.2, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
     sideR     = { 1, 4, speed = 1.5, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
     sideL     = { 1, 7, speed = 1.5, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
-    -- the four of his combo; each goes on from the frame at which his own does
-    slash     = { 20, 0, aims = 50.0, strides = SLASHWAY, free = 76.0, settles = 130.0, next = "idle", hits = true, ease = 24.0 },
-    second    = { 20, 9005, from = 12.0, aims = 24.0, free = 80.0, settles = 150.0, next = "idle", hits = true },      -- his own second (Attack02). The rising slash 20 begins with the sword already below, 4 frames before it hits: after the first it was a flick from nowhere (K). It belongs behind the spin (whirl)
+    -- His combo, as his state machine has it (Kesa, Swipe, SwordSlam) and K saw it: slash or launcher, sweep, overhead. The poses meet to the millimetre at 100 of the slash, 130 of the launcher and 38 of the sweep (IsCancelAttack; kit links.py); the first two go on a little earlier, a hand's breadth off
+    slash     = { 20, 0, aims = 50.0, strides = SLASHWAY, free = 88.0, settles = 130.0, next = "idle", hits = true, ease = 24.0 },
     sweep     = { 20, 10, aims = 26.0, free = 38.0, settles = 110.0, next = "idle", hits = true },
     overhead  = { 20, 15, aims = 80.0, free = 140.0, settles = 200.0, next = "idle", hits = true },
-    launch    = { 20, 5, aims = 74.0, ahead = true, strides = UPWAY, free = 130.0, settles = 190.0, next = "idle", hits = true, ease = 24.0 },
+    launch    = { 20, 5, aims = 74.0, ahead = true, strides = UPWAY, free = 122.0, settles = 190.0, next = "idle", hits = true, ease = 24.0 },
     -- to a side: he turns round, and what is missing or too much we turn (`side`); with nobody there it is a quarter turn (`astray`). Then the slash from its last wind-up on
     turnR     = { 20, 9090, aims = 44.0, side = -180.0, astray = -90.0, free = 1e9, next = "cut", hits = true },
     turnL     = { 20, 9091, speeds = TURN, aims = 46.0, side = 180.0, astray = 90.0, free = 1e9, next = "cut", hits = true },
-    cut       = { 20, 0, from = 54.0, aims = 8.0, free = 22.0, settles = 76.0, next = "idle", hits = true },
+    cut       = { 20, 0, from = 54.0, aims = 8.0, free = 34.0, settles = 76.0, next = "idle", hits = true },
     -- forward: the slam, near by from its start, out of the dash from where the sword is up
     lunge     = { 20, 30, from = 88.0, aims = 1e9, most = 4.0, steers = true, free = 1e9, next = "home", hits = true, soft = 14.0 },
     home      = { 20, 31, aims = 1e9, most = 3.0, steers = true, free = 1e9, loops = true, hits = true },
@@ -64,7 +65,7 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     parry     = { 20, 82, free = 1e9, next = "riposte", hits = true, safe = true },
     riposte   = { 20, 90, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "cut", hits = true, safe = true },
     whirl     = { 20, 91, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "upcut", hits = true, safe = true },
-    upcut     = { 20, 20, free = 41.0, settles = 100.0, next = "idle", hits = true },
+    upcut     = { 20, 5, from = 70.0, free = 52.0, settles = 120.0, next = "idle", hits = true, ease = 24.0 },      -- the launcher from its last wind-up on, which is where the spin ends; so it goes on into the sweep, too
     -- the taunt: his command to the Scudos
     salute    = { 0, 11, free = 30.0, next = "command" },
     command   = { 0, 12, free = 0.0, next = "dismiss" },
@@ -72,7 +73,7 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     behind = "launch", tame = {}, flat = { overhead = "weak", slam = "all", smite = "all", reap = "all", launch = "all", upcut = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
         slash    = { { 62, 67, 16, hit(300.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(300.0, 50.0, -1) } },
-        second   = { { 43, 50, 21, hit(250.0, 50.0, -1) } }, upcut = { { 4, 13, 37, hit(350.0, 200.0, 5) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5) } },
+        upcut    = { { 79, 84, 37, hit(350.0, 200.0, 5) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5) } },
         sweep    = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(450.0, 60.0, 6) } },
         slam     = { { 49, 53, 42, hit(500.0, 400.0, 6) } }, smite = { { 49, 53, 42, hit(500.0, 400.0, 6) } },
         tackle   = { { 0, 64, 11, hit(120.0, 50.0, -1, { HitStopTime = 0.0, HitDisableTime = 24.0 }) } }, reap = { { 63, 72, 38, hit(500.0, 400.0, 6) } } },
@@ -82,6 +83,7 @@ local HIM = shared.mounts["app.Em0601"]
 function HIM.pick(h, ride, v, x)
     local act = ride.act; if x == "charge" then ride.turned = nil; return (act == "slash" or act == "cut") and "goadS" or (act == "reap" or act == "mend") and "goadR" or "goad" end
     if x == "counterR" then return "turnR" elseif x == "counterL" then return "turnL" elseif x == "back" then return "launch" end
+    if x == "strike" and act == "rush" then x = "crouch" end; if x == "strike" then return CHAIN[act] or "slash" end      -- out of the dash it is the slam, whatever is held
     local fresh = act == "windup" and ride.f < 12.0      -- the stick pushed for this press: he has hardly set off
     if x == "crouch" or act == "rush" or act == "windup" then
         local _, d = h.target(v); if act == "rush" or act == "windup" and not fresh then return d and d > STRIKES and (act == "rush" and "home" or "lunge") or "slam" end      -- in the dash: on to him, or down with it

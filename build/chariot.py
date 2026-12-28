@@ -53,12 +53,14 @@ def quiet(buf, m, mute):
 # Into a Proto Angelo (K, 2026-12-28): his finish on Vergil in the Bloody Palace (pl0300_todome 1000), in which he takes him in his arms and drives the cane through them both. The two finishes begin with the same lunge and turn: frame 42 of the one on the Angelos fits 36 of this one within 15 cm,
 # and there the Angelo is on his knees. So the game's own begins, and this takes over. 3: from 36 to 212 on 98 frames, the middle, where little happens, faster; played at EMBRACE["speed"]. His root goes where the Angelo kneels: he stands 2.2 m off, Vergil stood 1.4 m off, so V goes on by STEP while he steps anyway
 EMBRACE = dict(id=3, base=1010, name='UBW_Embrace', frames=98, speed=98 / 152, quiet=lambda b, m: quiet(b, m, MUTE[1010]))
+KNEELS = 0.75                                            # how fast the demon goes on meanwhile (TAKE.slow in src/ride.lua)
 PACE, STEP, STEPS = ((0, 36), (64, 100), (105, 165), (152, 212)), 0.42, (40, 95)      # frames of time, frames of his; metres; from which to which of his
 def embrace(ids, angelo, vergil):
     a, v = angelo[1000], vergil[1000]; hip = lambda m, f: world(m.bones, local(m, np.array([float(f)])))['Hip'][0][0]; f = np.interp(np.arange(99.) / EMBRACE['speed'], *zip(*PACE)); G = local(v, f); O = local(ids[1010], np.zeros(1)); n = len(f); rep = lambda x: tuple(y.repeat(n, 0) for y in x); P = {}
     on = hip(a, 42) - hip(v, 36); w = smooth((f - STEPS[0]) / (STEPS[1] - STEPS[0]))
     for b in ids[1010].bones: k = b['name']; P[k] = tuple(np.array(y) for y in G[k]) if k in G else rep(O[k]) if k in O else rep(rest_of(b))
-    P['root'] = P['root'][0] + np.array([[on[0], 0, 1.0]]) * [1, 0, 0] + np.c_[w * 0, w * 0, on[2] + STEP * w], P['root'][1]; return P
+    P['root'] = P['root'][0] + np.array([[on[0], 0, 1.0]]) * [1, 0, 0] + np.c_[w * 0, w * 0, on[2] + STEP * w], P['root'][1]
+    d = angelo[0]; g = np.minimum(42 + KNEELS * np.arange(99.) / EMBRACE['speed'], 150); him = local(d, g)['root']; back = qinv(P['root'][1]); P['Null_Offset'] = qrot(back, him[0] - P['root'][0]), qmul(back, him[1]); return P      # this joint of V's says where the demon stands: the game puts him there (VTargetConstraintAction). Without it he stood in V's own place (K, v0.52.0)
 def rest_of(b): return np.array([b['t'][:3]]), np.array([b['q']])
 def boned(ids):                                          # a list's motions without bones of their own go by the first one's
     bones = next(m.bones for m in ids.values() if m and m.bones)

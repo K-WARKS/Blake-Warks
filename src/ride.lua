@@ -278,12 +278,13 @@ local function input(v, dt)
     if ride.k.joint and far >= 0.5 and math.abs(wrap(way - yawOf(quat(ride.e:call("get_rotation"))))) > BEHIND then ride.backed = ride.t end
     if new & CANE ~= 0 then
         local rel = far > 0.0 and wrap(way - yawOf(quat(ride.e:call("get_rotation")))) or 0.0; local lock = on & LOCK ~= 0; local what
-        local front; if ride.k.joint then front = far >= 0.5 and math.abs(rel) < SIDE else front = lock and far > 0.0 and (pad:call("isFrontInput", SIDE) == true or math.abs(rel) < SIDE) end; ride.strikes = false      -- hers go by where she looks, locked on or not (K)
-        if ride.k.joint then what = front and (ride.t - (ride.backed or -99.0) < BACKFRONT and "charge" or "crouch") or math.abs(rel) > BEHIND and "back" or math.abs(rel) > SIDE and "counter" .. (rel < 0.0 and "R" or "L") or "strike"
+        local front; if ride.k.locks and not lock then rel = 0.0 end; if ride.k.joint then front = far >= 0.5 and math.abs(rel) < SIDE else front = lock and far > 0.0 and (pad:call("isFrontInput", SIDE) == true or math.abs(rel) < SIDE) end; ride.strikes = false      -- hers go by where she looks, locked on or not (K)
+        if ride.k.locks and not lock then what = "strike"
+        elseif ride.k.joint then what = front and (ride.t - (ride.backed or -99.0) < BACKFRONT and "charge" or "crouch") or math.abs(rel) > BEHIND and "back" or math.abs(rel) > SIDE and "counter" .. (rel < 0.0 and "R" or "L") or "strike"
         elseif lock and circled() then what = "rampage"; ride.turns = {}
         elseif front then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
-        ride.press = { what, BUFFER }; ride.strikes = what == "strike"
+        ride.press = { what, ride.k.buffer or BUFFER }; ride.strikes = what == "strike"
     elseif ride.press and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
 end
 local function wall(yaw)
@@ -562,10 +563,16 @@ local WAIT, UP, THERE = 40, 42.0, 76.0                   -- frames the state may
 local REACH, ASIDE = 2.6, 75.0                           -- metres from her back at which he appears; at least so many degrees off her nose
 local function shown(v, on) v:call("get_GameObject"):call("set_DrawSelf", on) end
 -- Into one of them (K: V's finish on Vergil, in which he takes him in his arms and runs the cane through both, only that it is V who dissolves). All of the game's finish on an Angelo until he is on his knees; from there V's part is ours. Then V is gone, with his cane and book (set_drawSelf, as the game does it), and the demon gets up
+-- The look of V's teleport is that of his finish on Cavaliere Angelo (K): the purple shape he leaves behind (PlayerV.createAfterImage, as with Royal Fork), his effects for it, and the sounds of that finish (numbers: murmur3 of the names SND_MOT_PL0200_..., all in the list he always has). By the game "In" is into the warp, "Out" out of it
+local fx = {}; do local SOUNDS = { stick = 3557869419, particles = 2180278118, stab = 3512579513, warpin = 806712295, trickin = 1698129498, warpout = 3027756685, trickout = 1954977333 }      -- FINISH_STICK_EFF, SUMMON_PARTICLES2, FINISH_OFF_KUROKISHI_SASARERU, .._WARPIN_SP, AIRTRICK_IN, .._WARPOUT_SP, AIRTRICK_OUT
+fx.heard = { { 42.0, "stick" }, { 50.0, "particles" }, { 79.0, "stab" }, { 85.0, "warpin" }, { 88.0, "trickin" } }      -- frames of ours; the first three where Vergil's finish has them (its own stab and vanishing are in a list that is only there in his fight)
+function fx.sound(v, n) comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", SOUNDS[n]) end
+function fx.shade(v) v:call("createAfterImage") end
 local puffs = {}
-local function puff(x, which)                            -- V's own effects for his way to a far demon: "Out", "In"
+function fx.puff(x, which)                            -- V's own effects for it
     puffs[which] = puffs[which] or sdk.find_type_definition("app.PlayerV.Effect.AirTrick"):get_field(which):get_data(nil) or error("no effect " .. which)
     comp(getV(), "via.effect.script.ObjectEffectManager"):call("requestEffect(via.effect.script.EffectID, via.vec3, via.Quaternion, via.GameObject, System.String)", puffs[which], x:call("get_position"), x:call("get_rotation"), nil, nil)
+end
 end
 local function take(v, m, n, l, le)
     if not m.on then
@@ -577,9 +584,10 @@ local function take(v, m, n, l, le)
         m.holds, m.last = true, 0.0; l:call("changeMotion", OURS, TAKE.embrace, 0.0, 8.0, 2, 1); local a, c = vec(m.root:call("get_Position")), vec(m.base:call("get_Position")); L("CHECK holds him: %.2f m between their roots (1.04), the demon %.2f off his place (2.26), at %d/%d, frame %.0f", math.sqrt((a[1] - c[1]) ^ 2 + (a[3] - c[3]) ^ 2), vec(m.base:call("get_LocalPosition"))[3], le:call("get_MotionBankID"), le:call("get_MotionID"), le:call("get_Frame"))
     end
     if not plays(l, OURS, TAKE.embrace) then l:call("changeMotion", OURS, TAKE.embrace, m.last, 0.0, 2, 1) end; m.last = l:call("get_Frame"); l:call("set_Speed", TAKE.speed); le:call("set_Speed", le:call("get_Frame") >= TAKE.kneels and 0.0 or TAKE.slow)
-    if not m.hid and m.last >= TAKE.fades then m.hid = true; guarded("puff", puff, v, "Out"); v:call("set_drawSelf", false) end
+    for i, h in ipairs(fx.heard) do if m.last >= h[1] and (m.heard or 0) < i then m.heard = i; guarded("sound", fx.sound, v, h[2]) end end
+    if not m.hid and m.last >= TAKE.fades then m.hid = true; guarded("shade", fx.shade, v); guarded("puff", fx.puff, v, "In"); v:call("set_drawSelf", false) end
     if m.last >= TAKE.his then
-        local p, y = vec(m.base:call("get_Position")), yawOf(quat(m.base:call("get_Rotation"))); p[2] = m.e:call("get_position").y; le:call("changeMotion", m.k.bow[1], m.k.bow[2], 0.0, TAKE.up, 2, 1); le:call("set_Speed", 1.0); lead(0); guarded("puff", puff, m.e, "In")
+        local p, y = vec(m.base:call("get_Position")), yawOf(quat(m.base:call("get_Rotation"))); p[2] = m.e:call("get_position").y; le:call("changeMotion", m.k.bow[1], m.k.bow[2], 0.0, TAKE.up, 2, 1); le:call("set_Speed", 1.0); lead(0)
         local base = m.base; begin(v); ride.base, ride.pin = base, { p = p, q = yawed(y), t = 0.0 }
     end
 end
@@ -626,8 +634,9 @@ local function emerge(v, x, l)                           -- before the motions
     if not x.gone then
         x.gone, x.t0 = true, x.t; local t = math.rad(x.goal); x.o, x.oy = { x.p[1] + math.sin(t) * ROOTS[1], x.p[2], x.p[3] + math.cos(t) * ROOTS[1] }, x.goal + 180.0; lead(1)
         v:call("set_position", Vector3f.new(x.o[1], x.o[2], x.o[3])); v:call("set_rotation", toQuat(yawed(x.oy))); l:call("changeMotion", BANK, 1000, 0.0, 0.0, 2, 1); l:call("set_Speed", 1.0); le:call("changeMotion", BANK, 0, 0.0, 10.0, 2, 1); le:call("set_Speed", 1.0); if cap then cap.done = true end
-        v:call("set_drawSelf", true); guarded("puff", puff, v, "In"); return
+        guarded("sound", fx.sound, v, "warpout"); return
     end
+    if not x.steps then x.steps = true; v:call("set_drawSelf", true); guarded("shade", fx.shade, v); guarded("puff", fx.puff, v, "Out"); guarded("sound", fx.sound, v, "trickout") end      -- a frame later, when he has his pose
     if x.t - x.t0 > SETTLES then L("CHECK the execution, at %s, his frame %.0f, the demon's %.0f", node(v), l:call("get_Frame"), le:call("get_Frame")); leave = nil end
 end
 local function settle(v, x)                              -- after them

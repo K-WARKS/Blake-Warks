@@ -66,7 +66,7 @@ def embrace(ids, angelo, vergil):
     on = hip(a, 42) - hip(v, 36); w = smooth((f - STEPS[0]) / (STEPS[1] - STEPS[0]))
     for b in ids[1010].bones: k = b['name']; P[k] = tuple(np.array(y) for y in G[k]) if k in G else rep(O[k]) if k in O else rep(rest_of(b))
     P['root'] = P['root'][0] + np.array([[on[0], 0, 1.0]]) * [1, 0, 0] + np.c_[w * 0, w * 0, on[2] + STEP * w], P['root'][1]
-    d = angelo[0]; g = np.minimum(42 + KNEELS * np.arange(99.) / EMBRACE['speed'], 150); him = local(d, g)['root']; back = qinv(P['root'][1]); P['Null_Offset'] = qrot(back, him[0] - P['root'][0]), qmul(back, him[1]); P['root'] = P['root'][0] - P['root'][0][-1:], P['root'][1]; return P      # this joint of V's says where the demon stands: the game puts him there (VTargetConstraintAction). Without it he stood in V's own place (K, v0.52.0). And V himself stands where he is at the end of it (END in src/ride.lua), not 1.8 m behind as in the game's finishes: his effects come out of that place (K: smoke far away)
+    d = angelo[0]; g = np.minimum(42 + KNEELS * np.arange(99.) / EMBRACE['speed'], 150); him = local(d, g)['root']; back = qinv(P['root'][1]); P['Null_Offset'] = qrot(back, him[0] - P['root'][0]), qmul(back, him[1]); return P      # this joint of V's says where the demon stands: the game puts him there (VTargetConstraintAction). Without it he stood in V's own place (K, v0.52.0). V's own place stays the finish's, 1.8 m behind him: moved to him as ours began (v0.52.2), the pair jumped (K)
 def rest_of(b): return np.array([b['t'][:3]]), np.array([b['q']])
 def boned(ids):                                          # a list's motions without bones of their own go by the first one's
     bones = next(m.bones for m in ids.values() if m and m.bones)

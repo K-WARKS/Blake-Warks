@@ -77,10 +77,12 @@ end, function(r)
     st.at = nil; return r
 end)
 -- CHECK, until K sees no jump any more: where the picture itself still leaps
-local eye, lines = nil, 0
+local eye, lines, bodies = nil, 0, nil
 re.on_application_entry("LateUpdateBehavior", function()
-    if not shared.sight then eye, lines = nil, 0; return end
+    if not shared.sight then eye, lines, bodies = nil, 0, nil; return end
     guarded("leaps", function()
+        local x, now = shared.sight.pair, nil; if x and x.root and x.base then now = {}; for i, j in ipairs({ x.root, x.base }) do local q = j:call("get_Position"); now[i] = { q.x, q.z } end end
+        if now and bodies and lines < 14 then for i, n in ipairs({ "V", "the demon" }) do local d = math.sqrt((now[i][1] - bodies[i][1]) ^ 2 + (now[i][2] - bodies[i][2]) ^ 2); if d > 0.12 then lines = lines + 1; log.info(string.format("[UBW ride camera] CHECK %s: %s goes %.2f m in a frame", tostring(shared.sight.stage), n, d)) end end end; bodies = now
         local cam = sdk.get_primary_camera(); local p, f = cam:call("get_GameObject"):call("get_Transform"):call("get_Position"), cam:call("get_FOV"); local was = eye; eye = { p.x, p.y, p.z, f }; if not was then return end
         local d = math.sqrt((p.x - was[1]) ^ 2 + (p.y - was[2]) ^ 2 + (p.z - was[3]) ^ 2); if (d > 0.15 or math.abs(f - was[4]) > 1.5) and lines < 14 then lines = lines + 1; log.info(string.format("[UBW ride camera] CHECK %s: the camera goes %.2f m in a frame, view %.1f > %.1f", tostring(shared.sight.stage), d, was[4], f)) end
     end)

@@ -29,7 +29,7 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     run       = { 1, 1, turns = 4.0, free = 0.0, loops = true, goes = true },
     halt      = { 1, 2, free = 0.0, next = "idle" },
     windup    = { 20, 30, from = 88.0, turns = 4.0, free = 0.0, next = "rush", goes = true, fast = true, starts = true, soft = 14.0 },      -- the dash of his slam: he has no run. From where it gets going
-    rush      = { 20, 31, turns = 3.0, free = 0.0, loops = true, goes = true, fast = true },
+    rush      = { 20, 31, from = 20.0, round = { 28.0, 64.0 }, turns = 3.0, free = 0.0, loops = true, goes = true, fast = true },      -- the start-up's last frame is its 20th to the millimetre; its end doesn't fit its beginning (a hand's breadth, a quarter of the speed), 64 fits 28 (kit dash.py)
     stop      = { 1, 2, free = 0.0, next = "idle", soft = 18.0 },
     crash     = { 0, 0, free = 0.0, loops = true, blend = 14.0, soft = 14.0 },
     -- lock-on held: he keeps his eyes on the one it is on (`faces`: degrees a frame) and walks round him. The game has all four ways, but he only does 0.9 m/s to the sides
@@ -48,7 +48,7 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     cut       = { 20, 0, from = 54.0, aims = 8.0, free = 34.0, settles = 76.0, next = "idle", hits = true },
     -- forward: the slam, near by from its start, out of the dash from where the sword is up
     lunge     = { 20, 30, from = 88.0, aims = 1e9, most = 4.0, steers = true, free = 1e9, next = "home", hits = true, soft = 14.0 },
-    home      = { 20, 31, aims = 1e9, most = 3.0, steers = true, free = 1e9, loops = true, hits = true },
+    home      = { 20, 31, from = 20.0, round = { 28.0, 64.0 }, aims = 1e9, most = 3.0, steers = true, free = 1e9, loops = true, hits = true },
     slam      = { 20, 32, from = 24.0, aims = 20.0, strides = DASHWAY, free = 80.0, settles = 104.0, next = "idle", hits = true, ease = 24.0 },
     smite     = { 20, 32, aims = 40.0, strides = DOWNWAY, free = 104.0, settles = 128.0, next = "idle", hits = true, soft = 8.0, ease = 24.0 },
     -- back to front, a bar: the charge with the sword before him, for as long as V Attack is held; the stick back turns him round once (his skid, faster: K wanted it to flow); the sweep ends it. goadS, goadR: into it out of the slash and out of the sweep, as he does it

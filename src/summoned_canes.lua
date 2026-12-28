@@ -165,7 +165,6 @@ local function tint(c, rgb)
     for i = 0, players:call("get_Count") - 1 do players:call("get_Item", i):call("set_Color", colour) end      -- at once, for the first particles
     c:call("setRootColor", colour)
 end
-shared.tint = tint                                       -- a running effect in another colour, or darker
 sdk.hook(sdk.find_type_definition("via.effect.script.CreatedEffectContainer"):get_method(".ctor"), function(args)
     local st = thread.get_hook_storage(); st.c = nil
     if ownLook then return end

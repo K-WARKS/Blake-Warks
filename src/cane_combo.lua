@@ -38,13 +38,15 @@ end
 
 local why = "no swing"                                   -- CHECK: V's own attack was left alone because of
 local bank, last, at, active = nil, nil, 0.0, nil       -- our motion bank; V's motion and its frame one frame ago; the hit being played
+local function made()                                    -- our list as a bank, a new one for each body
+    local r = sdk.create_resource("via.motion.MotionBankResource", PATH); if not r then error("file not found: " .. PATH) end
+    local h = r:add_ref():create_holder("via.motion.MotionBankResourceHolder"):add_ref()
+    local x = sdk.create_instance("via.motion.DynamicMotionBank"):add_ref(); x:call("set_MotionBank", h); return x
+end
+shared.bank = made
 local function ready(v)                                  -- the bank sits behind the one slot the game uses for shared motions
     local m = v:call("get_cachedMotion"); if not m then return nil end
-    if not bank then
-        local r = sdk.create_resource("via.motion.MotionBankResource", PATH); if not r then error("file not found: " .. PATH) end
-        local h = r:add_ref():create_holder("via.motion.MotionBankResourceHolder"):add_ref()
-        bank = sdk.create_instance("via.motion.DynamicMotionBank"):add_ref(); bank:call("set_MotionBank", h)
-    end
+    bank = bank or made()
     if not m:call("hasMotion(System.UInt32, System.UInt32)", BANK, ONE) then
         local n = m:call("getDynamicMotionBankCount"); local slot
         for i = 0, n - 1 do local x = m:call("getDynamicMotionBank", i); if x and x:get_address() == bank:get_address() then slot = i end end

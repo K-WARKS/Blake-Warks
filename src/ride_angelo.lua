@@ -9,6 +9,7 @@ local DOWNWAY = { from = 0, settled = 46.0, claws = 2.0, least = -0.2, most = 1.
 local DASHWAY = { from = 24, settled = 46.0, claws = 2.0, least = -0.2, most = 2.0, table.unpack(DOWNWAY, 13) }
 -- A hit of ours: number of the set, damage, points (from 50 on it flattens the small ones, 400 all but the biggest), what it does (-1: they stagger; 5: up; 6: flat on the ground). His own numbers are for the player, 700 to 1600
 local function hit(damage, points, blown, more) local x = { DamageValue = damage, DmgReactionValue = points, DamageTypeBlown = blown, DamageTypeLean = 2, GuardDmgValue = 0.0 }; for k, y in pairs(more or {}) do x[k] = y end; return x end
+local HIGH = { BlownTransType = 1 }                      -- how high the launchers throw: his own is S, 2.4 m, and down again after 58 frames; the sweep comes 72 after it (K: he lands before it). M: 3.8 m, and a metre up at that moment; L would be 8.4
 local NEAR, STRIKES, HELD, BEHIND = 6.0, 4.6, 20.0, 135.0      -- metres: up to there forward is the slam at once, else the dash first; from there on he slams out of the dash; frames V Attack is held for the guard; degrees
 local LOCK, FULL = 0x10, 0.85                            -- PadInput: lock-on; from where the stick is all the way
 local LAPS = 240.0                                       -- the longest charge, four laps nearly
@@ -21,8 +22,8 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     -- `buffer`: his swings are long, so a press is remembered for longer
     free = 1.35, lift = 0.55, acts = {
     idle      = { 0, 0, free = 0.0, loops = true, blend = 14.0 },
-    rise      = { 2, 701, free = 30.0, next = "sworn" },                                     -- off his knees, by the way out of his stun (stun_revive); if K leaves him alone, the sword goes up before his face
-    sworn     = { 0, 11, free = 0.0, next = "dismiss" },
+    rise      = { 2, 701, speed = 1.8, free = 20.0, settles = 20.0, next = "sworn", ease = 12.0 },      -- off his knees, by the way out of his stun (stun_revive); if K leaves him alone, the sword goes up before his face at once
+    sworn     = { 0, 11, free = 0.0, settles = 94.0, next = "idle", ease = 34.0 },      -- as far as the flash (90, his sign to the Scudos), then down again into his stance (K)
     walk      = { 1, 0, turns = 4.0, free = 0.0, next = "run", goes = true, starts = true },
     run       = { 1, 1, turns = 4.0, free = 0.0, loops = true, goes = true },
     halt      = { 1, 2, free = 0.0, next = "idle" },
@@ -67,13 +68,11 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     whirl     = { 20, 91, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "upcut", hits = true, safe = true },
     upcut     = { 20, 5, from = 70.0, free = 52.0, settles = 120.0, next = "idle", hits = true, ease = 24.0 },      -- the launcher from its last wind-up on, which is where the spin ends; so it goes on into the sweep, too
     -- the taunt: his command to the Scudos
-    salute    = { 0, 11, free = 30.0, next = "command" },
-    command   = { 0, 12, free = 0.0, next = "dismiss" },
-    dismiss   = { 0, 13, free = 0.0, next = "idle" } },
+    salute    = { 0, 11, free = 30.0, settles = 94.0, next = "idle", ease = 34.0 } },
     behind = "launch", tame = {}, flat = { overhead = "weak", slam = "all", smite = "all", reap = "all", launch = "all", upcut = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
         slash    = { { 62, 67, 16, hit(300.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(300.0, 50.0, -1) } },
-        upcut    = { { 79, 84, 37, hit(350.0, 200.0, 5) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5) } },
+        upcut    = { { 79, 84, 37, hit(350.0, 200.0, 5, HIGH) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5, HIGH) } },
         sweep    = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(450.0, 60.0, 6) } },
         slam     = { { 49, 53, 42, hit(500.0, 400.0, 6) } }, smite = { { 49, 53, 42, hit(500.0, 400.0, 6) } },
         tackle   = { { 0, 64, 11, hit(120.0, 50.0, -1, { HitStopTime = 0.0, HitDisableTime = 24.0 }) } }, reap = { { 63, 72, 38, hit(500.0, 400.0, 6) } } },
@@ -110,7 +109,7 @@ function HIM.special(h, ride, v, a, l, yaw, rel)
         elseif on and back and not stop and not ride.turned then ride.turned = true; set("skid", 6.0); return true
         elseif (f >= 14.0 and f <= 20.0 or f >= 44.0 and f <= 52.0) and (not on or stop or ride.f >= LAPS) then set("reap", 3.0); return true end      -- where the sweep fits on to it
     elseif act == "skid" then if f >= 118.0 then set("tackle", 10.0); return true end
-    elseif ride.taunts and not ride.press and ride.far <= 0.0 and ride.f >= a.free and act ~= "salute" and act ~= "command" and act ~= "dismiss" then ride.taunts = nil; set("salute", 12.0); return true
+    elseif ride.taunts and not ride.press and ride.far <= 0.0 and ride.f >= a.free and act ~= "salute" then ride.taunts = nil; set("salute", 12.0); return true
     elseif not ride.press and a.free <= 0.0 and act ~= "sworn" then      -- lock-on: round him; a full tilt towards him is the dash all the same
         if (ride.old or 0) & LOCK ~= 0 and ride.far > 0.0 then
             local d = h.wrap(ride.way - (h.target(v, true) or yaw)); local to = math.abs(d) <= 50.0 and "march" or math.abs(d) >= 130.0 and "retreat" or d < 0.0 and "sideR" or "sideL"

@@ -96,7 +96,9 @@ local FLIGHT, FLIES = { { 0.0, 0.29 }, { 0.87, 0.85 }, { 2.61, 2.2 }, { 3.91, 3.
 -- Getting on another demon. LEAP: V's root in the Behemoth's scene (4000/1000, ours is 1 of bank 192), every 2 frames from 30 on: x y z yaw. FEET: the point between his feet, seen from his root, every 2 from 80, where he lands (tools/model/chariot_look.py)
 local OURS, MOUNTS, STANDS, SLOW = 192, 1, 2, 0.4        -- our bank and its motions (build/chariot.py): up into the pose, the pose; how fast that plays
 -- Into a Proto Angelo (build/chariot.py, EMBRACE): our motion, its speed; the frame of the game's finish at which it takes over; the demon's frame in which he kneels, and how fast he gets there; ours from which V dissolves, and from which the demon is his; frames over which the demon gets up out of the kneel
-local TAKE = { embrace = 3, speed = 98.0 / 152.0, from = 42.0, kneels = 150.0, slow = 0.75, fades = 88.0, his = 95.0, up = 22.0 }
+local TAKE = { embrace = 3, speed = 98.0 / 152.0, from = 42.0, kneels = 150.0, slow = 0.75, fades = 88.0, his = 95.0, up = 22.0,
+    -- V's own place goes to where he stands at the end of it (END in the scene, as seen from the place both share), and his way there is in the motion's root: every 4 frames of it. While one motion goes over into the other his root is held to that way
+    stands = { -0.074, 0.0, 1.801 }, way = { { 0.12, 0.0, -0.58 }, { 0.015, 0.0, -0.586 }, { 0.012, 0.0, -0.553 }, { 0.012, 0.0, -0.433 }, { 0.001, 0.0, -0.301 } }, over = 9.0 }
 local LEAP = { {0.08,0,1.05,0}, {0.09,0,1.07,0}, {0.11,0,1.08,0}, {0.12,0,1.08,0}, {0.13,0,1.07,0}, {0.06,0,1.02,0}, {0.02,0,0.84,0}, {0.03,0.64,1.04,0}, {0.01,0.58,1.4,0}, {-0,1.04,1.48,0}, {-0.02,1.47,1.55,0}, {-0.04,1.8,1.64,6}, {-0.05,2.07,1.75,21}, {-0.06,2.27,1.87,43}, {-0.08,2.39,2,69}, {-0.1,2.44,2.13,97}, {-0.12,2.46,2.27,125}, {-0.11,2.45,2.41,149}, {-0.04,2.41,2.55,168}, {0.01,2.34,2.74,179}, {0.05,2.21,2.84,180}, {0.08,1.95,2.8,180}, {0.1,1.41,2.89,180}, {0.11,0.81,2.93,180}, {0.12,0.75,2.83,180}, {0.13,0.84,2.7,180} }
 local FEET = { {0.067,0.76,-0.03}, {0.048,0.727,-0.082}, {0.041,0.718,-0.124}, {0.063,0.645,-0.143}, {0.114,0.572,-0.087}, {0.157,0.45,-0.023}, {0.151,0.379,0.027}, {0.117,0.393,0.055}, {0.088,0.419,0.047}, {0.068,0.421,0.031}, {0.053,0.41,0.017}, {0.039,0.394,0.011}, {0.024,0.375,0.011}, {0.013,0.363,0.011}, {0.006,0.362,0.01}, {0.002,0.361,0.01}, {0,0.359,0.01}, {0,0.358,0.01}, {0,0.358,0.01}, {0,0.358,0.01}, {0,0.358,0.01} }
 local LEAN = 0.5                                         -- how much of her leaning he takes part in
@@ -569,10 +571,14 @@ fx.heard = { { 42.0, "stick" }, { 50.0, "particles" }, { 79.0, "stab" }, { 85.0,
 function fx.sound(v, n) comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", SOUNDS[n]) end
 function fx.shade(v) v:call("createAfterImage") end
 local puffs = {}
-function fx.puff(x, which)                            -- V's own effects for it
+function fx.puff(p, q, which)                          -- V's own effects for it, at a place
     puffs[which] = puffs[which] or sdk.find_type_definition("app.PlayerV.Effect.AirTrick"):get_field(which):get_data(nil) or error("no effect " .. which)
-    comp(getV(), "via.effect.script.ObjectEffectManager"):call("requestEffect(via.effect.script.EffectID, via.vec3, via.Quaternion, via.GameObject, System.String)", puffs[which], x:call("get_position"), x:call("get_rotation"), nil, nil)
+    comp(getV(), "via.effect.script.ObjectEffectManager"):call("requestEffect(via.effect.script.EffectID, via.vec3, via.Quaternion, via.GameObject, System.String)", puffs[which], p, q, nil, nil)
 end
+-- And those of the finish on Vergil (list 9 of his): the cane goes in, it glows, his chest glows as Vergil dissolves
+fx.lit = { { 41.0, 11 }, { 77.0, 15 }, { 84.0, 12 } }
+function fx.light(v, id) local c = comp(v, "via.effect.script.ObjectEffectManager"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 9, id, -1); if c then fx.on = fx.on or {}; fx.on[#fx.on + 1] = c:add_ref() end end
+function fx.dark() for _, c in ipairs(fx.on or {}) do pcall(c.call, c, "finishAll") end; fx.on = nil end
 end
 local function take(v, m, n, l, le)
     if not m.on then
@@ -581,17 +587,19 @@ local function take(v, m, n, l, le)
     end
     if not m.holds then
         if not plays(l, BANK, 1000) then error("V's finish is gone") end; if l:call("get_Frame") < TAKE.from then return end
-        m.holds, m.last = true, 0.0; l:call("changeMotion", OURS, TAKE.embrace, 0.0, 8.0, 2, 1); local a, c = vec(m.root:call("get_Position")), vec(m.base:call("get_Position")); L("CHECK holds him: %.2f m between their roots (1.04), the demon %.2f off his place (2.26), at %d/%d, frame %.0f", math.sqrt((a[1] - c[1]) ^ 2 + (a[3] - c[3]) ^ 2), vec(m.base:call("get_LocalPosition"))[3], le:call("get_MotionBankID"), le:call("get_MotionID"), le:call("get_Frame"))
+        m.holds, m.last = true, 0.0; local y = yawOf(quat(v:call("get_rotation"))); local o, g = turned(yawed(y), TAKE.stands), vec(v:call("get_position")); m.home, m.homeward = { g[1] + o[1], g[2], g[3] + o[3] }, yawed(y)
+        l:call("changeMotion", OURS, TAKE.embrace, 0.0, 8.0, 2, 1); local a, c = vec(m.root:call("get_Position")), vec(m.base:call("get_Position")); L("CHECK holds him: %.2f m between their roots (1.04), the demon %.2f off his place (2.26), at %d/%d, frame %.0f", math.sqrt((a[1] - c[1]) ^ 2 + (a[3] - c[3]) ^ 2), vec(m.base:call("get_LocalPosition"))[3], le:call("get_MotionBankID"), le:call("get_MotionID"), le:call("get_Frame"))
     end
     if not plays(l, OURS, TAKE.embrace) then l:call("changeMotion", OURS, TAKE.embrace, m.last, 0.0, 2, 1) end; m.last = l:call("get_Frame"); l:call("set_Speed", TAKE.speed); le:call("set_Speed", le:call("get_Frame") >= TAKE.kneels and 0.0 or TAKE.slow)
+    for i, h in ipairs(fx.lit) do if m.last >= h[1] and (m.lit or 0) < i then m.lit = i; guarded("light", fx.light, v, h[2]) end end
     for i, h in ipairs(fx.heard) do if m.last >= h[1] and (m.heard or 0) < i then m.heard = i; guarded("sound", fx.sound, v, h[2]) end end
-    if not m.hid and m.last >= TAKE.fades then m.hid = true; guarded("shade", fx.shade, v); guarded("puff", fx.puff, v, "In"); v:call("set_drawSelf", false) end
+    if not m.hid and m.last >= TAKE.fades then m.hid = true; guarded("shade", fx.shade, v); guarded("puff", fx.puff, m.root:call("get_Position"), v:call("get_rotation"), "In"); guarded("puff", fx.puff, m.base:call("get_Position"), v:call("get_rotation"), "Out"); fx.dark(); v:call("set_drawSelf", false) end      -- smoke where he goes and where he goes to (K)
     if m.last >= TAKE.his then
         local p, y = vec(m.base:call("get_Position")), yawOf(quat(m.base:call("get_Rotation"))); p[2] = m.e:call("get_position").y; le:call("changeMotion", m.k.bow[1], m.k.bow[2], 0.0, TAKE.up, 2, 1); le:call("set_Speed", 1.0); lead(0)
         local base = m.base; begin(v); ride.base, ride.pin = base, { p = p, q = yawed(y), t = 0.0 }
     end
 end
-local function unmount() if mount and mount.hid then pcall(function() getV():call("set_drawSelf", true) end) end; if mount and mount.k.takes then lead(1) end; mount = nil end
+local function unmount() fx.dark(); if mount and mount.hid then pcall(function() getV():call("set_drawSelf", true) end) end; if mount and mount.k.takes then lead(1) end; mount = nil end
 local function mounting(v)                               -- before the motions
     local m = mount; m.n = m.n + 1; local n = node(v); if n:sub(1, 9) ~= "Checkmate" then L("CHECK not on: %s", n); unmount(); war(v, m.e); return end
     truce(v, m.e); status(v, m.e); local l, le = layer(v), layer(m.e); if m.k.takes then take(v, m, n, l, le); return end
@@ -611,7 +619,11 @@ local function mounting(v)                               -- before the motions
     le:call("set_Speed", 1.3); if m.last >= 112.0 then begin(v) end
 end
 local function climb(v)                                  -- after them
-    local m = mount; local l = layer(v); if m.k.takes then return end; if not m.on or not plays(l, OURS, MOUNTS) then return end; local f = l:call("get_Frame"); if f >= 80.0 then stand(m, v, f); return end
+    local m = mount; local l = layer(v); if m.k.takes then
+        if m.holds and (m.gone or 0.0) < TAKE.over then m.gone = (m.gone or 0.0) + 1.0; local i = math.max(0.0, math.min(l:call("get_Frame") / 4.0, #TAKE.way - 1.001)); local n = math.floor(i); local a, c, o = TAKE.way[n + 1], TAKE.way[n + 2], {}; for j = 1, 3 do o[j] = a[j] + (c[j] - a[j]) * (i - n) end; o = turned(m.homeward, o)
+            if m.gone < TAKE.over then put(m, v, { m.home[1] + o[1], m.home[2], m.home[3] + o[3] }, m.homeward) else v:call("set_position", Vector3f.new(m.home[1], m.home[2], m.home[3])); v:call("set_rotation", toQuat(m.homeward)) end end
+        return
+    end; if not m.on or not plays(l, OURS, MOUNTS) then return end; local f = l:call("get_Frame"); if f >= 80.0 then stand(m, v, f); return end
     local function way(x) local i = math.max(0.0, math.min((x - 30.0) / 2.0, #LEAP - 1.001)); local k = math.floor(i); local a, c = LEAP[k + 1], LEAP[k + 2]; k = i - k; return { a[1] + (c[1] - a[1]) * k, a[2] + (c[2] - a[2]) * k, a[3] + (c[3] - a[3]) * k }, a[4] + (c[4] - a[4]) * k end
     local p, y = way(f); local p0, p1 = way(m.f), LEAP[#LEAP]; local o = turned(yawed(m.y + m.d), { p[1] - p0[1], p[2], p[3] - p0[3] }); local g = { m.p[1] + o[1], m.p[2] + o[2], m.p[3] + o[3] }
     local dp, dq = deckOf(m); local ft = turned(dq, feet(80.0)); local h = turned(dq, { -(p[1] - p1[1]), p[2] - p1[2], -(p[3] - p1[3]) }); local w = math.max(0.0, math.min(1.0, (f - UP) / (THERE - UP))); w = w * w * (3.0 - 2.0 * w)      -- in the scene he looks along +z as he leaps, the Behemoth along -z
@@ -636,7 +648,7 @@ local function emerge(v, x, l)                           -- before the motions
         v:call("set_position", Vector3f.new(x.o[1], x.o[2], x.o[3])); v:call("set_rotation", toQuat(yawed(x.oy))); l:call("changeMotion", BANK, 1000, 0.0, 0.0, 2, 1); l:call("set_Speed", 1.0); le:call("changeMotion", BANK, 0, 0.0, 10.0, 2, 1); le:call("set_Speed", 1.0); if cap then cap.done = true end
         guarded("sound", fx.sound, v, "warpout"); return
     end
-    if not x.steps then x.steps = true; v:call("set_drawSelf", true); guarded("shade", fx.shade, v); guarded("puff", fx.puff, v, "Out"); guarded("sound", fx.sound, v, "trickout") end      -- a frame later, when he has his pose
+    if not x.steps then x.steps = true; v:call("set_drawSelf", true); guarded("shade", fx.shade, v); guarded("puff", fx.puff, x.root:call("get_Position"), v:call("get_rotation"), "Out"); guarded("puff", fx.puff, x.e:call("get_position"), v:call("get_rotation"), "In"); guarded("sound", fx.sound, v, "trickout") end      -- a frame later, when he has his pose
     if x.t - x.t0 > SETTLES then L("CHECK the execution, at %s, his frame %.0f, the demon's %.0f", node(v), l:call("get_Frame"), le:call("get_Frame")); leave = nil end
 end
 local function settle(v, x)                              -- after them

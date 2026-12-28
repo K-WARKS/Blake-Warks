@@ -38,9 +38,10 @@ local SKILLS = {
       "Nightmare delivers a quick uppercut,\r\nlaunching enemies into the air.", "During Promotion:\r\nWhile on the ground, press <ICON ACT_RB>+\r\n<ICON ACT_LS> back +<ICON ACT_BtnR>" },
     { id = 918, key = "comboC", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", sold = 18, price = 9000, name = "6eb341eb-5ec8-4ada-8724-4b4ad98af2df", "NIGHTMARE COMBO C",      -- Vergil's Beowulf Combo B; behind Nightmare Combo B, at its price (K)
       "A new combo for Nightmare, ending in a\r\nshoulder charge that knocks enemies back.", "During Promotion:\r\nOn the ground, press <ICON ACT_BtnR> (or Rook Lift),\r\nthen <ICON ACT_BtnR> once his eye flashes" },
-    -- Demon capture (src/ride.lua); it takes the place of Vergil's last skill with Beowulf. Its clip is Promotion's for now. Which demons: a line of the text, more to come
-    { id = 919, key = "capture", page = ABILITIES, sold = 26, price = 50000, name = "71bda40f-0b26-47ac-aefc-517fd72256d4", "CAPTURE",
-      "V bends a weakened demon to his will\r\nand rides it into battle.\r\nBehemoth, Empusa Queen." .. DT, "Near a weakened demon, hold <ICON ACT_RT>\r\nand press <ICON ACT_BtnR>" },
+    -- Demon capture (src/ride.lua); it takes the place of Vergil's last skill with Beowulf. Its clip is Promotion's for now. The texts are K's; every new demon gets a line of its own at the end. The game's longest have eight lines (Vergil's Devil Clone), ours seven: for more, the box must be made taller or the list wider
+    -- before: the Gainers (K), Green, or White without it
+    { id = 919, key = "capture", page = ABILITIES, before = { ["288fc62f-751b-4a6a-8dce-8f37c8b55128"] = true, ["72bdda87-db55-45f1-98f0-82d72341804f"] = true }, sold = 26, price = 50000, name = "71bda40f-0b26-47ac-aefc-517fd72256d4", "CAPTURE",
+      "V bends a weakened demon to his will\r\nand takes control of it." .. DT .. "\r\n\r\nCapture works on:\r\nBehemoth\r\nEmpusa Queen", "Near a weakened demon, hold <ICON ACT_RT>\r\nand press <ICON ACT_BtnR>" },
 }
 -- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
 for _, s in ipairs({
@@ -115,6 +116,9 @@ local function put(o, at, id)                            -- the id of a text, wr
     local function word(p, q, r, s) return b[p] | b[q] << 8 | b[r] << 16 | b[s] << 24 end
     o:write_dword(at, word(4, 3, 2, 1)); o:write_dword(at + 4, word(6, 5, 8, 7)); o:write_dword(at + 8, word(9, 10, 11, 12)); o:write_dword(at + 12, word(13, 14, 15, 16))
 end
+local function place(s, l)                              -- where in a list of the game's ours belongs, counted from 0; nil: at its end
+    return each(l, function(x, k) local n = guid(x:get_field("NameID")); if s.before and s.before[n] then return k elseif n == s.behind then return k + 1 end end)
+end
 local function offer(ui)                                 -- Customize
     if ui:get_field("playerID") ~= V then return end
     local all = ui:get_field("SellSkillData"); if not all or all:call("get_Count") <= VERGIL then return end
@@ -131,7 +135,7 @@ local function offer(ui)                                 -- Customize
             local from = each(s.nero and neros or his, function(c) return each(c:get_field("PriceList"), function(p) if p:get_field("SkillID") == s.sold then return p end end) end); if not from then error("nobody sells " .. s.sold) end
             local p = copy("app.SkillPriceParameter", from, 0x60); p:set_field("SkillID", s.id); p:set_field("IsCanTry", false); p:set_field("IsLevelize", false); p:set_field("SuperiorID", -1); if s.needs then p:set_field("UnlockID", s.needs) end
             if s.nero then p:set_field("Price", s.price); p:set_field("UnlockID", s.needs or -1); for k, t in ipairs({ s.name, TEXTS[s.key][1], TEXTS[s.key][2] }) do put(p, 0x20 + 0x10 * k, t) end elseif s.price then p:set_field("Price", s.price) end
-            local at = s.behind and each(goods, function(x, k) if guid(x:get_field("NameID")) == s.behind then return k + 1 end end); if at then goods:call("Insert", at, p) else goods:call("Add", p) end
+            local at = place(s, goods); if at then goods:call("Insert", at, p) else goods:call("Add", p) end
         end
     end end
 end
@@ -157,7 +161,7 @@ local function fill(ui)                                  -- the pause menu's lis
         if from then
             local got = access(s, POSSESS); count(to, 1, got and 1 or 0)
             if got then local x = copy("app.SkillInfo", from, 0x50); x:set_field("SkillID", s.id); local l = to:get_field("DataList")
-                local at = s.behind and each(l, function(y, k) if guid(y:get_field("NameID")) == s.behind then return k + 1 end end); if at then l:call("Insert", at, x) else l:call("Add", x) end end
+                local at = place(s, l); if at then l:call("Insert", at, x) else l:call("Add", x) end end
         end
     end
 end

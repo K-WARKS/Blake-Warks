@@ -12,7 +12,7 @@ M = { bank=20, id=0, f=0, speed=1.0 }; RIDE = true
 T = obj("Em5802ServantTrack", {}, { NormalAttackStart=false, CommandAttackStart=false, JumpStart=false, ComboAttackReserve=false, CommandAttackReserve=false, NormalAttackReserve=false, DelayAttackStart=false, JumpReserve=false, AllStart=false, RotationSpeed=0.0 })
 SLOWINFO = obj("HitSlowInfo", {}, { Rate=0.3 })
 LAYER = obj("layer", { get_MotionBankID=function() return M.bank end, get_MotionID=function() return M.id end, get_Frame=function() return M.f end, get_Speed=function() return M.speed end, set_Speed=function(x) M.speed=x end, changeMotion=function(b,i,f,n) DONE[#DONE+1]="idle blend "..n end })
-ELS = { [12]=obj("El", { CopyTo=function(to) to.f.like=12 end }, { ID=12 }) }; STARTED = {}; ELDATA = obj("Data", { getElementFromID=function(i) return ELS[i] end }, { Elements=obj("Els", { Add=function(e) assert(e.f.like==12 and e.res); ELS[e.f.ID]=e end }) })
+ELS = { [12]=obj("El", { CopyTo=function(to) to.f.like=12 end }, { ID=12 }) }; STARTED = {}; HEARD = {}; OWNS = true; WC = obj("WC", { ["trigger(System.UInt32)"]=function(id) assert(id==0xE2E66129); HEARD[#HEARD+1]=M.f end, ["stopTriggered(System.UInt32, System.Single)"]=function(id) assert(id==0xE2E66129); HEARD[#HEARD+1]="off" end }); ELDATA = obj("Data", { getElementFromID=function(i) return ELS[i] end }, { Elements=obj("Els", { Add=function(e) assert(e.f.like==12 and e.res); ELS[e.f.ID]=e end }) })
 OEM = obj("OEM", { getStandardData=function(c, x) assert(c==1 and x==-1); return ELDATA end, ["requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)"]=function(c, i, x) STARTED[#STARTED+1]=i; return ELS[i] end }); SWAPS = {}; DONE, NODE, GAUGE = {}, "Combo.A-01", 2000.0; ORDER = obj("OrderInfo", { reset=function() ORDER.f.Action=""; DONE[#DONE+1]="reset" end }, { Enable=false, Type=5, Action="" }); AN = 0
 C = nil; C = obj("Em5802ServantController", { getServantTrack=function(i) assert(i==0); return T end, get_cachedMotion=obj("Motion", { getLayer=function(i) assert(i==0); return LAYER end }), set_cancelReserveBit=function(x) C.f[b"cancelReserveBit"]=x end, get_targetAngle=function() return GOAL or YAW end },
   { [b"cancelReserveBit"]=0, [b"status"]=0, [b"order"]=ORDER, CharacteristicParameter=obj("P", {}, { Damage=obj("D", {}, { HitSlow=SLOWINFO }) }) })
@@ -27,7 +27,7 @@ V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function
   get_position=function() return { x=0, y=0, z=0 } end, setFreeAddPos=function(v) FREE = v[3] end,
   get_cachedRequestSetCollider=obj("RSC", { getRequestSetGroupsCount=function() return GROUPS end, setRequestSetGroupsCount=function(n) GROUPS=n end, setRequestSetGroups=function(i, g) assert(i==GROUPS-1); ADDED=ADDED+1 end,
     ["getRequestSetUserData(System.UInt32, System.UInt32)"]=function(i, id) if i==0 and id==32 then return UPPER end; assert(i==GROUPS-1 and id==88); return HITDATA end }),
-  get_cachedHitController=HITS, get_GameObject=obj("GO", { get_Transform=obj("TR", { get_AxisZ=function() return { x=math.sin(YAW), y=0, z=math.cos(YAW) } end }), }) }, { [b"cachedTargetController"]=obj("TC", {}, { [b"TargetPosition"]={ x=0, y=0, z=5 } }), [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
+  get_cachedHitController=HITS, get_GameObject=obj("GO", { ["getComponent(System.Type)"]=function(t) assert(t=="via.wwise.WwiseContainer"); return WC end, get_Transform=obj("TR", { get_AxisZ=function() return { x=math.sin(YAW), y=0, z=math.cos(YAW) } end }), }) }, { [b"cachedTargetController"]=obj("TC", {}, { [b"TargetPosition"]={ x=0, y=0, z=5 } }), [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
 C.f[b"owner"]=V; function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
 function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count, appearSettingList=list({ 1, 2 }) }) end
 CALC = { calc(3, 5.0, 0), calc(7, 20.0, 2), calc(1, 9.0, 1), calc(0, 0.0, 0) }
@@ -37,7 +37,7 @@ local store = {}; thread = { get_hook_storage=function() return store end }
 GROUP = obj("Group", { set_Resource=function(x) assert(x=="holder") end }); GROUP.add_ref=function(s) return s end
 SKIP = {}; sdk = { PreHookResult={ SKIP_ORIGINAL=SKIP }, create_resource=function(k,p) FILE=p; if NOFILE then return nil end; return { add_ref=function(s) return s end, create_holder=function(_, h) assert(h==k.."Holder"); return { add_ref=function() return "holder" end } end } end, create_instance=function(t) if t=="via.effect.script.EPVStandardData.Element" then local e; e=obj("El", { [".ctor"]=true, setResourcesCount=true, setResources=function(i, r) assert(i==0 and r=="holder"); e.res=FILE end }, { ID=0 }); e.add_ref=function(x) return x end; return e end; assert(t=="via.physics.RequestSetCollider.RequestSetGroup"); return GROUP end,
   typeof=function(t) return t end, create_managed_string=function(x) return x end, to_int64=function(x) return type(x)=="table" and x:get_address() or x end, to_managed_object=function(x) return x end, to_ptr=function(x) return x end, get_managed_singleton=function() return MAN end,
-  find_type_definition=function(t) return { get_method=function(s,m) return m end } end, hook=function(m,p,q) HK[m]={p,q} end }
+  find_type_definition=function(t) return { get_method=function(s,m) if m=="isCheckSkillMemory" then return { call=function(_, no, a, id) assert(a==3 and id==339); return OWNS end } end; return m end } end, hook=function(m,p,q) HK[m]={p,q} end }
 MOTION = {}; re = { on_application_entry=function(k,f) if k=="UpdateMotion" then MOTION[1]=f; return end; POST[#POST+1]=f end, on_pre_application_entry=function(k,f) PRE[#PRE+1]=f end, on_script_reset=function(f) RESET[1]=f end }
 function clear() for k, x in pairs(T.f) do T.f[k] = type(x)=="number" and 0.0 or false end end
 -- one frame: the motion writes its track, we, the game (it adds the bit of a press if a kind that hears is asked), we
@@ -168,11 +168,13 @@ def left(d, stick=False):
     x = round(ev('math.deg(YAW)')); L.execute('YAW, GOAL = 0.0, nil; NODE="Wait.Wait"'); st(0, 0); fr(1, 0, 0); return x
 expect('the left punch after it turns to the target, also with the stick still held back', [left(30), left(-62), left(20, True)], [30, -62, 20])
 # --- Combo B: the second punch is split at 90
-def second(*frames): L.execute('NODE="Combo.A-02"; STARTED={}'); fr(20, 10, 20); return [fr(20, 10, f) and 0 or [ev('T.f.DelayAttackStart'), ev('T.f.NormalAttackStart'), ev('T.f.NormalAttackReserve')] for f in frames]
-bits(0); L.execute('RIDE=true; T.f.NormalAttackStart=false'); expect('Combo B from 90 to 150, not before, not after', [x[0] for x in second(60, 89, 90, 120, 149, 150)], [False, False, True, True, True, False])
-expect('   one flash, at 90', [list(ev('STARTED').values()), ev('ELS[91].res'), ev('ELS[92].res'), ev('ELS[93].res')], [[91]] + ['VFX/EffectEditer/EFD_Enemy/UBW_Eye/efd_03_ubw_eye_%s.efx' % k for k in ('own', 'vergil', 'nero')])
-L.execute('state.nightmare.eye=2'); second(89, 90, 91); expect('   the one K picks', list(ev('STARTED').values()), [92]); L.execute('state.nightmare.eye=1')
-L.execute('NODE="Combo.A-02"; STARTED={}'); fr(20, 10, 20); bits(4); fr(20, 10, 89); fr(20, 10, 90); expect('   none when a press from before leads on to the third punch', [len(ev('STARTED')), ev('C.f[b"cancelReserveBit"]')], [0, 4]); bits(0)
+def second(*frames): L.execute('NODE="Combo.A-02"; STARTED={}; HEARD={}'); fr(20, 10, 20); return [fr(20, 10, f) and 0 or [ev('T.f.DelayAttackStart'), ev('T.f.NormalAttackStart'), ev('T.f.NormalAttackReserve')] for f in frames]
+heard = lambda: list(ev('HEARD').values())
+bits(0); L.execute('RIDE=true; T.f.NormalAttackStart=false'); expect('Combo B from 90 to 150, not before, not after', [x[0] for x in second(60, 81, 82, 89, 90, 120, 149, 150)], [False, False, False, False, True, True, True, False])
+expect('   one flash, at 90, and its sound 8 frames sooner', [list(ev('STARTED').values()), heard(), ev('ELS[91].res')], [[91], [82], 'VFX/EffectEditer/EFD_Enemy/UBW_Eye/efd_03_ubw_eye_own.efx'])
+L.execute('NODE="Combo.A-02"; STARTED={}; HEARD={}'); fr(20, 10, 20); fr(20, 10, 60); bits(4); fr(20, 10, 81); fr(20, 10, 85); fr(20, 10, 90); expect('   none when a press from before leads on to the third punch', [len(ev('STARTED')), heard(), ev('C.f[b"cancelReserveBit"]')], [0, [], 4]); bits(0)
+second(81, 83); bits(4); fr(20, 10, 85); fr(20, 10, 88); fr(20, 10, 90); expect('   pressed while it swells: it ends, no flash', [heard(), len(ev('STARTED'))], [[83, 'off'], 0]); bits(0)
+L.execute('OWNS=false'); expect('   Combo B not bought: as the game has it', [[x[0] for x in second(82, 90, 120)], heard(), len(ev('STARTED'))], [[False] * 3, [], 0]); L.execute('OWNS=true')
 L.execute('RIDE=false'); expect('   not on foot', [x[0] for x in second(90, 120)] + [len(ev('STARTED'))], [False, False, 0]); L.execute('RIDE=true')
 def windup(d, stick=False):
     L.execute('NODE="Combo.B-01.Start"; YAW=0.0; GOAL=math.rad(%f)' % (0 if stick else d)); st(1 if stick else 0, d, not stick)
@@ -191,7 +193,7 @@ L.execute("""function hurt(dt, ours) local who = obj("Em0000", {}, { [b"systemSt
 expect('   knocks over whoever is not in Devil Trigger; other hits are left alone', [ev('hurt(false, true)'), ev('hurt(true, true)'), ev('hurt(true, false)')], [1.0, 0.0, 1.0])
 L.execute('RIDE=true'); fr(1, 0, 0); L.execute('RESET[1]()'); expect('script reset', [ev('SLOWINFO.f.Rate'), ev('M.speed')], [0.3, 1.0])
 L.execute('NM0=NM; NM=nil'); fr(1, 0, 0); L.execute('getV=function() end'); fr(1, 0, 0)
-L.execute('HIT=0; imgui={ combo=function(_, i, t) assert(#t==3 and t[i]); return true, 3 end, tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end}; MENU()'); expect('menu', ev('HIT'), 1)
+L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end}; MENU()'); expect('menu', ev('HIT'), 1)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
 L.execute('getV=function() return V end; NM=NM0'); L.execute('for k in pairs(PRE) do PRE[k]=nil end; for k in pairs(POST) do POST[k]=nil end; ELS={ [12]=ELS[12] }; STARTED={}; NOFILE=true; LOG={}; ASKED={}; MENU2 = (function() ' + src + '\nend)()'); fr(1, 0, 0); [fr(0, 1100, f) for f in range(0, 109)]; expect('the file is missing: each said once, the rest goes on', [len([x for x in ev('LOG').values() if 'file not found' in x]), round(ev('FREE'), 3) > 0], [2, True])
 L.execute('RIDE=true; NODE="Combo.A-02"; C.f[b"cancelReserveBit"]=0'); fr(20, 10, 60); fr(20, 10, 91); expect('   without the flash Combo B is there all the same', [len(ev('STARTED')), ev('T.f.DelayAttackStart'), len([x for x in ev('LOG').values() if 'error' in x])], [0, True, 2])

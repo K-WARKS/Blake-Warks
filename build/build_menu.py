@@ -1,4 +1,4 @@
-"""Clips for the skills that the game shows on other pages than we do: Gambit on Abilities, Vergil's four formations (until there are clips of V's) on Cane. Each page of the list of
+"""Clips for the skills that the game shows on other pages than we do: Gambit on Abilities, Vergil's four formations (until there are clips of V's) on Cane, Rook Lift on Nightmare's (the clip of his Combo A, which ends in it). Each page of the list of
 skills has a prefab with the clips and pictures of its skills; ours are copies with more of them, and the script puts them in the place of the game's (src/menu.lua).
 usage: python3 build_menu.py <folder with the extracted natives/> <out natives/ folder>"""
 import os, struct, sys, uuid
@@ -7,10 +7,11 @@ from build_sword_colours import native, write
 PAGE = 'Prefab/Menu/Thumbnail/%s/SkillMovieHolder_%s.pfb'
 EDGE, NERO = PAGE % ('Vergil', 'Vergil_MirageEdge'), PAGE % ('Nero', 'N_RedQueen')
 AERIAL = ['b689f80d-7414-4562-ac08-234123d41e81', 'bed6513b-54cc-4072-a72b-b6732b7d9d98']      # Aerial Combo, Roulette Spin: until there are clips of V's
-CANE, ABILITIES, BLADES = PAGE % ('V', 'V_Cane'), PAGE % ('V', 'V_Abilities'), PAGE % ('Vergil', 'Vergil_MirageBlade')
+CANE, ABILITIES, BLADES, NIGHTMARE = PAGE % ('V', 'V_Cane'), PAGE % ('V', 'V_Abilities'), PAGE % ('Vergil', 'Vergil_MirageBlade'), PAGE % ('V', 'V_Nightmare')
 OURS = 'Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_%s.pfb'
 GAMBIT = ['40e597fe-8fd1-47b3-9b37-2ce1df14a0a1']         # SkillName_V_tagE_0510; then Spiral, Storm, Blistering, Heavy Rain: SkillName_G_tagE_1480 to 1510
 FORMATIONS = ['afb86ae9-cb50-48e8-94fa-d91ee15e563e', 'f072e01c-6cb0-43ff-b172-38d2db4e467a', '094b8fb5-fec3-4d84-bcbc-0ce69da87479', 'de4dcc77-73a7-4974-82ae-b4781b8811e2']
+NIGHT_A, BEAST = '494e265c-0ef8-4b28-869b-b5ab09265ee3', 'fc18d64f-db77-42ab-8a1e-6a9cce139500'      # names: Nightmare Combo A; Beast Uppercut, whose entry becomes Rook Lift's (src/menu.lua)
 al = lambda p, a: (p + a - 1) // a * a
 def text(d, p): p = al(p, 4); n, = struct.unpack_from('<I', d, p); return d[p + 4:p + 4 + 2 * n].decode('utf-16le').rstrip('\0'), p + 4 + 2 * n
 def put(d, s): d += b'\0' * (al(len(d), 4) - len(d)); d += struct.pack('<I', len(s) + 1) + (s + '\0').encode('utf-16le')
@@ -37,8 +38,9 @@ class Page:
         out.append(s.v0); out += b'\0' * (al(len(out), 4) - len(out)); out += struct.pack('<I%di' % n, n, *range(3, n + 3)); return bytes(out) + s.tail
 skill = lambda e: str(uuid.UUID(bytes_le=e[2]))            # the id of its name; the same as text (e[3]) is often that of another one and not used
 if __name__ == '__main__':
-    src, out = sys.argv[1:3]; page = lambda p: Page(open(native(src, p, '.16'), 'rb').read()); cane, abilities, blades, edge, red = (page(p) for p in (CANE, ABILITIES, BLADES, EDGE, NERO))
-    for p in (cane, blades, edge, red): assert p.build(p.entries) == p.d, 'not as the game writes it'
+    src, out = sys.argv[1:3]; page = lambda p: Page(open(native(src, p, '.16'), 'rb').read()); cane, abilities, blades, edge, red, night = (page(p) for p in (CANE, ABILITIES, BLADES, EDGE, NERO, NIGHTMARE))
+    for p in (cane, blades, edge, red, night): assert p.build(p.entries) == p.d, 'not as the game writes it'
     gambit = [e for e in cane.entries if skill(e) in GAMBIT]; four = [e for e in blades.entries if skill(e) in FORMATIONS]; assert len(gambit) == 1 and len(four) == 4
     write(out, OURS % 'Abilities', '.16', abilities.build(abilities.entries + gambit)); write(out, OURS % 'Cane', '.16', cane.build(cane.entries + four))
     two = [e for e in red.entries if skill(e) in AERIAL]; assert len(two) == 2; write(out, OURS % 'Edge', '.16', edge.build(edge.entries + two))
+    a, = [e for e in night.entries if skill(e) == NIGHT_A]; write(out, OURS % 'Nightmare', '.16', night.build(night.entries + [(a[0], a[1], uuid.UUID(BEAST).bytes_le, BEAST)]))

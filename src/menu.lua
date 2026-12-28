@@ -2,7 +2,7 @@
 -- A skill of ours has an id of its own (900 on). Whether it is there or switched on is asked of app.UserCapabilityManager by everybody; for our ids the answer comes from our own file, so a
 -- save never holds anything of them. Prices, order, flags and clips are those of Vergil's same moves; names and texts are ours. Gambit is moved from Cane to Abilities.
 local FILE = "unlimited_blake_works_skills.json"
-local V, VERGIL, ABILITIES, CANE, EDGE, BLADES = 2, 3, 0, 27, 30, 31      -- app.PlayerID; app.menu.SkillCategory
+local V, VERGIL, ABILITIES, NIGHTMARE, CANE, EDGE, BLADES = 2, 3, 0, 24, 27, 30, 31      -- app.PlayerID; app.menu.SkillCategory
 local POSSESS, EQUIP = 2, 3                              -- app.menu.SkillMemory.Access; 1: looked at (no longer "new")
 local DT = "\r\nConsumes DT Gauge when performed."
 -- name, memo, input: the ids of Vergil's texts for the same move; sold: its id in his shop. Names by K, after chess: castling, smothered mate, Alekhine's gun, mate of Damocles
@@ -34,6 +34,8 @@ local SKILLS = {
       "Throws Mirage Edge. It turns on the spot,\r\npulls enemies in, and returns when\r\n<ICON ACT_BtnR> is pressed." .. DT, "Hold <ICON ACT_BtnR>, then release when\r\nMirage Edge glows" },
     { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,
       "Launches an enemy skyward. Hold <ICON ACT_BtnR>\r\nto follow: Griffon lifts V up.\r\nWith a full DT Gauge he needs no help." },
+    { id = 917, key = "rooklift", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", name = "fc18d64f-db77-42ab-8a1e-6a9cce139500", "ROOK LIFT",      -- Vergil's Beast Uppercut; behind Nightmare Combo B. There from the start (K)
+      "Nightmare's fist rises, as a rook lifts\r\noff the back rank, and launches whoever\r\nstands before him.", "During Promotion:\r\nWhile on the ground, press <ICON ACT_RB>+\r\n<ICON ACT_LS> back +<ICON ACT_BtnR>" },
 }
 -- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
 for _, s in ipairs({
@@ -59,9 +61,11 @@ local TEXTS = {
     roundtrip = { "11dc8c5b-8342-4969-92e7-4afd7f99283d", "44a85427-fbce-46e5-8256-8823d6348c6b" },
     aerial = { "6ed5b450-3f53-47ba-bc4a-243688966fed", "a0c216b9-8212-4f8f-ad85-55e26aeded85" },
     roulette = { "8a048c5e-caf1-41c4-94c9-e9c9ddb2b801", "2378b82c-5ebe-4d82-be0f-484984371a9e" },
+    rooklift = { "f8b0af7d-60ce-43d0-8b51-cbaa679bed59", "7ace6b69-b3ef-42c3-a4c2-86e54c7b0151" },
     hightime = { "048273b3-8a29-46d4-b196-a6d759890313", "a6fd374e-4091-474f-8067-cdaa0d6fa917" },
 }
 local GAMBIT, LIKE = "851c5b1c-1a1a-4117-9b8e-50f100e42358", "45911be5-6efb-4bcb-84b2-3f5ace0832e5"      -- ReportSkill_V_com_0510: its input. _1040: "lock-on, forward, Griffon", with another button
+local NIGHT_B = "573f00cf-41a5-47a0-8d58-d4140dde832a"        -- ReportSkill_V_com_2010, the input of Nightmare Combo B: the game says "tap repeatedly", which gives Combo A
 local KICK_JUMP = "96cb64cc-9eb1-49e0-8fa1-43b3f80c40e2"      -- its name: Gambit goes above it, under Jump (K)
 local byId = {}; for _, s in ipairs(SKILLS) do byId[s.id] = s end
 
@@ -145,13 +149,15 @@ local function fill(ui)                                  -- the pause menu's lis
         local from = to and each(s.nero and neros or his, function(c) return each(c:get_field("DataList"), function(x) if guid(x:get_field("NameID")) == s.name then return x end end) end)
         if from then
             local got = access(s, POSSESS); count(to, 1, got and 1 or 0)
-            if got then local x = copy("app.SkillInfo", from, 0x50); x:set_field("SkillID", s.id); to:get_field("DataList"):call("Add", x) end
+            if got then local x = copy("app.SkillInfo", from, 0x50); x:set_field("SkillID", s.id); local l = to:get_field("DataList")
+                local at = s.behind and each(l, function(y, k) if guid(y:get_field("NameID")) == s.behind then return k + 1 end end); if at then l:call("Insert", at, x) else l:call("Add", x) end end
         end
     end
 end
 
 -- 3) names and texts: the entries have the ids of Vergil's, and what the game has written for them is replaced
-local words = { [GAMBIT] = function(say) return (say(LIKE):gsub("ACT_BtnL", "ACT_BtnD")) end }
+local words = { [GAMBIT] = function(say) return (say(LIKE):gsub("ACT_BtnL", "ACT_BtnD")) end,
+    [NIGHT_B] = "During Promotion:\r\nWhile on the ground, press <ICON ACT_BtnR><ICON ACT_BtnR>,\r\nthen <ICON ACT_BtnR> once his eye flashes" }
 for _, s in ipairs(SKILLS) do
     local t = TEXTS[s.key]; words[s.name] = s[1]; words[t[1]] = s[2]
     words[t[2]] = s[3] or function(say) return (say(t[2]):gsub("ACT_Btn[LU]", "ACT_BtnR")) end                -- his buttons for blades and Force Edge: V's for the cane
@@ -184,8 +190,8 @@ after(LIST, "setupSkillData", fill)
 sdk.hook(sdk.find_type_definition(SHOP):get_method("updateSkillCategoryList"), function(args) guarded("shop", function() offer(sdk.to_managed_object(args[2])) end) end, same)
 sdk.hook(sdk.find_type_definition(SHOP):get_method("checkSkillAchievement"), function() pretend = "ours" end, function(r) pretend = false; return r end)
 
--- 4) clips. A page's clips are in a prefab: three of ours have more in them (build/build_menu.py).
-local CLIPS = { [22] = "Abilities", [23] = "Cane", [30] = "Edge" }      -- app.SkillMovieManager._MoviePrefabList: V_Abilities, Cane, Vergil's MirageEdge
+-- 4) clips. A page's clips are in a prefab: four of ours have more in them (build/build_menu.py).
+local CLIPS = { [22] = "Abilities", [23] = "Cane", [25] = "Nightmare", [30] = "Edge" }      -- app.SkillMovieManager._MoviePrefabList: V_Abilities, Cane, Nightmare, Vergil's MirageEdge
 sdk.hook(sdk.find_type_definition("app.SkillMovieManager"):get_method("requestReadyPrefab"), function(args)
     guarded("clips", function()
         local l = sdk.to_managed_object(args[2]):get_field("MovieResoucePrefabList"); if not l or l:call("get_Count") < 31 then return end

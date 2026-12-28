@@ -35,7 +35,7 @@ local SKILLS = {
     { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,
       "Launches an enemy skyward. Hold <ICON ACT_BtnR>\r\nto follow: Griffon lifts V up.\r\nWith a full DT Gauge he needs no help." },
     { id = 917, key = "rooklift", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", name = "fc18d64f-db77-42ab-8a1e-6a9cce139500", "ROOK LIFT",      -- Vergil's Beast Uppercut; behind Nightmare Combo B. There from the start (K)
-      "Nightmare's fist rises, as a rook lifts\r\noff the back rank, and launches whoever\r\nstands before him.", "During Promotion:\r\nWhile on the ground, press <ICON ACT_RB>+\r\n<ICON ACT_LS> back +<ICON ACT_BtnR>" },
+      "Nightmare delivers a quick uppercut,\r\nlaunching enemies into the air.", "During Promotion:\r\nWhile on the ground, press <ICON ACT_RB>+\r\n<ICON ACT_LS> back +<ICON ACT_BtnR>" },
 }
 -- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
 for _, s in ipairs({

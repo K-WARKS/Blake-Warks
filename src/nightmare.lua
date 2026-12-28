@@ -7,6 +7,7 @@
 --           B after the second punch: before 90 the third one, from 90 to 150 Combo B, one press (K). A flash at his eye says from when on, the game's own with its sound. The game has Combo B from 105 to 134 only, between two punches.
 --           Rook Lift (K, 2026-12-27): lock-on + back + B, the uppercut of Combo A at once. The game has no command for back + B, it would begin the combo. So the press goes the game's way, with its windows and its memory, and the combo it begins is swapped for the uppercut.
 --   Always: in a leap his body knocks over whom it touches (K), but for demons in Devil Trigger: a hit of our own, build/build_leap.py. The game's jump only hits where he lands.
+--           Combo B's arms also hit what stands under them, and his fists hit on their way down in Desperado (K): two more hits of our own in that file.
 --           As he arrives he takes orders as soon as he stands, one is remembered before that; the game waits until he has straightened up.
 --   Unsummoned by hand (K): his blow still lands, or the beam ends, then he goes, without the recovery; the game makes him wait for that. With the DT used up he finishes as ever. His moves cost a fifth less DT, Domination keeps its three bars.
 --   Always: he turns faster while he walks (the game's: 0.45 degrees a frame, 0.25 in the first steps), and walks faster, the whole motion, so that his feet don't slide.
@@ -45,10 +46,15 @@ local EYE = { path = "VFX/EffectEditer/EFD_Enemy/UBW_Eye/efd_03_ubw_eye_own.efx"
 local ATTACK, BACK = 0x1000, 45.0                        -- PadInput: V's B; the stick's angle, as the game's own commands take it
 local LOCKON, ALWAYS, TARGET = 0x10, 2, 1                -- PadInput; ServantCommonAction.HomingType: Always follows the stick aboard
 local FILE, SHAPES, TACKLE = "Collision/CharacterCollider/Enemy/em5802_UBW_Leap.rcol", "via.physics.RequestSetColliderResource", 88      -- his body in a leap: along both legs from foot to chest, 1.3 m thick, and a ball at the chest
-local AIRBORNE = { [1000] = 47, [1010] = 0, [1100] = 47 }      -- bank 0: jump up, its fall, jump forward: off the ground from here on
 -- 300 points (K): small demons fall at 50, middle ones at 150, strong ones at 200, Proto Angelo at 250; Nobody (400) and bosses stand. Half the damage of his landing. Once in a leap.
 -- Thrown short (K, of three): size S and 0.4 of the way (102, an entry of the game's table, made for Nero's Helm Breaker): a Hell Caina is down after 2 m and slides 4 more, in its own landing
-local BODY = { DamageValue = 60.0, GuardDmgValue = 60.0, DmgReactionValue = 300.0, DamageTypeLean = 2, DamageTypeBlown = 4, BlownTransType = 0, CustomTransScaleParamID = 102, HitStopTime = 3.0, HitEffType = 7, HitSeType = 4, StylishPoint = 300.0, HitDisableTime = 120.0 }
+local ARMS, SHOCK = 33, 71                               -- in the same file: Combo B's arms once more, 1.3 m over the ground, where nothing hit (the game's turn at 4.3 m); a ball around both fists in Desperado, which came down without a hit (K). Both have the name of the game's own hit, and by that the game knows whom it has hit: nobody gets both
+local WORTH = { [TACKLE] = { DamageValue = 60.0, GuardDmgValue = 60.0, DmgReactionValue = 300.0, DamageTypeLean = 2, DamageTypeBlown = 4, BlownTransType = 0, CustomTransScaleParamID = 102, HitStopTime = 3.0, HitEffType = 7, HitSeType = 4, StylishPoint = 300.0, HitDisableTime = 120.0 },
+    [SHOCK] = { DamageTypeBlown = 6, BlownTransType = 1, HitDisableTime = 30.0 } }      -- the shock's 350 damage, but down to the ground, as his fall itself does it (70)
+local OURS = {                                           -- bank, motion: set, from, until
+    [0] = { [1000] = { TACKLE, 47 }, [1010] = { TACKLE, 0 }, [1100] = { TACKLE, 47 } },      -- jump up, its fall, jump forward: off the ground from there on
+    [20] = { [50] = { ARMS, 105 }, [51] = { ARMS, 0 }, [52] = { ARMS, 0, 25 },      -- from when the arms are out (they hit from 95, still low there) until they stop
+        [120] = { SHOCK, 0, 3 } } }                      -- 6 to 3.5 m up. Lower down it is the shock's, from 7 on: who stands there is thrown away as ever
 local OFF, LANDS, PACE, REST = 47, 109, 0.0609, 0.66     -- jump forward (0/1100): off the ground, down, metres a frame meanwhile, and what he has covered before
 local LANDED = {                                         -- bank, motion: from here on the blow has landed (or the beam is over). In a motion of these banks that is missing here he doesn't leave: a wind-up, a fall, a beam
     [20] = { [0] = 90, [1] = 121, [2] = 125, [10] = 80, [20] = 98, [52] = 60, [120] = 12, [1000] = 52, [1010] = 52, [1050] = 67, [2020] = 5 },
@@ -67,7 +73,7 @@ local FULL = "setActionFullName(System.String, System.UInt32, System.Single, Sys
 local VIEW, NEAR = 90.0, 8.0                             -- the camera turns to him as he arrives if he is this near to its view (degrees; the game's 45) and at least this far off (metres; 12.5 to 18)
 local him, slowed = {}, nil
 local file, body = nil, nil                              -- our hits; the last Nightmare's: { of, index, hit }
-local failed = {}
+local failed, told = {}, 0
 local function L(fmt, ...) log.info(string.format("[UBW nightmare] " .. fmt, ...)) end
 local function guarded(what, f, ...)
     local ok, e = pcall(f, ...)
@@ -170,24 +176,25 @@ local function lifting()                                 -- each frame, before t
         if l.waits and him.f >= LIFT.again then l.waits = nil; him.c:call("set_cancelReserveBit", him.c:get_field(b("cancelReserveBit")) | LIFT.normal) end      -- as if the game had remembered it
     elseif l.seen or l.age > 10 then unlift() end
 end
-local function tackle()                                  -- his body in a leap
-    local from = him.bank == 0 and AIRBORNE[him.id]; if not from or failed.tackle then return end
+local function tackle()                                  -- hits of our own
+    local m = OURS[him.bank]; m = m and m[him.id]; if not m or failed.tackle then return end
     local r = him.n:call("get_cachedRequestSetCollider"); local n = r:call("getRequestSetGroupsCount")
-    if not body or body.of ~= r:get_address() or n <= body.index then      -- put beside his own as he leaves for it; the engine has it by the time he is off the ground
+    if not body or body.of ~= r:get_address() or n <= body.index then      -- put beside his own as the motion begins; the engine has it by the time they are needed. Desperado comes out of a jump, so it is there already
         if not file then
             local x = sdk.create_resource(SHAPES, FILE); if not x then error("file not found: " .. FILE) end
             file = x:add_ref():create_holder(SHAPES .. "Holder"):add_ref()
         end
-        body = { of = r:get_address(), index = n, g = sdk.create_instance("via.physics.RequestSetCollider.RequestSetGroup"):add_ref() }
+        body = { of = r:get_address(), index = n, g = sdk.create_instance("via.physics.RequestSetCollider.RequestSetGroup"):add_ref(), hits = {} }
         body.g:call("set_Resource", file); r:call("setRequestSetGroupsCount", n + 1); r:call("setRequestSetGroups", n, body.g); return
     end
-    if him.f < from then return end
-    if not body.hit then
-        local u = r:call("getRequestSetUserData(System.UInt32, System.UInt32)", body.index, TACKLE); if not u then return end
-        for k, x in pairs(BODY) do u:set_field(k, x) end; body.hit = u:add_ref()
+    if him.f < m[2] or him.f >= (m[3] or 1e9) then return end
+    local set = m[1]
+    if not body.hits[set] then
+        local u = r:call("getRequestSetUserData(System.UInt32, System.UInt32)", body.index, set); if not u then return end
+        for k, x in pairs(WORTH[set] or {}) do u:set_field(k, x) end; body.hits[set] = u:add_ref()
     end
     local hc = him.n:call("get_cachedHitController"); local own = hc:get_field("ColliderAssetIndex"); hc:set_field("ColliderAssetIndex", body.index)
-    local ok, x = pcall(hc.call, hc, "requestCollider", TACKLE, nil); hc:set_field("ColliderAssetIndex", own); if not ok then error(x) end
+    local ok, x = pcall(hc.call, hc, "requestCollider", set, nil); hc:set_field("ColliderAssetIndex", own); if not ok then error(x) end
 end
 local eye                                                -- the flash's file
 local function light()                                   -- put among his own effects, once
@@ -306,10 +313,15 @@ sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), fun
 end, function(r) local st = thread.get_hook_storage(); if st.night then st.night:set_field(b("padButtonDown"), st.dn); st.night = nil end; return r end)
 -- the leap: demons in Devil Trigger stay on their feet (K). The game takes 0.3 of a hit's points for them, and that would still fell the small ones
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("calcDamageReaction"), function(args)
-    if not body or not body.hit then return end
+    if not body or not him.n then return end
     guarded("devil", function()
-        local info = sdk.to_managed_object(args[3]); local u = info:call("get_AttackUserData"); if not u or u:get_address() ~= body.hit:get_address() then return end
+        local info = sdk.to_managed_object(args[3]); local u = info:call("get_AttackUserData"); if not u then return end; local a = u:get_address()
         local who = sdk.to_managed_object(args[2]):get_field(b("cachedCharacter")); if not who then return end
+        if told < 60 and him.bank == 20 and him.id and him.id >= 50 and him.id <= 120 then guarded("told", function()      -- CHECK: who is hit by what in Combo B and Desperado
+            local mine; for k, x in pairs(body.hits) do if x:get_address() == a then mine = k end end; local p, q = who:call("get_position"), him.n:call("get_position"); told = told + 1
+            L("CHECK %s hit by %s at 20/%d frame %.0f: %.0f damage, %.1f m from him, %.1f m up", who:get_type_definition():get_name(), mine and "OUR " .. mine or "the game's", him.id, him.f, u:get_field("DamageValue"), math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2), p.y - q.y)
+        end) end
+        local leapt = body.hits[TACKLE]; if not leapt or a ~= leapt:get_address() then return end
         if who:get_field(b("systemStatus")):read_qword(0x10) & 0x400 ~= 0 then info:set_field("DamageRateReaction", 0.0) end      -- SystemStatus.DevilTrigger
     end)
 end, function(r) return r end)

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-28: v0.42.0-alpha (the first test of the demon capture) on K's PC, not run yet, script and one new motbank, no zip of it. Before that v0.41.2-alpha, on K's PC and as a full zip (`Unlimited-Blake-Works-0.41.2-alpha.zip`, in the `Unlimited Blake Works` folder beside the scratch folder; built from this repo, all 132 native files the same as in his game). Nothing in it waits for a test: since K's last run only the log lines and the sounds he didn't pick came out.
+_State of 2026-12-28: v0.43.0-alpha (demon capture, second test) on K's PC, not run yet: script, `pl0200_ubw_cane.motbank` (now with bank 192) and `pl0200_ubw_ride.motlist`, no zip of it. `pl0200_ubw_ride.motbank` in his game is left over from v0.42.0 and not used. Before that v0.41.2-alpha, on K's PC and as a full zip (`Unlimited-Blake-Works-0.41.2-alpha.zip`, in the `Unlimited Blake Works` folder beside the scratch folder; built from this repo, all 132 native files the same as in his game). Nothing in it waits for a test: since K's last run only the log lines and the sounds he didn't pick came out.
 **In progress: demon capture** (item 1). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -16,8 +16,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 1. **Demon capture (K, 2026-12-28: "we should probably make it an Ability in the Skill List, probably purchasable too, expensively so").** **The grill is done, everything is decided: IDEAS, *Riding other strong enemies* (rounds 1 to 3, facts, how it is built).** Price 50000, name most likely "Capture", one ability for all, the Behemoth's ride needs it, too (without it the game's own). Order: Queen, Proto Angelo, Nobody, Judecca, Scissors, Lusachia and Baphomet.
-   - *Now:* K's run of v0.42.0. He picks where V stands and the attack to the side (both in the script menu). Then: jump and press, rush, tutorial boxes (`ride_hints.lua` shows nothing for her), the ability in the shop, V's lines; out go `src/spawn.lua`, the CHECK lines in `src/ride.lua`, the two choices.
-   - *Not tested by the stand-ins, for they can't know:* whether the state takes the Queen, whether she obeys while caught, how her death looks after the stab.
+   - *Now:* K's run of v0.43.0: the chariot, her weakened pose, the end by way of her own execution. Then: jump and press, rush, tutorial boxes (`ride_hints.lua` shows nothing for her), the ability in the shop, V's lines; out go `src/spawn.lua`, the CHECK lines in `src/ride.lua`.
+   - *Not tested by the stand-ins, for they can't know:* whether V vanishes and comes back as he should, how the leap looks at speed, whether the camera turns behind him as on the Behemoth.
    - *There already:* book held + V Attack mounts a weakened Behemoth, V Attack alone kills it (K's input for all demons). `src/ride.lua` (its head explains it; `ACTS` is the table of its motions), `src/ride_camera.lua`, `src/ride_hints.lua`, `build/build_ride.py`; the choice between the two is the hook of `Pl0200CheckmateParameter.checkDedicated` in `ride.lua`, who counts as weakened near is `weakenedNear` in `src/cane_combo.lua`.
    - *Settled by K:* an Empusa Queen first, as a bare test. Wishes for later: a line of V's per demon as he mounts it; a Proto Angelo, V on its shoulder in Nightmare's ride pose, 10 % bigger while he rides.
    - *Facts:* IDEAS, *Riding other strong enemies* (what carries over, what doesn't: hits of our own per enemy, a state to stay in, V's pose) and the Queen's motions. Her files: kit `outride.tar`.

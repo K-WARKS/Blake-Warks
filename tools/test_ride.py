@@ -3,7 +3,7 @@ import sys, math
 from lupa.lua54 import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
-LOG, HOOK, CB, STORE = {}, {}, {}, {}; state, shared = {}, { refuse=function() REFUSED=(REFUSED or 0)+1 end }; function save() end
+LOG, HOOK, CB, STORE = {}, {}, {}, {}; state, shared = {}, { ready=function() return nil end, refuse=function() REFUSED=(REFUSED or 0)+1 end }; function save() end
 function P(x,y,z) return { x=x, y=y, z=z } end; Vector3f={ new=P }; Quaternion={ new=function(w,x,y,z) return { w=w, x=x, y=y, z=z } end }
 function obj(kind, m, f, a) local o; o={ add_ref=function(s) return s end, get_address=function() return a or 1 end, get_type_definition=function() return { get_full_name=function() return kind end } end,
   get_field=function(s,k) local x=f and f[k]; assert(x~=nil, kind..": "..k); return x end, set_field=function(s,k,x) assert(f[k]~=nil,k); f[k]=x end,

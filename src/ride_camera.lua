@@ -6,6 +6,7 @@ state.ride_camera = nil
 local SEAT, AHEAD, HEAD, NEAR = 0.9, 1.0, 1.6, 0.4                              -- V from the beast's root: up, ahead; from where the rays go; metres it keeps from a wall
 local POS, POG = 0x790, 0x6C0                                                    -- PlayerCameraController.finalPos, currentPOG (via.vec3)
 local MINE = { InitialDamping = true, AccelerationDamping = true, MaxDamping = true, FinishLengthRate = true }     -- of its NormalBehindCameraParameter; the last: from which part of its distance on it gives up in a narrow place
+local asked = false
 local cam, saved = nil, nil                                                      -- cam: { w: how much of it is ours, x y z: V without his shaking, away }; saved: the game's numbers
 local failed = {}
 local function guarded(what, f, ...) local ok, e = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; log.info("[UBW ride camera] " .. what .. " error: " .. tostring(e)) end; return ok and e end
@@ -14,6 +15,7 @@ local function write(c, o, p) for i = 0, 2 do c:write_float(o + 4 * i, p[i + 1])
 local function to(a, c, k) return a + (c - a) * k end
 local function numbers(c)                                                        -- the game's own: ours while V rides, then as they were
     local on = shared.ridden and not shared.ridden.ending
+    local ask = on and shared.ridden.k.state ~= nil or false; if ask ~= asked then asked = ask; if ask then c:call("RequestSpecialBehindCamera", 1) else c:call("finishSpecialBehindCamera", false) end end      -- the Behemoth's state asks for it itself
     if on then
         if not saved then local p = c:get_field("SettingData"):get_field("NormalBehindCameraParameter"); saved = { p:add_ref(), {} }; for k in pairs(MINE) do saved[2][k] = p:get_field(k) end end
         for k in pairs(MINE) do saved[1]:set_field(k, k == "FinishLengthRate" and 0.0 or k == "AccelerationDamping" and saved[2][k] or tune.swing / 100.0) end
@@ -29,7 +31,7 @@ local function place(c, pos, pog)                                               
         local p = r.e:call("get_position"); local q = r.e:call("get_rotation"); local yaw = math.atan(2.0 * (q.x * q.z + q.w * q.y), 1.0 - 2.0 * (q.x * q.x + q.y * q.y))
         if not cam then cam = { w = 0.0, away = tune.away, tilt = tune.tilt, floor = p.y, y = p.y } end
         if not r.air then cam.floor = p.y end; cam.y = to(cam.y, r.air and (cam.floor + p.y) / 2.0 or p.y, 1.0 - 0.85 ^ dt)     -- in the pounce only half of the height
-        cam.x, cam.z = p.x + AHEAD * math.sin(yaw), p.z + AHEAD * math.cos(yaw); cam.sits = r.k.sits or SEAT; cam.wide = r.act == "rampage" and 1.25 or 1.0
+        cam.x, cam.z = p.x + (r.k.ahead or AHEAD) * math.sin(yaw), p.z + (r.k.ahead or AHEAD) * math.cos(yaw); cam.sits = r.k.sits or SEAT; cam.wide = r.act == "rampage" and 1.25 or 1.0
     end
     cam.w = math.max(0.0, math.min(1.0, cam.w + (on and dt or -dt) / 40.0)); if cam.w <= 0.0 and not on then cam = nil; return end
     local dx, dz = pog[1] - pos[1], pog[3] - pos[3]; local n = math.sqrt(dx * dx + dz * dz); if n < 0.05 then return end; dx, dz = dx / n, dz / n
@@ -45,7 +47,7 @@ local function place(c, pos, pog)                                               
     for i = 1, 3 do a[i], b[i] = to(pos[i], mine[i], w), to(pog[i], top[i], w) end; return a, b
 end
 sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("updateDefaultCamera"), function(args)
-    local st = thread.get_hook_storage(); st.c = nil; if not shared.ridden and not cam and not saved then return end
+    local st = thread.get_hook_storage(); st.c = nil; if not shared.ridden and not cam and not saved and not asked then return end
     guarded("place", function()
         local c = sdk.to_managed_object(args[2]); numbers(c); if not shared.ridden and not cam then return end
         local pos, pog = read(c, POS), read(c, POG); local a, b = place(c, pos, pog); if not a then return end

@@ -1,0 +1,54 @@
+"""V on a demon's back as on a chariot (K, 2026-12-28): his pose from the Behemoth's ride with both feet flat on it, and without its shaking; and the way up into it. Used by build_ride.py.
+1 (120 frames): his leap onto the Behemoth (4000/1000), from 84 on into the pose; 2 (98): the pose, his upper body swaying by a fifth of what it does on the Behemoth, legs still; the script plays it slowly. Feet: `deck`, a point between them, 0 high.
+Their sequence tracks are the game's of those motions (his own body's colliders are in there), without the sounds of the cane grinding in the Behemoth and his line about it."""
+import numpy as np
+from build_motions import *
+UP, LEAP, RIDE = 0.76, dict(id=1, base=1000, name='UBW_Ride_Up', frames=120, quiet=lambda b, m: quiet(b, m, MUTE[1000])), dict(id=2, base=1010, name='UBW_Ride_Stand', frames=98, quiet=lambda b, m: quiet(b, m, MUTE[1010]))
+SWAY, OVER, ON = 0.2, 6, (84, 114)                       # how much of the shaking stays; frames at the end that are the first ones again; from where to where the leap goes over into the pose
+FEET = {'L': (0.27, 0.26), 'R': (-0.27, -0.24)}          # his feet from the deck: to his left, ahead
+MUTE = {1000: ('app.WwiseFacialTriggerTracks',), 1010: ('via.wwise.WwiseManualTriggerTracks',)}
+q1 = lambda q: q / np.linalg.norm(q)
+def between(a, b): a, b = q1(a), q1(b); return q1(np.array([*np.cross(a, b), 1 + a @ b]))
+def one(P, k=0): return {n: (t[k:k + 1], q[k:k + 1]) for n, (t, q) in P.items()}
+def rot(q, p): return qrot(np.array([q]), np.array([p], float))[0]
+def m1(a, b): return qmul(np.array([a]), np.array([b]))[0]
+def step(bones, P, side, foot, sole):
+    """his leg so that the ankle is at foot, the knee bending as before; the foot turned to sole (in the world)"""
+    P = dict(P); par = {b['name']: bones[b['parent']]['name'] if b['parent'] >= 0 else None for b in bones}; A, B, C = (side + x for x in ('_Thigh', '_Shin', '_Foot'))
+    W = world(bones, P); a, b, c = (W[n][0][0] for n in (A, B, C)); l1, l2 = np.linalg.norm(b - a), np.linalg.norm(c - b); d = foot - a; far = min(np.linalg.norm(d), (l1 + l2) * .995); d = q1(d)
+    bend = b - a; bend = q1(bend - d * (bend @ d)); x = (l1 * l1 - l2 * l2 + far * far) / (2 * far); knee = a + d * x + bend * np.sqrt(max(l1 * l1 - x * x, 0)); goal = a + d * far
+    for n, old, new in ((A, b - a, knee - a), (B, None, goal - knee)):
+        W = world(bones, P); old = old if old is not None else W[C][0][0] - W[B][0][0]; w = m1(between(old, new), W[n][1][0]); P[n] = P[n][0], q1(m1(qinv(W[par[n]][1])[0], w))[None]
+    W = world(bones, P); P[C] = P[C][0], q1(m1(qinv(W[par[C]][1])[0], sole))[None]; return P
+def stance(ids, basic):
+    """the pose, his root over the deck, and how high his root is over it"""
+    m = ids[1010]; B = m.bones; P = one(local(m, np.zeros(1))); idle = next(basic[i] for i in sorted(basic) if basic[i]); I = world(B, {**P, **one(local(idle, np.zeros(1)))}); yaw = lambda q: np.arctan2(*rot(q, [0, 0, 1])[[0, 2]])
+    P['root'] = P['root'][0] * 0, np.array([[0, 0, 0, 1.]]); W = world(B, P); hip = W['Hip'][0][0]
+    for s in 'LR':
+        i = I[s + '_Foot']; want = 0.45 if s == 'L' else -0.45; t = I[s + '_Toe'][0][0] - i[0][0]; r = want - np.arctan2(t[0], t[2]); high = i[0][0][1]; ground = min(I[x + '_Toe'][0][0][1] for x in 'LR') * 0
+        P = step(B, P, s, np.array([FEET[s][0], hip[1] - UP, FEET[s][1]]), m1(np.array([0, np.sin(r / 2), 0, np.cos(r / 2)]), i[1][0])); P[s + '_Toe'] = one(local(idle, np.zeros(1)))[s + '_Toe']
+    return P, high - (hip[1] - UP)
+def ride(ids, basic):
+    P, high = stance(ids, basic); m = ids[1010]; n = 99; f = np.arange(n, dtype=float); L = local(m, f); S = {}; end = 98 - OVER
+    for k, (t, q) in L.items():
+        legs = k in ('root', 'Hip') or any(x in k for x in ('Thigh', 'Shin', 'Foot', 'Toe')); a = 0.0 if legs else SWAY; t0, q0 = P[k]
+        g = f / end * 98.0; g = np.where(g > 98.0, g - 98.0, g); T_, Q = local(m, g)[k]; S[k] = t0 + (T_ - T_[:1]) * a, slerp(np.repeat(q0, n, 0), qmul(np.repeat(q0, n, 0), qmul(np.repeat(qinv(Q[:1]), n, 0), Q)), np.full(n, a))
+    U_ = local(ids[1000], np.arange(121.)); w = smooth((np.arange(121.) - ON[0]) / (ON[1] - ON[0])); R = {}
+    for k, (t, q) in U_.items():
+        i = np.maximum(np.arange(121) - 120 + 0, 0); t0, q0 = P[k]
+        if k == 'root': R[k] = np.where(np.arange(121)[:, None] > 80, t[80:81], t), np.where(np.arange(121)[:, None] > 80, q[80:81], q); continue
+        R[k] = t * (1 - w)[:, None] + t0 * w[:, None], slerp(q, np.repeat(q0, 121, 0), w)
+    return R, S, high
+def toes(bones, P):
+    """the middle of his feet seen from his root, each frame"""
+    Q = dict(P); n = len(P['Hip'][0]); Q['root'] = np.zeros((n, 3)), np.tile([0, 0, 0, 1.], (n, 1)); W = world(bones, Q); return np.mean([W[s + '_Foot'][0] for s in 'LR'], 0)
+def quiet(buf, m, mute):
+    C = clips(m)
+    for no in range(m.nclip):
+        p = U(buf, m.clip + 8 * no, 'Q')[0]; co = U(buf, p + 8, 'Q')[0]; H = U(buf, co + 40, '3Q')
+        for ti, t in enumerate(C[no]['T']):
+            if t['name'] not in mute: continue
+            for i in range(t['pi'], t['pi'] + t['pc']): q = H[1] + 112 * i; struct.pack_into('<ff', buf, q + 4, -1, -1); struct.pack_into('<H', buf, q + 80, 0)
+            struct.pack_into('<f', buf, H[0] + 96 * ti + 12, -1.0)
+def chariot(ids, basic):
+    R, S, high = ride(ids, basic); return motion_list('pl0200_UBW_Ride', [LEAP, RIDE], [motion(LEAP, ids, R), motion(RIDE, ids, S)], ids[1010].col[3]), R, S, high

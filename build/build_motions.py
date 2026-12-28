@@ -503,7 +503,8 @@ def motion(hit, ids, P):
     m = ids[hit.get('base', 5000)]; arm = 'of' in hit; size = min(x.o for x in ids.values() if x and x.o > m.o) - m.o
     frames = len(P['root'][0]) - 1
     buf = bytearray(m.d[m.o:m.o + size]); bh, bc = U(buf, 16, '2Q'); nc = U(buf, 0x6A, 'H')[0]
-    if hit in RISE: edit_rise(buf, m, hit)
+    if 'quiet' in hit: hit['quiet'](buf, m)                   # the game's own tracks but for some (chariot.py)
+    elif hit in RISE: edit_rise(buf, m, hit)
     elif hit in RUSH: edit_rush(buf, m, hit, frames)
     elif not arm: edit_clips(buf, m, hit, frames)
     last = min([x for x in U(buf, 0x30, '4Q') if x > bc] + [size])
@@ -555,7 +556,7 @@ def build(natives, out):
     files[MOT + 'pl0200_ubw_mirage.motlist.85'] = motion_list('pl0200_UBW_Mirage', CANE + GROUND + SWINGS + HELM + HIGH + STAB + TRIP + DRIVE + OVER + FLURRY + AIRTRIP + RISE + RUSH + AIR + AIRSTAB + AERIAL + AWAY,
         [motion(h, ids, cane(h, ids, gids, yids)) for h in CANE] + [motion(h, ids, made(h, ids, gids, nids, hits2)) for h in GROUND + SWINGS + HELM + HIGH + STAB + TRIP + DRIVE + OVER] + [motion(h, ids, million(ids, gids)) for h in FLURRY] + [motion(h, ids, airtrip(h, ids, gids, basic)) for h in AIRTRIP] + [motion(h, basic, rise(h, ids, gids, basic)) for h in RISE] + [motion(h, basic, rush(h, ids, gids)) for h in RUSH] + [motion(h, ids, rush(h, ids, gids)) for h in AIR] + [motion(h, ids, airstab(h, ids, gids, basic)) for h in AIRSTAB] + [motion(h, ids, aerial(h, ids, nids, basic)) for h in AERIAL] + [motion(h, ids, away(h, ids, gids, nids, hits2)) for h in AWAY], category)
     folder = 'Animation/Player/pl0200/motlist/'
-    files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE)])
+    files['natives/x64/animation/player/pl0200/pl0200_ubw_cane.motbank.1'] = motion_bank([(folder + 'pl0200_UBW_Cane.motlist', BANK), (folder + 'pl0200_UBW_Mirage.motlist', MIRAGE), (folder + 'pl0200_UBW_Ride.motlist', 192)])
     for rel, data in files.items():
         p = os.path.join(out, rel); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(data); print(len(data), rel)
 

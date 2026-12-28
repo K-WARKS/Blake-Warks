@@ -31,7 +31,7 @@ local function place(c, pos, pog)                                               
         local p = r.e:call("get_position"); local q = r.e:call("get_rotation"); local yaw = math.atan(2.0 * (q.x * q.z + q.w * q.y), 1.0 - 2.0 * (q.x * q.x + q.y * q.y))
         if not cam then cam = { w = 0.0, away = tune.away, tilt = tune.tilt, floor = p.y, y = p.y } end
         if not r.air then cam.floor = p.y end; cam.y = to(cam.y, r.air and (cam.floor + p.y) / 2.0 or p.y, 1.0 - 0.85 ^ dt)     -- in the pounce only half of the height
-        cam.x, cam.z = p.x + (r.k.ahead or AHEAD) * math.sin(yaw), p.z + (r.k.ahead or AHEAD) * math.cos(yaw); cam.sits = r.k.sits or SEAT; cam.far = r.k.away and r.k.away() or tune.away; cam.down = r.k.down and r.k.down() or tune.tilt; cam.wide = r.act == "rampage" and 1.25 or 1.0
+        cam.x, cam.z = p.x + (r.k.ahead or AHEAD) * math.sin(yaw), p.z + (r.k.ahead or AHEAD) * math.cos(yaw); cam.sits = r.k.sits or SEAT; cam.far, cam.down = r.k.away or tune.away, r.k.down or tune.tilt; cam.wide = r.act == "rampage" and 1.25 or 1.0
     end
     cam.w = math.max(0.0, math.min(1.0, cam.w + (on and dt or -dt) / 40.0)); if cam.w <= 0.0 and not on then cam = nil; return end
     local dx, dz = pog[1] - pos[1], pog[3] - pos[3]; local n = math.sqrt(dx * dx + dz * dz); if n < 0.05 then return end; dx, dz = dx / n, dz / n

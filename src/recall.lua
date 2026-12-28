@@ -9,7 +9,7 @@
 --          dashing takes it off. In the air the whole body plays it. No gesture while he puts the blade away with that arm.
 --   While he reads: the familiar goes in or comes, without gesture and line; the poem is not to be interrupted (K).
 --   His line: the game has two of its own that would cut ours off: Come Back's motion says one at frame 6, the end of Auto Attack one when the Retreat ends. They are left out while ours lasts.
--- On Nightmare's back (K): both work as on foot, with the line, without the gesture, which would take V out of his seat. On the Behemoth's not: there the two buttons are its attacks.
+-- On Nightmare's back and on a captured demon (K): both work as on foot, with the line, without the gesture, which would take V out of his seat.
 -- A familiar in the tattoos: Recall plays no part, the press is the game's own summon (K). Not for Nightmare. A downed one: nothing. Recall alone does nothing: none of V's
 -- commands reads its flag. A press of ours is hidden from the game for as long as it lasts, at PadInput.checkButton (as src/round_trip.lua does for B): no attack or charge from it.
 -- Facts: docs/MIRAGE_EDGE.md, Facts, "Sending a familiar back" and "Held buttons".
@@ -69,7 +69,7 @@ sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), fun
         local pi, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pi:get_field(PB), pi:get_field(PBD), pi:get_field(PBU); local raw = bit ~= 0 and on & bit ~= 0
         if raw and not p.down then                       -- a new press: Recall decides now, also pressed in the same frame; from the tattoos it is the game's summon
-            p.ours, p.frames, p.done = not home[flag] and not shared.riding and (recalling or recallBit ~= 0 and on & recallBit ~= 0), 0, false
+            p.ours, p.frames, p.done = not home[flag] and (recalling or recallBit ~= 0 and on & recallBit ~= 0), 0, false
             if shared.pressed then shared.pressed(flag, p.ours) end      -- CHECK
             -- Now and then the game sees a button held, but never that it was pressed: no order comes of it (K: Shadow's; log of v0.25.0, 12:39:21: no trigger in the very frame). If it did look a moment ago, it is a press all the same.
             local mask, gap = pi:get_field("<isInteractionKeyMask>k__BackingField"), os.clock() - (p.seen or -9.0)
@@ -170,7 +170,7 @@ local function hold(v, flag)
     local who = WHO[flag]; local c, status, s = familiar(v, who); if not c or not out(status) then return end
     c:call(ORDER, sdk.create_managed_string("Retreat"), 0, 10.0, 1, 0, RETREAT_ORDER); warping[flag] = nil; going[flag] = true
     L("%s sent into the tattoos", who.name); quiet = SPEAKS; if reading(v) then return end
-    if not shared.aboard(v) then guarded("motion", motion, v) end
+    if not shared.aboard(v) and not shared.riding then guarded("motion", motion, v) end
     who.turn = (who.turn or 0) % #who.lines + 1; local wc = comp(v, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", who.lines[who.turn]) end
 end
 local function tattoos(v, flag)                          -- when its dissolve begins: V's tattoos with it

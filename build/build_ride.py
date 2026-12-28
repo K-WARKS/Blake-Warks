@@ -28,7 +28,9 @@ def ride(d):
 
 # The Empusa Queen's hits on demons are 0.8 m around hand and forearm. Her short claws swing 1.7 m and more above the ground, over the heads of small demons, the counter hardly lower: so they are as thick as it takes to reach down to a demon's chest; slam and both claws a little wider than what one sees
 QUEEN, HERS = 'Collision/CharacterCollider/Enemy/em0103_empusa_soldier.rcol', 'Collision/CharacterCollider/Enemy/em0103_UBW_Ride.rcol'
-WIDTH = {22: 1.6, 27: 1.6, 62: 1.5, 47: 1.4, 49: 1.4, 32: 1.4, 75: 1.4}
+WIDTH = {22: 1.6, 27: 1.6, 62: 1.5, 32: 1.4, 75: 1.4, 89: 1.3}
+# Her bite (53, a ball at her mouth) and the end of her throw (70, a ball on the ground) are made for players: the groups get the mask of those against demons. The bite small enough for the one in her claws, the ball where he comes down
+BITE, THROWN = (0.0, -0.559, 0.358, 1.3), (0.0, 0.0, 3.6, 3.0)
 def queen(d):
     d = bytearray(d); groups, _, _, sets = struct.unpack_from('<4i', d, 4); go, _, ro = struct.unpack_from('<3Q', d, 32); G = [(struct.unpack_from('<i', d, go + 0x50 * g + 32)[0], struct.unpack_from('<Q', d, go + 0x50 * g + 40)[0]) for g in range(groups)]; seen = {}
     for i in range(sets):
@@ -41,6 +43,10 @@ def queen(d):
         sid, g = struct.unpack_from('<2i', d, ro + 0x30 * i)
         if sid in WIDTH:
             for k in range(G[g][0]): struct.pack_into('<4f', d, G[g][1] + SHAPE * k + PAR + 32, *[seen[g]] * 4)
+    of = dict(struct.unpack_from('<2i', d, ro + 0x30 * i) for i in range(sets)); mask = lambda sid: go + 0x50 * of[sid] + 56
+    for sid, ball in ((53, BITE), (70, THROWN)):
+        n, o = G[of[sid]]; assert n == 1 and struct.unpack_from('<i', d, o + 72)[0] == SPHERE and sum(g == of[sid] for g in of.values()) == 1 and d[mask(sid):mask(sid) + 8] != d[mask(75):mask(75) + 8]
+        d[mask(sid):mask(sid) + 8] = d[mask(75):mask(75) + 8]; struct.pack_into('<4f', d, o + PAR, *ball)
     return bytes(d)
 
 if __name__ == '__main__':

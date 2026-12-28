@@ -41,7 +41,7 @@ local SKILLS = {
     -- Demon capture (src/ride.lua); it takes the place of Vergil's last skill with Beowulf. Its clip is Promotion's for now. The texts are K's; every new demon gets a line of its own at the end. The game's longest have eight lines (Vergil's Devil Clone), ours seven: for more, the box must be made taller or the list wider
     -- before: the Gainers (K), Green, or White without it
     { id = 919, key = "capture", page = ABILITIES, before = { ["288fc62f-751b-4a6a-8dce-8f37c8b55128"] = true, ["72bdda87-db55-45f1-98f0-82d72341804f"] = true }, sold = 26, price = 50000, name = "71bda40f-0b26-47ac-aefc-517fd72256d4", "CAPTURE",
-      "V bends a weakened demon to his will\r\nand takes control of it." .. DT .. "\r\n\r\nCapture works on:\r\nBehemoth\r\nEmpusa Queen", "Near a weakened demon, hold <ICON ACT_RT>\r\nand press <ICON ACT_BtnR>" },
+      "V bends a weakened demon to his will\r\nand takes control of it." .. DT .. "\r\n\r\nCapture works on:\r\nBehemoth\r\nEmpusa Queen\r\nProto Angelo", "Near a weakened demon, hold <ICON ACT_RT>\r\nand press <ICON ACT_BtnR>" },
 }
 -- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
 for _, s in ipairs({

@@ -50,5 +50,23 @@ def quiet(buf, m, mute):
             if t['name'] not in mute: continue
             for i in range(t['pi'], t['pi'] + t['pc']): q = H[1] + 112 * i; struct.pack_into('<ff', buf, q + 4, -1, -1); struct.pack_into('<H', buf, q + 80, 0)
             struct.pack_into('<f', buf, H[0] + 96 * ti + 12, -1.0)
-def chariot(ids, basic):
-    R, S, high = ride(ids, basic); return motion_list('pl0200_UBW_Ride', [LEAP, RIDE], [motion(LEAP, ids, R), motion(RIDE, ids, S)], ids[1010].col[3]), R, S, high
+# Hanging on a demon's shoulder (K, 2026-12-28): his poses of Nightmare's ride (battle list, 3510 on, 3500 the loop), mirrored, for there he hangs at the right shoulder and a Proto Angelo's sword goes through him (kit hang.py). The cane comes along into his left hand.
+# 3: on, 4: the loop, both stretched onto the 98 frames of the Behemoth's motion, whose sequence tracks they get (his body's colliders); the script plays them at 117/98 and 144/98 of that. His root is where the shoulder says (src/ride_angelo.lua)
+ON_, HANG = dict(id=3, base=1010, name='UBW_Hang_Up', frames=98, quiet=lambda b, m: quiet(b, m, MUTE[1010])), dict(id=4, base=1010, name='UBW_Hang', frames=98, quiet=lambda b, m: quiet(b, m, MUTE[1010]))
+def mirrored(ids, battle, no, loops):
+    m = battle[no]; end = m.frames - 0.0; f = np.arange(99.) / ((98 - OVER) if loops else 98) * end; f = np.where(f > end, f - end, f); G = local(m, f); O = local(ids[1010], np.zeros(1)); n = len(f); rep = lambda x: tuple(v.repeat(n, 0) for v in x); P = {}
+    W = world(m.bones, G); rt, rq = G['root']
+    for b in ids[1010].bones:
+        k = b['name']; o = other(k)
+        if k == 'root': P[k] = np.zeros((n, 3)), np.tile([0, 0, 0, 1.], (n, 1))
+        elif k == 'Hip': P[k] = flip((qrot(rq, G[k][0]), qmul(rq, G[k][1])))
+        elif k in ('L_WeaponHand', 'R_WeaponHand') or o not in G: P[k] = rep(O[k]) if k in O else rep(rest_of(b))
+        else: P[k] = (G[k][0] if k in G else rep(O[k])[0]), flip(G[o])[1]
+    V = world(ids[1010].bones, {k: v for k, v in P.items()}); old = mul(inv(W['R_Hand']), W['R_WeaponHand']); cane = mul(V['L_Hand'], flip(old)); P['R_WeaponHand'] = mul(inv(V['R_Hand']), cane); return P
+def rest_of(b): return np.array([b['t'][:3]]), np.array([b['q']])
+def chariot(ids, basic, battle):
+    bones = next(m.bones for m in battle.values() if m and m.bones)      # a list's motions without bones of their own go by the first one's
+    for m in battle.values():
+        if m and not m.bones: m.bones = bones
+    R, S, high = ride(ids, basic); U_, H = mirrored(ids, battle, 3510, False), mirrored(ids, battle, 3500, True)
+    return motion_list('pl0200_UBW_Ride', [LEAP, RIDE, ON_, HANG], [motion(LEAP, ids, R), motion(RIDE, ids, S), motion(ON_, ids, U_), motion(HANG, ids, H)], ids[1010].col[3]), R, S, high, U_, H

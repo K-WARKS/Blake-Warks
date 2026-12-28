@@ -1,6 +1,6 @@
 -- TEMPORARY, for working on the demon capture (K, 2026-12-28): buttons that put a demon before V, already weakened, and one that weakens every demon near him; keys too. Goes when the capture is done.
 -- The game's own list of enemies (EnemyManager.PrefabManager) loads one if the mission hasn't. Weakened as the game does it (HitController.setForceDying), once it has woken up; where that does nothing, one point of health is left and the next hit of a familiar does it.
-local KINDS = { { id = 6, name = "Empusa Queen", away = 7.0 }, { id = 12, name = "Behemoth", away = 9.0, chains = true } }
+local KINDS = { { id = 6, name = "Empusa Queen", away = 7.0 }, { id = 15, name = "Proto Angelo", away = 7.0 }, { id = 12, name = "Behemoth", away = 9.0, chains = true } }
 local PATIENCE, NEAR, KEY, WHICH = 1200, 25.0, 117, "F6"       -- frames to wait for one; metres; the key that weakens all of them (via.hid.KeyboardKey)
 local function L(fmt, ...) log.info(string.format("[UBW spawn] " .. fmt, ...)) end
 local NONE, KEYS = Vector4f.new(0.0, 0.0, 0.0, 0.0), sdk.find_type_definition("via.hid.Keyboard")      -- "no time given" (a Nullable, 8 bytes of nothing): the game reads it through a pointer, with a plain 0 it failed each time (v0.44.0)

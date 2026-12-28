@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-28: v0.47.0-alpha (demon capture, sixth test) on K's PC, not run yet: script, `pl0200_ubw_cane.motbank` (with bank 192), `pl0200_ubw_ride.motlist` and `em0103_ubw_ride.rcol`, no zip of it. `pl0200_ubw_ride.motbank` in his game is left over from v0.42.0 and not used. Before that v0.41.2-alpha, on K's PC and as a full zip (`Unlimited-Blake-Works-0.41.2-alpha.zip`, in the `Unlimited Blake Works` folder beside the scratch folder; built from this repo, all 132 native files the same as in his game). Nothing in it waits for a test: since K's last run only the log lines and the sounds he didn't pick came out.
+_State of 2026-12-28: v0.48.0-alpha (demon capture, seventh test) on K's PC, not run yet: script, `pl0200_ubw_cane.motbank` (with bank 192), `pl0200_ubw_ride.motlist` and `em0103_ubw_ride.rcol`, no zip of it. `pl0200_ubw_ride.motbank` in his game is left over from v0.42.0 and not used. Before that v0.41.2-alpha, on K's PC and as a full zip (`Unlimited-Blake-Works-0.41.2-alpha.zip`, in the `Unlimited Blake Works` folder beside the scratch folder; built from this repo, all 132 native files the same as in his game). Nothing in it waits for a test: since K's last run only the log lines and the sounds he didn't pick came out.
 **In progress: demon capture** (item 1). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -16,8 +16,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 1. **Demon capture (K, 2026-12-28: "we should probably make it an Ability in the Skill List, probably purchasable too, expensively so").** **The grill is done, everything is decided: IDEAS, *Riding other strong enemies* (rounds 1 to 3, facts, how it is built).** Price 50000, name most likely "Capture", one ability for all, the Behemoth's ride needs it, too (without it the game's own). Order: Queen, Proto Angelo, Nobody, Judecca, Scissors, Lusachia and Baphomet.
-   - *Now:* K's run of v0.47.0: the bite once more (hold, sound: he picks one of four in the menu, then it becomes fixed), the longer and flatter jump, her inputs without lock-on, the end when the DT runs out. Settled by K: rush, walking backwards, both claws, Recall on the ride, camera. Then: tutorial boxes (`ride_hints.lua` shows nothing for her), the ability in the shop, V's lines; out go `src/spawn.lua`, the CHECK lines and `watch` in `src/ride.lua`.
-   - *Not tested by the stand-ins, for they can't know:* whether a demon stays in `DamageCaught` now (log: `not held` must be gone), whether forward + V Attack without lock-on gets in the way of the combo.
+   - *Now:* K's run of v0.48.0: does the demon hang still (if not: a video, and the numbers in `CHECK let go`), the bite's damage and DT, Nightmare called from her back. Everything else of the Queen's is settled by K: moves, inputs, run, camera, the end; the bite with her chewing alone. Then: tutorial boxes (`ride_hints.lua` shows nothing for her), the ability in the shop, V's lines; out go `src/spawn.lua`, the CHECK lines and `watch` in `src/ride.lua`.
+   - *Not tested by the stand-ins, for they can't know:* how the still pose looks in her claws, whether Nightmare's arrival is whole without V's gesture (sound, camera).
    - *There already:* book held + V Attack mounts a weakened Behemoth, V Attack alone kills it (K's input for all demons). `src/ride.lua` (its head explains it; `ACTS` is the table of its motions), `src/ride_camera.lua`, `src/ride_hints.lua`, `build/build_ride.py`; the choice between the two is the hook of `Pl0200CheckmateParameter.checkDedicated` in `ride.lua`, who counts as weakened near is `weakenedNear` in `src/cane_combo.lua`.
    - *Settled by K:* an Empusa Queen first, as a bare test. Wishes for later: a line of V's per demon as he mounts it; a Proto Angelo, V on its shoulder in Nightmare's ride pose, 10 % bigger while he rides.
    - *Facts:* IDEAS, *Riding other strong enemies* (what carries over, what doesn't: hits of our own per enemy, a state to stay in, V's pose) and the Queen's motions. Her files: kit `outride.tar`.
@@ -41,6 +41,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Ideas of K's: Mirage Edge unlocked by beating a boss; flames for full DT Stinger; a line of his own for Roulette; a weapon carousel in V's HUD (only for show, V has no weapon system).
 
 ## Lessons
+- **A motion's name is not its look:** "snatch_loop" is a yank of up to a metre a frame and doesn't loop. Before a motion is played over and over: the largest step from frame to frame, and the jump from its end to its start (kit `pop.py`, pictures `poses.py`). Two builds went by on another cause.
+- **Nightmare without V's gesture:** `setDevilTrigger(1, false)` and `summonsServant(2, true, -2, false)`, as `doLateUpdateCommon` does it when the motion's track says so; V's way into the gesture is `Player.setCommandAction("SummonNightmare")`.
 - **A motion can open the state to the stick:** the finish has a `MoveCancel`, V's jump back (0/1200) a track that opens it at 18. It showed only with the stick pushed (K: out of DT), never with the button. Test an end with the stick pushed, too.
 - **An attack that turns to the stick must not do so when its input is "back".**
 - **A block for one case outlives it:** Recall was off on the Behemoth because its attacks once were on the familiars' buttons; K found it many builds later. Say in the code what would lift it.

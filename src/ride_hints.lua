@@ -23,7 +23,7 @@ end
 local function away() on, boxes, shown = false, {}, nil; local m = menus(); if m then for _, x in ipairs(ENTRIES) do m:call("removeTutorialCommand", x) end end
 end
 re.on_application_entry("LateUpdateBehavior", function()
-    local r = shared.ridden; local want = tune.hints and r ~= nil and not r.ending
+    local r = shared.ridden; local want = tune.hints and r ~= nil and not r.ending and not r.k.joint      -- the Queen's come later
     if want and not on then guarded("ask", ask) elseif on and not want then guarded("away", away) end
 end)
 -- the game has filled in a box: find its two texts

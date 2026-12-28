@@ -3,7 +3,7 @@
 -- pairs, one for the player and one that Capcom named "for enemies", so they hurt other demons as they are. It ends as the game's: Finish, by the button for jumping or when the time is up.
 -- V stands on its upper jaw. The game puts his root to the Behemoth's root, which fits the ride's own motions alone; in them his feet don't move at all as seen from the joint JoeU. So here he is put to that joint, with his place on it read out of those two motions (SEAT).
 local tune = state.ride or {}; state.ride = tune
-if tune.enabled == nil then tune.enabled = true end
+if tune.enabled == nil then tune.enabled = true end; if tune.queen == nil then tune.queen = true end; tune.spot, tune.side = tune.spot or "crest", tune.side or "counter"
 local LOOP = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
 local BANK, HIS, ITS, SWINGS = 4000, 1010, 10, { [20] = true, [30] = true }      -- of the ride: V's loop, the Behemoth's, its swings by the stick, which ours take the place of
 local CANE, LOCK, BOOK, JUMPS = 0x1000, 0x10, 0x2000, 2                -- PadInput: V's cane, lock-on, the book; GameAction of the button for jumping
@@ -11,6 +11,7 @@ local FREE, BAR, HOLD, RAMPAGE = 300.0, 1000.0, 180.0, 1000.0    -- frames that 
 local QUIET = 10.0                                       -- frames after the pause menu in which a button may still be down from there
 local BUFFER, TILT, FULL = 24.0, 0.25, 0.85              -- frames a press is remembered; the stick: from where it counts, and from where it is all the way
 local SIDE, BEHIND, SHARP = 45.0, 135.0, 60.0            -- degrees off its nose: a side, behind; from where it takes the turn in its rush
+local LEDGE, DEEP = 2.0, 2.5                                        -- for a demon without a fall: metres before it at which there must be ground, and how far down
 local WALL, CHEST, DROP = 3.2, 1.2, 0.7                             -- metres before its root at which a wall stops it (its nose is at 1.2); height of the ray; how far down the floor may be
 -- what it plays: bank, motion; speed; turns: degrees a frame, and until which frame; free: from there on something else may begin; again: from there on the same, for only then is it back in the pose it begins with (before, the tongues are 9 m out: it jumped, K); next: what follows; loops. Frames and ways: docs/IDEAS.md
 local ACTS = {
@@ -33,8 +34,41 @@ local ACTS = {
     landing   = { 20, 42, free = 80.0, next = "idle", hits = true },
     rampage   = { 20, 50, free = 480.0, next = "idle", hits = true },
 }
+-- Other demons under him (demon capture, K, 2026-12-28; docs/IDEAS.md). Their motions, by the names that choose() knows; `speeds`: from which frame of the motion on how fast, as the game plays it (track WorkRateSpeed); `free` in frames of time, from a frame of the motion: when()
+local function when(speeds, f) local t = 0.0; for i, x in ipairs(speeds) do local to = math.min(speeds[i + 1] and speeds[i + 1][1] or f, f); if to > x[1] then t = t + (to - x[1]) / x[2] end end; return t end
+local CLAW, BOTHCLAWS, TURNED = { { 0, 1.8 }, { 50, 0.6 }, { 52, 1.3 }, { 79, 1.0 } }, { { 0, 1.6 }, { 96, 1.1 }, { 113, 1.3 }, { 158, 1.2 }, { 270, 1.15 } }, { { 0, 0.9 }, { 31, 1.2 }, { 67, 0.9 }, { 157, 1.0 } }
+local COUNTER = { { 0, 0.8 }, { 21, 0.9 }, { 76, 1.0 }, { 120, 1.1 } }
+-- The Empusa Queen. Her motions strike demons as they are: each asks for two hits, and the second is Capcom's "against EM" (22, 27, 32, 47, 49, 62: 180, both claws 280)
+local QUEEN = { name = "app.Em0103", joint = "Chest", sits = 2.8, bow = { 0, 155 }, pain = { 2, 0 }, acts = {
+    idle      = { 0, 1, free = 0.0, loops = true },
+    rise      = { 0, 155, speed = 1.6, free = 55.0, next = "idle" },                   -- out of the bow in which V gets on (orb_absorb: her head goes down to the ground)
+    walk      = { 1, 10, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
+    run       = { 1, 11, turns = 2.0, free = 0.0, loops = true, goes = true },
+    halt      = { 0, 1, free = 0.0, loops = true },
+    windup    = { 1, 60, turns = 2.5, free = 0.0, next = "rush", goes = true, fast = true, starts = true },
+    rush      = { 1, 61, turns = 2.0, free = 0.0, loops = true, goes = true, fast = true },
+    stop      = { 1, 62, free = 0.0, next = "idle" },
+    crash     = { 0, 1, free = 0.0, loops = true },
+    clawR     = { 20, 0, speeds = CLAW, turns = 2.0, till = when(CLAW, 50), free = when(CLAW, 110), next = "idle", hits = true },
+    clawL     = { 20, 1, speeds = CLAW, turns = 2.0, till = when(CLAW, 50), free = when(CLAW, 110), next = "idle", hits = true },
+    claws     = { 20, 5, speeds = BOTHCLAWS, turns = 1.5, till = when(BOTHCLAWS, 113), free = when(BOTHCLAWS, 330), next = "idle", hits = true },
+    counterR  = { 20, 60, speeds = COUNTER, free = when(COUNTER, 110), next = "idle", hits = true },
+    counterL  = { 20, 61, speeds = COUNTER, free = when(COUNTER, 110), next = "idle", hits = true },
+    turnR     = { 20, 50, speeds = TURNED, free = when(TURNED, 190), next = "idle", hits = true },
+    turnL     = { 20, 51, speeds = TURNED, free = when(TURNED, 190), next = "idle", hits = true },
+    hop       = { 1, 203, speed = 1.3, free = 70.0, next = "idle" } },
+    chain = { clawR = "clawL", clawL = "claws" }, first = "clawR",
+    -- V stands on her as on the Behemoth's jaw: a jaw that isn't there, as seen from her chest joint, for each place K can pick (tools/model/seat.py)
+    places = { crest = {-0.008,-0.234,-0.25,-0.802,-0.08,-0.05,0.589}, shoulders = {-0.008,-0.584,-0.258,-0.802,-0.08,-0.05,0.589}, hips = {0.017,-1.313,0.162,-0.802,-0.08,-0.05,0.589} }, level = { -0.17, -0.022, -0.101, 0.98 },
+}
+local BEAST = { name = "app.Em0400", acts = ACTS }
 -- its way in the pounce (20/40), every 4 frames from 66: up, ahead. It is moved along it, and on down with the same slope, until there is ground
 local FLIGHT, FLIES = { { 0.0, 0.29 }, { 0.87, 0.85 }, { 2.61, 2.2 }, { 3.91, 3.53 }, { 4.94, 4.83 }, { 5.66, 6.09 }, { 6.0, 7.35 }, { 5.94, 8.56 }, { 5.49, 9.65 }, { 4.81, 10.62 }, { 3.88, 11.46 }, { 2.68, 12.16 }, { 1.47, 12.81 }, { 0.3, 13.43 } }, 66.0
+-- Getting on another demon and the end on it, out of the Behemoth's scenes (tools/model/seat.py), every 2 frames. LEAP: V's root in the scene from 30 on, x y z yaw; ON: as SEAT, but for 4000/1000 from 80 on; OFF: for 4000/1040; TOE: his feet, seen from the jaw; JAW: the jaw at 80 of 4000/0
+local LEAP = { {0.08,0,1.05,0}, {0.09,0,1.07,0}, {0.11,0,1.08,0}, {0.12,0,1.08,0}, {0.13,0,1.07,0}, {0.06,0,1.02,0}, {0.02,0,0.84,0}, {0.03,0.64,1.04,0}, {0.01,0.58,1.4,0}, {-0,1.04,1.48,0}, {-0.02,1.47,1.55,0}, {-0.04,1.8,1.64,6}, {-0.05,2.07,1.75,21}, {-0.06,2.27,1.87,43}, {-0.08,2.39,2,69}, {-0.1,2.44,2.13,97}, {-0.12,2.46,2.27,125}, {-0.11,2.45,2.41,149}, {-0.04,2.41,2.55,168}, {0.01,2.34,2.74,179}, {0.05,2.21,2.84,180}, {0.08,1.95,2.8,180}, {0.1,1.41,2.89,180}, {0.11,0.81,2.93,180}, {0.12,0.75,2.83,180}, {0.13,0.84,2.7,180} }
+local ON = { {-0.132,-0.606,0.391,0.157,0.012,-0.051,0.986}, {-0.141,-0.577,0.46,0.148,0.016,-0.074,0.986}, {-0.14,-0.565,0.429,0.21,0.008,-0.074,0.975}, {-0.131,-0.5,0.371,0.302,-0.013,-0.049,0.952}, {-0.118,-0.381,0.361,0.328,-0.035,-0.005,0.944}, {-0.113,-0.323,0.363,0.283,-0.061,0.041,0.956}, {-0.087,-0.297,0.359,0.233,-0.078,0.069,0.967}, {-0.045,-0.322,0.334,0.213,-0.084,0.073,0.971}, {-0.013,-0.347,0.306,0.225,-0.09,0.07,0.968}, {0.003,-0.351,0.294,0.243,-0.095,0.066,0.963}, {0.01,-0.348,0.303,0.253,-0.098,0.062,0.96}, {0.015,-0.342,0.326,0.251,-0.092,0.059,0.962}, {0.015,-0.309,0.358,0.243,-0.078,0.055,0.965}, {0.015,-0.279,0.395,0.231,-0.059,0.052,0.97}, {0.021,-0.29,0.415,0.215,-0.037,0.048,0.975}, {0.029,-0.31,0.431,0.2,-0.013,0.042,0.979}, {0.033,-0.338,0.446,0.193,0.009,0.036,0.981}, {0.038,-0.368,0.461,0.186,0.023,0.05,0.981}, {0.045,-0.391,0.478,0.179,0.027,0.077,0.98}, {0.048,-0.406,0.493,0.173,0.025,0.098,0.98}, {0.045,-0.409,0.505,0.17,0.022,0.101,0.98} }
+local OFF = { {0.045,-0.41,0.505,0.17,0.022,0.101,0.98}, {0.034,-0.389,0.517,0.17,0.015,0.085,0.982}, {0.03,-0.376,0.526,0.174,0.011,0.074,0.982}, {0.029,-0.366,0.536,0.179,0.008,0.063,0.982}, {0.029,-0.365,0.543,0.186,0.005,0.05,0.981}, {0.03,-0.374,0.544,0.19,0.004,0.044,0.981}, {0.029,-0.385,0.547,0.198,0.002,0.032,0.98}, {0.024,-0.396,0.548,0.207,-0,0.019,0.978}, {0.014,-0.405,0.548,0.214,-0.002,0.008,0.977}, {0.001,-0.411,0.546,0.222,-0.003,-0.003,0.975}, {-0.014,-0.406,0.548,0.228,-0.004,-0.013,0.973}, {-0.03,-0.403,0.549,0.233,-0.006,-0.022,0.972}, {-0.049,-0.419,0.54,0.234,-0.008,-0.029,0.972}, {-0.068,-0.445,0.529,0.224,-0.01,-0.035,0.974}, {-0.086,-0.445,0.548,0.179,-0.014,-0.037,0.983}, {-0.103,-0.444,0.58,0.117,-0.019,-0.031,0.992}, {-0.116,-0.487,0.586,0.081,-0.026,-0.019,0.996}, {-0.142,-0.563,0.56,0.073,-0.042,-0.009,0.996}, {-0.175,-0.615,0.555,0.073,-0.072,-0.01,0.995}, {-0.196,-0.706,0.546,0.079,-0.082,-0.016,0.993}, {-0.168,-0.773,0.533,0.09,-0.072,-0.02,0.993}, {-0.133,-0.745,0.52,0.106,-0.065,-0.023,0.992}, {-0.09,-0.674,0.499,0.132,-0.056,-0.025,0.989}, {-0.055,-0.638,0.451,0.174,-0.049,-0.027,0.983}, {-0.026,-0.609,0.383,0.232,-0.043,-0.028,0.971}, {-0.004,-0.543,0.324,0.294,-0.039,-0.026,0.955}, {0.011,-0.452,0.288,0.351,-0.036,-0.023,0.936}, {0.018,-0.356,0.271,0.392,-0.033,-0.021,0.919}, {0.021,-0.274,0.258,0.414,-0.03,-0.02,0.91}, {0.021,-0.224,0.229,0.426,-0.028,-0.018,0.904}, {0.018,-0.199,0.203,0.431,-0.025,-0.017,0.902}, {0.011,-0.189,0.202,0.43,-0.022,-0.015,0.903}, {0.003,-0.178,0.21,0.422,-0.019,-0.014,0.906}, {-0.004,-0.172,0.216,0.409,-0.016,-0.013,0.913}, {-0.012,-0.176,0.222,0.388,-0.013,-0.011,0.922}, {-0.019,-0.191,0.228,0.361,-0.009,-0.01,0.933}, {-0.022,-0.217,0.232,0.328,-0.004,-0.007,0.945}, {-0.018,-0.241,0.244,0.285,0.003,-0.003,0.958}, {-0.01,-0.273,0.263,0.234,0.014,-0.008,0.972}, {-0.023,-0.317,0.287,0.192,0.028,-0.033,0.98}, {-0.047,-0.394,0.291,0.18,0.034,-0.06,0.981}, {-0.076,-0.478,0.277,0.189,0.03,-0.085,0.978}, {-0.11,-0.508,0.291,0.189,0.016,-0.117,0.975}, {-0.099,-0.446,0.352,0.186,-0,-0.138,0.973}, {-0.03,-0.294,0.47,0.202,-0.012,-0.138,0.97}, {0.059,-0.078,0.733,0.23,-0.021,-0.134,0.964} }
+local TOE, JAW, LEAN = { -0.012, 0.094, 0.693 }, { 0.041, 1.305, 3.261, -0.051, -0.986, -0.157, -0.012 }, 0.5     -- LEAN: how much of her leaning he takes part in
 -- V's root as seen from JoeU, every 2 frames of 4000/1010 with 4000/10: place, rotation (x y z w)
 local SEAT = {
     {0.045,-0.409,0.505,0.17,0.022,0.101,0.98}, {0.019,-0.408,0.506,0.172,0.023,0.107,0.979}, {-0.002,-0.395,0.502,0.174,0.025,0.113,0.978}, {-0.014,-0.374,0.494,0.176,0.027,0.124,0.976}, {-0.016,-0.352,0.482,0.176,0.03,0.138,0.974},
@@ -90,6 +124,7 @@ local LASHES, BACK, POUNCE, RAGE, SHOCK, BOTH = { 43, 44 }, 46, 47, 48, 49, 42
 local WORTH, REST = { tongues = 250.0, sweep = 300.0, back = 450.0, pounce = 500.0, shock = 300.0 }, { tongues = 20.0, sweep = 45.0, back = 45.0 }
 local FILE, SHAPES = "Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol", "via.physics.RequestSetColliderResource"
 local STRIKES = { tongues = { { 56, 70, BOTH }, { 90, 106, BOTH } }, sweepR = { { 72, 98, BOTH } }, sweepL = { { 72, 98, BOTH } }, back = { { 92, 116, BACK } }, rampage = { { 57, 420, RAGE } }, landing = { { 0, 3, SHOCK } } }      -- from, until, which of ours
+local mount, leave, cap = nil, nil, nil                  -- the others: V on his way up, { e, k, ... }; at the end of it, on her back until he leaps off; cap: caught to be ridden, until V is through with it
 local changed, file, group = {}, nil, nil                -- group: the last beast's: { of, index }
 local function write(u, k, x) changed[#changed + 1] = { u, k, num(u:get_field(k)) }; u:set_field(k, x) end
 local function weaken() for i = #changed, 1, -1 do local c = changed[i]; pcall(c[1].set_field, c[1], c[2], c[3]) end; changed = {} end
@@ -123,19 +158,20 @@ end
 
 local function begin(v)
     failed = {}
-    local e = v:call("get_catchTarget"); if e and e:get_type_definition():get_full_name() ~= "app.Em0400" then e = nil end
-    if not e then error("no Behemoth in his hands") end
-    ride = { e = e:add_ref(), act = "idle", f = 0.0, t = 0.0, press = nil, turns = {}, hc = e:call("get_cachedHitController"):get_address(), jaw = e:call("get_GameObject"):call("get_Transform"):call("getJointByName", "JoeU"),
-             root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root"), his = 0.0, old = 0, w = 0.0, quiet = 0.0, deaf = 0 }
+    local e = v:call("get_catchTarget"); local name = e and e:get_type_definition():get_full_name(); local k = name == BEAST.name and BEAST or cap and name == cap.k.name and cap.k
+    if not k then error("nothing to ride in his hands") end; ACTS = k.acts
+    ride = { e = e:add_ref(), k = k, act = k.joint and "rise" or "idle", f = 0.0, t = 0.0, press = nil, turns = {}, hc = e:call("get_cachedHitController"):get_address(), jaw = e:call("get_GameObject"):call("get_Transform"):call("getJointByName", k.joint or "JoeU"),
+             root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root"), his = 0.0, old = 0, w = k.joint and 1.0 or 0.0, quiet = 0.0, deaf = 0 }
     if not ride.jaw or not ride.root then error("no jaw or no root") end
+    if k.joint then ride.old = v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; mount = nil; shared.riding, shared.ridden = true, ride; L("CHECK on its back; V has the end: %s", tostring(v:call("get_cachedMotion"):call("hasMotion(System.UInt32, System.UInt32)", BANK, 1040))); return end
     if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
     shared.riding, shared.ridden = true, ride; guarded("strengthen", strengthen, e)
 end
 -- Its hits for the player would throw him off (K's run of v0.28.1: each of its attacks did, in the very frame of its first hit). The game has a list for that, each HitController its own: whom it leaves alone. TypeEnum: 1 as the one who hits, 2 as the one who is hit,
 -- 4 pushing apart. There is one entry for each other, and a new one takes the old one's place: the hold itself (StandardCatch) has put in the 4, and v0.28.2 lost it with a 1 and a 2; so they pushed each other over the floor, and it slid all over the place. All three, then.
 local ALONE = 7
-local function truce(v)
-    for _, x in ipairs({ { v, ride.e }, { ride.e, v } }) do
+local function truce(v, e)
+    for _, x in ipairs({ { v, e }, { e, v } }) do
         local hc, go = x[1]:call("get_cachedHitController"), x[2]:call("get_GameObject"); for _, k in ipairs({ 1, 2, 4 }) do if not hc:call("isIgnoreHitObject", go, k) then hc:call("addIgnoreHitObject", go, ALONE); break end end
     end
 end
@@ -148,9 +184,9 @@ end
 -- The beast (TempStatus): Fly keeps the game's gravity (Character.checkFall) out of the pounce; and nobody locks on to the one V rides (K)
 local NOFALL, FLY, NOLOCK = 0x1000000000, 0x2, 0x80000000
 local function flag(x, field, bits) local t = x:get_field(b(field)); t:write_qword(0x10, t:read_qword(0x10) | bits) end
-local function status(v) flag(v, "playerStatusTmp", NOFALL); flag(ride.e, "tempStatus", ACTS[ride.act].flies and (FLY | NOLOCK) or NOLOCK) end
+local function status(v, e) flag(v, "playerStatusTmp", NOFALL); flag(e or ride.e, "tempStatus", not e and ACTS[ride.act].flies and (FLY | NOLOCK) or NOLOCK) end
 local function over(v, why)
-    if v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; ride = nil; shared.riding, shared.ridden = false, nil; weaken()
+    if v and ride.k.joint and why:find("Finish", 1, true) then leave = { e = ride.e, k = ride.k, hc = ride.hc, jaw = ride.jaw, root = ride.root } elseif v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; ride = nil; shared.riding, shared.ridden = false, nil; weaken()
     if v then if why:find("Finish", 1, true) then guarded("spare", spare, v, e) else guarded("war", war, v, e) end end
 end
 
@@ -162,7 +198,7 @@ local function set(name, lerp)
         if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]) end end
         ride.act, ride.f = name, 0.0; if not a.flies then ride.air = nil end
     end
-    l:call("changeMotion", a[1], a[2], name == "idle" and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
+    l:call("changeMotion", a[1], a[2], name == "idle" and not ride.k.joint and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
 end
 -- the stick as a way in the world: how far, and which way (degrees), from the camera
 local function stick(pad)
@@ -184,17 +220,19 @@ local function input(v, dt)
     if far >= 0.5 then if ride.raw then local d = wrap(raw - ride.raw); if math.abs(d) < 150.0 then ride.turns[#ride.turns + 1] = { ride.t, d } end end; ride.raw = raw else ride.raw = nil end
     if new & CANE ~= 0 then
         local rel = far > 0.0 and wrap(way - yawOf(quat(ride.e:call("get_rotation")))) or 0.0; local lock = on & LOCK ~= 0; local what
-        if lock and circled() then what = "rampage"; ride.turns = {}
+        if ride.k.joint then what = math.abs(rel) > BEHIND and "hop" or math.abs(rel) > SIDE and (tune.side == "turn" and "turn" or "counter") .. (rel < 0.0 and "R" or "L") or "strike"
+        elseif lock and circled() then what = "rampage"; ride.turns = {}
         elseif lock and far > 0.0 and (pad:call("isFrontInput", SIDE) or math.abs(rel) < SIDE) then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
         ride.press = { what, BUFFER }
     elseif ride.press and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
 end
 local function wall(yaw)
-    local p = ride.e:call("get_position"); local s, c = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)); return hits(p.x, p.y + CHEST, p.z, p.x + s * WALL, p.y + CHEST, p.z + c * WALL)
+    local p = ride.e:call("get_position"); local s, c = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)); if hits(p.x, p.y + CHEST, p.z, p.x + s * WALL, p.y + CHEST, p.z + c * WALL) then return true end
+    return not ACTS.fall and not hits(p.x + s * LEDGE, p.y + CHEST, p.z + c * LEDGE, p.x + s * LEDGE, p.y - DEEP, p.z + c * LEDGE)      -- one that can't fall keeps off the edge
 end
 local function edge(v)                                   -- it ran off one: it falls as at the end of its pounce
-    local p = ride.e:call("get_position"); if ACTS[ride.act].flies or hits(p.x, p.y + CHEST, p.z, p.x, p.y - DROP, p.z) then return false end
+    if not ACTS.fall then return false end; local p = ride.e:call("get_position"); if ACTS[ride.act].flies or hits(p.x, p.y + CHEST, p.z, p.x, p.y - DROP, p.z) then return false end
     local yaw = yawOf(quat(ride.e:call("get_rotation"))); local s, c, last = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)), FLIGHT[#FLIGHT]; local far = last[2] - FLIGHT[1][2]
     set("fall", 12.0); ride.air = { x = p.x - s * far, y = p.y - last[1], z = p.z - c * far, yaw = yaw, t = (#FLIGHT - 1) * 4.0, ax = p.x, ay = p.y, az = p.z }; status(v); return true
 end
@@ -206,13 +244,13 @@ local function choose(v)                                 -- what comes next, onc
             ride.press = nil; if press[1] == "rampage" then
                 local dt = v:call("get_devilTriggerGauge"); if dt >= RAMPAGE then v:call("addDevilTriggerGauge", -RAMPAGE, 1, false) else shared.refuse(dt, 1); press = nil end
             end
-            if press then set(press[1], 10.0); return end
+            if press then set(press[1] == "strike" and (ride.k.chain[ride.act] or ride.k.first) or press[1], 10.0); return end
         end
         if a.goes and wall(yaw) and not (a.starts and ride.far > 0.0 and not wall(ride.way)) then set(a.fast and ride.act ~= "windup" and "crash" or "halt", 6.0); return end
         local want = ride.far <= 0.0 and "none" or ride.far >= FULL and "fast" or "slow"
         if want == "none" then
             if a.goes then set(a.fast and ride.act ~= "windup" and "stop" or "halt", 12.0) end
-        elseif ride.act == "rush" and math.abs(rel) > SHARP then set(rel < 0.0 and "right" or "left", 8.0); return
+        elseif ride.act == "rush" and ACTS.right and math.abs(rel) > SHARP then set(rel < 0.0 and "right" or "left", 8.0); return
         elseif not a.held and not wall(ride.way) then
             if want == "fast" and not a.fast then set("windup", 15.0); return elseif want == "slow" and (not a.goes or a.fast) then set(a.fast and "run" or "walk", 15.0); return end
         end
@@ -240,12 +278,12 @@ end
 local function step(v)
     local n = node(v); if n:sub(1, #LOOP) ~= LOOP then over(v, n); return end
     local dt = ticks(v); ride.dt = dt; if dt <= 0.0 then return end
-    ride.t, ride.f = ride.t + dt, ride.f + dt; truce(v); pay(v, dt); status(v)
+    ride.t, ride.f = ride.t + dt, ride.f + dt; truce(v, ride.e); pay(v, dt); status(v)
     local l = layer(v)
     if ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return end
     if not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
     input(v, dt); if not edge(v) then choose(v) end
-    local a = ACTS[ride.act]; if a.speed then layer(ride.e):call("set_Speed", a.speed) end
+    local a = ACTS[ride.act]; if a.speed then layer(ride.e):call("set_Speed", a.speed) elseif a.speeds then local le = layer(ride.e); local f, sp = le:call("get_Frame"), 1.0; for _, x in ipairs(a.speeds) do if f >= x[1] then sp = x[2] end end; le:call("set_Speed", sp) end
     if a.turns and ride.far > 0.0 and ride.f < (a.till or 1e9) then
         local q = quat(ride.e:call("get_rotation")); local yaw = yawOf(q); local most = a.turns * dt; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(ride.way - yaw))))))
     end
@@ -265,24 +303,70 @@ local function fly(dt)
     elseif w.t > 240.0 then set("landing", 4.0) end
     w.ax, w.ay, w.az = x, y, z; e:call("set_speedY", 0.0); e:call("set_position", Vector3f.new(x, y, z))
 end
+local function row(t, i)                                 -- between two of a table's: place, rotation
+    i = math.max(0.0, math.min(i, #t - 1.001)); local k = math.floor(i); local a, c = t[k + 1], t[k + 2]; k = i - k
+    return { a[1] + (c[1] - a[1]) * k, a[2] + (c[2] - a[2]) * k, a[3] + (c[3] - a[3]) * k }, mixed({ a[4], a[5], a[6], a[7] }, { c[4], c[5], c[6], c[7] }, k)
+end
+local function jawOf(x)                                  -- the Behemoth's jaw, or the one that isn't there: it goes with her chest and leans half as far, round his feet
+    local jp, jq = vec(x.jaw:call("get_Position")), quat(x.jaw:call("get_Rotation")); if not x.k.joint then return jp, jq end
+    local at = x.k.places[tune.spot] or x.k.places.crest; local o = turned(jq, at); local fq = mul(jq, { at[4], at[5], at[6], at[7] }); local t = turned(fq, TOE)
+    local q = mixed(mul(yawed(yawOf(quat(x.e:call("get_rotation")))), x.k.level), fq, LEAN); local u = turned(q, TOE); return { jp[1] + o[1] + t[1] - u[1], jp[2] + o[2] + t[2] - u[2], jp[3] + o[3] + t[3] - u[3] }, q
+end
+local function onto(x, jp, jq, p, q)                      -- where V has to be for his joint root to be there, seen from the jaw
+    local o = turned(jq, p); local rq, rp = mul(jq, q), { jp[1] + o[1], jp[2] + o[2], jp[3] + o[3] }      -- where his joint root belongs
+    local lq, lp = quat(x.root:call("get_LocalRotation")), vec(x.root:call("get_LocalPosition"))      -- and what it is off himself
+    local gq = mul(rq, inverse(lq)); local d = turned(gq, lp); return { rp[1] - d[1], rp[2] - d[2], rp[3] - d[3] }, gq
+end
 local function seat(v)
     local l = layer(v); if not plays(l, BANK, HIS) then return end; ride.his = l:call("get_Frame")
-    local i = math.min(ride.his / 2.0, #SEAT - 1.001); local k = math.floor(i); local a, c = SEAT[k + 1], SEAT[k + 2]; k = i - k
-    local p = { a[1] + (c[1] - a[1]) * k, a[2] + (c[2] - a[2]) * k, a[3] + (c[3] - a[3]) * k }; local q = mixed({ a[4], a[5], a[6], a[7] }, { c[4], c[5], c[6], c[7] }, k)
-    local jp, jq = vec(ride.jaw:call("get_Position")), quat(ride.jaw:call("get_Rotation"))
-    local o = turned(jq, p); local rq, rp = mul(jq, q), { jp[1] + o[1], jp[2] + o[2], jp[3] + o[3] }      -- where his joint root belongs
-    local lq, lp = quat(ride.root:call("get_LocalRotation")), vec(ride.root:call("get_LocalPosition"))      -- and what it is off himself
-    local gq = mul(rq, inverse(lq)); local d = turned(gq, lp); local at = { rp[1] - d[1], rp[2] - d[2], rp[3] - d[3] }
-    ride.w = math.max(0.0, math.min(1.0, ride.w + (ride.act == "idle" and -1.0 / 15.0 or 1.0 / 6.0) * (ride.dt or 0.0))); if ride.w <= 0.0 then ride.at = nil; return end      -- while it thrashes the game has him right
+    local p, q = row(SEAT, ride.his / 2.0); local jp, jq = jawOf(ride); local at, gq = onto(ride, jp, jq, p, q)
+    ride.w = math.max(0.0, math.min(1.0, ride.w + (ride.act == "idle" and not ride.k.joint and -1.0 / 15.0 or 1.0 / 6.0) * (ride.dt or 0.0))); if ride.w <= 0.0 then ride.at = nil; return end      -- while it thrashes the game has him right
     local k2, g, h = ride.w, vec(v:call("get_position")), quat(v:call("get_rotation")); for i = 1, 3 do at[i] = g[i] + (at[i] - g[i]) * k2 end; gq = mixed(h, gq, k2)
     ride.at, ride.q = at, gq; v:call("set_position", Vector3f.new(at[1], at[2], at[3])); v:call("set_rotation", toQuat(gq))
 end
+-- Up on another demon: she bows, he leaps from where he stands, whatever side that is, and she rises with him. The game would push him to where the Behemoth's scene begins
+local WAIT, UP, THERE = 40, 42.0, 76.0                   -- frames he may take to begin; between these of 4000/1000 he goes over from his way to hers
+local FULL = "setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
+local function mounting(v)                               -- before the motions
+    local m = mount; m.n = m.n + 1; local n = node(v); if n:sub(1, 9) ~= "Checkmate" then L("CHECK not on: %s", n); mount = nil; war(v, m.e); return end
+    truce(v, m.e); status(v, m.e); local l, le = layer(v), layer(m.e)
+    if not m.on then
+        if not plays(l, BANK, 1000) then
+            if m.n > WAIT then L("he has no motion to get on with (%s, %d/%d)", n, l:call("get_MotionBankID"), l:call("get_MotionID")); mount, cap = nil, nil; war(v, m.e); v:call(FULL, sdk.create_managed_string("BaseMove.Wait"), 0, 0.0, 10.0, 1, 0, true, true, false, 0) end
+            return
+        end
+        local f, p, e = l:call("get_Frame"), vec(v:call("get_position")), vec(m.jaw:call("get_Position")); local y = yawOf(quat(v:call("get_rotation"))); m.on, m.f = true, f; m.p, m.y = p, y; m.d = wrap(math.deg(math.atan(e[1] - p[1], e[3] - p[3])) - y)
+        le:call("changeMotion", m.k.bow[1], m.k.bow[2], f > 60.0 and 95.0 or 45.0, 12.0, 2, 1); L("CHECK gets on from %.1f m, %.0f degrees off, his frame %.0f, at %s", math.sqrt((e[1] - p[1]) ^ 2 + (e[3] - p[3]) ^ 2), m.d, f, n)
+    end
+    le:call("set_Speed", 1.3)
+end
+local function climb(v)                                  -- after them
+    local m = mount; local l = layer(v); if not m.on or not plays(l, BANK, 1000) then return end; local f = l:call("get_Frame"); local jp, jq = jawOf(m); local at, gq
+    if f >= 80.0 then local p, q = row(ON, (f - 80.0) / 2.0); at, gq = onto(m, jp, jq, p, q)
+    else
+        local function way(x) local i = math.max(0.0, math.min((x - 30.0) / 2.0, #LEAP - 1.001)); local k = math.floor(i); local a, c = LEAP[k + 1], LEAP[k + 2]; k = i - k; return { a[1] + (c[1] - a[1]) * k, a[2] + (c[2] - a[2]) * k, a[3] + (c[3] - a[3]) * k }, a[4] + (c[4] - a[4]) * k end
+        local p, y = way(f); local p0 = way(m.f); local mine = m.y + m.d * math.min(1.0, (f - m.f) / 8.0); local o = turned(yawed(m.y + m.d), { p[1] - p0[1], p[2], p[3] - p0[3] }); local g = { m.p[1] + o[1], m.p[2] + o[2], m.p[3] + o[3] }
+        local back = mul(jq, inverse({ JAW[4], JAW[5], JAW[6], JAW[7] })); local q = turned(back, { p[1] - JAW[1], p[2] - JAW[2], p[3] - JAW[3] }); local hq = mul(back, yawed(y)); local w = math.max(0.0, math.min(1.0, (f - UP) / (THERE - UP))); w = w * w * (3.0 - 2.0 * w)
+        at = { g[1] + (jp[1] + q[1] - g[1]) * w, g[2] + (jp[2] + q[2] - g[2]) * w, g[3] + (jp[3] + q[3] - g[3]) * w }
+        local her = yawOf(quat(m.e:call("get_rotation"))) + 180.0; gq = mul(yawed(mine + y + wrap(her - m.y - m.d) * w), mixed({ 0.0, 0.0, 0.0, 1.0 }, mul(yawed(-yawOf(hq)), hq), w))      -- his own turn in the air is 180: from before her he comes to look her way; from elsewhere what is missing comes on top
+    end
+    m.at, m.q = at, gq; v:call("set_position", Vector3f.new(at[1], at[2], at[3])); v:call("set_rotation", toQuat(gq))
+end
+local LETGO = 86.0                                       -- of 4000/1040: there he pushes off; the finishing hit comes at 88
+local function stab(v)                                   -- the end: on her back until he leaps off, then all is the game's
+    local x, l = leave, layer(v); x.n = (x.n or 0) + 1; local f = l:call("get_Frame")
+    if x.n > 200 or not plays(l, BANK, 1040) or f >= LETGO then if plays(l, BANK, 1040) or x.at then v:call("set_rotation", toQuat(yawed(yawOf(quat(v:call("get_rotation")))))) end; leave = nil; return end
+    local p, q = row(OFF, f / 2.0); local jp, jq = jawOf(x); local at, gq = onto(x, jp, jq, p, q); x.at = at; v:call("set_position", Vector3f.new(at[1], at[2], at[3])); v:call("set_rotation", toQuat(gq))
+end
 local function after()
     local v = getV(); if not v then if ride then over(nil, "no V") end; off = nil; return end
+    if mount then guarded("climb", climb, v); return end
+    if leave then local x = leave; guarded("stab", stab, v); if failed.stab and leave == x then leave = nil end; return end
     if ride and not ride.ending then
         local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", fly, dt) end
         if dt > 0.0 then guarded("ours", ours); for _, h in ipairs(STRIKES[ride.act] or {}) do if ride.f >= h[1] and ride.f <= h[2] then guarded("strike", strike, h[3]) end end end
         guarded("seat", seat, v)
+    elseif ride and ride.k.joint then guarded("seat", seat, v)
     elseif off or ride and ride.at then                  -- over to the game's place for him within 10 frames
         off = off or { n = 0.0, at = ride.at, q = ride.q, e = ride.e }; if ride then ride.at = nil end; off.n = off.n + 1.0; local k = off.n / 10.0
         local g, gq = vec(v:call("get_position")), quat(v:call("get_rotation")); if k >= 1.0 then v:call("set_rotation", toQuat(yawed(yawOf(gq)))); off = nil; return end
@@ -291,24 +375,65 @@ local function after()
 end
 re.on_pre_application_entry("UpdateBehavior", function()     -- the game's own steps find him upright
     if ride and not ride.ending then guarded("status", function() local v = getV(); if v then status(v) end end) end
+    if mount or leave then guarded("held", function() local v, x = getV(), mount or leave; if v then status(v, x.e); if x.at then v:call("set_rotation", toQuat(yawed(yawOf(quat(v:call("get_rotation")))))) end end end) end
+    if cap then guarded("cap", function() local v = getV(); cap.n = v and node(v):sub(1, 9) == "Checkmate" and 0 or cap.n + 1; if cap.n > 60 then cap = nil; if mount then mount = nil end end end) end
     if ride and ride.at and not ride.ending then guarded("upright", function() local v = getV(); if v then v:call("set_rotation", toQuat(yawed(yawOf(quat(ride.e:call("get_rotation")))))) end end) end
 end)
 re.on_pre_application_entry("UpdateMotion", function()
+    if mount or leave then
+        if guarded("pause", paused) == true then return end; local ok, v = pcall(getV); if not ok or not v then mount, leave, cap = nil, nil, nil
+        elseif mount then local fine = false; guarded("mounting", function() mounting(v); fine = true end); if not fine then mount = nil end
+        else guarded("held", status, v, leave.e) end
+        return
+    end
     if not ride then return end; local ok, v = pcall(getV); if not ok or not v then ride = nil; shared.riding, shared.ridden = false, nil; weaken(); return end
     if guarded("pause", paused) == true then ride.quiet = QUIET; return end
     local fine = false; guarded("step", function() step(v); fine = true end); if not fine and ride then over(v, "an error") end      -- broken: the game's ride goes on
 end)
-re.on_application_entry("UpdateMotion", function() if ride or off then guarded("after", after) end end)
+re.on_application_entry("UpdateMotion", function() if ride or off or mount or leave then guarded("after", after) end end)
 re.on_script_reset(function() pcall(weaken) end)
 
 -- Whether V rides at all the game draws by lot: its list (Pl0200CheckmateParameter.Dedicateds) can ask for a chance by the style rank, or for the last enemy alive, and else it is the plain finisher. With ours he always may: those two conditions go, for the Behemoth.
 -- And only with the book's button held (K, 2026-12-22): V Attack alone is the plain finisher, which kills it; none of the list's then. Held when V Attack goes down counts: the catch comes 13 to 18 frames later (his swing), later still after his warp to a far one.
 -- Offsets in DedicatedInfo: Last1 0x1d, Lottery (Nullable: there or not, then its value from 4 on) 0x3c
+local motions, holder                                    -- below
 local spared, meant, down = {}, false, false             -- meant: the book was held as V Attack went down
 re.on_pre_application_entry("UpdateBehavior", function()
-    if ride then meant = false; return end
+    if ride then meant = false; return end; if not holder and tune.queen then guarded("motions", function() if getV() then motions() end end) end
     guarded("meant", function() local v = getV(); local pad = v and v:call("get_padInput"); local on = pad and pad:get_field(b("buttonOnFlags")) or 0; local cane = on & CANE ~= 0; if cane and not down then meant = on & BOOK ~= 0 end; down = cane end)
 end)
+-- Another demon: V's state is told that it is the Behemoth. The entry for it in the game's list, the Behemoth's scene (the condition that asks which demon he holds), and the Behemoth's motions for him: the state asks for bank 4000, and that is the finish in the demon's own bank
+-- (PlayerV.setCheckmate gives him its bank); a bank of ours has the Behemoth's finish there
+local BANKFILE = "Animation/Player/pl0200/pl0200_UBW_Ride.motbank"
+motions = function()
+    if not holder then local x = sdk.create_resource("via.motion.MotionBankResource", BANKFILE); if not x then error("file not found: " .. BANKFILE) end; holder = x:add_ref():create_holder("via.motion.MotionBankResourceHolder"):add_ref() end; return holder
+end
+local AIRBORNE = 0x2000000                               -- TempStatus, as the game asks for its two scenes with the Queen
+local function prey(e)                                   -- can it be ridden
+    local n = e and e:get_type_definition():get_full_name(); if n == BEAST.name then return tune.enabled and BEAST end
+    return n == QUEEN.name and tune.queen and e:get_field(b("tempStatus")):read_qword(0x10) & AIRBORNE == 0 and QUEEN or nil
+end
+sdk.hook(sdk.find_type_definition("app.character.Character"):get_method("setDynamicMotionBank"), function(args)
+    if not cap then return end; guarded("bank", function() local v = getV(); if v and sdk.to_int64(args[2]) == v:get_address() then args[3] = sdk.to_ptr(motions():get_address()) end end)
+end, function(r) return r end)
+sdk.hook(sdk.find_type_definition("app.fsm2.character.CharacterCaughtTargetIDCheckCondition"):get_method("evaluate"), function(args)
+    local st = thread.get_hook_storage(); st.id = nil; if cap then st.id = num(sdk.to_managed_object(args[2]):get_field("EmID")) end
+end, function(r)
+    local st = thread.get_hook_storage(); if not st.id or not cap then return r end
+    if st.id == 12 then return sdk.to_ptr(1) elseif st.id == cap.id then return sdk.to_ptr(0) end; return r
+end)
+-- A capture costs a bar, the Behemoth too (K). Without one V doesn't strike at all, so the demon stays weakened: the game doesn't see the press
+local denied = false
+sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), function(args)
+    if ride or mount or leave or sdk.to_int64(args[4]) & 0xFFFFFFFF ~= CANE then return end
+    guarded("poor", function()
+        local pi, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF; local dn = pi:get_field(b("padButtonDown")); if bit == 0 or dn & bit == 0 then denied = false; return end
+        if pi:get_field(b("buttonOnFlags")) & BOOK == 0 then return end; local v = getV(); if not v or v:call("get_padInput"):get_address() ~= pi:get_address() then return end
+        local dt = v:call("get_devilTriggerGauge"); if dt >= BAR then return end
+        local near, e = shared.weakenedNear(v); if not near or not prey(e) then return end
+        if not denied then denied = true; shared.refuse(dt, 1) end; args[3] = sdk.to_ptr(0)      -- asked about no button at all: nothing to put back, and what the canes have put into the pad stays theirs
+    end)
+end, function(r) return r end)
 local function lots(list, on)
     for i = 0, list:call("get_Count") - 1 do
         local d = list:call("get_Item", i); if num(d:get_field("EnemyID")) == 12 then
@@ -320,20 +445,37 @@ local function lots(list, on)
     end
 end
 sdk.hook(sdk.find_type_definition("app.player.pl0200.Pl0200CheckmateParameter"):get_method("checkDedicated"), function(args)
-    local st = thread.get_hook_storage(); st.plain = false
+    local st = thread.get_hook_storage(); st.plain, st.k, st.pays = false, nil, nil
     guarded("lots", function()
-        local e = sdk.to_managed_object(args[4]); if not e or e:get_type_definition():get_full_name() ~= "app.Em0400" then return end
+        local e = sdk.to_managed_object(args[4]); local k = e and prey(e)
+        if k == QUEEN then
+            local v = getV(); local held = v and v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; if held & BOOK == 0 and not meant then return end
+            local list = sdk.to_managed_object(args[2]):get_field("Dedicateds"); for i = 0, list:call("get_Count") - 1 do local d = list:call("get_Item", i); if num(d:get_field("EnemyID")) == 12 then st.k, st.e, st.d = k, e:add_ref(), d; return end end
+        end
+        if not e or e:get_type_definition():get_full_name() ~= "app.Em0400" then return end
         lots(sdk.to_managed_object(args[2]):get_field("Dedicateds"), tune.enabled); if not tune.enabled then return end
-        local v = getV(); local held = v and v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; st.plain = held & BOOK == 0 and not meant
+        local v = getV(); local held = v and v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; st.plain = held & BOOK == 0 and not meant; st.pays = not st.plain
     end)
-end, function(r) return thread.get_hook_storage().plain and sdk.to_ptr(0) or r end)
+end, function(r)
+    local st = thread.get_hook_storage(); if st.k then
+        cap = { k = st.k, e = st.e, id = num(st.e:call("get_enemyID")), n = 0 }; mount, leave = nil, nil; guarded("price", function() getV():call("addDevilTriggerGauge", -BAR, 1, false) end); L("CHECK captured: %s", st.k.name); st.k = nil; return sdk.to_ptr(st.d:get_address())
+    end
+    if st.pays and sdk.to_int64(r) ~= 0 then guarded("price", function() getV():call("addDevilTriggerGauge", -BAR, 1, false) end) end
+    return st.plain and sdk.to_ptr(0) or r
+end)
 
 -- The state asks for the Behemoth's part: the loop begins the ride; what it asks for after that is ours to say, but for the finish
 sdk.hook(sdk.find_type_definition("app.character.Character"):get_method("setCaughtTargetMotion"), function(args)
-    if not tune.enabled then return end
+    if not tune.enabled and not cap then return end
     local skip = guarded("asked", function()
         local v = getV(); if not v or sdk.to_int64(args[2]) ~= v:get_address() then return false end
         local bank, id = sdk.to_int64(args[3]) & 0xFFFFFFFF, sdk.to_int64(args[4]) & 0xFFFFFFFF; if bank ~= BANK then return false end
+        if cap then
+            local e = v:call("get_catchTarget"); if not e then return true end; if id == ITS and not ride then wanted = true
+            elseif id == 40 then layer(e):call("changeMotion", cap.k.pain[1], cap.k.pain[2], 0.0, 10.0, 2, 1)
+            elseif id == 0 and not mount then local go = e:call("get_GameObject"):call("get_Transform"); mount = { n = 0, e = e:add_ref(), k = cap.k, hc = e:call("get_cachedHitController"):get_address(), jaw = go:call("getJointByName", cap.k.joint), root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root") } end
+            return true
+        end
         if id == ITS and not ride then wanted = true; return false end
         return ride ~= nil and not ride.ending and (id == ITS or SWINGS[id] == true)
     end)
@@ -360,7 +502,12 @@ end, function(r)
 end)
 -- V can be hurt, but nobody throws him off (K), and his own beast does him nothing
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
-    local st = thread.get_hook_storage(); st.none = false; if not ride then return end
+    local st = thread.get_hook_storage(); st.none = false; local x = ride or mount or leave; if not x then return end
+    if x.k.joint and sdk.to_int64(args[2]) == x.hc then     -- nobody else's hits do anything to the one he is on (K); his own finish does
+        st.none = guarded("hers", function() if ride then return true end; local v = getV(); local from = sdk.to_managed_object(args[3]):call("get_AttackHitController"); return not (v and from and from:get_address() == v:call("get_cachedHitController"):get_address()) end) == true
+        if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
+    end
+    if not ride then return end
     st.none = guarded("hit", function()
         local v = getV(); if not v then return end; local whom = sdk.to_int64(args[2])
         if whom ~= v:call("get_cachedHitController"):get_address() then
@@ -390,5 +537,9 @@ return function()
     if not imgui.tree_node("Behemoth ride") then return end
     local c, x = imgui.checkbox("V steers the Behemoth (off: the game's ride)", tune.enabled); if c then tune.enabled = x; save() end
     if shared.rideHints then shared.rideHints() end
+    c, x = imgui.checkbox("Capture an Empusa Queen (test): book held + V Attack on a weakened one", tune.queen); if c then tune.queen = x; save() end
+    for _, o in ipairs({ { "spot", "Where V stands:", { { "hips", "A hips" }, { "shoulders", "B shoulders" }, { "crest", "C crest" } } }, { "side", "Attack to the side:", { { "counter", "Counter" }, { "turn", "Turning attack" } } } }) do
+        imgui.text(o[2]); for _, y in ipairs(o[3]) do imgui.same_line(); if imgui.button((tune[o[1]] == y[1] and "> " or "") .. y[2]) then tune[o[1]] = y[1]; save() end end
+    end
     imgui.tree_pop()
 end

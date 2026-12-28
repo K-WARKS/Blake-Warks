@@ -93,8 +93,8 @@ local function weakenedNear(v)                           -- an enemy that V's ow
     for i = 0, list:call("get_Count") - 1 do
         local e = list:call("get_Item", i); local hc = e and e:call("get_cachedHitController")
         if hc and hc:call("isStateDying") then
-            local its = e:call("get_GameObject"):call("get_Transform"); if near(its:call("get_Position"), REACH) then return true end
-            for _, n in ipairs(BODY) do local j = its:call("getJointByName", n); if j and near(j:call("get_Position"), SKIN) then return true end end
+            local its = e:call("get_GameObject"):call("get_Transform"); if near(its:call("get_Position"), REACH) then return true, e end
+            for _, n in ipairs(BODY) do local j = its:call("getJointByName", n); if j and near(j:call("get_Position"), SKIN) then return true, e end end
         end
     end
     return false

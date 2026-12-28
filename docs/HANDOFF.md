@@ -1,7 +1,7 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-28, v0.41.2-alpha, on K's PC and as a full zip (`Unlimited-Blake-Works-0.41.2-alpha.zip`, in the `Unlimited Blake Works` folder beside the scratch folder; built from this repo, all 132 native files the same as in his game). Nothing in it waits for a test: since K's last run only the log lines and the sounds he didn't pick came out.
-**Next: demon capture** (item 1). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2026-12-28: v0.42.0-alpha (the first test of the demon capture) on K's PC, not run yet, script and one new motbank, no zip of it. Before that v0.41.2-alpha, on K's PC and as a full zip (`Unlimited-Blake-Works-0.41.2-alpha.zip`, in the `Unlimited Blake Works` folder beside the scratch folder; built from this repo, all 132 native files the same as in his game). Nothing in it waits for a test: since K's last run only the log lines and the sounds he didn't pick came out.
+**In progress: demon capture** (item 1). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -15,14 +15,15 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - **Shop and list of skills:** done; new entries are a table row (`src/menu.lua`).
 
 ## Next
-1. **Demon capture (K, 2026-12-28: "we should probably make it an Ability in the Skill List, probably purchasable too, expensively so").** Begin with the grill-me skill: nothing below under *Open* is decided.
+1. **Demon capture (K, 2026-12-28: "we should probably make it an Ability in the Skill List, probably purchasable too, expensively so").** **The grill is done, everything is decided: IDEAS, *Riding other strong enemies* (rounds 1 to 3, facts, how it is built).** Price 50000, name most likely "Capture", one ability for all, the Behemoth's ride needs it, too (without it the game's own). Order: Queen, Proto Angelo, Nobody, Judecca, Scissors, Lusachia and Baphomet.
+   - *Now:* K's run of v0.42.0. He picks where V stands and the attack to the side (both in the script menu). Then: jump and press, rush, tutorial boxes (`ride_hints.lua` shows nothing for her), the ability in the shop, V's lines; out go `src/spawn.lua`, the CHECK lines in `src/ride.lua`, the two choices.
+   - *Not tested by the stand-ins, for they can't know:* whether the state takes the Queen, whether she obeys while caught, how her death looks after the stab.
    - *There already:* book held + V Attack mounts a weakened Behemoth, V Attack alone kills it (K's input for all demons). `src/ride.lua` (its head explains it; `ACTS` is the table of its motions), `src/ride_camera.lua`, `src/ride_hints.lua`, `build/build_ride.py`; the choice between the two is the hook of `Pl0200CheckmateParameter.checkDedicated` in `ride.lua`, who counts as weakened near is `weakenedNear` in `src/cane_combo.lua`.
    - *Settled by K:* an Empusa Queen first, as a bare test. Wishes for later: a line of V's per demon as he mounts it; a Proto Angelo, V on its shoulder in Nightmare's ride pose, 10 % bigger while he rides.
    - *Facts:* IDEAS, *Riding other strong enemies* (what carries over, what doesn't: hits of our own per enemy, a state to stay in, V's pose) and the Queen's motions. Her files: kit `outride.tar`.
      An ability is a row in `SKILLS` of `src/menu.lua` with `page = ABILITIES` (id 919 on; `sold` = one of Vergil's to copy, `price`); `shared.skill(key)` asks for it. A picture or clip needs an entry in `build/build_menu.py` (page 22).
      V's dearest: Royal Fork, Domination, Get More Orbs 50000; Shadow / Griffon Vigor 2, Enemy Step 45000; Skewer 35000; Promotion, the first Vigors 20000.
      The game's own word for riding Nightmare is *Promotion*, a pawn's: *capture* is chess as well (and *en passant* a special one).
-   - *Open (for the grill):* one ability for all demons or one each; does the Behemoth's ride, free today, need it from then on (and what V Attack with the book does without it); price and name; which demons after the Queen; what a captured demon costs (the Behemoth: the first five seconds free, then DT), and its end (the game's finish kills it).
    - *Before a captured demon's attacks go to K,* compare what each shows with what it hits (Lessons): the Behemoth and Nightmare both had arms that hit nothing.
 
 ## Finishing touches, when K says so
@@ -40,6 +41,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 - Ideas of K's: Mirage Edge unlocked by beating a boss; flames for full DT Stinger; a line of his own for Roulette; a weapon carousel in V's HUD (only for show, V has no weapon system).
 
 ## Lessons
+- **In a hook of `checkButton` don't put the pad back if another of our hooks (the canes) does so, too:** their posts run one after the other, and the later one writes back what the earlier had changed. Asking for button 0 (`args[3]`) needs no putting back.
 - **Distance to an enemy is to its skin, not its root:** big ones reach metres behind it (Behemoth: tail tip 4.3 m). Measure to joints (`getJointByName`).
 - **Before saying a move hits what it shows:** its joints over time (`tools/joints.py`) beside the shapes and windows of its hits (kit `rc2.py`, `emtab.py`), and check *every* attack of the creature at once. The Behemoth's rampage had the faults of its other attacks and was only looked at when K asked.
 - **A hit that never counts:** the game forgets by the hit's *name* for `HitDisableTime`, whatever `SameAttackID` says (`HitController.isExistHitHistory`).
@@ -119,7 +121,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 4. Build: `python3 build/package.py ../w/build ../w/src13 ../w/pkg ../w/rszdmc5.json`. It puts `src/*.lua` and the poem table into one script and makes the zip. Voice bank:
    `docs/CANES.md`, Item 1. The kit's `ubw_art.tar` goes into `w/build/art`. After restoring the kit, copy into `src13`: out55, 59, 60, 61, `sh/outride`'s `em0400_behemoth.rcol.10` and `sh/out14/…/pl0200_override.motfsm2.31`, then `tools/unzst.py ../w/src13`; since v0.37 also the kit's `src13_nightmare.tar` (unpack into `w/`). Done in one go on 2026-12-28; `setup.sh <another folder>` puts the kit beside a workspace that is in use.
    For the script alone: kit `w_scripts/mk.py` (needs only `build/poems.lua` of `build.tgz`).
-5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_nightmare.py src/nightmare.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, `tools/test_arrive.py src/arrive.lua`, `tools/test_skewer.py src/skewer.lua`, `tools/test_airbook.py src/airbook.lua`, `tools/test_leap.py src/leap.lua`, `tools/test_air.py src/air.lua`, `tools/test_menu_blade.py src/menu_blade.lua`, the kit's `mock9.py <built script>`.
+5. Test before K does: `tools/test_book.py <built script>`, `tools/test_combo.py src/cane_combo.lua`, `tools/test_mirage.py src/mirage_edge.lua`, `tools/test_gambit.py src/gambit.lua`, `tools/test_nightmare.py src/nightmare.lua`, `tools/test_menu.py src/menu.lua`, `tools/test_controls.py src/controls.lua`, `tools/test_recall.py src/recall.lua`, `tools/test_quick.py src/quick.lua`, `tools/test_arrive.py src/arrive.lua`, `tools/test_skewer.py src/skewer.lua`, `tools/test_airbook.py src/airbook.lua`, `tools/test_leap.py src/leap.lua`, `tools/test_air.py src/air.lua`, `tools/test_menu_blade.py src/menu_blade.lua`, `tools/test_ride.py src/ride.lua`, `tools/test_capture.py src/ride.lua`, `tools/test_ride_camera.py src/ride_camera.lua`, `tools/test_ride_hints.py src/ride_hints.lua`, the kit's `mock9.py <built script>`.
 6. Deploy: one tar through `device_commit_files` (25 MB at most per file) into the scratch folder, unpacked over the game folder. The bridge can't delete or replace files there: `tar` fails on what exists, so unpack elsewhere in the shell's home and `cat` each file over the old one. Check the version line and
    the md5 there. Script only: K resets scripts. New or changed natives: the game must be restarted; say so.
 7. Read `<game>/re2_framework_log.txt` (grep `UBW`) and `<game>/reframework/data/unlimited_blake_works.json` (K's settings) yourself after his run.

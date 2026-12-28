@@ -29,11 +29,11 @@ local function place(c, pos, pog)                                               
         local p = r.e:call("get_position"); local q = r.e:call("get_rotation"); local yaw = math.atan(2.0 * (q.x * q.z + q.w * q.y), 1.0 - 2.0 * (q.x * q.x + q.y * q.y))
         if not cam then cam = { w = 0.0, away = tune.away, tilt = tune.tilt, floor = p.y, y = p.y } end
         if not r.air then cam.floor = p.y end; cam.y = to(cam.y, r.air and (cam.floor + p.y) / 2.0 or p.y, 1.0 - 0.85 ^ dt)     -- in the pounce only half of the height
-        cam.x, cam.z = p.x + AHEAD * math.sin(yaw), p.z + AHEAD * math.cos(yaw); cam.wide = r.act == "rampage" and 1.25 or 1.0
+        cam.x, cam.z = p.x + AHEAD * math.sin(yaw), p.z + AHEAD * math.cos(yaw); cam.sits = r.k.sits or SEAT; cam.wide = r.act == "rampage" and 1.25 or 1.0
     end
     cam.w = math.max(0.0, math.min(1.0, cam.w + (on and dt or -dt) / 40.0)); if cam.w <= 0.0 and not on then cam = nil; return end
     local dx, dz = pog[1] - pos[1], pog[3] - pos[3]; local n = math.sqrt(dx * dx + dz * dz); if n < 0.05 then return end; dx, dz = dx / n, dz / n
-    local low, top = { cam.x, cam.y + HEAD, cam.z }, { cam.x, cam.y + SEAT + tune.up, cam.z }; if top[2] > low[2] then local k = free(low, top); if k < 1.0 then top[2] = low[2] + (top[2] - low[2]) * k - 0.1 end end
+    local low, top = { cam.x, cam.y + HEAD, cam.z }, { cam.x, cam.y + cam.sits + tune.up, cam.z }; if top[2] > low[2] then local k = free(low, top); if k < 1.0 then top[2] = low[2] + (top[2] - low[2]) * k - 0.1 end end
     local far, open, tilt = tune.away * cam.wide + NEAR, 0.0, tune.tilt                                                    -- a wall behind: closer, as steep; a low roof: flatter
     for _, k in ipairs({ 1.0, 0.5, 0.0 }) do
         local t = math.rad(tune.tilt * k); local s, u = math.cos(t), math.sin(t); local x = far * free(top, { top[1] - dx * s * far, top[2] + u * far, top[3] - dz * s * far })

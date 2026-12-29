@@ -4,7 +4,7 @@ local tune = state.ride or {}; state.ride = tune
 if tune.hints == nil then tune.hints = true end
 tune.hints_x, tune.hints_y = nil, nil
 local ENTRIES = { 29, 35 }                               -- app.menu.TutorialCommand: AutoMode, DemonDante2
-local STICK, CANE, LOCK, JUMP = "<ICON ACT_LS>", "<ICON ACT_BtnR>", "<ICON ACT_RB>", "<ICON ACT_BtnD>"       -- the game's names for them, as in its own texts
+local STICK, CANE, LOCK, JUMP, BOOK = "<ICON ACT_LS>", "<ICON ACT_BtnR>", "<ICON ACT_RB>", "<ICON ACT_BtnD>", "<ICON ACT_RT>"       -- the game's names for them, as in its own texts
 local HELD = 0x10                                        -- lock-on, PadInput
 -- The Queen's are K's own words (2026-12-28), and the pattern for all others: "<DEMON> <what became of it>", how to steer and to end it; ATTACK; with lock-on the special ones, "<input>: <name>"; spaces around the "+"; no full stops, as in all the game's hints
 local MORE, COST = "\r\nHold " .. LOCK .. " for additional attack options", "\r\nConsumes 1 stock of DT Gauge when performed"
@@ -15,7 +15,7 @@ local PAGES = { ["app.Em0400"] = {                       -- after K's pattern, r
     free = { { "EMPUSA QUEEN DETHRONED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish her" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. " to the sides\r\nHold " .. CANE .. " to grab and devour a demon" } },
     lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Queen's Leap\r\n" .. STICK .. " back + " .. CANE .. ": Inverse Impale" }, { "ROYAL RUSHDOWN", STICK .. " back to forward + " .. CANE .. ", hold to extend" .. COST } },
 }, ["app.Em0601"] = {                                    -- a draft after K's pattern; his to change
-    free = { { "PROTO ANGELO CONSCRIPTED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish him" .. MORE }, { "ATTACK", CANE .. " to attack, also out of a dash\r\nHold " .. CANE .. " to guard and counter" } },
+    free = { { "PROTO ANGELO CONSCRIPTED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish him" .. MORE }, { "ATTACK", CANE .. " to attack, also out of a dash\r\nHold " .. BOOK .. " to guard and counter" } },
     lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Vanguard\r\n" .. STICK .. " back + " .. CANE .. ": High Treason" }, { "DEATH MARCH", STICK .. " back to forward + " .. CANE .. ", hold to extend" .. COST } },
 } }
 local function pagesOf(r) return PAGES[r.k.name or "app.Em0400"] end

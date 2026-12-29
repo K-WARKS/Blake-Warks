@@ -3,7 +3,7 @@ usage: python3 build/build_ride.py <folder with the extracted natives/> <out fol
 Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_soldier.rcol, em0601_proto_angelo.rcol, the Behemoth's em0400_Todome.motlist V's pl0200_basic.motlist, the finishes em0600_Todome.motlist (Angelos) and pl0300_Todome.motlist (Vergil).
 42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 48 (the rampage): both, the body from hip to head; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
 import math, struct, sys
-from build_motions import motlist
+from build_motions import motlist, motion_bank
 from chariot import chariot
 from build_sword_colours import native, write
 PATH, OURS = 'Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol', 'Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol'
@@ -62,6 +62,9 @@ def proto(d):
             if struct.unpack_from('<i', d, o + 72)[0] == CONTINUOUS: r, = struct.unpack_from('<f', d, o + PAR + 12); assert .2 < r < .6; struct.pack_into('<f', d, o + PAR + 12, r * BROAD); blades += 1
     assert blades == 9; return bytes(d)
 
+# The Scudo Angelo's attacks and moves for the Proto Angelo, who has the same joints: the game's own lists, by their paths, under numbers that he has none of
+SCUDO, LISTS = 'Animation/Enemy/em0601/em0601_UBW_Scudo.motbank', [('Animation/Enemy/em0600/motlist/em0600_%s.motlist' % n, i) for n, i in (('Attack', 193), ('Move', 194))]
+
 if __name__ == '__main__':
     src, out = sys.argv[1:3]; write(out, OURS, '.10', ride(open(native(src, PATH, '.10'), 'rb').read()))
     write(out, HERS, '.10', queen(open(native(src, QUEEN, '.10'), 'rb').read()))
@@ -69,3 +72,4 @@ if __name__ == '__main__':
     finish, basic = 'Animation/%s_Todome.motlist', 'Animation/Player/pl0200/motlist/pl0200_basic.motlist'      # V on the back of other demons, and into a Proto Angelo
     lists = [motlist(native(src, p, '.85'))[2] for p in (finish % 'Enemy/em0400/motlist/em0400', basic, finish % 'Enemy/em0600/motlist/em0600', finish % 'Player/pl0300/motlist/pl0300')]
     write(out, 'Animation/Player/pl0200/motlist/pl0200_UBW_Ride.motlist', '.85', bytes(chariot(*lists)[0]))
+    write(out, SCUDO, '.1', bytes(motion_bank(LISTS)))

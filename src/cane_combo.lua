@@ -37,8 +37,8 @@ local function guarded(what, f, ...)
 end
 
 local bank, last, at, active = nil, nil, 0.0, nil       -- our motion bank; V's motion and its frame one frame ago; the hit being played
-local function made()                                    -- our list as a bank, a new one for each body
-    local r = sdk.create_resource("via.motion.MotionBankResource", PATH); if not r then error("file not found: " .. PATH) end
+local function made(path)                                -- our list as a bank, a new one for each body (path: another one than ours)
+    path = path or PATH; local r = sdk.create_resource("via.motion.MotionBankResource", path); if not r then error("file not found: " .. path) end
     local h = r:add_ref():create_holder("via.motion.MotionBankResourceHolder"):add_ref()
     local x = sdk.create_instance("via.motion.DynamicMotionBank"):add_ref(); x:call("set_MotionBank", h); return x
 end

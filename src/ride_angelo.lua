@@ -25,11 +25,11 @@ local WINDOW, SHUT = 23.0, 30.0                          -- ticks: the sword's w
 local LOCK, FULL = 0x10, 0.85                            -- PadInput: lock-on; from where the stick is all the way
 local LAPS = 240.0                                       -- the longest charge, four laps nearly
 local WHOOSH, TIPS, SHOUT, YELL = 3113803639, 2104489163, 1508670323, 168337316      -- SND_MOT_EM0601_FX_WOOSH3, _FX_WOOSH_TIPS, _VO_ATTACK_MID, _VO_ATTACK_BIG
-local CHAIN = { slash = "sweep", cut = "sweep", launch = "sweep", upcut = "sweep", heave = "sweep", sweep = "overhead", mend = "overhead", sweepB = "overhead", sweepF = "overhead", punch = "slash", swing1 = "swing2", swing2 = "swing3", swing3 = "swing4", swing4 = "sweepF", ebb = "overhead", wane = "sweep" }
+local CHAIN = { slash = "sweep", cut = "sweep", launch = "sweep", upcut = "sweep", heave = "sweep", sweep = "overhead", mend = "overhead", mend1 = "overhead", sweepB = "overhead", sweepF = "overhead", punch = "slash", swing1 = "swing2", swing2 = "swing3", swing3 = "swing4", swing4 = "sweepF", wane = "sweep" }
 -- V Attack after the slash's pause: the flurry. The pause is in the slash itself: the sword goes up over his shoulder after the hit and stands still from 88 of the motion on, a third of a second after it (K). Before that V Attack is the sweep, as ever, and it begins at 88, too; until 0.87 s after the hit it is the flurry (frames of the act)
 local PAUSE = { slash = { 72.0, 114.0 }, cut = { 34.0, 76.0 } }
 -- Back + V Attack in the middle of his combo, or after a launcher: the launcher from its last wind-up on, 0.3 s to the hit; from the stand it is 1.0. Until which frame of each: later he stands too far from that pose
-local QUICK = { slash = 130.0, cut = 92.0, sweep = 90.0, sweepB = 70.0, sweepF = 78.0, mend = 54.0, ebb = 16.0, wane = 40.0, swing1 = 1e9, swing2 = 1e9, swing3 = 1e9, swing4 = 1e9, launch = 180.0, upcut = 110.0, heave = 126.0, punch = 75.0 }
+local QUICK = { slash = 130.0, cut = 92.0, sweep = 90.0, sweepB = 70.0, sweepF = 78.0, mend = 54.0, mend1 = 50.0, ebb = 16.0, ebb3 = 54.0, wane = 40.0, swing1 = 1e9, swing2 = 1e9, swing3 = 1e9, swing4 = 1e9, launch = 180.0, upcut = 110.0, heave = 126.0, punch = 75.0 }
 
 shared.mounts = shared.mounts or {}
 shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, takes = true, locks = true, evades = true, haste = 1.3, smooth = true, buffer = 45.0, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
@@ -59,14 +59,17 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     slash     = { 20, 0, from = 16.0, aims = 34.0, strides = SLASHWAY, free = 72.0, links = 114.0, settles = 254.0, next = "idle", hits = true, ease = 24.0 },
     -- The sweep's arc runs on until 50 or so, long after the overhead may follow: the stick waits for it (`walks`; K, v0.54.0: walking back cut it short)
     sweep     = { 20, 10, aims = 26.0, free = 38.0, walks = 56.0, links = 120.0, settles = 148.0, next = "idle", hits = true },
-    overhead  = { 20, 15, aims = 80.0, free = 140.0, settles = 208.0, next = "idle", hits = true },
-    -- The flurry: slash, pause, then a swing for each tap (K). The Scudo's "Berserker" combo, which he goes into as if it were his own; each runs to where the next begins, to the centimetre. Whoever stops tapping gets the way back of his sweep (`mend`, `ebb`), and out of that a tap is the overhead: it ends the flurry after any swing. After the fourth the sweep and the overhead
-    -- `trail`: the Scudo's track asks for effect 0-0, on him the trail he has before his desperate mode; his own swings have 0-5 in it (red, twice as bright). So that one, over the same frames
-    swing1    = { BLOWS, 105, aims = 22.0, free = 48.0, walks = 1e9, settles = 48.0, next = "mend", hits = true, soft = 12.0, ease = 14.0, trail = { 20, 35 }, rings = { { 19, WHOOSH }, { 19, TIPS }, { 19, SHOUT } } },
+    -- `fits`: he goes into it out of the way back of the sweep, and that goes the way of its own wind-up: the frame of the one that is the pose of the other (kit fit.py). From its first frame at any time the tip of the sword leapt back by up to 2.2 m (K: "stutter")
+    overhead  = { 20, 15, fits = { [10] = { { 38, 0 }, { 40, 3 }, { 44, 6 }, { 48, 8 }, { 54, 10 }, { 62, 12 }, { 70, 13 }, { 78, 18 }, { 82, 5 }, { 90, 0 } } }, aims = 80.0, free = 140.0, settles = 208.0, next = "idle", hits = true },
+    -- The flurry: slash, pause, then a swing for each tap (K). The Scudo's "Berserker" combo, which he goes into as if it were his own; each runs to where the next begins, to the centimetre. Whoever stops tapping gets the way back of his sweep. After the first swing (`mend1`) a tap out of that is the overhead, whose pose he has then; after the second and third (`ebb`, `ebb3`) none: he'd have to go too far back for it (K). After the fourth the sweep and the overhead
+    -- `trail`: from when to when the sword draws it, as in the Scudo's track (HIM.marks)
+    swing1    = { BLOWS, 105, aims = 22.0, free = 48.0, walks = 1e9, settles = 48.0, next = "mend1", hits = true, soft = 12.0, ease = 10.0, trail = { 20, 35 }, rings = { { 19, WHOOSH }, { 19, TIPS }, { 19, SHOUT } } },
     swing2    = { BLOWS, 106, aims = 16.0, free = 34.0, walks = 1e9, settles = 34.0, next = "ebb", hits = true, soft = 4.0, ease = 14.0, trail = { 15, 25 }, rings = { { 15, WHOOSH }, { 15, TIPS } } },
-    swing3    = { BLOWS, 107, aims = 10.0, strides = THIRD, free = 31.0, walks = 1e9, settles = 31.0, next = "mend", hits = true, soft = 4.0, ease = 14.0, trail = { 10, 20 }, rings = { { 7, WHOOSH }, { 7, TIPS }, { 7, SHOUT } } },
+    swing3    = { BLOWS, 107, aims = 10.0, strides = THIRD, free = 31.0, walks = 1e9, settles = 31.0, next = "ebb3", hits = true, soft = 4.0, ease = 14.0, trail = { 10, 20 }, rings = { { 7, WHOOSH }, { 7, TIPS }, { 7, SHOUT } } },
     swing4    = { BLOWS, 108, aims = 42.0, strides = FOURTH, free = 59.0, walks = 1e9, settles = 68.0, next = "wane", hits = true, soft = 4.0, ease = 14.0, trail = { 43, 57 }, rings = { { 39, WHOOSH }, { 39, TIPS }, { 39, YELL } } },
-    ebb       = { 20, 10, from = 74.0, free = 4.0, walks = 18.0, links = 46.0, settles = 74.0, next = "idle", soft = 14.0 },
+    mend1     = { 20, 10, from = 40.0, free = 13.0, walks = 20.0, links = 80.0, settles = 108.0, next = "idle", soft = 10.0 },      -- a tap waits until he has come over from the swing: the game blends out of one motion only
+    ebb       = { 20, 10, from = 74.0, free = 14.0, walks = 18.0, settles = 74.0, next = "idle", soft = 14.0 },
+    ebb3      = { 20, 10, from = 36.0, free = 40.0, walks = 40.0, settles = 112.0, next = "idle", soft = 14.0 },
     wane      = { 20, 0, from = 142.0, free = 4.0, walks = 18.0, links = 40.0, settles = 112.0, next = "idle", soft = 14.0, ease = 24.0 },
     sweepF    = { 20, 10, from = 12.0, aims = 14.0, free = 26.0, walks = 44.0, links = 108.0, settles = 136.0, next = "idle", hits = true, soft = 12.0 },
     heave     = { 20, 5, from = 54.0, aims = 20.0, ahead = true, strides = UPWAY, free = 68.0, links = 151.0, settles = 254.0, next = "idle", hits = true, soft = 14.0, ease = 24.0 },
@@ -152,32 +155,44 @@ function HIM.status(e, ride)
     local t = e:get_field("<tempProtoStatus>k__BackingField"); if not t then return end; t:write_qword(0x10, t:read_qword(0x10) | 0x400)
     if not e:get_field("EffectSwordAura") then ride.lit = nil elseif not ride.lit then ride.lit = ride.t elseif ride.lit >= 0.0 and ride.t - ride.lit > 45.0 then ride.lit = -1.0; comp(e, "via.wwise.WwiseContainer"):call("stopTriggered(System.UInt32, System.Single)", FIRE, 0.4) end
 end
--- What a motion doesn't bring along, or brings along wrong (every frame, after what he does next is decided; f: its frame): the trail of the Scudo's swings, and the sign that the pause is over: the glint he has for his command to the Scudos (effect 1-1, at his left hand, which is at the hilt then), with its sound
--- `disableVFXTriggerTrack`: the field alone. Its setter ends all effects he has, the fire on his sword among them
-local tune = state.ride or {}; state.ride = tune; if tune.sign == nil then tune.sign = 1 end
-local GLINT = 2439359924                                 -- SND_MOT_EM0601_FX_SIGNAL_SEND
+-- What a motion doesn't bring along, or brings along wrong (every frame, after what he does next is decided; f: its frame).
+-- The glint he has for his command to the Scudos (effect 1-1, at his left hand, which is at the hilt then), with its sound: the slash's pause is over (K: "awesome").
+-- The trail of his sword. The game has two, 0-0 (magenta) and in his desperate mode 0-5 (orange), both of them only a fifth to a quarter opaque (K: "barely there", and orange doesn't suit him). So theirs is left out and ours drawn over the same frames: one of the two in a colour of ours, several times over. For the Scudo's motions, whose tracks ask by another way, `disableVFXTriggerTrack`: the field alone, its setter ends all effects he has, the fire on his sword among them
+local tune = state.ride or {}; state.ride = tune; tune.sign = nil; if not tune.trail then tune.trail = 1 end; if not tune.layers then tune.layers = 4 end
+local GLINT, REQUEST = 2439359924, "requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)"      -- SND_MOT_EM0601_FX_SIGNAL_SEND
+local TRAILS = { [0] = { 58, 70 }, [5] = { 73, 87 }, [10] = { 20, 40 }, [15] = { 80, 95 }, [32] = { 40, 53 }, [42] = { 55, 75 } }      -- his own motions, by their tracks
+local HUES = { { 0, { 0.65, 0.45, 0.9 } }, { 0 }, { 5, { 1.0, 0.15, 0.2 } }, { 5 } }      -- which of the two, and what it is multiplied by
+local his, ours = nil, false                             -- his effect manager; inside our own request
 function HIM.marks(ride, a, f)
-    local t = a.trail; local oem = comp(ride.e, "via.effect.script.ObjectEffectManager"); local mute = t ~= nil; if (ride.mute or false) ~= mute then ride.mute = mute; oem:set_field("disableVFXTriggerTrack", mute) end
-    local own = ride.trail; if own and (own.of ~= ride.since or f and f >= t[2]) then ride.trail = nil; own.c:call("finishAll") end
-    if t and f and f >= t[1] and f < t[2] and ride.trailed ~= ride.since then ride.trailed = ride.since; local c = oem:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 0, 5, -1); if c then ride.trail = { of = ride.since, c = c:add_ref() } end end
-    local p = PAUSE[ride.act]; if p and ride.f >= p[1] and ride.f < p[2] and ride.signed ~= ride.since then
-        ride.signed = ride.since; if tune.sign < 3 then oem:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 1, 1, -1) end; if tune.sign == 1 then comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", GLINT) end
+    local t = a.trail or a[1] == 20 and TRAILS[a[2]] or nil; local oem = comp(ride.e, "via.effect.script.ObjectEffectManager"); his = oem:get_address()
+    local mute = a.trail ~= nil; if (ride.mute or false) ~= mute then ride.mute = mute; oem:set_field("disableVFXTriggerTrack", mute) end
+    local own = ride.trail; if own and (own.of ~= ride.since or f and f >= own.till) then ride.trail = nil; for _, c in ipairs(own) do c:call("finishAll") end end
+    if t and f and f >= t[1] and f < t[2] and ride.trailed ~= ride.since then
+        ride.trailed = ride.since; local h, key = HUES[tune.trail] or HUES[1], ride.e:call("get_GameObject"):get_address(); local new, was = { of = ride.since, till = t[2] }, shared.tinted[key]; ours, shared.tinted[key] = true, h[2]
+        local ok, e = pcall(function() for _ = 1, tune.layers do local c = oem:call(REQUEST, 0, h[1], -1); if c then new[#new + 1] = c:add_ref() end end end); ours, shared.tinted[key] = false, was; ride.trail = new; if not ok then error(e) end
     end
+    local p = PAUSE[ride.act]; if p and ride.f >= p[1] and ride.f < p[2] and ride.signed ~= ride.since then ride.signed = ride.since; oem:call(REQUEST, 1, 1, -1); comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", GLINT) end
 end
-function shared.angeloMenu() local c, x = imgui.combo("Proto Angelo: when the flurry may follow", tune.sign, { "a glint and its sound", "the glint alone", "nothing" }); if c then tune.sign = x; save() end end
-function HIM.ends(e) pcall(function() comp(e, "via.effect.script.ObjectEffectManager"):set_field("disableVFXTriggerTrack", false) end); local m = e:call("get_cachedMotion"); if m then m:call("set_PlaySpeed", 1.0) end end      -- the execution runs in step with V's
+sdk.hook(sdk.find_type_definition("via.effect.script.ObjectEffectManager"):get_method("requestEffectFromFsmOrSequence"), function(args)      -- the game's own trail; who asks for it doesn't look at what it gets (VFXLevelTriggerController.processSequenceLevel)
+    local st = thread.get_hook_storage(); st.trail = false; if not his or ours or sdk.to_int64(args[2]) ~= his or sdk.to_int64(args[3]) & 0xFFFFFFFF ~= 0 then return end
+    local n = sdk.to_int64(args[4]) & 0xFFFFFFFF; if n == 0 or n == 5 then st.trail = true; return sdk.PreHookResult.SKIP_ORIGINAL end
+end, function(r) local st = thread.get_hook_storage(); if st.trail then st.trail = false; return sdk.to_ptr(0) end; return r end)
+function shared.angeloMenu()
+    local c, x = imgui.combo("Proto Angelo: trail of the sword", tune.trail, { "violet, like the glint", "magenta, his own before his desperate mode", "crimson", "orange, as until now" }); if c then tune.trail = x; save() end
+    c, x = imgui.slider_int("how strong", tune.layers, 1, 10); if c then tune.layers = x; save() end
+end
+function HIM.ends(e) his = nil; pcall(function() comp(e, "via.effect.script.ObjectEffectManager"):set_field("disableVFXTriggerTrack", false) end); local m = e:call("get_cachedMotion"); if m then m:call("set_PlaySpeed", 1.0) end end      -- the execution runs in step with V's
 -- What V Attack goes on with: the next of the combo, as long as it lasts (`links`); after a launcher also for one who has gone a step or two to stand right under them
 local ONFOOT = { idle = true, walk = true, run = true, halt = true, windup = true, stop = true, march = true, retreat = true, sideR = true, sideL = true }
 local function follows(ride, h)
     local act, l = ride.act, ride.linked; local p, t = PAUSE[act], ride.tap
-    if p and t and t[1] == act then      -- CHECK: how long he waited
-        local late = t[2] >= p[1] and t[2] <= p[2] and h.has(BLOWS, 105); log.info(string.format("[UBW ride] CHECK tapped %.2f s after the slash's hit: %s", (t[2] - p[1] + 26.0) / HIM.haste / 60.0, late and "the flurry" or "the sweep")); if late then return "swing1" end
-    end if CHAIN[act] then return ride.f <= (HIM.acts[act].links or 1e9) and CHAIN[act] or "slash" end
+    if p and t and t[1] == act and t[2] >= p[1] and t[2] <= p[2] and h.has(BLOWS, 105) then return "swing1" end
+    if CHAIN[act] then return ride.f <= (HIM.acts[act].links or 1e9) and CHAIN[act] or "slash" end
     return l and ONFOOT[act] and ride.t <= l[2] and CHAIN[l[1]] or "slash"
 end
 -- which of them a press is: x, by where the stick points
 function HIM.pick(h, ride, v, x)
-    local act = ride.act; if x == "charge" then ride.turned = nil; return (act == "slash" or act == "cut") and "goadS" or (act == "reap" or act == "mend") and "goadR" or "goad" end
+    local act = ride.act; if x == "charge" then ride.turned = nil; return (act == "slash" or act == "cut") and "goadS" or (act == "reap" or act == "mend" or act == "mend1") and "goadR" or "goad" end
     if (x == "strike" or x == "back") and (act == "evadeB" or act == "lower" and ride.slid) or x == "strike" and (act == "guard" or act == "ward") then return "spin" end      -- the stick is still back from the dodge: that isn't the launcher (K)
     if x == "counterR" then return "turnR" elseif x == "counterL" then return "turnL" elseif x == "back" then return ride.f <= (QUICK[act] or -1.0) and "heave" or "launch" end
     local fresh = act == "windup" and ride.f < 12.0      -- the stick pushed for this press: he has hardly set off
@@ -201,7 +216,7 @@ function HIM.special(h, ride, v, a, l, yaw, rel)
         local to = "evade" .. ride.dodge[1]; ride.dodge = nil; if to == "evadeB" or h.has(MOVES, 60) then ride.press, ride.struck = nil, nil; set(to, 9.0); return true end
     end
     if act == "evadeB" and wards and f >= 60.0 then if back then ride.act, ride.f, ride.since = "slide", 0.0, ride.t else set("guard", 12.0) end; return true      -- the same motion, on
-    elseif wards and not SHIELD[act] and (ride.f >= a.free or a.hits and (ride.warded or 0.0) > (ride.since or 0.0) and not PAID[act] and not blow and (not own or f < own[1][1])) then ride.press = nil; ride.met, ride.won, ride.paid, ride.count = {}, nil, nil, 0; ride.open = ride.t >= (ride.shut or 0.0) and ride.t + WINDOW or nil; set("ward", 10.0); return true end
+    elseif wards and not SHIELD[act] and (ride.f >= a.free or a.hits and (ride.warded or 0.0) > (ride.since or 0.0) and not PAID[act] and not blow and (not own or f < own[1][1])) then ride.press = nil; ride.met, ride.won, ride.paid = {}, nil, nil; ride.open = ride.t >= (ride.shut or 0.0) and ride.t + WINDOW or nil; set("ward", 10.0); return true end
     if not on then ride.strikes = false elseif ride.strikes and act == "slash" and ride.held >= HELD and f >= 40.0 and f <= 54.0 then ride.strikes, ride.press = false, nil; set("hammer", 8.0); return true end
     if (act == "launch" or act == "upcut" or act == "heave") and ride.f >= a.free then ride.linked = { act, ride.t + (a.links - ride.f) / HIM.haste } end; if act ~= "slam" then ride.onto = nil end
     if act ~= "evadeB" and act ~= "lower" then ride.slid = nil elseif act == "evadeB" then ride.slid = true end

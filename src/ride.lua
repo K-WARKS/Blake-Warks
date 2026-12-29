@@ -245,16 +245,18 @@ end
 
 local function set(name, lerp)
     local a = ACTS[name]; local l = layer(ride.e); local p, y = ride.e:call("get_position"), yawOf(quat(ride.e:call("get_rotation")))
-    local was = ACTS[ride.act]; if (a.round and was.round or a.runs and was.runs) and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
+    local was, at = ACTS[ride.act], a.from; local fit = a.fits and plays(l, was[1], was[2]) and a.fits[was[2]]
+    if fit then local f = l:call("get_Frame"); at = fit[#fit][2]; for i = #fit, 2, -1 do if f < fit[i][1] then local p, q = fit[i - 1], fit[i]; at = p[2] + (q[2] - p[2]) * math.max(0.0, f - p[1]) / (q[1] - p[1]) end end end      -- where its own way is the pose he has now
+    if (a.round and was.round or a.runs and was.runs) and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
     if name ~= ride.act or not a.loops and (a.again or a.hits and ride.k.pick) then      -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame; the Proto Angelo's until v0.58.0)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
         if a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
         local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
         if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]) end end
-        ride.act, ride.f, ride.rung, ride.since = name, 0.0, 0, ride.t; ride.from = y; if not a.flies then ride.air = nil end
+        ride.act, ride.f, ride.rung, ride.since = name, fit and at - (a.from or 0.0) or 0.0, 0, ride.t; ride.from = y; if not a.flies then ride.air = nil end
     end
     if a.soft then lerp = math.max(lerp or 10.0, a.soft) end; if a.blend or ride.was then lerp = math.max(lerp or 10.0, a.blend or ride.was) end; ride.was = a.blend      -- her weakened pose is far from all others
-    ride.lerp = lerp or 10.0; l:call("changeMotion", a[1], a[2], a.from or name == "idle" and not ride.k.joint and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
+    ride.lerp = lerp or 10.0; l:call("changeMotion", a[1], a[2], at or name == "idle" and not ride.k.joint and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
 end
 -- the stick as a way in the world: how far, and which way (degrees), from the camera
 local function stick(pad)
@@ -529,7 +531,7 @@ local function step(v)
         abide(l)
     elseif ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return
     elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
-    if ride.bounced then guarded("bounce", helps.bounce, v) end; if ride.watched and ride.t >= ride.watched[1].till then helps.names() end
+    if ride.bounced then guarded("bounce", helps.bounce, v) end
     input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint then aim(v, dt) end; if k.haste then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", haste()) end
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
         local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
@@ -893,21 +895,16 @@ function helps.met(v, from)
     if shot then local can = m:call("get_isDamageReflect"); if can then m:call("setReflect", v) end; L("CHECK perfect parry, a shot: %s, thrown back: %s", t:get_full_name(), tostring(can)) end
     ride.bounced = ride.bounced or {}; ride.bounced[#ride.bounced + 1] = { m = m:add_ref(), hc = from:add_ref(), name = t:get_full_name(), shot = shot }
 end
-function helps.now(m) local ok, s = pcall(node, m); return ok and s or "?" end
-function helps.names()                                   -- CHECK: everyone one parry has bounced, each with what he was doing and what he does now
-    local list, more = ride.watched, {}; ride.watched = nil
-    for _, w in ipairs(list) do if ride.t >= w.till then L("CHECK perfect parry, number %d in it: %s, %s > %s", w.no, w.name, w.was, helps.now(w.m)) else more[#more + 1] = w end end; ride.watched = more[1] and more or nil
-end
 local function halt(m, w) m:call("get_cachedWorkRate"):call("setHitStop(app.HitStopData.Work, System.Boolean)", w, true) end
 function helps.bounce(v)
     local list = ride.bounced; if not list then return end; ride.bounced = nil
-    if not ride.paid then ride.paid = true; local was = v:call("get_devilTriggerGauge"); v:call("addDevilTriggerGauge", BAR, 1, false); comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", CLANG); L("CHECK perfect parry at %.0f of the way up, DT %.0f > %.0f", layer(ride.e):call("get_Frame"), was, v:call("get_devilTriggerGauge")) end
+    if not ride.paid then ride.paid = true; v:call("addDevilTriggerGauge", BAR, 1, false); comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", CLANG) end
     local w; guarded("his stop", function() w = ride.e:call("get_cachedHitController"):call("getHitStopData", 0); if w then halt(ride.e, w) end end)      -- the game's own stop for a parry that is won
     for _, x in ipairs(list) do if not x.shot then
-        local was = helps.now(x.m); if LOSES[x.name] or x.name:find("^app%.Em5") or x.name:find("%.em5") then
+        if LOSES[x.name] or x.name:find("^app%.Em5") or x.name:find("%.em5") then
             local d = sdk.create_instance("app.HitController.ParryData"):add_ref(); d:call("set_opponentHitController", v:call("get_cachedHitController")); guarded("lose", function() x.m:call("setParryAction", 2, d) end)
         else guarded("stagger", function() x.m:call(GOTO, sdk.create_managed_string((SINGULAR[x.name] and "Damage." or "Damages.") .. "DamageStandL"), 0, 0.0, 2.0, 1, 0, true, true, false, 0) end) end
-        if w then guarded("its stop", halt, x.m, w) end; ride.count = (ride.count or 0) + 1; ride.watched = ride.watched or {}; ride.watched[#ride.watched + 1] = { m = x.m, name = x.name, was = was, no = ride.count, till = ride.t + 3.0 }
+        if w then guarded("its stop", halt, x.m, w) end
     end end
 end
 end)()      -- a function of its own: this file is at Lua's limit of 200 locals

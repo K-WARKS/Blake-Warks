@@ -27,11 +27,12 @@ local ACTS = {
     left      = { 20, 114, speed = 1.2, free = 108.0, next = "rush", goes = true, fast = true, held = true },
     stop      = { 20, 115, speed = 1.2, free = 45.0, next = "idle" },
     crash     = { 20, 103, free = 70.0, next = "idle" },
-    tongues   = { 20, 10, turns = 1.0, till = 113.0, free = 130.0, again = 196.0, next = "idle", hits = true },
+    -- `aims`: until then it turns to the target, as the others do (K, of the Queen: she didn't, and hit nothing); without one, to where the stick points
+    tongues   = { 20, 10, aims = 86.0, most = 1.2, free = 130.0, again = 196.0, next = "idle", hits = true },
     sweepR    = { 20, 20, free = 115.0, again = 140.0, next = "idle", hits = true },
     sweepL    = { 20, 21, free = 115.0, again = 140.0, next = "idle", hits = true },
     back      = { 20, 30, free = 150.0, again = 212.0, next = "idle", hits = true },
-    pounce    = { 20, 40, turns = 1.0, till = 67.0, free = 999.0, next = "fall", hits = true, flies = true },
+    pounce    = { 20, 40, aims = 66.0, most = 2.0, leaps = true, free = 999.0, next = "fall", hits = true, flies = true },
     fall      = { 20, 41, free = 999.0, loops = true, hits = true, flies = true },
     landing   = { 20, 42, free = 80.0, next = "idle", hits = true },
     rampage   = { 20, 50, free = 480.0, next = "idle", hits = true },
@@ -43,7 +44,7 @@ local SHORT = { { 0, 1.7 }, { 39, 0.7 }, { 47, 1.25 }, { 74, 1.0 } }
 local SLAM = { { 0, 1.0 }, { 8, 1.3 }, { 27, 0.35 }, { 29, 1.15 }, { 46, 1.1 } }
 local COUNTER = { { 0, 0.8 }, { 21, 0.9 }, { 76, 1.0 }, { 120, 1.1 } }
 -- The Empusa Queen. Her motions strike demons as they are: each asks for two hits, and the second is Capcom's "against EM" (22, 27, 32, 47, 49, 62: 180, both claws 280)
-local QUEEN = { lasts = 7.0, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
+local QUEEN = { lasts = 7.0, buffer = 45.0, smooth = true, walls = true, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
     idle      = { 2, 700, free = 0.0, loops = true, blend = 18.0 },                    -- as she is when she is weakened (stun_loop): she sways and stumbles (K)
     rise      = { 0, 155, speed = 1.6, free = 55.0, settles = 55.0, next = "idle" },                   -- out of the bow in which V gets on (orb_absorb: her head goes down to the ground)
     walk      = { 1, 10, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
@@ -59,7 +60,8 @@ local QUEEN = { lasts = 7.0, name = "app.Em0103", state = "Checkmate.FinishDedic
     clawR     = { 20, 2, speeds = SHORT, aims = when(SHORT, 54), free = when(SHORT, 105), next = "idle", hits = true },
     clawL     = { 20, 3, speeds = SHORT, aims = when(SHORT, 54), free = when(SHORT, 105), next = "idle", hits = true },
     claws     = { 20, 5, ahead = true, strides = true, speeds = BOTHCLAWS, aims = when(BOTHCLAWS, 140), free = when(BOTHCLAWS, 330), next = "idle", hits = true },
-    slam      = { 20, 102, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", hits = true },
+    -- `soft`: out of the second claw her left hand is 2.4 m from where the slam has it, too far for ten frames (kit snapq.py)
+    slam      = { 20, 102, soft = 16.0, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", hits = true },
     counterR  = { 20, 60, speeds = COUNTER, aims = when(COUNTER, 44), side = -90.0, free = when(COUNTER, 110), next = "idle", hits = true },
     counterL  = { 20, 61, speeds = COUNTER, aims = when(COUNTER, 44), side = 90.0, free = when(COUNTER, 110), next = "idle", hits = true },
     -- back: the stick held away from where she looks (K): her step back, over and over; at 50 of it she is as she was at 0, 3.7 m further back
@@ -74,7 +76,7 @@ local QUEEN = { lasts = 7.0, name = "app.Em0103", state = "Checkmate.FinishDedic
     land      = { 20, 153, free = 1e9, next = "press", hits = true },
     press     = { 20, 154, speed = 1.2, free = 38.0, settles = 95.0, next = "idle", hits = true },
     -- V Attack held: the grab, by its motion the slam, and that is what it is if nobody is there; else she lifts him up, bites for as long as it is held, and throws him down over her head
-    grab      = { 20, 102, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", hits = true },
+    grab      = { 20, 102, soft = 16.0, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", hits = true },
     lift      = { 20, 110, free = 1e9, hits = true },
     bite      = { 20, 111, free = 1e9, loops = true, hits = true },
     fling     = { 20, 112, free = 85.0, settles = 130.0, next = "idle", hits = true } },
@@ -91,7 +93,7 @@ local QUEEN = { lasts = 7.0, name = "app.Em0103", state = "Checkmate.FinishDedic
     -- V stands on her abdomen as on a chariot (K): the point between his feet, seen from that joint, and how it is turned (tools/model/chariot_look.py)
     joint = "Swollen_Tail1", deck = { -0.044, 0.367, -0.85, 0.249, 0.016, -0.003, 0.968 },
 }
-local BEAST = { name = "app.Em0400", acts = ACTS, lasts = 6.5 }
+local BEAST = { name = "app.Em0400", acts = ACTS, lasts = 6.5, buffer = 45.0, smooth = true, walls = true }      -- `buffer`, `smooth`: as the Proto Angelo; `walls`: a wall comes before the wait for a blend
 local KINDS = { [BEAST.name] = BEAST, [QUEEN.name] = QUEEN }; for n, k in pairs(shared.mounts or {}) do KINDS[n] = k end      -- the others have files of their own (src/ride_angelo.lua)
 -- its way in the pounce (20/40), every 4 frames from 66: up, ahead. It is moved along it, and on down with the same slope, until there is ground
 local FLIGHT, FLIES = { { 0.0, 0.29 }, { 0.87, 0.85 }, { 2.61, 2.2 }, { 3.91, 3.53 }, { 4.94, 4.83 }, { 5.66, 6.09 }, { 6.0, 7.35 }, { 5.94, 8.56 }, { 5.49, 9.65 }, { 4.81, 10.62 }, { 3.88, 11.46 }, { 2.68, 12.16 }, { 1.47, 12.81 }, { 0.3, 13.43 } }, 66.0
@@ -162,7 +164,10 @@ local mount, leave, cap = nil, nil, nil                  -- the others: V on his
 local changed, file, group = {}, {}, nil                -- group: the last beast's: { of, index }
 local function write(u, k, x) changed[#changed + 1] = { u, k, num(u:get_field(k)) }; u:set_field(k, x) end
 local function weaken() for i = #changed, 1, -1 do local c = changed[i]; pcall(c[1].set_field, c[1], c[2], c[3]) end; changed = {} end
-local function lash(u) write(u, "DamageValue", WORTH.tongues); write(u, "HitDisableTime", REST.tongues); ride.lashes[#ride.lashes + 1] = u end
+-- All its hits on demons throw them away (DamageTypeBlown 4), as the Queen's did (K: nothing could follow): the first lash threw them out of the second, the first blow of the rampage out of the other eight. So these two only stagger (-1), but for the end of the rampage, from RAGES of the motion on; the side attack, the backwards charge and the pounce throw as before
+local RAGES = 395.0
+local function lash(u) write(u, "DamageValue", WORTH.tongues); write(u, "HitDisableTime", REST.tongues); write(u, "DamageTypeBlown", -1); ride.lashes[#ride.lashes + 1] = u end
+local function wild(u) write(u, "DamageValue", WORTH.rage); write(u, "DamageTypeBlown", -1); ride.wild = ride.wild or {}; ride.wild[#ride.wild + 1] = u end
 local function rear(u) write(u, "DamageValue", WORTH.back); write(u, "HitDisableTime", REST.back) end
 -- Her chewing, SND_MOT_EM0103_VO_EAT_BITE: her motion has it once in three bites. The bite's hit stays without a sound of its own (K, of three of the game's: "all pretty horrible"). It is soft (-17 dB, her cries -8), and her sounds fade to nothing at 50 m, about 6 dB at the 14 m of the camera.
 -- So it sounds from just before the camera, in her direction, and several of its four recordings at once: her voices are limited to one at a time per object, but the engine makes an object of its own for each trigger with a place. Eight by K's ear
@@ -181,7 +186,7 @@ end
 local function strengthen(e)
     weaken(); ride.lashes = {}; local r = e:call("get_cachedRequestSetCollider")
     local function of(id) local u = r:call("getRequestSetUserData(System.UInt32)", id); if not u then error("no hit " .. id) end; return u:add_ref() end
-    for _, id in ipairs(LASHES) do lash(of(id)) end; rear(of(BACK)); write(of(POUNCE), "DamageValue", WORTH.pounce); write(of(RAGE), "DamageValue", WORTH.rage); write(of(41), "DamageValue", WORTH.rush)
+    for _, id in ipairs(LASHES) do lash(of(id)) end; rear(of(BACK)); write(of(POUNCE), "DamageValue", WORTH.pounce); wild(of(RAGE)); write(of(41), "DamageValue", WORTH.rush)
     join(r, FILE)
 end
 local function ours()                                    -- the group's index, once the engine has it
@@ -195,7 +200,7 @@ local function ours()                                    -- the group's index, o
         for id, x in pairs(ride.k.mine or {}) do local u = of(id):add_ref(); for n, y in pairs(x) do write(u, n, y) end end; ride.ours = group.index; return ride.ours
     end
     local both, body, rage, shock = of(BOTH), of(BACK), of(RAGE), of(SHOCK); if not both or not body or not rage or not shock then return nil end
-    lash(both:add_ref()); rear(body:add_ref()); write(rage:add_ref(), "DamageValue", WORTH.rage); write(shock:add_ref(), "DamageValue", WORTH.shock); write(shock, "DmgReactionValue", 200.0); ride.ours = group.index; return ride.ours
+    lash(both:add_ref()); rear(body:add_ref()); wild(rage:add_ref()); write(shock:add_ref(), "DamageValue", WORTH.shock); write(shock, "DmgReactionValue", 200.0); ride.ours = group.index; return ride.ours
 end
 local function strike(id, x)                              -- x: its numbers, where one of ours serves two attacks
     local i = ours(); if not i then error("its colliders are not ready") end
@@ -252,11 +257,11 @@ local function set(name, lerp)
     local was, at = ACTS[ride.act], a.from; local fit = a.fits and plays(l, was[1], was[2]) and a.fits[was[2]]
     if fit then local f = l:call("get_Frame"); at = fit[#fit][2]; for i = #fit, 2, -1 do if f < fit[i][1] then local p, q = fit[i - 1], fit[i]; at = p[2] + (q[2] - p[2]) * math.max(0.0, f - p[1]) / (q[1] - p[1]) end end end      -- where its own way is the pose he has now
     if (a.round and was.round or a.runs and was.runs) and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
-    if name ~= ride.act or not a.loops and (a.again or a.hits and ride.k.pick) then      -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame; the Proto Angelo's until v0.58.0)
+    if name ~= ride.act or a.hits and not a.loops then      -- the same attack again counts anew, too: else its time runs on and the stick cuts it off at once (the Proto Angelo's until v0.58.0; until v0.62.0 also the Queen's both claws and the Behemoth's rampage, a bar of DT for one frame)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
         if a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
         local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
-        if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]) end end
+        if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]); u:set_field("DamageTypeBlown", kind == "tongues" and -1 or 4) end end
         ride.act, ride.f, ride.rung, ride.since = name, fit and at - (a.from or 0.0) or 0.0, 0, ride.t; ride.from = y; if not a.flies then ride.air = nil end
     end
     if a.soft then lerp = math.max(lerp or 10.0, a.soft) end; if a.blend or ride.was then lerp = math.max(lerp or 10.0, a.blend or ride.was) end; ride.was = a.blend      -- her weakened pose is far from all others
@@ -455,7 +460,7 @@ local function special(v, a, l, yaw, rel)
     elseif act == "bite" and ride.prey and hpOf(ride.prey.e) <= 1.0 then set("fling", 6.0); return true      -- nothing left of him (K)
     elseif act == "bite" and ride.f >= 45.0 and (not on or stop or ride.f >= 235.0) then set("fling", 4.0); return true
     elseif act == "rake" and (wall(yaw) or f >= 56.0 and (not on or stop or ride.f >= 230.0)) then set("slam", 8.0); return true
-    elseif not ride.press and (a.back or a.free <= 0.0 and not a.held) then
+    elseif not ride.press and (a.back or not a.held and ride.f >= math.max(a.free, 0.7 * (ride.lerp or 0.0))) then      -- also right out of an attack: she began to run for one frame first, and out of that the step back snapped
         local back = ride.far > 0.0 and math.abs(rel) > (a.back and 110.0 or BEHIND) and not wall(yaw + 180.0)
         if back then if not a.back then set("retreat", 10.0) elseif f >= a.lap then l:call("changeMotion", a[1], a[2], 0.0, 8.0, 2, 1); ride.f, ride.last = 0.0, -1.0 end; return true end
         if a.back and (ride.far <= 0.0 or math.abs(rel) > 110.0) then if wall(yaw + 180.0) then set("idle", 14.0); return true end; if f < a.settles then return true end end
@@ -479,6 +484,7 @@ local function choose(v)                                 -- what comes next, onc
     if ride.f >= a.free then
         local press = ride.press; if press and press[1] == ride.act and a.again and ride.f < a.again then return end      -- it waits, and so does everything else
         if press and not (ride.did and ride.did[1] == press[1] and ride.t < ride.did[2]) then                                   -- nor by way of a step or two
+            if ride.strikes and ride.held >= HELD - 8.0 and ride.k.joint and not ride.k.special then return end      -- V Attack held since before she was free, nearly long enough for the grab: no claw for a moment first
             ride.press = nil; if press[1] == "rampage" or press[1] == "charge" then
                 local dt = v:call("get_devilTriggerGauge"); if dt >= RAMPAGE then v:call("addDevilTriggerGauge", -RAMPAGE, 1, false) else shared.refuse(dt, 1); press = nil end
             end
@@ -489,9 +495,9 @@ local function choose(v)                                 -- what comes next, onc
                 set(x, 10.0); return
             elseif press then set(press[1], 10.0); return end
         end
-        if ride.k.smooth and ride.f < 0.7 * (ride.lerp or 0.0) then a = {} end      -- the stick waits for a blend that is still going on: the game blends out of one motion only, and what was fading before it would be gone at once
+        local early = ride.k.smooth and ride.f < 0.7 * (ride.lerp or 0.0); if early and not ride.k.walls then a = {} end      -- the stick waits for a blend that is still going on: the game blends out of one motion only, and what was fading before it would be gone at once
         if a.goes and wall(yaw) and not (a.starts and ride.far > 0.0 and not wall(ride.way)) then set(a.fast and ride.act ~= "windup" and "crash" or "halt", 6.0); return end
-        local want = ride.far <= 0.0 and "none" or ride.far >= FULL and "fast" or "slow"
+        if early then a = {} end; local want = ride.far <= 0.0 and "none" or ride.far >= FULL and "fast" or "slow"
         if want == "none" then
             if a.goes then set(a.fast and ride.act ~= "windup" and "stop" or "halt", 12.0) end
         elseif ride.act == "rush" and ACTS.right and math.abs(rel) > SHARP then set(rel < 0.0 and "right" or "left", 8.0); return
@@ -537,7 +543,7 @@ local function step(v)
     elseif ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return
     elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
     if ride.bounced then guarded("bounce", helps.bounce, v) end
-    input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint then aim(v, dt) end; if k.haste then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", haste()) end
+    input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint or ACTS[ride.act].aims then aim(v, dt) end; if k.haste then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", haste()) end
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
         local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
     end
@@ -545,20 +551,23 @@ local function step(v)
     local a = ACTS[ride.act]; ride.slack = nil
     if a.fades and not ride.press and ride.f > a.fades[1] then ride.slack = 1.0 + (a.fades[2] - 1.0) * math.min(1.0, (ride.f - a.fades[1]) / (a.settles - a.fades[1])); layer(ride.e):call("set_Speed", ride.slack)      -- nobody goes on with it: it runs out
     elseif a.speed then layer(ride.e):call("set_Speed", a.speed) elseif a.speeds then local le = layer(ride.e); local f, sp = le:call("get_Frame"), 1.0; for _, x in ipairs(a.speeds) do if f >= x[1] then sp = x[2] end end; le:call("set_Speed", sp) elseif k.joint then layer(ride.e):call("set_Speed", 1.0) end      -- a layer keeps its speed over a change of motion (K, v0.43.0: V went through the execution at 0.4)
+    if a.speeds and a.aims and not (ride.paced or {})[ride.act] and ride.f >= 20.0 and plays(layer(ride.e), a[1], a[2]) then ride.paced = ride.paced or {}; ride.paced[ride.act] = true; local t, x = 0.0, 0.0; while t < ride.f do local s = 1.0; for _, y in ipairs(a.speeds) do if x >= y[1] then s = y[2] end end; x, t = x + s, t + 1.0 end
+        guarded("pace", function() L("CHECK pace: %s, frame %.0f after %.0f ticks, by the table %.0f; her rate %.2f", ride.act, layer(ride.e):call("get_Frame"), ride.f, x, ride.e:call("get_cachedWorkRate"):call("get_Rate")) end) end      -- does the game's own pace (track WorkRateSpeed) come on top of ours? Goes once K's log has said it
     if a.faces then local y = target(v, true); if y then local yaw = yawOf(quat(ride.e:call("get_rotation"))); local most = a.faces * dt; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(y - yaw)))))) end end
     if a.turns and ride.far > 0.0 and ride.f < (a.till or 1e9) then
         local q = quat(ride.e:call("get_rotation")); local yaw = yawOf(q); local most = a.turns * dt; local way = ride.way + (a.back and 180.0 or 0.0); if a.back and (ride.old or 0) & LOCK ~= 0 then way = target(v) or way end; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(way - yaw))))))
     end
 end
 -- After the motions: the pounce along its way, then V on its jaw
-local function fly(dt)
+local function fly(dt, v)
     local e = ride.e; local p = e:call("get_position"); local f = layer(e):call("get_Frame")
     if ride.act == "pounce" and f < FLIES then return end
-    if not ride.air then ride.air = { x = p.x, y = p.y, z = p.z, yaw = yawOf(quat(e:call("get_rotation"))), t = 0.0, ax = p.x, ay = p.y, az = p.z } end
+    if not ride.air then ride.air = { x = p.x, y = p.y, z = p.z, yaw = yawOf(quat(e:call("get_rotation"))), t = 0.0, ax = p.x, ay = p.y, az = p.z }
+        local _, d = locked(v); if d then ride.air.k = math.max(0.25, math.min(1.0, (d - 2.0) / (FLIGHT[#FLIGHT][2] - FLIGHT[1][2]))) end end      -- as far as the one V is locked on to, as the Queen's: its own 13 m went over whoever was nearer. The shock is round a point 2 m before it
     local w = ride.air; w.t = w.t + dt; local i = w.t / 4.0; local n = #FLIGHT; local up, ahead
     if i < n - 1 then local k = math.floor(i); local a, c = FLIGHT[k + 1], FLIGHT[k + 2]; up, ahead = a[1] + (c[1] - a[1]) * (i - k), a[2] + (c[2] - a[2]) * (i - k)
     else local more = i - (n - 1); up, ahead = FLIGHT[n][1] - 1.17 * more, FLIGHT[n][2] + 0.62 * more end
-    ahead = ahead - FLIGHT[1][2]; local s, c = math.sin(math.rad(w.yaw)), math.cos(math.rad(w.yaw)); local x, y, z = w.x + s * ahead, w.y + up, w.z + c * ahead
+    ahead = (ahead - FLIGHT[1][2]) * (w.k or 1.0); local s, c = math.sin(math.rad(w.yaw)), math.cos(math.rad(w.yaw)); local x, y, z = w.x + s * ahead, w.y + up, w.z + c * ahead
     if w.stopped or hits(w.ax, w.ay + CHEST, w.az, x + s * WALL, y + CHEST, z + c * WALL) then w.stopped = true; x, z = w.ax, w.az end
     if w.t > 28.0 and y < w.ay and hits(x, w.ay + CHEST, z, x, y, z) then
         local lo, hi = y, w.ay + CHEST; for _ = 1, 7 do local m = (lo + hi) / 2.0; if hits(x, w.ay + CHEST, z, x, m, z) then lo = m else hi = m end end; y = lo; set("landing", 4.0)
@@ -728,7 +737,7 @@ local function sail(v)                                   -- after them: up and b
     local x = leave; if x.k.takes then settle(v, x); return end; if not x.on or x.gone then return end; local l = layer(v); if not plays(l, BACKWARDS[1], BACKWARDS[2]) then return end
     local k = math.min(1.0, x.t / GONE); local s, c = math.sin(math.rad(x.y)), math.cos(math.rad(x.y)); local back, up = 2.3 * k, 1.7 * (1.0 - (1.0 - k) ^ 2); put(x, v, { x.p[1] - s * back, x.p[2] + up, x.p[3] - c * back }, yawed(x.y))
 end
--- He falls off nothing: a step that would take him over an edge isn't taken. wall() looks ahead for the stick, this is for his attacks, which go on by themselves, up to 8 m
+-- Who has no fall of his own (the Proto Angelo, and since v0.62.0 the Queen, whose claws carry her 4 m on) falls off nothing: a step that would take him over an edge isn't taken. wall() looks ahead for the stick, this is for his attacks, which go on by themselves, up to 8 m
 local function brink()
     local BRINK, e = 0.9, ride.e; local p, w = vec(e:call("get_position")), ride.stood; ride.stood = p; if not w then return end
     local dx, dz = p[1] - w[1], p[3] - w[3]; local n = math.sqrt(dx * dx + dz * dz); if n < 0.005 or n > 2.0 then return end; local x, z = p[1] + dx / n * BRINK, p[3] + dz / n * BRINK
@@ -739,8 +748,9 @@ local function after()
     if mount then guarded("climb", climb, v); return end
     if leave then guarded("sail", sail, v); return end
     if ride and not ride.ending then
-        local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", ride.k.joint and vault or fly, dt, v) end; if ride.prey then guarded("hold", hold, dt) end; if ACTS[ride.act].strides then guarded("stride", stride, v) else ride.strode = nil end; if ride.pin then guarded("up", function() local p = ride.pin; p.t = p.t + dt; if p.t <= TAKE.up + 2.0 then pin(ride, p.p, p.q) else ride.pin = nil; ride.e:call("set_position", Vector3f.new(p.p[1], p.p[2], p.p[3])); ride.e:call("set_rotation", toQuat(p.q)) end end) elseif ride.k.takes then guarded("brink", brink) end
+        local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", ride.k.joint and vault or fly, dt, v) end; if ride.prey then guarded("hold", hold, dt) end; if ACTS[ride.act].strides then guarded("stride", stride, v) else ride.strode = nil end; if ride.pin then guarded("up", function() local p = ride.pin; p.t = p.t + dt; if p.t <= TAKE.up + 2.0 then pin(ride, p.p, p.q) else ride.pin = nil; ride.e:call("set_position", Vector3f.new(p.p[1], p.p[2], p.p[3])); ride.e:call("set_rotation", toQuat(p.q)) end end) elseif ACTS[ride.act].flies then ride.stood = nil elseif not ACTS.fall then guarded("brink", brink) end
         if dt > 0.0 then guarded("ours", ours); local own = ride.k.strikes and ride.ours and ride.k.strikes[ride.act]; local at = own and layer(ride.e):call("get_Frame") or 0.0; for _, h in ipairs(own or {}) do if at >= h[1] and at <= h[2] then guarded("strike", strike, h[3], h[4]) end end
+            if ride.wild then local x = ride.act == "rampage" and ride.f >= RAGES and 4 or -1; if x ~= ride.throws then ride.throws = x; for _, u in ipairs(ride.wild) do u:set_field("DamageTypeBlown", x) end end end
             for _, h in ipairs(not ride.k.file and STRIKES[ride.act] or {}) do if ride.f >= h[1] and ride.f <= h[2] then guarded("strike", strike, h[3]) end end end
         guarded("seat", seat, v)
     elseif ride and ride.k.joint then guarded("seat", seat, v)

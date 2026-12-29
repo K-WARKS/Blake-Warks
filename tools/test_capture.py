@@ -11,7 +11,7 @@ local M=lay(QM); local go=obj("GO", { get_Transform=obj("T", { getJointByName=fu
 local l0=lay(QM); l0.call=(function(old) return function(s,k,...) if k=="set_Speed" then QM.s=...; return end; return old(s,k,...) end end)(l0.call)
 -- her abdomen as in her idle, turned with her
 TAIL=obj("Joint", { get_Position=function() local a=2*math.atan(EQ.y, EQ.w); return P(EP.x+math.sin(a)*-0.439,EP.y+2.098,EP.z+math.cos(a)*-0.439) end, get_Rotation=function() local q={ x=-0.249,y=-0.016,z=0.003,w=0.968 }; return { w=EQ.w*q.w-EQ.y*q.y, x=EQ.w*q.x+EQ.y*q.z, y=EQ.w*q.y+EQ.y*q.w, z=EQ.w*q.z-EQ.y*q.x } end })
-QHC=hc("queen"); QHC.get_address=function() return 601 end; VHC.get_address=function() return 602 end; QUEEN=obj("app.Em0103", { get_cachedMotion=obj("Motion", { getLayer=l0 }), get_position=function() return EP end, set_position=function(p) EP=p end, get_rotation=function() return EQ end, set_rotation=function(q) EQ=q end, get_cachedHitController=QHC, get_GameObject=go, get_enemyID=6, set_speedY=0 },
+QHC=hc("queen"); QHC.get_address=function() return 601 end; VHC.get_address=function() return 602 end; QUEEN=obj("app.Em0103", { get_cachedMotion=obj("Motion", { getLayer=l0 }), get_position=function() return EP end, set_position=function(p) EP=p end, get_rotation=function() return EQ end, set_rotation=function(q) EQ=q end, get_cachedHitController=QHC, get_GameObject=go, get_enemyID=6, set_speedY=0, get_cachedWorkRate=obj("WorkRate", { get_Rate=1.0 }) },
   setmetatable({}, { __index=function(_,k) return k=="<tempStatus>k__BackingField" and { read_qword=function(_,o) return ST|TSV end, write_qword=function(_,o,x) TSV=x end } end }), 600)
 E=QUEEN; shared.weakenedNear=function() return true, QUEEN end; DRAWN=true; READY=true; shared.ready=function() return READY and obj("Motion", { hasMotion=function(b,i) return b==192 and i==2 end }) or nil end; VGO=V:call("get_GameObject"); VGO.call=(function(old) return function(s,k,...) if k=="set_DrawSelf" then DRAWN=...; return end; return old(s,k,...) end end)(VGO.call)
 local function keeps(l, M) local c=l.call; l.call=function(self,k,...) if k=="set_Speed" then M.s=...; return end; local was=M.s; local a,b=c(self,k,...); if k=="changeMotion" then M.s=was end; return a,b end; return l end
@@ -116,6 +116,32 @@ L.execute('HERE=true; ' + BITE.format(1120, 4.5, 700, 999)); expect('no DT left:
 L.execute('on(3000); tick(250); CLIFF=6; push(0,1); tick(200)'); expect('a wall stops her', (ev('EP.z') < 4.5, ev('QM.i')), (True, 700)); L.execute('CLIFF=999; push(0,0)')
 L.execute('on(5000); tick(250)'); expect('her damage while V rides: hers and ours alike', [ev(f'{t}[{i}].DamageValue') for t in ('SETS', 'OURSETS') for i in (22, 32, 75, 52, 89)], [205, 570, 235, 135, 320] * 2); expect('the bite', ev('OURSETS[53].DamageValue'), 60); L.execute('PADF[K]=4; tick(1); PADF[K]=0; tick(600); NODE="BaseMove.Wait"; tick(90)'); expect('and the game\'s own again after it', (ev('SETS[22].DamageValue'), ev('shared.riding')), (200, False))
 L.execute('on(5000); D0=DT; tick(100); D1=DT; tick(400); D2=DT; tick(210); D3=DT'); expect('the bar for getting on lasts seven seconds as any other, then half a bar in three and a half', (ev('D0') - ev('D1'), ev('D0') - ev('D2'), 480 < ev("D2") - ev("D3") <= 500), (0, 0, True))
+# what the Proto Angelo had and she hadn't (v0.62.0). The same attack again in its own recovery, the stick held: it counts anew
+def runs(cmd, n):
+    L.execute('SEEN={}; for i=1,%d do %s; tick(); SEEN[#SEEN+1]=QM.b*1000+QM.i end' % (n, cmd)); out = []
+    for x in ev('SEEN').values():
+        if out and out[-1][0] == x: out[-1][1] += 1
+        else: out.append([x, 1])
+    return out
+L.execute('NODE="BaseMove.Wait"; tick(90); on(9000); tick(130); push(0,-1); PADF[K]=0x1000; tick(1); PADF[K]=0; tick(240); PADF[K]=0x1000; tick(1); PADF[K]=0; N0=QM.f'); x = runs('push(0,-1)', 260); L.execute('push(0,0); tick(300)')
+expect('both claws after both claws, the stick kept back: whole again', (ev('N0') > 300, x[0][0], x[0][1] > 255), (True, 20005, True))
+L.execute('PADF[K]=0x1000; tick(1); PADF[K]=0; tick(45); PADF[K]=0x1000; tick(1); PADF[K]=0; tick(60)'); expect('pressed early in a claw: remembered', (ev('QM.b'), ev('QM.i')), (20, 3)); L.execute('tick(400)')
+L.execute('EDGE=2.5; OLDCAST=CAST.call; CAST.call=function(s,k,a,c,...) if EDGE and math.max(a.z,c.z)>EDGE then return false end return OLDCAST(s,k,a,c,...) end; EP=P(0,0,0); EQ={ w=1,x=0,y=0,z=0 }; TARGET=nil; NOLOCK=true; TOP=0; for _=1,4 do PADF[K]=0x1000; tick(1); PADF[K]=0; for i=1,100 do tick(); TOP=math.max(TOP, EP.z) end end; EDGE=nil; NOLOCK=nil'); expect('her claws carry her over no edge', (1.0 < ev('TOP') <= 2.5, ev('shared.riding')), (True, True)); L.execute('tick(300)')
+# pressed at random for minutes: nothing is only there for a moment, no error, and she can always be left
+import random
+L.execute("""NOW=0; CHANGES={}; local lay0=QUEEN:call("get_cachedMotion"):call("getLayer", 0); local c=lay0.call; lay0.call=function(s,k,b,i,f,lerp,...) if k=="changeMotion" and ACTIVE then CHANGES[#CHANGES+1]={ NOW, QM.b, QM.i, QM.f, b, i, f, lerp or 0 } end; return c(s,k,b,i,f,lerp,...) end""")
+rnd = random.Random(3); short, kinds = {}, set(); L.execute('ALL0=#LOG')
+for game_ in range(10):
+    L.execute('NODE="BaseMove.Wait"; tick(90); on(9000); tick(130); TARGET=%s; ACTIVE=true; CHANGES={}; NOW=0; INPUTS={}' % ('P(0,0,6)' if game_ % 2 else 'nil'))
+    for _ in range(90):
+        sx, sy = rnd.choice(((0, 0), (0, 0), (0, 1), (0, -1), (1, 0), (-1, 0), (0, .5), (.5, 0))); on_ = rnd.choice((0, 0, 0x10)); L.execute(f'INPUTS[#INPUTS+1]=NOW; push({sx},{sy}); PADF[K]={on_}; for i=1,{rnd.choice((2, 4, 7, 12, 25, 60))} do NOW=NOW+1; tick() end')
+        if rnd.random() < .5: L.execute(f'INPUTS[#INPUTS+1]=NOW; PADF[K]={on_ | 0x1000}; for i=1,{rnd.choice((2, 2, 2, 26, 70))} do NOW=NOW+1; tick() end; INPUTS[#INPUTS+1]=NOW; PADF[K]={on_}')
+        L.execute('DT=9000; EP=P(0,0,0); if TARGET then TARGET=P(0,0,6) end')
+        if not ev('shared.riding'): break
+    C = [tuple(x.values()) for x in ev('CHANGES').values()]; I = set(ev('INPUTS').values()); L.execute('ACTIVE=false; PADF[K]=0; push(0,0); TARGET=nil'); kinds |= {(x[1:3], x[4:6]) for x in C}
+    for x, y in zip(C, C[1:]):
+        if (x[4], x[5]) != (y[4], y[5]) and (x[1], x[2]) != (x[4], x[5]) and y[0] - x[0] < 4 and not any(x[0] <= t <= y[0] for t in I): short[(x[1:3], x[4:6], y[4:6])] = short.get((x[1:3], x[4:6], y[4:6]), 0) + 1
+expect('pressed at random for minutes: nothing is only there for a moment', short, {}); print('     ', len(kinds), 'kinds of changes')
 L.execute('''function harm(who, by) STORE={}; DI=obj("Info", { get_AttackHitController=by, get_AttackOwnerHitController=by }, { Damage=50.0, DamageReaction=9.0, DamageReactionSubBelowThreshold=9.0 }); return HOOK["app.HitController:damageProc"][1]{ 0, who, DI } end; OTHER=obj("HC",{ get_GameObject=obj("GO",{ get_Name="x" }) },{},99)''')
 expect('others do her nothing; V is hurt, not thrown', (ev('harm(QHC, OTHER)'), ev('harm(VHC, OTHER)'), ev('DI:get_field("Damage")'), ev('DI:get_field("DamageReaction")')), ('skip', None, 50.0, 0.0))
 def end():

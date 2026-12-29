@@ -66,9 +66,9 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     -- lock-on and forward: the slam, near by from its start, out of the dash from where the sword is up
     lunge     = { 20, 30, runs = true, speed = 1.4, from = 88.0, aims = 1e9, most = 4.0, steers = true, free = 1e9, next = "home", hits = true, soft = 14.0 },
     home      = { 20, 31, speed = 1.4, from = 20.0, round = { 28.0, 64.0 }, aims = 1e9, most = 3.0, steers = true, free = 1e9, loops = true, hits = true },
-    slam      = { 20, 32, from = 24.0, aims = 20.0, strides = DASHWAY, free = 126.0, settles = 176.0, next = "idle", hits = true, ease = 24.0 },
-    -- the blade stays in the ground: he is free where he begins to rise himself (150), 75 ticks after the hit (before v0.57.0 at 104; K: "spammable, little to no recovery"). The dodge gets him out of it at any time
-    smite     = { 20, 32, aims = 40.0, strides = DOWNWAY, free = 150.0, settles = 200.0, next = "idle", hits = true, soft = 8.0, ease = 24.0 },
+    slam      = { 20, 32, from = 24.0, aims = 20.0, strides = DASHWAY, free = 146.0, settles = 176.0, next = "idle", hits = true, ease = 24.0 },
+    -- the blade stays in the ground: he is free as he pulls it out (170 of the motion), 1.5 s after the hit (K: at 104 "spammable, little to no recovery", at 150 "could even be longer"). The dodge gets him out of it at any time
+    smite     = { 20, 32, aims = 40.0, strides = DOWNWAY, free = 170.0, settles = 200.0, next = "idle", hits = true, soft = 8.0, ease = 24.0 },
     -- back to front, a bar: the charge with the sword before him, for as long as V Attack is held; the stick back turns him round once (his skid, faster: K wanted it to flow); the sweep ends it. goadS, goadR: into it out of the slash and out of the sweep, as he does it
     goad      = { 20, 40, speed = 1.4, aims = 1e9, most = 3.0, steers = true, free = 1e9, next = "tackle", hits = true },
     goadS     = { 20, 92, aims = 1e9, most = 3.0, steers = true, free = 1e9, next = "tackle", hits = true },
@@ -165,7 +165,7 @@ function HIM.special(h, ride, v, a, l, yaw, rel)
         local to = "evade" .. ride.dodge[1]; ride.dodge = nil; if to == "evadeB" or h.has(MOVES, 60) then ride.press, ride.struck = nil, nil; set(to, 9.0); return true end
     end
     if act == "evadeB" and wards and f >= 60.0 then if back then ride.act, ride.f, ride.since = "slide", 0.0, ride.t else set("guard", 12.0) end; return true      -- the same motion, on
-    elseif wards and not SHIELD[act] and (ride.f >= a.free or a.hits and (ride.warded or 0.0) > (ride.since or 0.0) and not PAID[act] and not blow and (not own or f < own[1][1])) then ride.press = nil; ride.met, ride.won, ride.paid = {}, nil, nil; ride.open = ride.t >= (ride.shut or 0.0) and ride.t + WINDOW or nil; set("ward", 10.0); return true end
+    elseif wards and not SHIELD[act] and (ride.f >= a.free or a.hits and (ride.warded or 0.0) > (ride.since or 0.0) and not PAID[act] and not blow and (not own or f < own[1][1])) then ride.press = nil; ride.met, ride.won, ride.paid, ride.count = {}, nil, nil, 0; ride.open = ride.t >= (ride.shut or 0.0) and ride.t + WINDOW or nil; set("ward", 10.0); return true end
     if not on then ride.strikes = false elseif ride.strikes and act == "slash" and ride.held >= HELD and f >= 40.0 and f <= 54.0 then ride.strikes, ride.press = false, nil; set("hammer", 8.0); return true end
     if (act == "launch" or act == "upcut") and ride.f >= a.free then ride.linked = { act, ride.t + (a.links - ride.f) / HIM.haste } end; if act ~= "slam" then ride.onto = nil end
     if act ~= "evadeB" and act ~= "lower" then ride.slid = nil elseif act == "evadeB" then ride.slid = true end

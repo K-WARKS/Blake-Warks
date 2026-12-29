@@ -529,7 +529,7 @@ local function step(v)
         abide(l)
     elseif ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return
     elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
-    if ride.bounced then guarded("bounce", helps.bounce, v) end; if ride.watched and ride.t >= ride.watched[4] then local w = ride.watched; ride.watched = nil; L("CHECK perfect parry: %s, %s > %s", w[2], w[3], helps.now(w[1])) end
+    if ride.bounced then guarded("bounce", helps.bounce, v) end; if ride.watched and ride.t >= ride.watched[1].till then helps.names() end
     input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint then aim(v, dt) end; if k.haste then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", haste()) end
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
         local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
@@ -889,6 +889,10 @@ function helps.met(v, from)
     ride.bounced = ride.bounced or {}; ride.bounced[#ride.bounced + 1] = { m = m:add_ref(), hc = from:add_ref(), name = t:get_full_name(), shot = shot }
 end
 function helps.now(m) local ok, s = pcall(node, m); return ok and s or "?" end
+function helps.names()                                   -- CHECK: everyone one parry has bounced, each with what he was doing and what he does now
+    local list, more = ride.watched, {}; ride.watched = nil
+    for _, w in ipairs(list) do if ride.t >= w.till then L("CHECK perfect parry, number %d in it: %s, %s > %s", w.no, w.name, w.was, helps.now(w.m)) else more[#more + 1] = w end end; ride.watched = more[1] and more or nil
+end
 local function halt(m, w) m:call("get_cachedWorkRate"):call("setHitStop(app.HitStopData.Work, System.Boolean)", w, true) end
 function helps.bounce(v)
     local list = ride.bounced; if not list then return end; ride.bounced = nil
@@ -898,7 +902,7 @@ function helps.bounce(v)
         local was = helps.now(x.m); if LOSES[x.name] or x.name:find("^app%.Em5") or x.name:find("%.em5") then
             local d = sdk.create_instance("app.HitController.ParryData"):add_ref(); d:call("set_opponentHitController", v:call("get_cachedHitController")); guarded("lose", function() x.m:call("setParryAction", 2, d) end)
         else guarded("stagger", function() x.m:call(GOTO, sdk.create_managed_string((SINGULAR[x.name] and "Damage." or "Damages.") .. "DamageStandL"), 0, 0.0, 2.0, 1, 0, true, true, false, 0) end) end
-        if w then guarded("its stop", halt, x.m, w) end; ride.watched = { x.m, x.name, was, ride.t + 3.0 }
+        if w then guarded("its stop", halt, x.m, w) end; ride.count = (ride.count or 0) + 1; ride.watched = ride.watched or {}; ride.watched[#ride.watched + 1] = { m = x.m, name = x.name, was = was, no = ride.count, till = ride.t + 3.0 }
     end end
 end
 end)()      -- a function of its own: this file is at Lua's limit of 200 locals

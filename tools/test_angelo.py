@@ -7,13 +7,13 @@ L.execute(engine); L.execute('CONST={ Const=1 }; TC="app.fsm2.player.pl0200.VTar
 for a, b in (('app.Em0103', 'app.Em0601'), ('assert(n=="Swollen_Tail1", n); return TAIL', 'if n=="root" then return BASE end; assert(n=="Chest", n); return TAIL'), ('em0103_UBW_Ride', 'em0601_UBW_Ride'), ('{ 22, 27, 62, 75, 32, 52, 59, 81, 53, 70, 89 }', '{ 11, 16, 21, 26, 31, 37, 38, 42 }'), ('b==192 and i==2', 'b==192 and i==3'), ('get_enemyID=6', 'get_enemyID=15')): assert a in queen, a; queen = queen.replace(a, b)
 L.execute(queen)
 L.execute('''
-LEN[192][3]=98; LEN[4000]={ [1000]=305, [0]=305 }; LEN[0]={ [0]=476, [11]=97, [12]=162, [13]=109, [1200]=66 }; LEN[1]={ [0]=96, [1]=75, [2]=64, [4]=249, [7]=279, [21]=74, [203]=340 }; LEN[2]={ [700]=380, [701]=103 }
-LEN[20]={ [0]=374, [5]=340, [10]=166, [15]=228, [20]=157, [30]=153, [31]=74, [32]=255, [40]=87, [41]=64, [42]=80, [44]=295, [46]=75, [80]=54, [81]=440, [82]=24, [83]=125, [90]=50, [91]=48, [92]=70, [93]=59, [9090]=50, [9091]=38, [9005]=238, [5000]=60 }
+LEN[192][3]=98; LEN[4000]={ [1000]=305, [0]=305 }; LEN[0]={ [0]=476, [10]=235, [11]=97, [12]=162, [13]=109, [1200]=66 }; LEN[1]={ [0]=96, [1]=75, [2]=64, [4]=249, [7]=279, [21]=74, [203]=340 }; LEN[2]={ [700]=380, [701]=103 }
+LEN[20]={ [0]=374, [5]=340, [10]=166, [15]=228, [20]=157, [30]=153, [31]=74, [32]=255, [40]=87, [41]=64, [42]=80, [44]=295, [46]=75, [80]=54, [81]=440, [82]=24, [83]=125, [90]=50, [91]=48, [92]=70, [93]=59, [96]=58, [9090]=50, [9091]=38, [9005]=238, [5000]=60 }
 WAY={ [1]={ [0]={ {0,0}, {24,.07}, {48,.68}, {72,1.51}, {96,2.57} }, [1]={ {0,0}, {75,2.84} }, [2]={ {0,0}, {16,.53}, {32,.76}, {64,.86} }, [21]={ {0,0}, {74,-2.42} }, [203]={ {0,0}, {32,-2.85}, {64,-5.11}, {96,-6.23}, {128,-6.97}, {340,-8.76} } }, [20]={
  [0]={ {0,0}, {8,-.04}, {16,0}, {24,.12}, {32,.35}, {40,.61}, {48,.94}, {56,1.4}, {64,1.56}, {80,1.46}, {128,1.37}, {160,1.53}, {200,.05}, {374,-.4} }, [5]={ {0,0}, {24,.13}, {32,.42}, {40,.89}, {48,1.17}, {56,1.4}, {64,1.77}, {72,2.19}, {80,2.52}, {88,2.69}, {128,2.52}, {192,2.61}, {340,.63} },
  [30]={ {0,0}, {88,.27}, {104,.94}, {120,2.17}, {136,3.6}, {153,5.45} }, [31]={ {0,0}, {74,8.6} }, [32]={ {0,0}, {8,.9}, {16,1.9}, {24,2.47}, {32,2.85}, {40,3.16}, {48,3.44}, {56,3.73}, {64,4.02}, {96,4.7}, {128,4.69}, {160,3.34}, {255,3.06} }, [40]={ {0,0}, {56,.47}, {64,.89}, {72,1.8}, {87,3.75} }, [41]={ {0,0}, {64,8.75} }, [42]={ {0,0}, {24,2.91}, {40,4.6}, {80,5.83} },
  [44]={ {0,0}, {32,3.46}, {64,6}, {96,7.68}, {120,8.53}, {295,8.73} }, [80]={ {0,0}, {54,-2.55} }, [90]={ {0,0}, {50,1.39} }, [91]={ {0,0}, {48,1.17} }, [93]={ {0,0}, {59,1.3} }, [92]={ {0,0}, {40,1.51}, {70,4.49} } } }
-TURNS={ [9090]={ {0,0}, {16,0}, {24,-98}, {32,-161}, {40,-180}, {50,-180} }, [9091]={ {0,0}, {8,50}, {16,140}, {24,180}, {38,180} }, [44]={ {0,0}, {32,3}, {48,33}, {64,81}, {80,129}, {96,167}, {112,180}, {295,180} } }
+TURNS={ [9090]={ {0,0}, {16,0}, {24,-98}, {32,-161}, {40,-180}, {50,-180} }, [96]={ {0,0}, {6,180}, {58,180} }, [9091]={ {0,0}, {8,50}, {16,140}, {24,180}, {38,180} }, [44]={ {0,0}, {32,3}, {48,33}, {64,81}, {80,129}, {96,167}, {112,180}, {295,180} } }
 -- his joint root: a finish has him off his own place, turned round; from one motion to the other that goes over
 SCENE={ {0,2.4}, {16,2.11}, {24,2.12}, {42,2.26}, {80,2.6}, {150,2.61}, {305,2.61} }; RL={ z=0, a=0 }; function rooted() end      -- the demon himself is there, not off his place (K's log, v0.52.0)
 -- V's motions: where his root is, and the joint that says where the demon stands; from one motion to the next both go over in 8 frames
@@ -31,7 +31,8 @@ ASIDE={ [60]={ {0,0}, {12,-.15}, {24,-.56}, {36,-1.34}, {48,-2.5}, {53,-3.1} }, 
 QUEEN.call=(function(old) return function(s,k,...)
   if k:find("^get_cachedMotion") and not k:find("FSM") then local m=old(s,k,...); return { call=function(_,k,a,c) if k=="set_PlaySpeed" then PS=a; return elseif k=="get_PlaySpeed" then return PS elseif k=="getDynamicMotionBankCount" then return #HISBANKS elseif k=="setDynamicMotionBankCount" then for i=#HISBANKS+1,a do HISBANKS[i]="" end; return elseif k=="setDynamicMotionBank" then HISBANKS[a+1]=c; return
     elseif k:find("^hasMotion") and a==194 then for _,x in ipairs(HISBANKS) do if x=="Animation/Enemy/em0601/em0601_UBW_Scudo.motbank" then return LEN[194][c]~=nil end end; return false end; return m:call(k,a,c) end } end
-  if k=="get_desperateStatus" then return DESPERATE elseif k=="setDesperate" then DESPERATE=2; return elseif k=="setSwordAuraEffect" then AURA=...; return end; return old(s,k,...) end end)(QUEEN.call)
+  if k=="get_desperateStatus" then return DESPERATE elseif k=="setDesperate" then DESPERATE=2; return end; return old(s,k,...) end end)(QUEEN.call)
+PROTO=0; QUEEN.get_field=(function(old) return function(s,k) if k=="<tempProtoStatus>k__BackingField" then return { read_qword=function() return PROTO end, write_qword=function(_,o,x) PROTO=x end } end; return old(s,k) end end)(QUEEN.get_field)
 EMAN.call=function(_,k) return { call=function(_,k,i) if k=="get_Count" then return 1 end return QUEEN end } end
 
 -- the shape: a body of its own, with the game's one shared bank; two frames later it begins, and asks for V's motion again, which it only has if it has the bank
@@ -106,15 +107,15 @@ L.execute('Z=EP.z; push(0,-1); tick(100); push(0,0)'); expect('the stick back in
 L.execute(RIDE.format('nil') + 'harm(VHC, OTHER); tick(5)'); expect('without the guard V is hurt, and nobody answers', (ev('DI:get_field("Damage")'), ev('QM.i')), (50.0, 0))
 L.execute(RIDE.format('nil') + 'PADF[K]=8; tick(1); PADF[K]=0; ' + SEQ % (380, 'local _')); expect('the taunt: his command, and the same way down', [x for x in seq() if x != 4][:3], [-11, -13, 83])
 # his pace, his look, the Scudo's motions (K, 2026-12-29)
-L.execute('NODE="BaseMove.Wait"; tick(90); DESPERATE=0; AURA=nil; PS=1; on(3000); D0=DESPERATE; tick(60); D1=DESPERATE; A1=AURA; for i=1,400 do tick(); if not DRAWN then break end end; tick(1); D2=DESPERATE; for i=1,200 do tick(); if shared.riding then break end end; tick(3); P1=PS; A2=AURA; for i=1,900 do tick(); if QM.b==0 and QM.i==0 then break end end; P2=PS')
-expect('as V dissolves into him he goes desperate, not before; his sword burns once V has him', (ev('D0'), ev('D1'), ev('A1'), ev('D2'), ev('A2')), (0, 0, None, 2, True)); expect('the rise and the salute at their own speed, then 1.3', (ev('P1'), ev('P2')), (1, 1.3))
+L.execute('NODE="BaseMove.Wait"; tick(90); DESPERATE=0; AURA=nil; PS=1; PROTO=0; on(3000); D0=DESPERATE; tick(60); D1=DESPERATE; A1=PROTO; for i=1,400 do tick(); if not DRAWN then break end end; tick(1); D2=DESPERATE; for i=1,200 do tick(); if shared.riding then break end end; tick(3); P1=PS; PROTO=1; tick(1); A2=PROTO; for i=1,900 do tick(); if QM.b==0 and QM.i==0 then break end end; P2=PS')
+expect('as V dissolves into him he goes desperate, not before; his sword burns once V has him', (ev('D0'), ev('D1'), ev('A1'), ev('D2'), ev('A2')), (0, 0, 0, 2, 0x401)); expect('the rise at its own speed, then 1.3', (ev('P1'), ev('P2')), (1, 1.3))
 L.execute('EP, EQ = P(0,0,0), { w=1,x=0,y=0,z=0 }; TARGET=nil; tick(2); PADF[K]=0x1000; N=0; SHOTS={}; for i=1,60 do tick(); PADF[K]=0; N=N+1; if #SHOTS>0 then break end end'); expect('the first slash hits 0.6 s after the press', 32 <= ev('N') <= 38, True)
-L.execute('PADF[K]=4; tick(1); PADF[K]=0; tick(3)'); expect('on the way out: his own speed for the execution, the fire out', (ev('PS'), ev('AURA')), (1, False)); L.execute('NODE="BaseMove.Wait"; tick(90)')
-L.execute('state.ride.aura=false; AURA=nil; ' + RIDE.format('nil') + 'tick(5)'); expect('the fire switched off: none', ev('AURA'), None); L.execute('state.ride.aura=nil')
+L.execute('PADF[K]=4; tick(1); PADF[K]=0; tick(3); PROTO=0; tick(1)'); expect('on the way out: his own speed for the execution, the fire out', (ev('PS'), ev('PROTO')), (1, 0)); L.execute('NODE="BaseMove.Wait"; tick(90)')
+L.execute('state.ride.aura=false; ' + RIDE.format('nil') + 'PROTO=0; tick(5)'); expect('the fire switched off: none', ev('PROTO'), 0); L.execute('state.ride.aura=nil')
 # the dodge
 for st, ids, side in (('1,0', (63, 65), 1), ('-1,0', (60, 62), -1)):
     L.execute(RIDE.format('P(0,0,6)') + f'HEARD={{}}; push({st}); PADF[K]=0x14; tick(1); PADF[K]=0x10; push(0,0); GH=0; SEQ={{}}; W=-1; for i=1,70 do if harm(VHC, OTHER)=="skip" and GH==i-1 then GH=i end; tick(); if QM.b*1000+QM.i~=W then SEQ[#SEQ+1]=QM.i end; W=QM.b*1000+QM.i end; PADF[K]=0')
-    got = seq(); ok = got[0] in (60, 63) and got[1] == got[0] + 2; expect(f'lock-on, {st}, the jump button: he is off to that side', (ok, abs(ev('EP.x')) > 3.5, ev('shared.riding')), (True, True, True)); expect('with five sounds of his own', len(ev('HEARD')), 5); expect('untouchable for as long as V in his own dodge, and nobody is answered', (40 <= ev('GH') <= 48, 82 in got), (True, False)); expect('his eyes on the one he is locked on to', abs((ev('deg()') - math.degrees(math.atan2(-ev('EP.x'), 6 - ev('EP.z'))) + 180) % 360 - 180) < 12, True)
+    got = seq(); ok = got[0] in (60, 63) and got[1] == got[0] + 2; expect(f'lock-on, {st}, the jump button: he is off to that side', (ok, abs(ev('EP.x')) > 3.5, ev('shared.riding')), (True, True, True)); expect('a step off, a heavy one down', len(ev('HEARD')), 2); expect('untouchable for as long as V in his own dodge, and nobody is answered', (40 <= ev('GH') <= 48, 82 in got), (True, False)); expect('his eyes on the one he is locked on to', abs((ev('deg()') - math.degrees(math.atan2(-ev('EP.x'), 6 - ev('EP.z'))) + 180) % 360 - 180) < 12, True)
 L.execute(RIDE.format('P(0,0,3)') + 'push(0,-1); PADF[K]=0x14; tick(1); PADF[K]=0x10; push(0,0); tick(30)'); expect('back: his slide', (ev('QM.b'), ev('QM.i'), ev('EP.z') < -2.5), (1, 203, True)); L.execute('PADF[K]=0x1010; tick(1); PADF[K]=0x10; ' + SEQ % (140, 'local _')); expect('V Attack out of it: the spin, the sweep', seq()[1:3] if seq()[0] == -203 else seq()[:2], [93, 10])
 L.execute(RIDE.format('P(0,0,3)') + 'push(0,-1); PADF[K]=0x14; tick(1); PADF[K]=0x2010; push(0,0); tick(60)'); expect('the book held in it: straight into the guard', ev('QM.i'), 81); L.execute('PADF[K]=0')
 L.execute(RIDE.format('nil') + 'PADF[K]=0x1000; tick(1); PADF[K]=0; tick(33); push(1,0); PADF[K]=0x14; tick(1); PADF[K]=0x10; push(0,0); A=QM.i; tick(12); B=QM.b'); expect('in the middle of a blow: after it, not lost', (ev('A'), ev('B')), (0, 194))
@@ -122,9 +123,35 @@ L.execute(RIDE.format('nil') + 'PADF[K]=0x1000; tick(1); PADF[K]=0; tick(5); pus
 L.execute(RIDE.format('nil') + 'push(0,1); PADF[K]=0x14; tick(1); PADF[K]=0; push(0,0); tick(4)'); expect('forward: the way out, as without a direction', ev('shared.riding'), False); L.execute('NODE="BaseMove.Wait"; tick(90)')
 # the guard on the book's button
 L.execute(RIDE.format('nil') + 'PADF[K]=0x2000; tick(1)'); expect('the book: the guard in the frame of the press', (ev('QM.i'), ev('harm(VHC, OTHER)')), (80, 'skip')); L.execute('PADF[K]=0; tick(60)')
-L.execute(RIDE.format('nil') + 'PADF[K]=0x1000; tick(120)'); expect('V Attack held: only the slash', ev('QM.i') in (0,), True); L.execute('PADF[K]=0')
+L.execute(RIDE.format('nil') + 'PADF[K]=0x1000; tick(120)'); expect('V Attack held: the overhead at once', ev('QM.i'), 15); L.execute('PADF[K]=0')
 L.execute(RIDE.format('nil') + 'PADF[K]=0x1000; tick(1); PADF[K]=0x2000; tick(2)'); expect('a wind-up gives way to it', ev('QM.i'), 80); L.execute('PADF[K]=0; tick(60)')
 L.execute('NODE="BaseMove.Wait"; tick(90); on(3000); PADF[K]=0x2000; for i=1,700 do tick(); if QM.b==0 and QM.i==0 then break end end; A=QM.i; PADF[K]=0; tick(1); PADF[K]=0x2000; tick(2)'); expect('held since the capture: not until it is pressed anew', (ev('A'), ev('QM.i')), (0, 80)); L.execute('PADF[K]=0')
+# round 3 (K, 2026-12-29): more answers out of the guard, attacks out of it, the held overhead's numbers, the threat
+FROM = 'OTHER=obj("HC", { get_GameObject=obj("GO", { get_Transform=obj("T", { get_Position=function() local a=2*math.atan(EQ.y, EQ.w); return P(EP.x+math.sin(a)*%d, 0, EP.z+math.cos(a)*%d) end }) }) },{},99); '
+L.execute(RIDE.format('nil') + G + FROM % (3, 3) + 'harm(QHC, OTHER); ' + SEQ % (110, 'push(i<5 and 1 or 0, 0)')); expect('struck, the stick to a side: the flick, the spin, the sweep', seq()[:3], [82, 93, 10]); expect('which hits', (26, 10) in shots(), True)
+L.execute(RIDE.format('nil') + G + FROM % (-3, -3) + 'Y0=deg(); harm(QHC, OTHER); ' + SEQ % (75, 'local _') + '; Y1=deg()'); expect('struck from behind: he turns round into the sweep', (seq()[:2], abs(abs((ev('Y1') - ev('Y0') + 180) % 360 - 180) - 180) < 12, (26, 10) in shots()), ([96, 10], True, True))
+L.execute('OTHER=obj("HC",{},{},99); ' + RIDE.format('nil') + G + 'PADF[K]=0x3000; tick(1); PADF[K]=0; ' + SEQ % (90, 'local _')); expect('V Attack in the guard: the spin, the sweep', seq()[:2], [93, 10])
+L.execute(RIDE.format('P(0,0,3)') + 'push(0,-1); PADF[K]=0x14; tick(1); PADF[K]=0x10; tick(34); PADF[K]=0x1010; tick(1); PADF[K]=0x10; ' + SEQ % (120, 'local _')); expect('the stick still back after the dodge, V Attack: the spin all the same', [x for x in seq() if x > 0][:2], [93, 10])
+L.execute(RIDE.format('nil') + 'PADF[K]=0x1000; tick(1); N=0; SHOTS={}; for i=1,70 do tick(); N=N+1; if #SHOTS>0 then break end end; PADF[K]=0'); expect('the held overhead: down after 0.7 s', (40 <= ev('N') <= 47, ev('SHOTS[1][1]')), (True, 31))
+L.execute(RIDE.format('nil') + 'PADF[K]=0x10; tick(2); PADF[K]=0x18; tick(1); PADF[K]=0x10; tick(3); A=QM.b*100+QM.i; tick(220); PADF[K]=0'); expect('lock-on and the taunt: his threat, and he stands', (ev('A'), ev('QM.b'), ev('QM.i')), (10, 0, 0))
+# whatever is pressed: no motion is only there for a moment (the game blends out of one motion only, so the next one snaps: K, v0.53.0), and every change of motions for the kit's snaps.py
+import random
+L.execute("""NOW=0; CHANGES={}; local lay0=QUEEN:call("get_cachedMotion"):call("getLayer", 0); local c=lay0.call; lay0.call=function(s,k,b,i,f,lerp,...) if k=="changeMotion" and ACTIVE then CHANGES[#CHANGES+1]={ NOW, QM.b, QM.i, QM.f, b, i, f, lerp or 0 } end; return c(s,k,b,i,f,lerp,...) end""")
+rnd = random.Random(7); short, pairs = {}, {}
+for game_ in range(14):
+    L.execute(f'ready(9000); TARGET={"P(0,0,6)" if game_ % 2 else "nil"}; ACTIVE=true; CHANGES={{}}; NOW=0; INPUTS={{}}')
+    for _ in range(90):
+        sx, sy = rnd.choice(((0, 0), (0, 1), (0, -1), (1, 0), (-1, 0), (0, .5), (0, -.5), (.5, 0))); on = rnd.choice((0, 0, 0x10, 0x10, 0x10)) | rnd.choice((0, 0, 0, 0x2000)); L.execute(f'INPUTS[#INPUTS+1]=NOW; push({sx},{sy}); PADF[K]={on}; for i=1,{rnd.randint(2, 40)} do NOW=NOW+1; tick() end')
+        b = rnd.choice((0, 0x1000, 0x1000, 4 if on & 0x10 and (sx or sy < 0) else 0, 8)); L.execute(f'INPUTS[#INPUTS+1]=NOW; PADF[K]={on | b}; for i=1,{rnd.choice((2, 2, 2, 26))} do NOW=NOW+1; tick() end; INPUTS[#INPUTS+1]=NOW; PADF[K]={on}; DT=9000; HP=500; EP=P(0,0,0); VP=P(0,0,0)')
+        if rnd.random() < .15: L.execute('OTHER=obj("HC",{},{},99); harm(QHC, OTHER)')
+        if not ev('shared.riding'): break
+    C = [tuple(x.values()) for x in ev('CHANGES').values()]; I = set(ev('INPUTS').values()); L.execute('ACTIVE=false; PADF[K]=0; push(0,0); NODE="BaseMove.Wait"; tick(90)')
+    for x, y in zip(C, C[1:]):
+        if (x[1], x[2], x[4], x[5]) != (20, 80, 20, 81) and (x[4], x[5]) != (y[4], y[5]) and y[0] - x[0] < 4 and not any(x[0] <= t <= y[0] for t in I): short.setdefault((x[1:3], x[4:6], y[4:6]), 0); short[(x[1:3], x[4:6], y[4:6])] += 1
+    for x in C:
+        if x[1:3] != x[4:6]: pairs.setdefault((x[1:3], x[4:6]), []).append((round(x[3]), round(x[6]), x[7]))
+expect('pressed at random for minutes: nothing is only there for a moment', short, {}); print('     ', sum(map(len, pairs.values())), 'changes,', len(pairs), 'kinds')
+if len(sys.argv) > 3: import json; json.dump([[list(a), list(b), v] for (a, b), v in pairs.items()], open(sys.argv[3], 'w'))
 # an edge
 L.execute('OLD=CAST.call; EDGE=nil; CAST.call=function(s,k,a,c,...) if EDGE and math.max(a.z,c.z)>EDGE then return false end return OLD(s,k,a,c,...) end')
 for n, press in (('the dash and the slam', 'push(0,1); tick(1); PADF[K]=0x1010; tick(1); push(0,0); PADF[K]=0; '), ('the charge', CH + 'push(0,0); '), ('the slash', 'PADF[K]=0x1000; tick(1); PADF[K]=0; ')):

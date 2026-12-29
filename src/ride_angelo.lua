@@ -1,6 +1,6 @@
 -- A Proto Angelo with V in him (K, 2026-12-28): V takes him in his arms as he does Vergil, runs the cane through them both, dissolves into him, and it is he who fights from then on. On his shoulder, the first design, V was thrown about like a ragdoll. What src/ride.lua needs to know of him: motions, hits, what follows what.
 -- How it was found: docs/IDEAS.md, "Proto Angelo, second design"; how well two motions fit: kit links.py. The attacks are still those of the first version but for the second of the combo; K goes through them next.
--- He is as fast as the game makes him under a fifth of his health (its "desperate mode", 1.3; K: weakened by definition, it would be dumb for him to be slow), and has its glow. The frames below are those of his motions; what V takes him over with, and his salute, go at their own speed (`calm`).
+-- He is as fast as the game makes him under a fifth of his health (its "desperate mode", 1.3; K: weakened by definition, it would be dumb for him to be slow), and has its glow. The frames below are those of his motions; only the way off his knees goes at its own (`calm`).
 local TURN = { { 0, 0.5 }, { 11, 0.6 }, { 20, 1.0 } }
 -- How far a motion has carried him, every 2 frames (kit links.py), and where the blade then comes down before him: ride.lua makes the way as long as it takes
 local SLASHWAY = { from = 22, settled = 56.0, claws = 1.7, least = 0.0, most = 2.2, 0.08, 0.12, 0.17, 0.23, 0.28, 0.35, 0.41, 0.48, 0.54, 0.61, 0.68, 0.74, 0.83, 0.94, 1.06, 1.17, 1.31, 1.4, 1.46, 1.5, 1.54 }
@@ -10,23 +10,26 @@ local DASHWAY = { from = 24, settled = 46.0, claws = 2.0, least = -0.2, most = 2
 -- A hit of ours: number of the set, damage, points (from 50 on it flattens the small ones, 400 all but the biggest), what it does (-1: they stagger; 5: up; 6: flat on the ground). His own numbers are for the player, 700 to 1600
 local function hit(damage, points, blown, more) local x = { DamageValue = damage, DmgReactionValue = points, DamageTypeBlown = blown, DamageTypeLean = 2, GuardDmgValue = 0.0 }; for k, y in pairs(more or {}) do x[k] = y end; return x end
 local HIGH = { BlownTransType = 1 }                      -- how high the launchers throw: his own is S, 2.4 m, and down again after 58 frames; the sweep comes 72 after it (K: he lands before it). M: 3.8 m, and a metre up at that moment; L would be 8.4
+local HELD, SIDE, ROUND = 20.0, 45.0, 110.0             -- frames V Attack is held for the overhead; degrees: from there on the stick is to a side; a blow comes from behind
 local NEAR, STRIKES, BEHIND = 6.0, 4.6, 135.0           -- metres: up to there forward is the slam at once, else the dash first; from there on he slams out of the dash; degrees
 local SCUDO, MOVES = "Animation/Enemy/em0601/em0601_UBW_Scudo.motbank", 194      -- the Scudo Angelo's motions fit him, joint by joint (K: "it looks sick"); a bank of ours names the game's own lists: 193 its attacks, 194 its moves (build/build_ride.py)
-local WHOOSH, STEPL, STEPR = 2104489163, 2849736287, 2339720599      -- SND_MOT_EM0601_FX_WOOSH_TIPS, _MT_RUN_L, _MT_RUN_R
+-- The dodge's sounds: a step off and a heavy one down. K, of v0.53.0 (four steps and the whistle of a sword's tip): "dumb". Three to pick from, in the menu: these two alone; with V's own trick (AIRTRICK_IN), for it is he who moves him; with a low swell (FX_STRONGWSH_PRE)
+local STEPL, STEPR, LANDS, TRICK, SWELL = 2849736287, 2339720599, 1291335748, 1698129498, 3997670912      -- SND_MOT_EM0601_MT_RUN_L, _MT_RUN_R, _MT_LAND; SND_MOT_PL0200_AIRTRICK_IN; SND_MOT_EM0601_FX_STRONGWSH_PRE
+local DODGE = { { R = { { 20, STEPR } }, L = { { 25, STEPL } } }, { R = { { 15, TRICK, true }, { 20, STEPR } }, L = { { 15, TRICK, true }, { 25, STEPL } } }, { R = { { 15, SWELL }, { 20, STEPR } }, L = { { 15, SWELL }, { 25, STEPL } } } }
 local LOCK, FULL = 0x10, 0.85                            -- PadInput: lock-on; from where the stick is all the way
 local LAPS = 240.0                                       -- the longest charge, four laps nearly
-local CHAIN = { slash = "sweep", cut = "sweep", launch = "sweep", upcut = "sweep", sweep = "overhead", mend = "overhead" }
+local CHAIN = { slash = "sweep", cut = "sweep", launch = "sweep", upcut = "sweep", sweep = "overhead", mend = "overhead", sweepB = "overhead" }
 
 shared.mounts = shared.mounts or {}
-shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, takes = true, locks = true, evades = true, haste = 1.3, buffer = 45.0, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
+shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, takes = true, locks = true, evades = true, haste = 1.3, smooth = true, buffer = 45.0, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
     -- the camera is the game's, free, only further off and higher: V is where he is, and he is taller. Behind him, as with the others, it turned with every turn of his, and the stick goes by the camera: he walked in circles (K)
     -- `locks`: the attacks with a direction need lock-on held, as everybody's in DMC. He goes where the stick points, so without it forward was always held and there was no combo out of a walk
     -- `buffer`: his swings are long, so a press is remembered for longer
     free = 1.35, lift = 0.55, acts = {
     idle      = { 0, 0, free = 0.0, loops = true, blend = 14.0 },
     rise      = { 2, 701, calm = true, speed = 1.8, free = 20.0, settles = 20.0, next = "sworn", ease = 12.0 },      -- off his knees, by the way out of his stun (stun_revive); if K leaves him alone, the sword goes up before his face at once
-    sworn     = { 0, 11, calm = true, free = 0.0, next = "dismiss" },      -- up to the flash (90, his sign to the Scudos), and on as he does it: the sword comes down in a wide sweep into his guard, and out of that he stands up. The four meet to the centimetre (kit links.py); broken off anywhere before it had no weight (K)
-    dismiss   = { 0, 13, calm = true, free = 0.0, settles = 100.0, next = "lower", ease = 6.0 },
+    sworn     = { 0, 11, free = 0.0, next = "dismiss" },      -- up to the flash (90, his sign to the Scudos), and on as he does it: the sword comes down in a wide sweep into his guard, and out of that he stands up. The four meet to the centimetre (kit links.py); broken off anywhere before it had no weight (K)
+    dismiss   = { 0, 13, free = 0.0, settles = 100.0, next = "lower", ease = 6.0 },
     walk      = { 1, 0, turns = 4.0, free = 0.0, next = "run", goes = true, starts = true },
     run       = { 1, 1, turns = 4.0, free = 0.0, loops = true, goes = true },
     halt      = { 1, 2, free = 0.0, next = "idle" },
@@ -44,6 +47,8 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     slash     = { 20, 0, from = 16.0, aims = 34.0, strides = SLASHWAY, free = 72.0, settles = 114.0, next = "idle", hits = true, ease = 24.0 },
     sweep     = { 20, 10, aims = 26.0, free = 38.0, settles = 110.0, next = "idle", hits = true },
     overhead  = { 20, 15, aims = 80.0, free = 140.0, settles = 200.0, next = "idle", hits = true },
+    -- V Attack held: the overhead at once. 20 frames into the slash its wind-up is where the overhead's is at 58 (kit fit.py); down after 0.7 s
+    hammer    = { 20, 15, from = 58.0, aims = 24.0, free = 82.0, settles = 142.0, next = "idle", hits = true },
     launch    = { 20, 5, aims = 74.0, ahead = true, strides = UPWAY, free = 122.0, settles = 190.0, next = "idle", hits = true, ease = 24.0 },
     -- to a side: he turns round, and what is missing or too much we turn (`side`); with nobody there it is a quarter turn (`astray`). Then the slash from its last wind-up on
     turnR     = { 20, 9090, aims = 44.0, side = -180.0, astray = -90.0, free = 1e9, next = "cut", hits = true },
@@ -66,25 +71,30 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     ward      = { 20, 80, free = 1e9, next = "guard", safe = true },
     guard     = { 20, 81, aims = 1e9, most = 1.5, ahead = true, free = 1e9, loops = true, safe = true },
     slide     = { 1, 203, free = 1e9, next = "guard", safe = true },
-    lower     = { 20, 83, free = 12.0, next = "idle" },
+    lower     = { 20, 83, from = 16.0, speed = 1.7, free = 8.0, walks = 40.0, next = "idle", ease = 10.0 },      -- the sword sweeps round and down; only then he walks (`walks`: what the stick alone may do), else it snapped from one place to the other (K, v0.53.0)
     parry     = { 20, 82, free = 1e9, next = "riposte", hits = true, safe = true },
     riposte   = { 20, 90, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "cut", hits = true, safe = true },
     whirl     = { 20, 91, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "upcut", hits = true, safe = true },
     -- Lock-on, a direction and the button for jumping: the dodge. To the sides the Scudo's run, he has none; back his own slide, into the guard's pose, and V Attack out of it is his spin into the sweep. As V's own dodge has it: nothing touches him for 45 frames of time (`ghost`), another move from 30 on, another dodge from 25 (`slips`)
-    evadeR    = { MOVES, 60, from = 14.0, speed = 1.54, faces = 6.0, ghost = 1e9, free = 1e9, next = "slipR", rings = { { 15, WHOOSH }, { 20, STEPR }, { 48, STEPL } } },
-    evadeL    = { MOVES, 63, from = 14.0, speed = 1.54, faces = 6.0, ghost = 1e9, free = 1e9, next = "slipL", rings = { { 15, WHOOSH }, { 25, STEPL }, { 52, STEPR } } },
-    slipR     = { MOVES, 62, speed = 1.23, faces = 6.0, ghost = 34.0, slips = 8.0, free = 14.0, settles = 30.0, next = "idle", ease = 16.0, rings = { { 10, STEPR }, { 27, STEPL } } },
-    slipL     = { MOVES, 65, speed = 1.23, faces = 6.0, ghost = 30.0, slips = 4.0, free = 10.0, settles = 28.0, next = "idle", ease = 16.0, rings = { { 10, STEPL }, { 22, STEPR } } },
-    evadeB    = { 1, 203, speed = 1.15, faces = 6.0, ghost = 58.0, slips = 33.0, free = 40.0, settles = 58.0, next = "lower", ease = 14.0 },
+    evadeR    = { MOVES, 60, from = 14.0, speed = 1.54, faces = 6.0, ghost = 1e9, free = 1e9, next = "slipR", rings = function() return DODGE[state.ride.dodge or 1].R end },
+    evadeL    = { MOVES, 63, from = 14.0, speed = 1.54, faces = 6.0, ghost = 1e9, free = 1e9, next = "slipL", rings = function() return DODGE[state.ride.dodge or 1].L end },
+    slipR     = { MOVES, 62, speed = 1.23, faces = 6.0, ghost = 34.0, slips = 8.0, free = 14.0, settles = 30.0, next = "idle", ease = 16.0, rings = { { 9, LANDS } } },
+    slipL     = { MOVES, 65, speed = 1.23, faces = 6.0, ghost = 30.0, slips = 4.0, free = 10.0, settles = 28.0, next = "idle", ease = 16.0, rings = { { 9, LANDS } } },
+    evadeB    = { 1, 203, speed = 1.15, faces = 6.0, ghost = 58.0, slips = 33.0, free = 40.0, walks = 1e9, settles = 58.0, next = "lower", ease = 12.0 },
     spin      = { 20, 93, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "sweep", hits = true },
+    -- more answers out of the guard, his own as well: the stick to a side, the spin into the sweep; struck from behind, he turns into it (his state machine: ParryWinToSwipe, BackAttack_FromSwordParryLoop)
+    veer      = { 20, 93, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "sweep", hits = true, safe = true },
+    about     = { 20, 96, aims = 20.0, side = 180.0, astray = 180.0, free = 1e9, next = "sweepB", hits = true, safe = true },
+    sweepB    = { 20, 10, from = 20.0, aims = 6.0, free = 18.0, settles = 90.0, next = "idle", hits = true },
     upcut     = { 20, 5, from = 70.0, free = 52.0, settles = 120.0, next = "idle", hits = true, ease = 24.0 },      -- the launcher from its last wind-up on, which is where the spin ends; so it goes on into the sweep, too
     -- the taunt: his command to the Scudos
-    salute    = { 0, 11, calm = true, free = 30.0, next = "dismiss" } },
-    behind = "launch", tame = {}, flat = { overhead = "weak", slam = "all", smite = "all", reap = "all", launch = "all", upcut = "all" },
+    salute    = { 0, 11, free = 30.0, next = "dismiss" },
+    threat    = { 0, 10, free = 40.0, walks = 150.0, settles = 200.0, next = "idle" } },      -- with lock-on: the sword up and down again (em0601_menace_01)
+    behind = "launch", tame = {}, flat = { overhead = "weak", hammer = "weak", slam = "all", smite = "all", reap = "all", launch = "all", upcut = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
         slash    = { { 62, 67, 16, hit(300.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(300.0, 50.0, -1) } },
         upcut    = { { 79, 84, 37, hit(350.0, 200.0, 5, HIGH) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5, HIGH) } },
-        sweep    = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(450.0, 60.0, 6) } },
+        sweep    = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(450.0, 60.0, 6) } }, sweepB = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, hammer = { { 89, 94, 31, hit(450.0, 60.0, 6) } },
         slam     = { { 49, 53, 42, hit(500.0, 400.0, 6) } }, smite = { { 49, 53, 42, hit(500.0, 400.0, 6) } },
         tackle   = { { 0, 64, 11, hit(120.0, 50.0, -1, { HitStopTime = 0.0, HitDisableTime = 24.0 }) } }, reap = { { 63, 72, 38, hit(500.0, 400.0, 6) } } },
 }
@@ -102,14 +112,14 @@ function HIM.enters(e)
     local was = e:call("get_desperateStatus"); was = type(was) == "number" and was or was and was:get_field("value__") or 0
     log.info(string.format("[UBW ride] CHECK desperate before V: %d, his speed %.2f", was, e:call("get_cachedMotion"):call("get_PlaySpeed"))); if was ~= 2 then e:call("setDesperate") end
 end
--- A sign that V is in him: the fire the game has for his sword (Em0601.setSwordAuraEffect), which it only lights for an attack out of the guard
-function HIM.sign(e, on) e:call("setSwordAuraEffect", on) end
-function HIM.begins(e) if state.ride.aura ~= false then HIM.sign(e, true) end end
-function HIM.ends(e) e:call("get_cachedMotion"):call("set_PlaySpeed", 1.0); if state.ride.aura ~= false then HIM.sign(e, false) end end      -- the execution runs in step with V's
+-- A sign that V is in him: the fire the game has for his sword (Em0601.setSwordAuraEffect), which it only lights when he leads his Scudos
+-- Not by that call: doLateUpdate looks in every frame whether he may have it (TempProtoStatus.EnableSwordAura) and puts it out again (v0.53.0: K saw none). So the flag, in every frame, as his own states set it
+function HIM.status(e) if state.ride.aura ~= false then local t = e:get_field("<tempProtoStatus>k__BackingField"); t:write_qword(0x10, t:read_qword(0x10) | 0x400) end end
+function HIM.ends(e) e:call("get_cachedMotion"):call("set_PlaySpeed", 1.0) end      -- the execution runs in step with V's
 -- which of them a press is: x, by where the stick points
 function HIM.pick(h, ride, v, x)
     local act = ride.act; if x == "charge" then ride.turned = nil; return (act == "slash" or act == "cut") and "goadS" or (act == "reap" or act == "mend") and "goadR" or "goad" end
-    if x == "strike" and act == "evadeB" then return "spin" end
+    if (x == "strike" or x == "back") and (act == "evadeB" or act == "lower" and ride.slid) or x == "strike" and (act == "guard" or act == "ward") then return "spin" end      -- the stick is still back from the dodge: that isn't the launcher (K)
     if x == "counterR" then return "turnR" elseif x == "counterL" then return "turnL" elseif x == "back" then return "launch" end
     if x == "strike" and act == "rush" then x = "crouch" end; if x == "strike" then return CHAIN[act] or "slash" end      -- out of the dash it is the slam, whatever is held
     local fresh = act == "windup" and ride.f < 12.0      -- the stick pushed for this press: he has hardly set off
@@ -119,7 +129,7 @@ function HIM.pick(h, ride, v, x)
     end
     return CHAIN[act] or "slash"
 end
-local SHIELD = { ward = true, guard = true, slide = true, parry = true, riposte = true, whirl = true, evadeB = true, evadeR = true, evadeL = true, rise = true }      -- the guard's own, and what it can't break off
+local SHIELD = { ward = true, guard = true, slide = true, parry = true, riposte = true, whirl = true, veer = true, about = true, evadeB = true, evadeR = true, evadeL = true, rise = true }      -- the guard's own, and what it can't break off
 local PAID = { goad = true, goadS = true, goadR = true, tackle = true, skid = true, reap = true }      -- a bar went into it
 -- What the table can't say. True: decided for this frame
 function HIM.special(h, ride, v, a, l, yaw, rel)
@@ -127,14 +137,22 @@ function HIM.special(h, ride, v, a, l, yaw, rel)
     local wards = ride.wards and not stop; local own = HIM.strikes[act]; local blow = own and not a.loops and f >= own[1][1] - 14.0 and f <= own[#own][2] + 3.0      -- in the middle of a blow nothing breaks him off
     if ride.dodge and ride.t > ride.dodge[2] then ride.dodge = nil
     elseif ride.dodge and not stop and not blow and ride.f >= (a.slips or act == "rise" and a.free or 0.0) and act ~= "evadeR" and act ~= "evadeL" then
-        local to = "evade" .. ride.dodge[1]; ride.dodge = nil; if to == "evadeB" or h.has(MOVES, 60) then ride.press, ride.struck = nil, nil; set(to, 6.0); return true end
+        local to = "evade" .. ride.dodge[1]; ride.dodge = nil; if to == "evadeB" or h.has(MOVES, 60) then ride.press, ride.struck = nil, nil; set(to, 9.0); return true end
     end
-    if act == "evadeB" and wards and f >= 60.0 then set("guard", 12.0); return true
-    elseif wards and not SHIELD[act] and (ride.f >= a.free or a.hits and not PAID[act] and not blow and (not own or f < own[1][1])) then ride.press = nil; set("ward", 6.0); return true end
-    if ride.struck then ride.struck = nil; if act == "ward" or act == "guard" or act == "slide" then ride.whirls = back; set("parry", 3.0); return true end end
-    if act == "parry" then if f >= 22.0 then set(ride.whirls and "whirl" or "riposte", 3.0); return true end
+    if act == "evadeB" and wards and f >= 60.0 then if back then ride.act, ride.f, ride.since = "slide", 0.0, ride.t else set("guard", 12.0) end; return true      -- the same motion, on
+    elseif wards and not SHIELD[act] and (ride.f >= a.free or a.hits and (ride.warded or 0.0) > (ride.since or 0.0) and not PAID[act] and not blow and (not own or f < own[1][1])) then ride.press = nil; set("ward", 10.0); return true end
+    if not on then ride.strikes = false elseif ride.strikes and act == "slash" and ride.held >= HELD and f >= 40.0 and f <= 54.0 then ride.strikes, ride.press = false, nil; set("hammer", 8.0); return true end
+    if act ~= "evadeB" and act ~= "lower" then ride.slid = nil elseif act == "evadeB" then ride.slid = true end
+    if ride.struck then
+        local from = ride.struck; ride.struck = nil
+        if act == "ward" or act == "guard" or act == "slide" then
+            if math.abs(from) > ROUND then set("about", 5.0); return true end; ride.answer = back and "whirl" or ride.far >= 0.5 and math.abs(rel) > SIDE and "veer" or "riposte"; set("parry", 5.0); return true
+        end
+    end
+    if (act == "guard" and ride.f >= 0.6 * (ride.lerp or 0.0) or act == "ward" and f >= 24.0) and ride.press and ride.press[1] ~= "charge" then local x = HIM.pick(h, ride, v, ride.press[1]); ride.press = nil; set(x, 8.0); return true end
+    if act == "parry" then if f >= (ride.answer == "veer" and 9.0 or 22.0) then set(ride.answer or "riposte", ride.answer == "veer" and 6.0 or 3.0); return true end
     elseif act == "ward" then if f >= 24.0 and not wards then set("lower", 12.0); return true end
-    elseif act == "guard" then if not wards then set("lower", 8.0); return true elseif back and not h.wall(yaw + 180.0) then set("slide", 10.0); return true end
+    elseif act == "guard" then if not wards then set("lower", 8.0); return true elseif back and ride.f >= 0.6 * (ride.lerp or 0.0) and not h.wall(yaw + 180.0) then set("slide", 10.0); return true end
     elseif act == "slide" then if f >= 130.0 then set(wards and "guard" or "lower", 12.0); return true end
     elseif act == "lunge" or act == "home" then
         local _, d = h.target(v); if stop or h.wall(yaw) or d and d <= STRIKES and (act == "home" or f >= 96.0) or act == "home" and ride.f >= (d and 150.0 or 40.0) then set("slam", 6.0); return true end
@@ -144,14 +162,14 @@ function HIM.special(h, ride, v, a, l, yaw, rel)
         elseif on and back and not stop and not ride.turned then ride.turned = true; set("skid", 6.0); return true
         elseif (f >= 14.0 and f <= 20.0 or f >= 44.0 and f <= 52.0) and (not on or stop or ride.f >= LAPS) then set("reap", 3.0); return true end      -- where the sweep fits on to it
     elseif act == "skid" then if f >= 118.0 then set("tackle", 10.0); return true end
-    elseif ride.taunts and not ride.press and ride.far <= 0.0 and ride.f >= a.free and act ~= "salute" then ride.taunts = nil; set("salute", 12.0); return true
-    elseif not ride.press and a.free <= 0.0 and act ~= "sworn" then      -- lock-on: round him; a full tilt towards him is the dash all the same
+    elseif ride.taunts and not ride.press and ride.far <= 0.0 and ride.f >= a.free and act ~= "salute" and act ~= "threat" then ride.taunts = nil; set((ride.old or 0) & LOCK ~= 0 and "threat" or "salute", 12.0); return true
+    elseif not ride.press and ride.f >= math.max(a.free, a.walks or 0.0) and (act ~= "sworn" or ride.far > 0.0) then      -- lock-on: round him, at once: by way of the dash, for a single frame, his sword snapped (v0.53.0: the game can only blend out of one motion). A full tilt towards him is the dash all the same
         if (ride.old or 0) & LOCK ~= 0 and ride.far > 0.0 then
             local d = h.wrap(ride.way - (h.target(v, true) or yaw)); local to = math.abs(d) <= 50.0 and "march" or math.abs(d) >= 130.0 and "retreat" or d < 0.0 and "sideR" or "sideL"
             if to ~= "march" or ride.far < FULL then
-                if h.wall(ride.way) then to = "idle" end; if act ~= to then set(to, 12.0) elseif a.loops and f >= l:call("get_EndFrame") - 1.0 then set(to, 2.0) end; return true
+                if h.wall(ride.way) then to = "idle" end; if act ~= to and ride.f < 0.7 * (ride.lerp or 0.0) then return true end; if act ~= to then set(to, 12.0) elseif a.loops and f >= l:call("get_EndFrame") - 1.0 then set(to, 2.0) end; return true
             end
-        elseif a.faces and ride.far <= 0.0 then set("idle", 14.0); return true end
+        elseif a.faces and a.loops and ride.far <= 0.0 then set("idle", 14.0); return true end
     end
     ride.taunts = nil; return false
 end

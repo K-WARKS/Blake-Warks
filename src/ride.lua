@@ -245,7 +245,7 @@ end
 
 local function set(name, lerp)
     local a = ACTS[name]; local l = layer(ride.e); local p, y = ride.e:call("get_position"), yawOf(quat(ride.e:call("get_rotation")))
-    local was = ACTS[ride.act]; if a.round and was.round and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
+    local was = ACTS[ride.act]; if (a.round and was.round or a.runs and was.runs) and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
     if name ~= ride.act or not a.loops and a.again then  -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
         if a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
@@ -280,9 +280,10 @@ local function input(v, dt)
     if ride.k.joint and new & 4 ~= 0 then                -- the button for jumping; on the Behemoth the state asks for it. With lock-on and a direction it is the dodge, as V's own (K): for those who can, to the sides and back
         local rel = wrap(way - yawOf(quat(ride.e:call("get_rotation")))); if ride.k.evades and on & LOCK ~= 0 and far >= 0.5 and math.abs(rel) > SIDE then ride.dodge = { math.abs(rel) > BEHIND and "B" or rel < 0.0 and "R" or "L", ride.t + BUFFER } else ride.leave = true end
     end
-    if ride.k.joint and far >= 0.5 and math.abs(wrap(way - yawOf(quat(ride.e:call("get_rotation"))))) > BEHIND then ride.backed = ride.t end
+    local base = yawOf(quat(ride.e:call("get_rotation"))); if ride.k.locks and on & LOCK ~= 0 and (ride.act == "windup" or ride.act == "rush") then local o, at = shared.lockTarget(v); if o and at then local p = ride.e:call("get_position"); base = math.deg(math.atan(at.x - p.x, at.z - p.z)) end end      -- in the dash with lock-on a direction is one towards or away from the one it is on, for there he looks where he runs (K, v0.55.0: "pressing and not getting it")
+    if ride.k.joint and far >= 0.5 and math.abs(wrap(way - base)) > BEHIND and (not ride.k.locks or on & LOCK ~= 0) then ride.backed = ride.t end
     if new & CANE ~= 0 then
-        local rel = far > 0.0 and wrap(way - yawOf(quat(ride.e:call("get_rotation")))) or 0.0; local lock = on & LOCK ~= 0; local what
+        local rel = far > 0.0 and wrap(way - base) or 0.0; local lock = on & LOCK ~= 0; local what
         local front; if ride.k.locks and not lock then rel = 0.0 end; if ride.k.joint then front = far >= 0.5 and math.abs(rel) < SIDE else front = lock and far > 0.0 and (pad:call("isFrontInput", SIDE) == true or math.abs(rel) < SIDE) end; ride.strikes = false      -- hers go by where she looks, locked on or not (K)
         if ride.k.locks and not lock then what = "strike"
         elseif ride.k.joint then what = front and (ride.t - (ride.backed or -99.0) < BACKFRONT and "charge" or "crouch") or math.abs(rel) > BEHIND and "back" or math.abs(rel) > SIDE and "counter" .. (rel < 0.0 and "R" or "L") or "strike"
@@ -290,7 +291,7 @@ local function input(v, dt)
         elseif front then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
         ride.press = { what, ride.k.buffer or BUFFER }; ride.strikes = what == "strike"
-    elseif ride.press and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
+    elseif ride.press and not ACTS[ride.act].waits and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
 end
 local function wall(yaw)
     local WALL = ride.k.wall or WALL; local p = ride.e:call("get_position"); local s, c = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)); if hits(p.x, p.y + CHEST, p.z, p.x + s * WALL, p.y + CHEST, p.z + c * WALL) then return true end
@@ -518,6 +519,7 @@ local function step(v)
         abide(l)
     elseif ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return
     elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
+    if ride.bounced then guarded("bounce", helps.bounce, v) end; if ride.watched and ride.t >= ride.watched[4] then local w = ride.watched; ride.watched = nil; L("CHECK perfect parry: %s, %s > %s", w[2], w[3], helps.now(w[1])) end
     input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint then aim(v, dt) end; if k.haste then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", haste()) end
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
         local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
@@ -867,9 +869,33 @@ sdk.hook(sdk.find_type_definition("app.Enemy"):get_method("updateRotateY"), func
     if ride and sdk.to_int64(args[2]) == ride.it then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r) return r end)
 local function dodging() local a = ACTS[ride.act]; return a.ghost ~= nil and ride.f < a.ghost end      -- nothing touches them, nor does it count as parried
+-- K's perfect parry: struck while the sword is still coming up, whoever strikes bounces off, and a bar of DT comes back (what counts as that: `open`, ride_angelo.lua). In the hit itself it is only noted; what follows comes in the next step
+-- Bouncing off is the game's own where a demon has it: action ParryLose, by its setParryAction (2 = Lose; with the data of the clash, of which only the opponent is read). The others get the big stagger. A shot that the game lets itself be thrown back changes sides (Shell.setReflect: owner, group, target; its own state machine turns it)
+(function() local LOSES, SINGULAR = { ["app.Em0001"] = 1, ["app.Em0002"] = 1, ["app.Em0103"] = 1, ["app.Em0200"] = 1, ["app.Em0202"] = 1, ["app.Em0400"] = 1, ["app.Em0500"] = 1, ["app.Em0600"] = 1, ["app.Em0601"] = 1, ["app.Em1000"] = 1 }, { ["app.Em0101"] = 1, ["app.Em0200"] = 1 }
+local CLANG = 1948350326                                 -- SND_DF_DMG_GUARD_BREAK_NPC, his own: the brighter and longer of the two there are for a guard
+function helps.met(v, from)
+    local m = from:call("get_cachedGameModel"); if not m then return end; local t = m:get_type_definition(); local shot = t:is_a("app.Shell")
+    if shot then local can = m:call("get_isDamageReflect"); if can then m:call("setReflect", v) end; L("CHECK perfect parry, a shot: %s, thrown back: %s", t:get_full_name(), tostring(can)) end
+    ride.bounced = ride.bounced or {}; ride.bounced[#ride.bounced + 1] = { m = m:add_ref(), hc = from:add_ref(), name = t:get_full_name(), shot = shot }
+end
+function helps.now(m) local ok, s = pcall(node, m); return ok and s or "?" end
+local function halt(m, w) m:call("get_cachedWorkRate"):call("setHitStop(app.HitStopData.Work, System.Boolean)", w, true) end
+function helps.bounce(v)
+    local list = ride.bounced; if not list then return end; ride.bounced = nil
+    if not ride.paid then ride.paid = true; local was = v:call("get_devilTriggerGauge"); v:call("addDevilTriggerGauge", BAR, 1, false); comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", CLANG); L("CHECK perfect parry at %.0f of the way up, DT %.0f > %.0f", layer(ride.e):call("get_Frame"), was, v:call("get_devilTriggerGauge")) end
+    local w; guarded("his stop", function() w = ride.e:call("get_cachedHitController"):call("getHitStopData", 0); if w then halt(ride.e, w) end end)      -- the game's own stop for a parry that is won
+    for _, x in ipairs(list) do if not x.shot then
+        local was = helps.now(x.m); if LOSES[x.name] or x.name:find("^app%.Em5") or x.name:find("%.em5") then
+            local d = sdk.create_instance("app.HitController.ParryData"):add_ref(); d:call("set_opponentHitController", v:call("get_cachedHitController")); guarded("lose", function() x.m:call("setParryAction", 2, d) end)
+        else guarded("stagger", function() x.m:call(GOTO, sdk.create_managed_string((SINGULAR[x.name] and "Damage." or "Damages.") .. "DamageStandL"), 0, 0.0, 2.0, 1, 0, true, true, false, 0) end) end
+        if w then guarded("its stop", halt, x.m, w) end; ride.watched = { x.m, x.name, was, ride.t + 3.0 }
+    end end
+end
+end)()      -- a function of its own: this file is at Lua's limit of 200 locals
 local function parried(info)                             -- the guard has taken a hit: an enemy's, not one of V's familiars'
     local v, from = getV(), sdk.to_managed_object(info):call("get_AttackHitController"); if not from then return end; local a = from:get_address(); if a == ride.hc or a == v:call("get_cachedHitController"):get_address() then return end
     for _, n in ipairs({ "shadow", "griffon", "nightmare" }) do local f = v:call("get_" .. n); if f and f:call("get_cachedHitController"):get_address() == a then return end end
+    if ride.open and ride.t <= ride.open and not ride.met[a] then ride.met[a] = true; ride.won = true; guarded("parry", helps.met, v, from) end
     local ok, at = pcall(function() local p, q = from:call("get_GameObject"):call("get_Transform"):call("get_Position"), ride.e:call("get_position"); return wrap(math.deg(math.atan(p.x - q.x, p.z - q.z)) - yawOf(quat(ride.e:call("get_rotation")))) end); ride.struck = ok and at or 0.0      -- from where, against where he looks
 end
 -- V can be hurt, but nobody throws him off (K), and his own beast does him nothing
@@ -923,6 +949,5 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
-    local c, x = imgui.combo("Proto Angelo: his dodge to the sides, sound", tune.dodge or 1, { "a step off, a heavy one down", "the same with V's trick", "the same with a low swell" }); if c then tune.dodge = x; save() end      -- until K has picked
     imgui.tree_pop()
 end

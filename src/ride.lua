@@ -287,7 +287,7 @@ local function input(v, dt)
     if new & CANE ~= 0 then
         local rel = far > 0.0 and wrap(way - base) or 0.0; local lock = on & LOCK ~= 0; local what
         local front; if ride.k.locks and not lock then rel = 0.0 end; if ride.k.joint then front = far >= 0.5 and math.abs(rel) < SIDE else front = lock and far > 0.0 and (pad:call("isFrontInput", SIDE) == true or math.abs(rel) < SIDE) end; ride.strikes = false      -- hers go by where she looks, locked on or not (K)
-        if ride.k.locks and not lock then what = "strike"
+        if ride.k.locks and (not lock or math.abs(rel) > SIDE and math.abs(rel) <= BEHIND) then what = "strike"      -- to a side he has none of his own any more (K, v0.58.2: they "don't feel very deliberate")
         elseif ride.k.joint then what = front and (ride.t - (ride.backed or -99.0) < BACKFRONT and "charge" or "crouch") or math.abs(rel) > BEHIND and "back" or math.abs(rel) > SIDE and "counter" .. (rel < 0.0 and "R" or "L") or "strike"
         elseif lock and circled() then what = "rampage"; ride.turns = {}
         elseif front then what = "pounce"
@@ -494,7 +494,7 @@ local function choose(v)                                 -- what comes next, onc
             if want == "fast" and not a.fast then set("windup", 15.0); return elseif want == "slow" and (not a.goes or a.fast) then set(a.fast and "run" or "walk", 15.0); return end
         end
     end
-    a = ACTS[ride.act]; if a.settles and ride.f >= a.settles then set(a.next, a.ease or 20.0); return end
+    a = ACTS[ride.act]; if a.settles and ride.f >= a.settles and not (a.fades and ride.press) then set(a.next, a.ease or 20.0); return end
     local f, e = l:call("get_Frame"), l:call("get_EndFrame")
     if not plays(l, a[1], a[2]) then set(ride.act, 0.0); return end      -- somebody else's
     local done = e > 0.0 and (f >= e - 1.0 or f >= e - 3.0 and f == ride.last); ride.last = f
@@ -524,7 +524,7 @@ local function step(v)
     local n, k = node(v), ride.k; local at = k.state or LOOP; if n:sub(1, #at) ~= at then L("CHECK thrown off: %s", n); over(v, n); return end
     local dt = ticks(v); ride.dt = dt; if dt <= 0.0 then return end
     local function haste() return k.haste and not ACTS[ride.act].calm and k.haste or 1.0 end      -- how much faster he is than his motions; the frames in the table are those of the motions
-    ride.t, ride.f = ride.t + dt, ride.f + dt * haste(); truce(v, ride.e); pay(v, dt); status(v)
+    ride.t, ride.f = ride.t + dt, ride.f + dt * haste() * (ride.slack or 1.0); truce(v, ride.e); pay(v, dt); status(v)
     local l = layer(v)
     if k.joint then
         if (ride.ending or ride.leave) and not ride.prey and not ACTS[ride.act].flies then L("CHECK off: %s", ride.ending or "the button"); over(v, "off"); return end
@@ -537,7 +537,9 @@ local function step(v)
         local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
     end
     if ride.k.marks then local a = ACTS[ride.act]; guarded("marks", ride.k.marks, ride, a, plays(layer(ride.e), a[1], a[2]) and layer(ride.e):call("get_Frame") or nil) end
-    local a = ACTS[ride.act]; if a.speed then layer(ride.e):call("set_Speed", a.speed) elseif a.speeds then local le = layer(ride.e); local f, sp = le:call("get_Frame"), 1.0; for _, x in ipairs(a.speeds) do if f >= x[1] then sp = x[2] end end; le:call("set_Speed", sp) elseif k.joint then layer(ride.e):call("set_Speed", 1.0) end      -- a layer keeps its speed over a change of motion (K, v0.43.0: V went through the execution at 0.4)
+    local a = ACTS[ride.act]; ride.slack = nil
+    if a.fades and not ride.press and ride.f > a.fades[1] then ride.slack = 1.0 + (a.fades[2] - 1.0) * math.min(1.0, (ride.f - a.fades[1]) / (a.settles - a.fades[1])); layer(ride.e):call("set_Speed", ride.slack)      -- nobody goes on with it: it runs out
+    elseif a.speed then layer(ride.e):call("set_Speed", a.speed) elseif a.speeds then local le = layer(ride.e); local f, sp = le:call("get_Frame"), 1.0; for _, x in ipairs(a.speeds) do if f >= x[1] then sp = x[2] end end; le:call("set_Speed", sp) elseif k.joint then layer(ride.e):call("set_Speed", 1.0) end      -- a layer keeps its speed over a change of motion (K, v0.43.0: V went through the execution at 0.4)
     if a.faces then local y = target(v, true); if y then local yaw = yawOf(quat(ride.e:call("get_rotation"))); local most = a.faces * dt; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(y - yaw)))))) end end
     if a.turns and ride.far > 0.0 and ride.f < (a.till or 1e9) then
         local q = quat(ride.e:call("get_rotation")); local yaw = yawOf(q); local most = a.turns * dt; local way = ride.way + (a.back and 180.0 or 0.0); if a.back and (ride.old or 0) & LOCK ~= 0 then way = target(v) or way end; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(way - yaw))))))
@@ -964,6 +966,6 @@ end, function(r) return r end)
 
 return function()
     if not imgui.tree_node("Capture") then return end
-    if shared.rideHints then shared.rideHints() end; if shared.angeloMenu then shared.angeloMenu() end
+    if shared.rideHints then shared.rideHints() end
     imgui.tree_pop()
 end

@@ -20,6 +20,7 @@ local SCUDO, BLOWS, MOVES = "Animation/Enemy/em0601/em0601_UBW_Scudo.motbank", 1
 -- The dodge's sounds: V's own trick (AIRTRICK_IN: it is he who moves him; K's pick of three), a step off and a heavy one down
 local STEPL, STEPR, LANDS, TRICK = 2849736287, 2339720599, 1291335748, 1698129498      -- SND_MOT_EM0601_MT_RUN_L, _MT_RUN_R, _MT_LAND; SND_MOT_PL0200_AIRTRICK_IN
 local CHARGE, SWELL = 3455029547, 3997670912             -- SND_MOT_EM0601_VO_ATTACK_CHARGE, "Charge!", his own word for this attack, and _FX_STRONGWSH_PRE: Vanguard from afar begins with a dash and looked like nothing had been pressed (K)
+local OWN = 1.0 / 1.3                                    -- a motion at its own speed, not at his pace
 local WINDOW, SHUT = 23.0, 30.0                          -- ticks: the sword's way up into the guard (30 frames of it at 1.3), in which it is a perfect parry; how long there is none after one that caught nothing (K)
 local LOCK, FULL = 0x10, 0.85                            -- PadInput: lock-on; from where the stick is all the way
 local LAPS = 240.0                                       -- the longest charge, four laps nearly
@@ -96,18 +97,19 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     reap      = { 20, 42, aims = 56.0, free = 1e9, next = "mend", hits = true },
     mend      = { 20, 10, from = 36.0, free = 6.0, walks = 20.0, links = 84.0, settles = 112.0, next = "idle", soft = 12.0 },
     -- The book's button held: the guard, from the frame of the press on (K). Nothing hurts either of them (`safe`), and whoever strikes gets the flick and the slash behind it, with the stick back the spin and the rising slash
-    ward      = { 20, 80, free = 1e9, next = "guard", safe = true },
-    guard     = { 20, 81, aims = 1e9, most = 1.5, ahead = true, free = 1e9, loops = true, safe = true },
-    slide     = { 1, 203, free = 1e9, next = "guard", safe = true },
+    ward      = { 20, 80, free = 1e9, next = "guard", safe = true, braced = true },
+    guard     = { 20, 81, aims = 1e9, most = 1.5, ahead = true, free = 1e9, loops = true, safe = true, braced = true },
+    slide     = { 1, 203, free = 1e9, next = "guard", safe = true, braced = true },
     lower     = { 20, 83, from = 16.0, speed = 1.7, free = 8.0, walks = 40.0, next = "idle", ease = 10.0 },      -- the sword sweeps round and down; only then he walks (`walks`: what the stick alone may do), else it snapped from one place to the other (K, v0.53.0)
     parry     = { 20, 82, free = 1e9, next = "riposte", hits = true, safe = true },
     riposte   = { 20, 90, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "cut", hits = true, safe = true },
     whirl     = { 20, 91, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "upcut", hits = true, safe = true },
     -- Lock-on, a direction and the button for jumping: the dodge. To the sides the Scudo's run, he has none; back his own slide, into the guard's pose, and V Attack out of it is his spin into the sweep. As V's own dodge has it: nothing touches him for 45 frames of time (`ghost`), another move from 30 on, another dodge from 25 (`slips`)
-    evadeR    = { MOVES, 60, from = 14.0, speed = 1.54, faces = 6.0, ghost = 1e9, free = 1e9, next = "slipR", rings = { { 15, TRICK, true }, { 20, STEPR } } },
-    evadeL    = { MOVES, 63, from = 14.0, speed = 1.54, faces = 6.0, ghost = 1e9, free = 1e9, next = "slipL", rings = { { 15, TRICK, true }, { 25, STEPL } } },
-    slipR     = { MOVES, 62, speed = 1.23, faces = 6.0, ghost = 34.0, slips = 8.0, free = 14.0, settles = 30.0, next = "idle", ease = 16.0, rings = { { 9, LANDS } } },
-    slipL     = { MOVES, 65, speed = 1.23, faces = 6.0, ghost = 30.0, slips = 4.0, free = 10.0, settles = 28.0, next = "idle", ease = 16.0, rings = { { 9, LANDS } } },
+    -- To the sides at the run's own speed (K, v0.58.2: it "looks dumb"; it ran at twice that, his pace on top of ours). The first third of its start, a lean on the spot, is left out for that. Untouchable for the same 45 ticks, and just then he is free again
+    evadeR    = { MOVES, 60, from = 22.0, speed = OWN, faces = 6.0, ghost = 1e9, free = 1e9, next = "slipR", rings = { { 22, TRICK, true }, { 27, STEPR } } },
+    evadeL    = { MOVES, 63, from = 28.0, speed = OWN, faces = 6.0, ghost = 1e9, free = 1e9, next = "slipL", rings = { { 28, TRICK, true }, { 34, STEPL } } },
+    slipR     = { MOVES, 62, speed = OWN, faces = 6.0, ghost = 18.0, slips = 8.0, free = 18.0, settles = 48.0, next = "idle", ease = 20.0, rings = { { 9, LANDS } } },
+    slipL     = { MOVES, 65, speed = OWN, faces = 6.0, ghost = 18.0, slips = 8.0, free = 16.0, settles = 45.0, next = "idle", ease = 20.0, rings = { { 9, LANDS } } },
     evadeB    = { 1, 203, speed = 1.15, faces = 6.0, ghost = 58.0, slips = 33.0, free = 40.0, walks = 1e9, settles = 58.0, next = "lower", ease = 12.0 },
     spin      = { 20, 93, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "sweep", hits = true },
     -- more answers out of the guard, his own as well: the stick to a side, the spin into the sweep; struck from behind, he turns into it (his state machine: ParryWinToSwipe, BackAttack_FromSwordParryLoop)
@@ -118,7 +120,15 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     -- the taunt: his command to the Scudos
     salute    = { 0, 11, free = 30.0, next = "dismiss" },
     -- with lock-on: the sword up and down again (em0601_menace_01). "Human... Exterminate...", he says in it, from 19 on; K wants the second word alone. There is no recording of it, so we begin behind the call and start the line itself 1.42 s in, where it falls in the game: as the sword comes down
+    -- The armour is broken: his own staggers, small and big, from the front and from behind. Free from where the game lets him raise his sword again (IsSwordParryReadyAble in their tracks), on foot once he stands. Being thrown (from 250 points on) is the big one here: he has V in him, and flights are the state machine's
+    reelS     = { 2, 0, free = 65.0, walks = 96.0, settles = 122.0, next = "idle", ease = 20.0 },
+    reelSB    = { 2, 1, free = 70.0, walks = 120.0, settles = 142.0, next = "idle", ease = 20.0 },
+    reelL     = { 2, 4, free = 100.0, walks = 166.0, settles = 212.0, next = "idle", ease = 20.0 },
+    reelLB    = { 2, 5, free = 82.0, walks = 190.0, settles = 220.0, next = "idle", ease = 20.0 },
     threat    = { 0, 10, from = 20.0, free = 20.0, walks = 130.0, settles = 180.0, next = "idle", rings = { { 100, 921327597, false, 1420.0 } } } },
+    -- His armour, the game's own numbers for him (CharCommonParam, class 12): 200 points of DmgReactionValue make him stagger, 250 throw him; his body takes 0.9 of them (RegionParam.ReduceRateReaction), under a fifth of his health 0.7 of that (`rate`, Em0601Parameter.ReactionRate). They don't go back with time (ReactionRecover 0), only by breaking. What his motions add (slash, sweep, overhead, launcher 1.2; the charge 0.1; the spin 0.5) ride.lua asks him for
+    -- `guard`: what a blow on the held guard still counts (K); a perfect parry costs nothing
+    armour = { lean = 200.0, blown = 250.0, body = 0.9, rate = 0.7, guard = 0.5 },
     behind = "launch", tame = {}, flat = { overhead = "weak", hammer = "weak", slam = "all", smite = "all", reap = "all", launch = "all", heave = "all", upcut = "all", punch = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
         slash    = { { 62, 67, 16, hit(300.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(300.0, 50.0, -1) } },
@@ -203,6 +213,9 @@ function HIM.special(h, ride, v, a, l, yaw, rel)
     local act, set = ride.act, h.set; local f = h.plays(l, a[1], a[2]) and l:call("get_Frame") or 0.0; local on, stop = ride.held > 0.0, ride.dry or ride.leave; local back = ride.far >= 0.5 and math.abs(rel) > BEHIND
     if ride.cries then ride.cries = nil; if act == "lunge" or act == "home" then for _, n in ipairs({ CHARGE, SWELL }) do comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", n) end end end
     if ride.open and (ride.t > ride.open or not SHIELD[act]) then if not ride.won then ride.shut = ride.t + SHUT end; ride.open = nil end
+    if ride.reels then      -- it goes through everything, and the button still held is no guard until it is pressed again, as after a counter
+        local x = ride.reels; ride.reels, ride.press, ride.struck, ride.strikes, ride.dodge, ride.linked, ride.armed, ride.wards = nil, nil, nil, false, nil, nil, false, false; ride.act, ride.was = "idle", nil; set(x[1], 4.0); ride.facing = x[2]; return true
+    elseif ride.facing then if act:sub(1, 4) == "reel" and ride.f < 14.0 then h.face(ride.facing, 15.0) else ride.facing = nil end end      -- the game turns him so that he goes straight away from the blow
     local wards = ride.wards and not stop; local own = HIM.strikes[act]; local blow = own and not a.loops and f >= own[1][1] - 14.0 and f <= own[#own][2] + 3.0      -- in the middle of a blow nothing breaks him off
     if ride.dodge and ride.t > ride.dodge[2] then ride.dodge = nil
     elseif ride.dodge and not stop and not blow and ride.f >= (a.slips or act == "rise" and a.free or 0.0) and act ~= "evadeR" and act ~= "evadeL" then

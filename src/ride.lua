@@ -468,6 +468,7 @@ function helps.inway(yaw, reach, wide)                   -- who is right before 
     end
     return best
 end
+function helps.face(to, most) local y = yawOf(quat(ride.e:call("get_rotation"))); most = most * (ride.dt or 1.0); ride.e:call("set_rotation", toQuat(yawed(y + math.max(-most, math.min(most, wrap(to - y)))))) end
 local function choose(v)                                 -- what comes next, once something may
     local a, l = ACTS[ride.act], layer(ride.e); local yaw = yawOf(quat(ride.e:call("get_rotation"))); local rel = ride.far > 0.0 and wrap(ride.way - yaw) or 0.0
     if ride.k.special then if ride.k.special(helps, ride, v, a, l, yaw, rel) then return end; a = ACTS[ride.act] elseif ride.k.joint and special(v, a, l, yaw, rel) then return end
@@ -909,16 +910,35 @@ function helps.bounce(v)
         if w then guarded("its stop", halt, x.m, w) end
     end end
 end
+-- The armour of one V is in (K): as the game counts it for the demon itself (HitController.calcDamageReaction, checkReactionThresholdPass, Em0601.onCalcDamageEnd). Each blow brings its DmgReactionValue, times what his motion says (getReduceRateReaction, 1 in most), his body and `rate`. Under the limit he only shakes (Character.setJointShake, 0.1 m for ten ticks, what the game does when a hit has no reaction) and is held for the blow's own stop; at 200 he staggers, at 250 he'd be thrown, and it is whole again
+-- share: a blow on the guard. That skips the game's own bookkeeping, so the same attack would come again in the next frame: each counts once in its HitDisableTime
+function helps.batter(info, share)
+    local k, from, u = ride.k.armour, info:call("get_AttackHitController"), info:call("get_AttackUserData"); if not k or not from or not u then return end
+    local key, rest = from:get_address() .. ":" .. u:get_address(), math.max(u:get_field("HitDisableTime") or 0.0, 10.0); ride.blows = ride.blows or {}; if ride.t - (ride.blows[key] or -1e9) < rest then return end; ride.blows[key] = ride.t
+    local worth, blown, lean = u:get_field("DmgReactionValue") or 0.0, num(u:get_field("DamageTypeBlown")), num(u:get_field("DamageTypeLean")); local r = (share or ride.e:call("getReduceRateReaction") or 1.0) * k.body
+    local hc = ride.e:call("get_cachedHitController"); for _, n in ipairs({ "get_baseReactionDamageRate", "get_reactionDamageRate", "get_reaction_damageRate", "get_reaction_baseReactionDamageRate" }) do r = r * (hc:call(n) or 1.0) end      -- his own, as the difficulty may have set them
+    ride.poise = ride.poise or { 0.0, 0.0 }; local p, how = ride.poise, nil; p[1], p[2] = p[1] + worth * r * k.rate, p[2] + worth * r * k.rate; local at = p[1]
+    if blown ~= -1 and p[2] >= k.blown then how = "reelL"; p[1], p[2] = 0.0, 0.0
+    elseif p[1] >= k.lean then how = lean == 1 and "reelS" or lean ~= -1 and "reelL" or nil; p[1] = 0.0
+    else local less = (u:get_field("SubReactionBelowThreshold") or 0.0) * r; p[1], p[2] = math.max(0.0, p[1] - less), math.max(0.0, p[2] - less) end
+    local ok, way = pcall(function() local a, c = from:call("get_GameObject"):call("get_Transform"):call("get_Position"), ride.e:call("get_position"); return math.deg(math.atan(a.x - c.x, a.z - c.z)) end); local yaw = yawOf(quat(ride.e:call("get_rotation"))); way = ok and way or yaw
+    L("CHECK armour: %s%s, %.0f points x %.2f: %.0f of %.0f%s", ride.act, share and ", guard" or "", worth, r * k.rate, at, k.lean, how and ", broken: " .. how or "")
+    if how then local behind = math.abs(wrap(way - yaw)) > 90.0; ride.reels = { behind and how .. "B" or how, behind and way + 180.0 or way }; return end
+    if share then return end
+    local on; pcall(function() on = ride.e:call("get_GameObject"):call("get_Transform"):call("getJointByName", info:call("get_DamageJointA"):call("get_Name")) end); ride.e:call("setJointShake", on or ride.jaw, nil)      -- where V was hit, on him
+    local stop = u:get_field("HitStopTime") or 0.0; if stop > 0.0 then ride.e:call("get_cachedWorkRate"):call("setHitStop(System.Single, System.Single, System.Boolean)", u:get_field("HitStopSpeed") or 0.0, stop, true) end
+end
 end)()      -- a function of its own: this file is at Lua's limit of 200 locals
 local function parried(info)                             -- the guard has taken a hit: an enemy's, not one of V's familiars'
     local v, from = getV(), sdk.to_managed_object(info):call("get_AttackHitController"); if not from then return end; local a = from:get_address(); if a == ride.hc or a == v:call("get_cachedHitController"):get_address() then return end
     for _, n in ipairs({ "shadow", "griffon", "nightmare" }) do local f = v:call("get_" .. n); if f and f:call("get_cachedHitController"):get_address() == a then return end end
-    if ride.open and ride.t <= ride.open and not ride.met[a] then ride.met[a] = true; ride.won = true; guarded("parry", helps.met, v, from) end
+    if ride.open and ride.t <= ride.open then if not ride.met[a] then ride.met[a] = true; ride.won = true; guarded("parry", helps.met, v, from) end
+    elseif ride.k.armour and ACTS[ride.act].braced then guarded("batter", helps.batter, sdk.to_managed_object(info), ride.k.armour.guard) end      -- the held guard; its counters cost nothing
     local ok, at = pcall(function() local p, q = from:call("get_GameObject"):call("get_Transform"):call("get_Position"), ride.e:call("get_position"); return wrap(math.deg(math.atan(p.x - q.x, p.z - q.z)) - yawOf(quat(ride.e:call("get_rotation")))) end); ride.struck = ok and at or 0.0      -- from where, against where he looks
 end
 -- V can be hurt, but nobody throws him off (K), and his own beast does him nothing
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
-    local st = thread.get_hook_storage(); st.none = false; local x = ride or mount or leave; if not x then return end
+    local st = thread.get_hook_storage(); st.none, st.blow = false, nil; local x = ride or mount or leave; if not x then return end
     if x.k.joint and sdk.to_int64(args[2]) == x.hc then     -- nobody else's hits do anything to the one he is on (K); his own finish does
         st.none = guarded("hers", function() if ride then if ACTS[ride.act].safe and not dodging() then parried(args[3]) end; return true end; local v = getV(); local from = sdk.to_managed_object(args[3]):call("get_AttackHitController"); return not (v and from and from:get_address() == v:call("get_cachedHitController"):get_address()) end) == true
         if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
@@ -935,12 +955,13 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
         end
         local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController"); local own = from ~= nil and from:get_address() == ride.hc
         if own or dodging() then return true end; if ACTS[ride.act].safe then parried(args[3]); return true end
-        di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0)
+        di:set_field("DamageReaction", 0.0); di:set_field("DamageReactionSubBelowThreshold", 0.0); if ride.k.armour then st.blow = di end
     end) == true
     if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r)
-    return thread.get_hook_storage().none and sdk.to_ptr(0) or r
-end)       -- false: as the game says of a hit that did not count
+    local st = thread.get_hook_storage(); if st.none then return sdk.to_ptr(0) end      -- false: as the game says of a hit that did not count
+    local di = st.blow; st.blow = nil; if di and ride and sdk.to_int64(r) & 1 == 1 then guarded("batter", helps.batter, di) end; return r
+end)
 -- What flattens (K): whom it can't, staggers; the slam those in Devil Trigger, too. And the one in her claws doesn't react at all. DamageTypeEnum: -1 nothing (the demon's class wants more points), 2 a big stagger, 6 flat on the ground
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("getReactionDamageType"), function(args)
     local st = thread.get_hook_storage(); st.flat = nil; if not ride or not ride.k.flat then return end; local how, p = ride.k.flat[ride.act], ride.prey

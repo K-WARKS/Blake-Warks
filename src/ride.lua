@@ -291,7 +291,7 @@ local function input(v, dt)
         elseif front then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
         ride.press = { what, ride.k.buffer or BUFFER }; ride.strikes = what == "strike"
-    elseif ride.press and not ACTS[ride.act].waits and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
+    elseif ride.press and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
 end
 local function wall(yaw)
     local WALL = ride.k.wall or WALL; local p = ride.e:call("get_position"); local s, c = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)); if hits(p.x, p.y + CHEST, p.z, p.x + s * WALL, p.y + CHEST, p.z + c * WALL) then return true end
@@ -306,6 +306,7 @@ end
 local AIM, WIDE = 9.0, 80.0
 local function target(v, ahead)                          -- ahead: whatever the stick says
     local p = ride.e:call("get_position"); local function to(q) local x, z = q.x - p.x, q.z - p.z; return math.deg(math.atan(x, z)), math.sqrt(x * x + z * z) end
+    if ride.onto and ride.act == "slam" then return to(ride.onto:call("get_position")) end      -- the one that came into the way of his dash
     local o, at = shared.lockTarget(v); if o and at then return to(at) end
     local list = sdk.get_managed_singleton("app.EnemyManager"):call("getAliveEnemyList"); if not list then return nil end
     local way = not ahead and ride.far > 0.0 and ride.way or yawOf(quat(ride.e:call("get_rotation"))); local yaw, best
@@ -456,6 +457,15 @@ local function special(v, a, l, yaw, rel)
     return false
 end
 local helps = { set = set, wall = wall, plays = plays, target = target, wrap = wrap, has = function(bank, id) return ride.e:call("get_cachedMotion"):call("hasMotion(System.UInt32, System.UInt32)", bank, id) == true end }      -- for the demons with a file of their own
+function helps.inway(yaw, reach, wide)                   -- who is right before him, on his way: so far ahead at most, so far to a side
+    local p, a = ride.e:call("get_position"), math.rad(yaw); local list = sdk.get_managed_singleton("app.EnemyManager"):call("getAliveEnemyList"); local best, near = nil, reach
+    for i = 0, (list and list:call("get_Count") or 0) - 1 do
+        local e = list:call("get_Item", i); if e and e:get_address() ~= ride.e:get_address() then
+            local q = e:call("get_position"); local x, z = q.x - p.x, q.z - p.z; local on, off = x * math.sin(a) + z * math.cos(a), x * math.cos(a) - z * math.sin(a); if on > 0.0 and on < near and math.abs(off) < wide and math.abs(q.y - p.y) < 2.5 then best, near = e, on end
+        end
+    end
+    return best
+end
 local function choose(v)                                 -- what comes next, once something may
     local a, l = ACTS[ride.act], layer(ride.e); local yaw = yawOf(quat(ride.e:call("get_rotation"))); local rel = ride.far > 0.0 and wrap(ride.way - yaw) or 0.0
     if ride.k.special then if ride.k.special(helps, ride, v, a, l, yaw, rel) then return end; a = ACTS[ride.act] elseif ride.k.joint and special(v, a, l, yaw, rel) then return end

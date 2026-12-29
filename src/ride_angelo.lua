@@ -32,7 +32,7 @@ local PAUSE = { slash = { 72.0, 114.0 }, cut = { 34.0, 76.0 } }
 local QUICK = { slash = 130.0, cut = 92.0, sweep = 90.0, sweepB = 70.0, sweepF = 78.0, mend = 54.0, mend1 = 50.0, ebb = 70.0, ebb3 = 48.0, wane = 40.0, swing1 = 1e9, swing2 = 1e9, swing3 = 1e9, swing4 = 1e9, launch = 180.0, upcut = 110.0, heave = 126.0, punch = 75.0 }
 
 shared.mounts = shared.mounts or {}
-shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, takes = true, locks = true, evades = true, haste = 1.3, smooth = true, buffer = 45.0, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
+shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, lasts = 5.5, takes = true, locks = true, evades = true, haste = 1.3, smooth = true, buffer = 45.0, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
     -- the camera is the game's, free, only further off and higher: V is where he is, and he is taller. Behind him, as with the others, it turned with every turn of his, and the stick goes by the camera: he walked in circles (K)
     -- `locks`: the attacks with a direction need lock-on held, as everybody's in DMC. He goes where the stick points, so without it forward was always held and there was no combo out of a walk
     -- `buffer`: his swings are long, so a press is remembered for longer
@@ -128,15 +128,15 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     threat    = { 0, 10, from = 20.0, free = 20.0, walks = 130.0, settles = 180.0, next = "idle", rings = { { 100, 921327597, false, 1420.0 } } } },
     -- His armour, the game's own numbers for him (CharCommonParam, class 12): 200 points of DmgReactionValue make him stagger, 250 throw him; his body takes 0.9 of them (RegionParam.ReduceRateReaction), under a fifth of his health 0.7 of that (`rate`, Em0601Parameter.ReactionRate). They don't go back with time (ReactionRecover 0), only by breaking. What his motions add (slash, sweep, overhead, launcher 1.2; the charge 0.1; the spin 0.5) ride.lua asks him for
     -- `guard`: what a blow on the held guard still counts (K); a perfect parry costs nothing
-    armour = { lean = 200.0, blown = 250.0, body = 0.9, rate = 0.7, guard = 0.5 },
+    armour = { lean = 200.0, blown = 250.0, body = 0.9, rate = 0.7, guard = 0.5, shakes = { "Chest", "Hip" } },
     behind = "launch", tame = {}, flat = { overhead = "weak", hammer = "weak", slam = "all", smite = "all", reap = "all", launch = "all", heave = "all", upcut = "all", punch = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
-        slash    = { { 62, 67, 16, hit(140.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(160.0, 50.0, -1) } },
-        upcut    = { { 79, 84, 37, hit(160.0, 200.0, 5, HIGH) } }, launch = { { 79, 84, 37, hit(200.0, 200.0, 5, HIGH) } }, heave = { { 79, 84, 37, hit(120.0, 200.0, 5, HIGH) } },
+        slash    = { { 62, 67, 16, hit(155.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(165.0, 50.0, -1) } },
+        upcut    = { { 79, 84, 37, hit(165.0, 200.0, 5, HIGH) } }, launch = { { 79, 84, 37, hit(220.0, 200.0, 5, HIGH) } }, heave = { { 79, 84, 37, hit(130.0, 200.0, 5, HIGH) } },
         -- the slash's blade: what the Scudo's motions ask for (41) is the first hit of a team attack here
-        swing1   = { { 25, 30, 16, hit(85.0, 50.0, -1) } }, swing2 = { { 21, 25, 16, hit(85.0, 50.0, -1) } }, swing3 = { { 13, 19, 16, hit(85.0, 50.0, -1) } }, swing4 = { { 45, 50, 16, hit(85.0, 50.0, -1) } },
-        punch    = { { 52, 60, 46, hit(160.0, 200.0, 5, HIGH) } },      -- 46: the post before him, half a metre thick, that goes with his launcher; the fist is in it from 52 on
-        sweep    = { { 29, 33, 26, hit(115.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(210.0, 60.0, 6) } }, sweepB = { { 29, 33, 26, hit(115.0, 50.0, -1) } }, sweepF = { { 29, 33, 26, hit(115.0, 50.0, -1) } }, hammer = { { 89, 94, 31, hit(210.0, 60.0, 6) } },
+        swing1   = { { 25, 30, 16, hit(115.0, 50.0, -1) } }, swing2 = { { 21, 25, 16, hit(115.0, 50.0, -1) } }, swing3 = { { 13, 19, 16, hit(115.0, 50.0, -1) } }, swing4 = { { 45, 50, 16, hit(115.0, 50.0, -1) } },
+        punch    = { { 52, 60, 46, hit(175.0, 200.0, 5, HIGH) } },      -- 46: the post before him, half a metre thick, that goes with his launcher; the fist is in it from 52 on
+        sweep    = { { 29, 33, 26, hit(135.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(185.0, 60.0, 6) } }, sweepB = { { 29, 33, 26, hit(135.0, 50.0, -1) } }, sweepF = { { 29, 33, 26, hit(135.0, 50.0, -1) } }, hammer = { { 89, 94, 31, hit(185.0, 60.0, 6) } },
         slam     = { { 49, 53, 42, hit(320.0, 400.0, 6) } }, smite = { { 49, 53, 42, hit(320.0, 400.0, 6) } },
         tackle   = { { 0, 64, 11, hit(90.0, 50.0, -1, { HitStopTime = 0.0, HitDisableTime = 24.0 }) } }, reap = { { 63, 72, 38, hit(400.0, 400.0, 6) } } },
 }

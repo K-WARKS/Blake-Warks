@@ -2,7 +2,7 @@
 -- The state stays the game's (Checkmate.FinishDedicated.Em0400.Normal.Loop: V holds on, and the Behemoth plays what he gives it, bank 4000). Only what it plays is ours: its own lists are at hand all the time (K's log: hasMotion for all of them), and their hits come in
 -- pairs, one for the player and one that Capcom named "for enemies", so they hurt other demons as they are. It ends as the game's: Finish, by the button for jumping or when the time is up.
 -- V stands on its upper jaw. The game puts his root to the Behemoth's root, which fits the ride's own motions alone; in them his feet don't move at all as seen from the joint JoeU. So here he is put to that joint, with his place on it read out of those two motions (SEAT).
-local tune = state.ride or {}; state.ride = tune; tune.lasts = tune.lasts or 6.0      -- `lasts`: seconds a bar of DT lasts in a captured demon. At 3 a bar bought less than half of what it does on Nightmare, at 6 a little less than there (K's measure; docs/IDEAS.md, "Damage of the captured demons")
+local tune = state.ride or {}; state.ride = tune
 tune.enabled, tune.queen, tune.chews, state.shape_glow, state.shape_pale = nil, nil, nil, nil, nil; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew = nil, nil, nil, nil, nil, nil
 local function able() return shared.skill("capture") end   -- the ability of that name (src/menu.lua), bought and switched on: without it all of this is the game's own, its ride on the Behemoth, too (K)
 local LOOP = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
@@ -43,7 +43,7 @@ local SHORT = { { 0, 1.7 }, { 39, 0.7 }, { 47, 1.25 }, { 74, 1.0 } }
 local SLAM = { { 0, 1.0 }, { 8, 1.3 }, { 27, 0.35 }, { 29, 1.15 }, { 46, 1.1 } }
 local COUNTER = { { 0, 0.8 }, { 21, 0.9 }, { 76, 1.0 }, { 120, 1.1 } }
 -- The Empusa Queen. Her motions strike demons as they are: each asks for two hits, and the second is Capcom's "against EM" (22, 27, 32, 47, 49, 62: 180, both claws 280)
-local QUEEN = { name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
+local QUEEN = { lasts = 7.0, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
     idle      = { 2, 700, free = 0.0, loops = true, blend = 18.0 },                    -- as she is when she is weakened (stun_loop): she sways and stumbles (K)
     rise      = { 0, 155, speed = 1.6, free = 55.0, settles = 55.0, next = "idle" },                   -- out of the bow in which V gets on (orb_absorb: her head goes down to the ground)
     walk      = { 1, 10, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
@@ -83,15 +83,15 @@ local QUEEN = { name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103",
     -- her hits on demons: all threw them away (DamageTypeBlown 4), and nothing could follow (K): the claws, the counter, the rush and the way up only stagger now (-1). The slam had none, now it flattens (6): whom, is the game's to say, by the demon's class and the points of the hit
     -- (50: Caina, Antenora, Empusa, Red Empusa, Scudo Angelo; 400, both claws: all but the crystal Empusa, Behemoth and Queen). Whom it can't flatten, staggers (K), see getReactionDamageType below; the slam in Devil Trigger, too
     -- damage by Nightmare's measure, see WORTH further down (hers: claws 180, both 280, slam 240, jump 320, 200, 350). The way down and the landing share a SameAttackID, so a demon gets one of the two
-    worth = { [22] = 215.0, [27] = 215.0, [62] = 240.0, [32] = 600.0, [75] = 280.0, [52] = 135.0, [59] = 135.0, [81] = 150.0, [85] = 320.0, [89] = 320.0 },
-    mine = { [53] = { AttackFlag = 0, HitEffType = 5, DamageValue = 85.0 }, [70] = { AttackFlag = 0, DamageValue = 350.0, DamageTypeBlown = 6, DamageTypeLean = 2 } }, tame = { { 22, -1 }, { 27, -1 }, { 62, -1 }, { 52, -1 }, { 59, -1 }, { 81, -1 }, { 75, 6 }, { 32, 6, 400.0 } }, flat = { slam = "weak", grab = "weak", claws = "all", land = "all", fling = "all" },
+    worth = { [22] = 205.0, [27] = 205.0, [62] = 260.0, [32] = 570.0, [75] = 235.0, [52] = 135.0, [59] = 135.0, [81] = 150.0, [85] = 320.0, [89] = 320.0 },
+    mine = { [53] = { AttackFlag = 0, HitEffType = 5, DamageValue = 60.0 }, [70] = { AttackFlag = 0, DamageValue = 300.0, DamageTypeBlown = 6, DamageTypeLean = 2 } }, tame = { { 22, -1 }, { 27, -1 }, { 62, -1 }, { 52, -1 }, { 59, -1 }, { 81, -1 }, { 75, 6 }, { 32, 6, 400.0 } }, flat = { slam = "weak", grab = "weak", claws = "all", land = "all", fling = "all" },
     -- and hits of our own beside hers, thicker (build/build_ride.py): her short claws go over the heads of small demons. From, to (frames of the motion), hit; the names are the game's, so one swing hits a demon once. 53, 70: her bite and the end of her throw, which she has for players only
     file = "Collision/CharacterCollider/Enemy/em0103_UBW_Ride.rcol", strikes = { clawR = { { 57, 69, 22 } }, clawL = { { 57, 69, 27 } }, counterR = { { 47, 57, 62 } }, counterL = { { 47, 57, 62 } }, claws = { { 154, 161, 32 } }, slam = { { 40, 46, 75 } }, grab = { { 40, 46, 75 } },
         land = { { 3, 7, 89 } }, bite = { { 0, 2, 53 }, { 20, 22, 53 }, { 40, 42, 53 } }, fling = { { 33, 37, 70 } } },
     -- V stands on her abdomen as on a chariot (K): the point between his feet, seen from that joint, and how it is turned (tools/model/chariot_look.py)
     joint = "Swollen_Tail1", deck = { -0.044, 0.367, -0.85, 0.249, 0.016, -0.003, 0.968 },
 }
-local BEAST = { name = "app.Em0400", acts = ACTS }
+local BEAST = { name = "app.Em0400", acts = ACTS, lasts = 6.5 }
 local KINDS = { [BEAST.name] = BEAST, [QUEEN.name] = QUEEN }; for n, k in pairs(shared.mounts or {}) do KINDS[n] = k end      -- the others have files of their own (src/ride_angelo.lua)
 -- its way in the pounce (20/40), every 4 frames from 66: up, ahead. It is moved along it, and on down with the same slope, until there is ground
 local FLIGHT, FLIES = { { 0.0, 0.29 }, { 0.87, 0.85 }, { 2.61, 2.2 }, { 3.91, 3.53 }, { 4.94, 4.83 }, { 5.66, 6.09 }, { 6.0, 7.35 }, { 5.94, 8.56 }, { 5.49, 9.65 }, { 4.81, 10.62 }, { 3.88, 11.46 }, { 2.68, 12.16 }, { 1.47, 12.81 }, { 0.3, 13.43 } }, 66.0
@@ -150,11 +150,12 @@ end
 shared.hits = hits                                      -- for the camera (ride_camera.lua)
 local ride, off, wanted = nil, nil, false                               -- the ride: { e: the Behemoth, act, f: frames of the act, t: of the ride, ... }; off: V on the way from the jaw to where the game wants him
 -- What its attacks on demons are worth. The game's own numbers (150 for a lash or a blow, 300 the pounce) are made for demons that hit each other by chance: by K's log 43 damage a second, less than V's cane. DamageValue of its sets "for enemies" while V rides.
--- How much: K's measure for all captured demons (2026-12-29) is Nightmare: Combo A 165 a second, Combo B 108, Domination 220 to 275. So a combo does about 145 to one that stays in it, what costs a bar of its own about 220 (docs/IDEAS.md, "Damage of the captured demons"; kit dps.py). A demon it has hit is safe from the next hit of the same name for HitDisableTime (HitController.isExistHitHistory looks at the name first, then at SameAttackID): 60 frames for the lashes, and the second comes 33 after the first, so it never counted. Hence REST.
+-- How much (K, 2026-12-29): a quarter of what the demon does to a player, for that is what the game does with Nightmare (1000 a punch as a boss, 250 for V); never less than Shadow or V do with the same input, never more a second than Nightmare, and a bar of DT buys a little less than on him (`lasts`: seconds it lasts, by what the demon does a second).
+-- tools/dps.py reads all of it out of this file and ride_angelo.lua and checks it: run it after every change of a number, a speed or a window (docs/IDEAS.md, "Damage of the captured demons"). A demon it has hit is safe from the next hit of the same name for HitDisableTime (HitController.isExistHitHistory looks at the name first, then at SameAttackID): 60 frames for the lashes, and the second comes 33 after the first, so it never counted. Hence REST.
 -- Its shapes for demons are thinner than what one sees (K): in a side attack only one of the two tongues hits, and not for its whole way; the legs push everybody out of the way of the backwards charge; the pounce has no shock. A copy of its collider file has them as they look (build/build_ride.py: 42 both
 -- tongues, 46 the body, 48 both for the rampage, whose own hits stop four times while the tongues sweep on, 49 the ground that breaks), as one more group beside its own, as for Mirage Edge; ours have the names of the game's, so whom one of the two hits is safe from the other
 local LASHES, BACK, POUNCE, RAGE, SHOCK, BOTH = { 43, 44 }, 46, 47, 48, 49, 42
-local WORTH, REST = { tongues = 200.0, sweep = 240.0, back = 340.0, pounce = 300.0, shock = 190.0, rage = 200.0, rush = 250.0 }, { tongues = 20.0, sweep = 45.0, back = 45.0 }
+local WORTH, REST = { tongues = 215.0, sweep = 215.0, back = 300.0, pounce = 300.0, shock = 175.0, rage = 190.0, rush = 215.0 }, { tongues = 20.0, sweep = 45.0, back = 45.0 }
 local FILE, SHAPES = "Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol", "via.physics.RequestSetColliderResource"
 local STRIKES = { tongues = { { 56, 70, BOTH }, { 90, 106, BOTH } }, sweepR = { { 72, 98, BOTH } }, sweepL = { { 72, 98, BOTH } }, back = { { 92, 116, BACK } }, rampage = { { 57, 420, RAGE } }, landing = { { 0, 3, SHOCK } } }      -- from, until, which of ours
 local mount, leave, cap = nil, nil, nil                  -- the others: V on his way up, { e, k, ... }; at the end of it, on her back until he leaps off; cap: caught to be ridden, until V is through with it
@@ -242,7 +243,6 @@ local held = nil                                         -- the state's VTargetC
 local function lead(n) if held then pcall(held.set_field, held, "Const", n); if n == 1 then held = nil end end end
 local letgo, hold, vault, thrown                          -- further down: whom she holds, and her jump; the one she threw last
 local function over(v, why)
-    L("CHECK ride over: %.0f s, %.0f damage", (ride.t or 0.0) / 60.0, ride.dealt or 0.0)
     if v and ride.k.joint and why == "off" then leave = { e = ride.e, k = ride.k, hc = ride.hc, jaw = ride.jaw, root = ride.root, t = 0.0, weak = ride.act == "idle", base = ride.base } elseif v and ride.k.takes then lead(1); pcall(v.call, v, "set_drawSelf", true) elseif v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; if ride.prey then guarded("let go", letgo, "DamageCaughtRelease") end; if ride.k.ends then guarded("ends", ride.k.ends, e) end; ride = nil; shared.riding, shared.ridden = false, nil; weaken()
     if v then if why == "off" or why:find("Finish", 1, true) then guarded("spare", spare, v, e) else guarded("war", war, v, e) end end
 end
@@ -382,7 +382,7 @@ end
 local GRABS = { ["app.Em0000"] = 1, ["app.Em0001"] = 1, ["app.Em0100"] = 1, ["app.Em0101"] = 1, ["app.Em0102"] = 1, ["app.Em0200"] = 1, ["app.Em0201"] = 1, ["app.Em0202"] = 1, ["app.Em0600"] = 1, ["app.Em0601"] = 1, ["app.Em0700"] = 1, ["app.Em0800"] = 1, ["app.Em0801"] = 1 }
 local CLAWS, AROUND = 2.7, 2.6                           -- metres before her root where the claws meet, and how far around it she gets hold of somebody
 local DANGLES = { { 2, 3010 }, { 2, 3000 } }            -- the pose in which it is held in a fist (Nero's Buster): it hangs still, and we move it. 2/150, "snatched", is the pull of the Wire Snatch: a metre from one frame to the next (K: "spazzes out")
-local function meal() return BAR / (3.0 * tune.lasts) end      -- DT for a bite that goes home: three a second, as much as the ride costs (K)
+local function meal() return BAR / (3.0 * ride.k.lasts) end      -- DT for a bite that goes home: three a second, as much as the ride costs (K)
 local WAYS = {                                           -- every so many frames: x y z of the hip, degrees of tilt
     lift  = { 4.0, { 0.14, 1.04, 3.1, -9 }, { -0.06, 1.01, 2.74, 7 }, { -0.03, 1.03, 2.45, 12 }, { 0.04, 1.05, 2.36, 10 }, { 0.04, 1.09, 2.33, 21 }, { 0.06, 1.26, 2.2, 36 }, { 0.09, 1.5, 2.08, 51 }, { 0.07, 1.81, 2.06, 60 }, { 0.03, 2.14, 2.04, 59 }, { -0.02, 2.41, 2.07, 47 }, { -0.05, 2.45, 2.14, 37 },
               { -0.06, 2.47, 2.2, 30 }, { -0.06, 2.47, 2.28, 23 }, { -0.06, 2.46, 2.33, 15 }, { -0.06, 2.45, 2.38, 8 }, { -0.05, 2.44, 2.41, 3 } },
@@ -507,8 +507,8 @@ local function choose(v)                                 -- what comes next, onc
     elseif done and a.loops then set(ride.act, 2.0) elseif done and a.next then set(a.next, a.next == "idle" and 15.0 or 4.0) end
 end
 local function pay(v, dt)
-    if ride.t <= FREE or ride.ending then return end
-    local has, cost = v:call("get_devilTriggerGauge"), dt * BAR / (60.0 * tune.lasts)
+    if ride.t <= 60.0 * ride.k.lasts or ride.ending then return end      -- the bar for getting on lasts as long as any other
+    local has, cost = v:call("get_devilTriggerGauge"), dt * BAR / (60.0 * ride.k.lasts)
     if has > cost then
         v:call("addDevilTriggerGauge", -cost, 1, false); ride.dry = false
     elseif ACTS[ride.act].free > 1e6 then ride.dry = true      -- the rush, the bite: they end first
@@ -897,15 +897,6 @@ local function dodging() local a = ACTS[ride.act]; return a.ghost ~= nil and rid
 -- Bouncing off is the game's own where a demon has it: action ParryLose, by its setParryAction (2 = Lose; with the data of the clash, of which only the opponent is read). The others get the big stagger. A shot that the game lets itself be thrown back changes sides (Shell.setReflect: owner, group, target; its own state machine turns it)
 (function() local LOSES, SINGULAR = { ["app.Em0001"] = 1, ["app.Em0002"] = 1, ["app.Em0103"] = 1, ["app.Em0200"] = 1, ["app.Em0202"] = 1, ["app.Em0400"] = 1, ["app.Em0500"] = 1, ["app.Em0600"] = 1, ["app.Em0601"] = 1, ["app.Em1000"] = 1 }, { ["app.Em0101"] = 1, ["app.Em0200"] = 1 }
 local CLANG = 1948350326                                 -- SND_DF_DMG_GUARD_BREAK_NPC, his own: the brighter and longer of the two there are for a guard
--- CHECK: what a hit really takes, his or Nightmare's, against the number in its file; and what a ride came to
-function helps.weigh(info)
-    local o = info:call("get_AttackOwnerHitController") or info:call("get_AttackHitController"); if not o then return end; local a = o:get_address(); if ride then return a == ride.hc and ride.act or nil end
-    helps.told = helps.told or 0; if helps.told >= 120 then return end; local v = getV(); local n = v and v:call("get_nightmare"); if n and n:call("get_cachedHitController"):get_address() == a then helps.told = helps.told + 1; return "Nightmare" end
-end
-function helps.dealt(by, info, whom)
-    local d, u, who = info:get_field("Damage") or 0.0, info:call("get_AttackUserData"), sdk.to_managed_object(whom):get_field(b("cachedCharacter")); if ride then ride.dealt = (ride.dealt or 0.0) + d end
-    L("CHECK dealt: %s, %.0f of %.0f, %s", by, d, u and u:get_field("DamageValue") or -1.0, who and who:get_type_definition():get_full_name() or "?")
-end
 function helps.met(v, from)
     local m = from:call("get_cachedGameModel"); if not m then return end; local t = m:get_type_definition(); local shot = t:is_a("app.Shell")
     if shot then local can = m:call("get_isDamageReflect"); if can then m:call("setReflect", v) end; L("CHECK perfect parry, a shot: %s, thrown back: %s", t:get_full_name(), tostring(can)) end
@@ -938,7 +929,7 @@ function helps.batter(info, share)
     L("CHECK armour: %s%s, %.0f points x %.2f: %.0f of %.0f%s", ride.act, share and ", guard" or "", worth, r * k.rate, at, k.lean, how and ", broken: " .. how or "")
     if how then local behind = math.abs(wrap(way - yaw)) > 90.0; ride.reels = { behind and how .. "B" or how, behind and way + 180.0 or way }; return end
     if share then return end
-    local on; pcall(function() on = ride.e:call("get_GameObject"):call("get_Transform"):call("getJointByName", info:call("get_DamageJointA"):call("get_Name")) end); ride.e:call("setJointShake", on or ride.jaw, nil)      -- where V was hit, on him
+    local t = ride.e:call("get_GameObject"):call("get_Transform"); ride.e:call("setJointShake", t:call("getJointByName", k.shakes[1]), t:call("getJointByName", k.shakes[2]))      -- what his own body for hits hangs on, as when the enemy is hit. Not where V was hit (v0.59.0): his lower half is the joint `root` alone, and K saw it shake once in 14 blows
     local stop = u:get_field("HitStopTime") or 0.0; if stop > 0.0 then ride.e:call("get_cachedWorkRate"):call("setHitStop(System.Single, System.Single, System.Boolean)", u:get_field("HitStopSpeed") or 0.0, stop, true) end
 end
 end)()      -- a function of its own: this file is at Lua's limit of 200 locals
@@ -951,7 +942,7 @@ local function parried(info)                             -- the guard has taken 
 end
 -- V can be hurt, but nobody throws him off (K), and his own beast does him nothing
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
-    local st = thread.get_hook_storage(); st.none, st.blow, st.by = false, nil, nil; if ride or not (mount or leave) then guarded("weigh", function() st.di, st.whom = sdk.to_managed_object(args[3]), args[2]; st.by = helps.weigh(st.di) end) end; local x = ride or mount or leave; if not x then return end
+    local st = thread.get_hook_storage(); st.none, st.blow = false, nil; local x = ride or mount or leave; if not x then return end
     if x.k.joint and sdk.to_int64(args[2]) == x.hc then     -- nobody else's hits do anything to the one he is on (K); his own finish does
         st.none = guarded("hers", function() if ride then if ACTS[ride.act].safe and not dodging() then parried(args[3]) end; return true end; local v = getV(); local from = sdk.to_managed_object(args[3]):call("get_AttackHitController"); return not (v and from and from:get_address() == v:call("get_cachedHitController"):get_address()) end) == true
         if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
@@ -974,7 +965,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
 end, function(r)
     local st = thread.get_hook_storage(); if st.none then return sdk.to_ptr(0) end      -- false: as the game says of a hit that did not count
     local di = st.blow; st.blow = nil; if di and ride and sdk.to_int64(r) & 1 == 1 then guarded("batter", helps.batter, di) end
-    if st.by and sdk.to_int64(r) & 1 == 1 then guarded("dealt", helps.dealt, st.by, st.di, st.whom) end; st.by, st.di = nil, nil; return r
+    return r
 end)
 -- What flattens (K): whom it can't, staggers; the slam those in Devil Trigger, too. And the one in her claws doesn't react at all. DamageTypeEnum: -1 nothing (the demon's class wants more points), 2 a big stagger, 6 flat on the ground
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("getReactionDamageType"), function(args)
@@ -1002,6 +993,5 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
-    local c, x = imgui.slider_float("Seconds a bar of DT lasts", tune.lasts, 3.0, 9.0, "%.1f"); if c then tune.lasts = x; save() end      -- until K has picked
     imgui.tree_pop()
 end

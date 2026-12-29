@@ -15,8 +15,8 @@ local PAGES = { ["app.Em0400"] = {                       -- after K's pattern, r
     free = { { "EMPUSA QUEEN DETHRONED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish her" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. " to the sides\r\nHold " .. CANE .. " to grab and devour a demon" } },
     lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Queen's Leap\r\n" .. STICK .. " back + " .. CANE .. ": Inverse Impale" }, { "ROYAL RUSHDOWN", STICK .. " back to forward + " .. CANE .. ", hold to extend" .. COST } },
 }, ["app.Em0601"] = {                                    -- a draft after K's pattern; his to change
-    free = { { "PROTO ANGELO CONSCRIPTED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish him" .. MORE }, { "ATTACK", CANE .. " to attack, also out of a dash\r\nHold " .. BOOK .. " to guard and counter" } },
-    lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Vanguard\r\n" .. STICK .. " back + " .. CANE .. ": High Treason" }, { "DEATH MARCH", STICK .. " back to forward + " .. CANE .. ", hold to extend" .. COST } },
+    free = { { "PROTO ANGELO PROMOTED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish him" .. MORE }, { "ATTACK", CANE .. " to attack, also out of a dash\r\nHold " .. BOOK .. " to guard and counter" } },
+    lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Arc of Triumph\r\n" .. STICK .. " back + " .. CANE .. ": High Treason" }, { "DEATH MARCH", STICK .. " back to forward + " .. CANE .. ", hold to extend" .. COST } },
 } }
 local function pagesOf(r) return PAGES[r.k.name or "app.Em0400"] end
 local on, boxes, shown = false, {}, nil

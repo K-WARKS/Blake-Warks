@@ -36,7 +36,7 @@ expect('Combo B, second part', s(20, 11, 'NormalAttack', 110, 111, 116, 140), ['
 if 'CHECK' in src:
     L.execute('for i=1,3 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,50 do APP.UpdateBehavior() end'); expect('not out: told', any('pressed, not out' in x for x in ev('LOG').values()), True); print('    ', *[x for x in ev('LOG').values() if 'lost' in x or 'error' in x]); expect('and how far it got', any("press lost" in x and 'NOT RUN' in x for x in ev('LOG').values()), True)
     L.execute('G=false; H=0.4; VM.node="BaseMove.Fall"; shared.pressed(1, false); APP.UpdateBehavior(); VM.node="SummonShadow.Air.Air-Summon_Shadow"; for i=1,6 do APP.UpdateBehavior() end; H=0; G=true; VM.node="BaseMove.Wait"; APP.UpdateBehavior()')
-    expect('low summon: told', [any(w in x for x in ev('LOG').values()) for w in ('0.40 m up, from BaseMove.Fall', 'air summon from 0.40 m')], [True, True])
+    expect('low summon: told', any('0.40 m up, from BaseMove.Fall' in x for x in ev('LOG').values()), True)
 if 'CHECK' in src:
     L.execute('LOG={}; SC.f[b"status"]=1; SM.node="Wait.Battle.Loop"; for i=1,12 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,45 do APP.UpdateBehavior() end')
     expect('dead button: told', [any(w in x for x in ev('LOG').values()) for w in ('at Wait.Battle.Loop, no answer in 40 frames (the game saw it: true)', "press lost (she is out)")], [True, True])

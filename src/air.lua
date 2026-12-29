@@ -69,7 +69,6 @@ re.on_pre_application_entry("UpdateMotion", function()
             local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); local w = glide.sway or { at = 0.0, n = 0.0 }; glide.sway = w
             l:call("set_Frame", MIDDLE + SWAY * math.sin(w.at)); w.n = w.n + dt; w.at = w.at + dt * (PACE + (1.0 / SWAY - PACE) * math.exp(-w.n / CALMS))
         elseif MISSING[id] and l:call("get_EndFrame") <= 0.0 then
-            if not glide.told then glide.told = true; L("CHECK glide: %s asked for motion %d, which isn't there", n, id) end
             l:call("changeMotion", 0, START, MIDDLE, 8.0, 2, 1)
         end
     end)
@@ -81,6 +80,6 @@ sdk.hook(sdk.find_type_definition("app.Player"):get_method("wallJump"), function
     guarded("kick", function() local v = getV(); if v and sdk.to_int64(args[2]) == v:get_address() then kick = v:call("get_jumpCount") end end)
 end, function(r) return r end)
 sdk.hook(sdk.find_type_definition("app.Player"):get_method("checkJumpCancel"), function() end, function(r)
-    if kick then guarded("count", function() local v = getV(); L("CHECK wall kick: jumps %d, would be %d", kick, v:call("get_jumpCount")); v:call("set_jumpCount", kick) end); kick = nil end
+    if kick then guarded("count", function() getV():call("set_jumpCount", kick) end); kick = nil end
     return r
 end)

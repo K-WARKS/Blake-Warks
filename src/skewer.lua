@@ -17,7 +17,7 @@ local function out(act)
 end
 local td = sdk.find_type_definition("app.fsm2.enemy.em5801.weapon.WeaponEm5801_12_02")
 sdk.hook(td:get_method("start"), function(args) thread.get_hook_storage().me = sdk.to_managed_object(args[2]) end, function(r) local me = thread.get_hook_storage().me; if me then guarded("start", out, me) end return r end)
-sdk.hook(td:get_method("end"), function(args) if drill and sdk.to_int64(args[2]) == drill.act then L("CHECK out for %d frames", drill.f); drill = nil end end, function(r) return r end)
+sdk.hook(td:get_method("end"), function(args) if drill and sdk.to_int64(args[2]) == drill.act then drill = nil end end, function(r) return r end)
 -- Stinger goes off it (leap.lua): from then on neither floor nor walls, which would hold him back at its sides, and her timer runs out at once: she ends the move and is free.
 sdk.hook(td:get_method("update"), function() end, function(r) if drill and drill.gone then guarded("walls", function() drill.me:call("setTerrainCollidersEnabled", false) end) end return r end)
 local function leave() drill.gone, drill.on = true, false; drill.me:call("setTerrainCollidersEnabled", false) end
@@ -39,7 +39,7 @@ local function catch(v)
     local was, y = d.side, d.y; d.side, d.y = side, p.y
     if v:call("isGround") then
         local on = along > 0.0 and along < far and math.abs(side) < 0.8 and h > -0.3 and h < 0.8
-        if on ~= d.on then d.on = on; L("CHECK %s it: %.1f of %.1f m along, %.2f from the middle, %.2f over the joints, frame %d", on and "on" or "off", along, far, side, h, d.f) end
+        d.on = on
         return
     end
     local n = node(v); if n:sub(1, 13) ~= "BaseMove.Jump" and n:sub(1, 13) ~= "BaseMove.Fall" then return end
@@ -47,7 +47,6 @@ local function catch(v)
     if was and math.abs(side) - math.abs(was) > 0.02 then return end
     local pull = math.min(PULL, math.abs(side)); if side < 0.0 then pull = -pull end
     local up = h < 0.0 and math.abs(side) < 0.5 and math.min(LIFT, -h) or 0.0
-    if not d.led then d.led = true; L("CHECK led from %.2f beside, %.2f over the joints", side, h) end
     v:call("set_position", Vector3f.new(p.x + w * pull, p.y + up, p.z - x * pull)); d.side, d.y = side - pull, p.y + up
 end
 re.on_application_entry("UpdateBehavior", function()

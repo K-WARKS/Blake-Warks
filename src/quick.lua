@@ -29,10 +29,10 @@ re.on_pre_application_entry("UpdateBehavior", function()
     end)
 end)
 
--- CHECK (to be taken out): a familiar that does not come when called, and summons in the air near the ground
+-- CHECK (to be taken out): a familiar that does not come when called
 do
     local NAME, GET, ENABLED = { [1] = "Shadow", [2] = "Griffon" }, { [1] = "get_shadow", [2] = "get_griffon" }, { [1] = "<isEm5801Enable>k__BackingField", [2] = "<isEm5800Enable>k__BackingField" }
-    local waits, last, age, seen, air, came = {}, {}, 0, nil, nil, {}
+    local waits, last, age, seen, came = {}, {}, 0, nil, {}
     local function b(k) return "<" .. k .. ">k__BackingField" end
     local function at(o, layer) local f = o and o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", layer)) or "?" end
     local function height(v) return v:call("get_groundHeight") end      -- over the ground, as the game measures it
@@ -93,7 +93,7 @@ do
         end end)
     end
     re.on_application_entry("UpdateBehavior", function()
-        local ok, v = pcall(getV); if not ok or not v then waits, seen, air = {}, nil, nil; return end
+        local ok, v = pcall(getV); if not ok or not v then waits, seen = {}, nil; return end
         guarded("check", function()
             if seen ~= v:get_address() then seen, age, last, asks = v:get_address(), 0, {}, {} end; age = age + 1
             if age < 7200 then for flag = 1, 2 do
@@ -113,9 +113,6 @@ do
                 elseif w.f == 4 then L("CHECK %s called %s, %.2f m up, from %s frame %.0f (free %s), target %.1f m: status %s, V at %s", NAME[w.flag], w.air and "in the air" or "on the ground", w.h, w.node, w.at, tostring(w.all), v:call("get_targetLengthXZ"), tostring(st), at(v, 0))
                 elseif w.f >= 45 then table.remove(waits, i); if st ~= 1 and st ~= 2 then L("CHECK %s pressed, not out after 45 frames (status was %s): %s", NAME[w.flag], tostring(w.st), told(v, w.flag)) end end
             end
-            local n = at(v, 0); local is = n:find("^SummonShadow%.Air") or n:find("^SummonGriffon%.Air")
-            if is then local h = height(v); air = air or { from = h, low = h }; air.f, air.low = v:call("get_cachedMotion"):call("getLayer", 0):call("get_Frame"), math.min(air.low, h)
-            elseif air then L("CHECK air summon from %.2f m (lowest %.2f) left at frame %.0f for %s, %.2f m up, ground %s", air.from, air.low, air.f, n, height(v), tostring(v:call("isGround"))); air = nil end
         end)
     end)
 end

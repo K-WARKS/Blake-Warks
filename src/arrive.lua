@@ -25,7 +25,6 @@ local function guarded(what, f, ...)
     return ok and e
 end
 local function node(o) local f = o:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", 0)) or "" end
-local watch = nil                                        -- CHECK
 local DEEP = 8.0                                         -- metres under V: from here on there is no ground for Shadow
 local fresh = {}                                         -- name: out a moment ago: { f, who, seen }
 local function begin(s, c, action)                       -- as SetOrderAction does with an order it takes up: the action, then the order is done with
@@ -52,7 +51,6 @@ local function plunge(v, s, order, up, c)
         if way > 1.0 then to = { x = q.x + x / d * way, z = q.z + z / d * way } end
     end
     s:call("set_position", Vector3f.new(a.x, q.y - up, a.z)); dive = { s = s, m = m, order = order, f = 0, first = to ~= a and m.glide or m.soon or m.glide, from = a, to = to, down = 1.0 }
-    L("CHECK %s: target %.1f m from V, she goes %.1f m; the game's range %s", order, d, math.sqrt((to.x - a.x) ^ 2 + (to.z - a.z) ^ 2), tostring(select(2, range(c))))
 end
 -- Griffon's back attack has two forms (state AmbientElectric): around V, if an enemy is within 4 m of V, if the target is dying, or if Griffon is more than 5 m from V; else at the target. The summon puts him anywhere from 2 to 12 m
 -- from V, so out of the tattoos it was a matter of luck (K). He begins at V's side: then it only hangs on whether V needs him.
@@ -80,7 +78,6 @@ local function arrive(name, who, this)                   -- true: done, the game
     if who == WHO.Shadow then begin(s, c, "Wait"); pending[name] = { s = s, c = c, order = order, f = 0 } else begin(s, c, order) end; if dive and dive.s == s then s:call("set_drawSelf", false) end
     if pose then v:call(ACTION, who.pose, 0, 0.0, 10.0, 2, 0, true, true) end
     fresh[name] = { f = 0, who = who }
-    watch = { name = name, who = who, f = 0 }; L("CHECK %s out of the tattoos into %s, %s", name, order, ground and "ground" or pose and "air, pose" or "air")
     return true
 end
 for name, who in pairs(WHO) do
@@ -96,7 +93,7 @@ local function lower(v)
     local list = v:get_field("CharacteristicParameter"):get_field("ServantAppear"):get_field("Shadow"):get_field("ConditionsList")
     for i = 0, list:call("get_Count") - 1 do local x = list:call("get_Item", i)
         if x:get_field("Appear") == AIR and x:read_float(0x28) > LOW then local top = x:read_float(0x28) + x:read_float(0x2C)      -- MyHeight, a via.Range: from, how much
-            x:write_float(0x28, LOW); x:write_float(0x2C, top - LOW); L("CHECK her air attack from %.1f m (up to %.0f)", x:read_float(0x28), x:read_float(0x28) + x:read_float(0x2C)) end
+            x:write_float(0x28, LOW); x:write_float(0x2C, top - LOW) end
     end
 end
 -- That attack turns where she is put and drifts on with V's jump: past an enemy who stands close (K). With one within reach of her attack out of the ground she goes over to him while she takes shape, and comes down there.
@@ -108,7 +105,6 @@ local function guide(v)
     local p = s:call("get_position")
     if not blade then
         local o = v:call("get_lockOnTarget"); local d = v:call("get_targetLengthXZ"); blade = { target = o and o:call("get_isValid") and d <= NEAR and o or nil }
-        local q = v:call("get_position"); L("CHECK her air attack: %.1f m from V, target %.1f m from him%s", math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2), d, blade.target and "" or ", left alone")
     end
     if not blade.target then return end
     if n == "Dart.Dart.Start" and blade.target:call("get_isValid") then local t = blade.target:call("get_position"); blade.x, blade.z = t.x, t.z end      -- from then on she stays over that place
@@ -148,10 +144,9 @@ local function enter(v, name)
         a.f = a.f + 1; if a.f > 10 then fresh[name] = nil; return end
         if n == "Empty" or n:sub(1, 7) == "Retreat" then return end
         a.seen, a.f = true, 0; if not (dive and who == WHO.Shadow) then shown(s) end; guarded("sound", function() s:call("triggerSE(System.String)", sdk.create_managed_string(who.sound)) end)
-        L("CHECK %s to be seen: drawn %s, model %s", name, tostring(s:call("get_drawSelf")), tostring(s:call("get_cachedMesh"):call("get_Enabled")))
     end
     for _, e in ipairs(who.effects) do if e[1] == a.f then guarded("effect", function()
-        local c = s:call("get_cachedEffect"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", e[2], e[3], -1); if not c then L("CHECK %s effect %d-%d did not start", name, e[2], e[3]) end end) end end
+        s:call("get_cachedEffect"):call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", e[2], e[3], -1) end) end end
     a.f = a.f + 1; if n:sub(1, 4) == "Wait" or n:sub(1, 4) == "Move" or n:sub(-4) == ".End" then shown(s) end      -- a state of the move's may hide it and give back what it found
     if a.f > 300 then fresh[name] = nil end
 end
@@ -165,20 +160,9 @@ local function wake(v, name, who)
     waiting[name] = nil; L("%s was stuck in the tattoos with the order %s", name, a); begin(s, c, a)
 end
 re.on_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if not ok or not v then set, watch, fresh, dive, pending = nil, nil, {}, nil, {}; return end
+    local ok, v = pcall(getV); if not ok or not v then set, fresh, dive, pending = nil, {}, nil, {}; return end
     guarded("guide", guide, v); for name in pairs(WHO) do if pending[name] then guarded("step", step, name) end end; if dive then guarded("diving", diving) end
     for name, who in pairs(WHO) do if fresh[name] and not pending[name] and not (who == WHO.Shadow and dive and dive.f == 0) then guarded("enter", enter, v, name) end end
     for name, who in pairs(WHO) do guarded("wake", wake, v, name, who) end
     if set ~= v:get_address() then set = v:get_address(); guarded("height", lower, v) end
-    if watch then guarded("check", function()            -- CHECK
-        watch.f = watch.f + 1; local s = v:call(watch.who.get); local n = node(s)
-        if n ~= watch.n and watch.f <= 90 then watch.n = n; local p, q = s:call("get_position"), v:call("get_position")
-            local o = v:call("get_lockOnTarget"); local t = o and o:call("get_isValid") and o:call("get_position")
-            L("CHECK   frame %d: %s at %s, %.1f m from V, %.1f higher, %.1f m from the target, V at %s", watch.f, watch.name, n, math.sqrt((p.x - q.x) ^ 2 + (p.z - q.z) ^ 2), p.y - q.y, t and math.sqrt((p.x - t.x) ^ 2 + (p.z - t.z) ^ 2) or -1.0, node(v)) end
-        if n:sub(1, 6) == "Skewer" and (watch.f == 12 or watch.f == 60 or watch.f == 150) then local g = s:call("getBlendParts", 14); L("CHECK   frame %d: her %s, cannon %s", watch.f, s:call("get_drawSelf") and "drawn" or "off", g and (g:call("get_DrawSelf") and "drawn" or "off") or "none") end
-        if watch.f > 240 then L("CHECK   %d hits%s", watch.hits or 0, watch.first and ", the first at frame " .. watch.first or ""); watch = nil end
-    end) end
 end)
-for _, t in ipairs({ "app.ServantController", "app.EnemyWeapon" }) do                    -- CHECK: does the move hit
-    sdk.hook(sdk.find_type_definition(t):get_method("onAtkCalcDamageEnd"), function() if watch then watch.hits = (watch.hits or 0) + 1; watch.first = watch.first or watch.f .. " (" .. t .. ")" end end, function(ret) return ret end)
-end

@@ -58,7 +58,7 @@ L.execute('local h=HOOK["app.fsm2.enemy.em5801.weapon.WeaponEm5801_12_02:update"
 expect('his own leap', (ev('M.bank'), ev('M.id')), (1, 2150)); flags = lambda: tuple(ev('TRACK.f.' + k) for k in ('AttackReserve00', 'AttackStart00', 'JumpReserve', 'JumpStart', 'AllStart'))
 L.execute('M.f=20; TRACK.f.JumpStart=true; TRACK.f.AllStart=true; frame()'); expect('held at 20, whatever its own track says', (flags(), ev('shared.leap.held()')), ((False,) * 5, True))
 L.execute('M.f=27; frame()'); expect('remembers from 27', flags(), (True, False, True, False, False)); L.execute('M.f=37; frame()'); expect('free from 37', (flags(), ev('shared.leap.held()')), ((False, True, False, True, True), False))
-L.execute('NODE, M = "BaseMove.Fall", { bank=0, id=1010, f=0 }; frame()'); expect('over', ev('shared.leap.going()'), False); expect('the log says so', 'left after' in list(ev('LOG').values())[-1], True)
+L.execute('NODE, M = "BaseMove.Fall", { bank=0, id=1010, f=0 }; frame()'); expect('over', ev('shared.leap.going()'), False)
 L.execute('again(0, 5); enemy(0.5, 0, -8); stinger("drill", 60)'); expect('target behind him: to the other end', (near(abs(ev('YAW')), math.pi), 0 < ev('POS.z') < 0.6), (True, True))
 L.execute('again(0, 5); enemy(8, 0, 5)'); n = ev('stinger("drill", 60)'); expect('square to it: off its side as the dash begins', (near(ev('YAW'), math.pi / 2), near(ev('TOLD'), math.pi / 2), 10 <= n <= 13, near(ev('POS.z'), 5, 0.1)), (True, True, True, True))
 L.execute('again(0, 5); LOCK=nil; V.f[b"inputAngle"]=math.pi/2; stinger("drill", 60)'); expect('no target: where the stick points', near(ev('YAW'), math.pi / 2), True)

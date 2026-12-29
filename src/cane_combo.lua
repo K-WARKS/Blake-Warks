@@ -36,7 +36,6 @@ local function guarded(what, f, ...)
     return ok and e
 end
 
-local why = "no swing"                                   -- CHECK: V's own attack was left alone because of
 local bank, last, at, active = nil, nil, 0.0, nil       -- our motion bank; V's motion and its frame one frame ago; the hit being played
 local function made()                                    -- our list as a bank, a new one for each body
     local r = sdk.create_resource("via.motion.MotionBankResource", PATH); if not r then error("file not found: " .. PATH) end
@@ -119,14 +118,12 @@ re.on_pre_application_entry("UpdateMotion", function()
         elseif last == "air" and through then through = false; putBack() end
         if b == SWING_BANK and id == SWING and (last ~= "swing" or f < at) then
             local hit = last == ONE and TWO or ONE
-            why = string.format("DT %.0f, powered %s, weakened enemy near %s, Mirage Edge %s, on %s", v:call("get_devilTriggerGauge"), tostring(powered(v)), tostring(weakenedNear(v)), tostring(shared.mirage ~= nil and shared.mirage ~= false), tostring(tune.enabled))
             if tune.enabled and not shared.mirage and (v:call("get_devilTriggerGauge") >= MIN_DT or powered(v)) and not weakenedNear(v) then
                 l:call("changeMotion", BANK, hit, 0.0, hit == ONE and BLEND or 4.0, 2, 1)       -- CrossFade, Smooth
                 numbers(v, hit); b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); active = hit
             end
         end
         local now = b == BANK and id or b == EDGE and AGAIN[id] or b == SWING_BANK and (id == SWING and "swing" or id == AIR and "air" or (id == BOUNCE or id == BOUNCE_AIR) and "bounce") or "other"
-        if now == "bounce" and last ~= "bounce" then L("CHECK bounced off (%d) with %.0f DT; the last swing: %s", id, v:call("get_devilTriggerGauge"), why); why = "none since" end
         if now == "bounce" and last ~= "bounce" and shared.refuse and v:call("get_devilTriggerGauge") < MIN_DT and not powered(v) then shared.refuse(v:call("get_devilTriggerGauge")) end      -- why it bounces off
         last, at = now, f
         if active and type(now) ~= "number" then active = nil; putBack() end

@@ -27,7 +27,7 @@ local function off(a, e, filter)
     sdk.find_type_definition("via.physics.System"):get_method("castRay(via.physics.CastRayQuery, via.physics.CastRayResult)"):call(nil, q, r)
     local n = r:call("get_NumContactPoints"); local bits, stop, not_ = 0, known("MaskBits.Terrain", "TbIgnoreFallStop"), known("Attribute", "TaDisableStingerJump"); local found, shut = false, false
     for i = 0, n - 1 do h:call("setup", r, i); bits = h:get_field("MaskBits"); if bits & stop ~= 0 then found = true; shut = shut or h:get_field("MaterialAttribute") & not_ ~= 0 end end
-    L("CHECK a ledge: %d hits, the last one's mask %x, a wall for falls %s, switched off %s", n, bits, tostring(found), tostring(shut)); return shut or n > 0 and not found
+    return shut or n > 0 and not found
 end
 local function ledge(v)
     local cs = sdk.get_managed_singleton(CS); local t = v:call("get_GameObject"):call("get_Transform"); local p, z = t:call("get_Position"), t:call("get_AxisZ"); local stops, walls = known("Filter", "TerrainCheckPlayerFallStop"), known("Filter", "TerrainCheckPlayer")
@@ -61,25 +61,25 @@ local function is(l, m) return l:call("get_MotionBankID") == m[1] and l:call("ge
 local function carry(v)                                  -- after the motions, so that her own way in them doesn't count
     local h, s, dt = her, v:call("get_shadow"), math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); local l = s:call("get_cachedMotion"):call("getLayer", 0)
     if not h.t then
-        if is(l, MELTS) then h.t = 0.0; L("CHECK Shadow leaps, %.0f frames after him, as %s", h.late, node(s)) else h.late = h.late + dt; if h.late > NEVER then L("CHECK Shadow never leapt: %s", node(s)); her = nil end; return end
+        if is(l, MELTS) then h.t = 0.0 else h.late = h.late + dt; if h.late > NEVER then her = nil end; return end
     end
     if h.down then if not h.asked and not is(l, LANDS) then her = nil end; return end
-    if not is(l, MELTS) and not is(l, FALLS) or h.t > LONGEST then L("CHECK Shadow off the track after %.0f frames, in %s", h.t, node(s)); her = nil; return end
+    if not is(l, MELTS) and not is(l, FALLS) or h.t > LONGEST then her = nil; return end
     h.t = h.t + dt; local up, ahead = along(h.t + FIRST + (LEAD - FIRST) * smooth((h.t - 6.0) / 16.0)); up = up * smooth((h.t - 3.0) / 16.0)
     local sx, sz = math.sin(h.yaw), math.cos(h.yaw); local at = h.at or { x = h.x, y = h.y, z = h.z }; local to = { x = h.x + sx * ahead, y = h.y + up, z = h.z + sz * ahead }
     if h.stopped or hits(Vector3f.new(at.x, at.y + BODY, at.z), Vector3f.new(to.x + sx * NOSE, to.y + BODY, to.z + sz * NOSE)) then      -- a wall: down before it
-        if not h.stopped then h.stopped = true; L("CHECK Shadow: a wall after %.0f frames", h.t) end; to.x, to.z = at.x, at.z
+        h.stopped = true; to.x, to.z = at.x, at.z
     end
     if h.t > 20.0 and to.y < at.y then
         local top = at.y + BODY; local function floor(y) local a, e = Vector3f.new(to.x, top, to.z), Vector3f.new(to.x, y, to.z); return hits(a, e) or hits(a, e, "TerrainCheckEnemy") end
         if floor(to.y) then
             local lo, hi = to.y, top; for _ = 1, 7 do local m = (lo + hi) / 2; if floor(m) then lo = m else hi = m end end
-            to.y = lo; h.down, h.asked = true, true; L("CHECK Shadow lands after %.0f frames, %.1f m ahead, %.1f m up", h.t, ahead, to.y - h.y)
+            to.y = lo; h.down, h.asked = true, true
         end
     end
     if h.t >= SHOWN and not h.shown then
         h.shown = true; local m = s:call("get_cachedMesh"); local a, e = s:call("get_drawSelf"), m and m:call("get_Enabled")
-        if not a or m and not e then L("CHECK Shadow not drawn (%s, %s), in %s", tostring(a), tostring(e), node(s)); if not a then s:call("set_drawSelf", true) end; if m and not e then m:call("set_Enabled", true) end end
+        if not a then s:call("set_drawSelf", true) end; if m and not e then m:call("set_Enabled", true) end
     end
     h.at = to; s:call("set_speedY", 0.0); s:call("set_rotation", Quaternion.new(math.cos(h.yaw / 2), 0.0, math.sin(h.yaw / 2), 0.0)); s:call("set_position", Vector3f.new(to.x, to.y, to.z))
 end
@@ -98,12 +98,11 @@ for _, x in ipairs({ { re.on_application_entry, "UpdateMotion", "carry", carry }
     x[1](x[2], function() if not her then return end; local ok, v = pcall(getV); if not ok or not v then her = nil; return end; local before = failed[x[3]]; guarded(x[3], x[4], v); if failed[x[3]] and not before then her = nil end end)
 end
 
-local function leap(v, yaw, why)
+local function leap(v, yaw)
     go = { yaw = yaw, f = 0 }; way = nil; turn(v, yaw)
     v:call(FULL, sdk.create_managed_string(JUMP), 0, 0.0, 4.0, 2, 0, true, true, false, 0)
     local p = v:call("get_position"); her = shared.edge.leaves() and { x = p.x, y = p.y, z = p.z, yaw = yaw, late = 0.0 } or nil
     if her then guarded("out", out, v) end
-    L("CHECK off: %s, frame %.0f of the dash, at %.1f %.1f %.1f, %.0f degrees", why, shared.edge.playing().at, p.x, p.y, p.z, math.deg(yaw))
 end
 sdk.hook(sdk.find_type_definition("app.fsm2.player.SequenceTrackMove"):get_method("start"), function(args) thread.get_hook_storage().me = go and not go.told and args[2] or nil end, function(ret)
     local me = thread.get_hook_storage().me; if not me then return ret end
@@ -118,14 +117,13 @@ local function heading(v, d)
     if o and o:call("get_isValid") then local t = o:call("get_position"); x, z = t.x - p.x, t.z - p.z else local a = v:get_field("<inputAngle>k__BackingField"); x, z = math.sin(a), math.cos(a) end
     local far = math.sqrt(x * x + z * z); if far < 0.01 then x, z, far = d.x, d.z, 1.0 end
     local dot = (x * d.x + z * d.z) / far; local sign = dot >= LINE and 1.0 or dot <= -LINE and -1.0 or nil
-    L("CHECK on the drill: %.1f of %.1f m along, target %.1f m off, %.0f degrees from its line, %s", d.along, d.far, far, math.deg(math.acos(math.max(-1.0, math.min(1.0, dot)))), sign and "along it" or "off its side")
     return { sign = sign, yaw = sign and math.atan(d.x * sign, d.z * sign) or math.atan(x, z) }
 end
 local function ride(v, p, dash)
-    local d = shared.drill.where(v); if not d then L("CHECK the drill is gone"); dash.drill, way = nil, nil; return end
+    local d = shared.drill.where(v); if not d then dash.drill, way = nil, nil; return end
     way = way or heading(v, d); if p.met and p.at >= READY then return end      -- the stab
     local why = not v:call("isGround") and "no ground" or way.sign and (way.sign > 0.0 and d.far - d.along or d.along) < EDGE and "the drill's end" or not way.sign and p.at >= READY and "the drill's side" or nil
-    if why then shared.drill.leave(); leap(v, way.yaw, why)
+    if why then shared.drill.leave(); leap(v, way.yaw)
     elseif way.sign and math.abs(d.side) > 0.01 then
         local q, pull = v:call("get_position"), math.max(-PULL, math.min(PULL, d.side)); v:call("set_position", Vector3f.new(q.x + d.z * pull, q.y, q.z - d.x * pull))
     end
@@ -135,7 +133,7 @@ re.on_application_entry("UpdateBehavior", function()
     if go then return end
     local p, dash = shared.edge.playing(), shared.edge.dash(); if not p or p.id ~= RUSH or not dash then way = nil; return end
     if dash.drill then guarded("drill", ride, v, p, dash)
-    elseif p.at >= READY and not p.met and guarded("ledge", ledge, v) == true then guarded("leap", function() local z = v:call("get_GameObject"):call("get_Transform"):call("get_AxisZ"); leap(v, math.atan(z.x, z.z), "a ledge") end) end
+    elseif p.at >= READY and not p.met and guarded("ledge", ledge, v) == true then guarded("leap", function() local z = v:call("get_GameObject"):call("get_Transform"):call("get_AxisZ"); leap(v, math.atan(z.x, z.z)) end) end
 end)
 re.on_pre_application_entry("UpdateMotion", function()
     if way then guarded("turn", function() turn(getV(), way.yaw) end) end      -- in line with the drill, not with the target
@@ -144,7 +142,7 @@ re.on_pre_application_entry("UpdateMotion", function()
         local v = getV(); local l = layer(v); local b, id = l:call("get_MotionBankID"), l:call("get_MotionID"); go.f = go.f + 1
         if not go.on and b == 0 and id == OWN then l:call("changeMotion", MOVES, LEAP, 0.0, 4.0, 2, 1); go.on = true
         elseif go.on and (b ~= MOVES or id ~= LEAP) or not go.on and go.f > 10 then
-            local p = v:call("get_position"); L("CHECK %s after %d frames, for %s, at %.1f %.1f %.1f, jumps %s", go.on and "left" or "never began", go.f, node(v), p.x, p.y, p.z, tostring(v:call("get_jumpCount"))); go = nil
+            go = nil
         end
     end)
 end)

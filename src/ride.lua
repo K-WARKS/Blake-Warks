@@ -3,7 +3,7 @@
 -- pairs, one for the player and one that Capcom named "for enemies", so they hurt other demons as they are. It ends as the game's: Finish, by the button for jumping or when the time is up.
 -- V stands on its upper jaw. The game puts his root to the Behemoth's root, which fits the ride's own motions alone; in them his feet don't move at all as seen from the joint JoeU. So here he is put to that joint, with his place on it read out of those two motions (SEAT).
 local tune = state.ride or {}; state.ride = tune
-tune.enabled, tune.queen, tune.chews = nil, nil, nil; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew = nil, nil, nil, nil, nil, nil
+tune.enabled, tune.queen, tune.chews, state.shape_glow, state.shape_pale = nil, nil, nil, nil, nil; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew = nil, nil, nil, nil, nil, nil
 local function able() return shared.skill("capture") end   -- the ability of that name (src/menu.lua), bought and switched on: without it all of this is the game's own, its ride on the Behemoth, too (K)
 local LOOP = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
 local BANK, HIS, ITS, SWINGS = 4000, 1010, 10, { [20] = true, [30] = true }      -- of the ride: V's loop, the Behemoth's, its swings by the stick, which ours take the place of
@@ -497,6 +497,9 @@ local function ticks(v, r)
     local f = layer(v):call("get_Frame"); local moved = f ~= ride.seen; ride.seen = f
     return math.min(raw > 0.0 and raw or moved and real or 0.0, 4.0)
 end
+local function abide(l)                                  -- V's pose, over and over: at its end the state would let him go
+    if not plays(l, OURS, STANDS) then l:call("changeMotion", OURS, STANDS, 0.0, 8.0, 2, 1) elseif l:call("get_Frame") >= 92.0 then l:call("changeMotion", OURS, STANDS, l:call("get_Frame") - 92.0, 0.0, 2, 1); l:call("set_Speed", SLOW) else l:call("set_Speed", SLOW) end
+end
 -- Before the motions: what it plays, and V's loop under all of it
 local function step(v)
     local n, k = node(v), ride.k; local at = k.state or LOOP; if n:sub(1, #at) ~= at then L("CHECK thrown off: %s", n); over(v, n); return end
@@ -505,7 +508,7 @@ local function step(v)
     local l = layer(v)
     if k.joint then
         if (ride.ending or ride.leave) and not ride.prey and not ACTS[ride.act].flies then L("CHECK off: %s", ride.ending or "the button"); over(v, "off"); return end
-        if not plays(l, OURS, STANDS) then l:call("changeMotion", OURS, STANDS, 0.0, 8.0, 2, 1) elseif l:call("get_Frame") >= 92.0 then l:call("changeMotion", OURS, STANDS, l:call("get_Frame") - 92.0, 0.0, 2, 1); l:call("set_Speed", SLOW) else l:call("set_Speed", SLOW) end
+        abide(l)
     elseif ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return
     elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
     input(v, dt); if not edge(v) then choose(v) end; if k.joint then aim(v, dt) end
@@ -576,10 +579,9 @@ function fx.meshes(s)
     local t = s:call("get_GameObject"):call("get_Transform"); local m = t:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.render.Mesh")); if m then all[1] = m end; walk(t:call("get_Child")); return all
 end
 function fx.glow(s)
-    local g, p = state.shape_glow or 1.5, state.shape_pale or 0.6; local function c(f) return Vector4f.new((0.26 + 0.43 * p) * f, (0.07 + 0.40 * p) * f, f, 0.0) end
-    local to, set = { LimColor_Low = c(0.08 * g), LimColor_High = c(0.3 * g) }, 0
-    for _, m in ipairs(fx.meshes(s)) do for i = 0, m:call("get_MaterialNum") - 1 do for k = 0, m:call("getMaterialVariableNum", i) - 1 do local n = tostring(m:call("getMaterialVariableName", i, k)); if to[n] then m:call("setMaterialFloat4", i, k, to[n]); set = set + 1 end end end end
-    return set
+    local function c(f) return Vector4f.new(0.69 * f, 0.47 * f, f, 0.0) end      -- K's pick (2026-12-29): lavender, and as bright as the slider went
+    local to = { LimColor_Low = c(0.48), LimColor_High = c(1.8) }
+    for _, m in ipairs(fx.meshes(s)) do for i = 0, m:call("get_MaterialNum") - 1 do for k = 0, m:call("getMaterialVariableNum", i) - 1 do local n = tostring(m:call("getMaterialVariableName", i, k)); if to[n] then m:call("setMaterialFloat4", i, k, to[n]) end end end end
 end
 function fx.shade(v)
     local l = layer(v); local id, f, own = l:call("get_MotionID"), l:call("get_Frame"), l:call("get_MotionBankID"); local bank
@@ -589,7 +591,7 @@ function fx.shade(v)
     local x = m:call("getLayer", 0); if not plays(x, own, id) then x:call("changeMotion", own, id, f, 0.0, 2, 1) end
     fx.left = { s = s, n = 0 }
 end
-function fx.pose() local x = fx.left; x.n = x.n + 1; if x.n > 3 then fx.left = nil; return end; local n = fx.glow(x.s); if x.n == 3 then local l = layer(x.s); L("CHECK the shape: %d/%d at %.0f, %d colours of its rim set", l:call("get_MotionBankID"), l:call("get_MotionID"), l:call("get_Frame"), n) end end      -- its first frames: it sets its materials up a little later
+function fx.pose() local x = fx.left; x.n = x.n + 1; if x.n > 3 then fx.left = nil else fx.glow(x.s) end end      -- its first frames: it sets its materials up a little later
 local puffs = {}
 local function effect(kind, name) puffs[name] = puffs[name] or sdk.find_type_definition(kind):get_field(name):get_data(nil) or error("no effect " .. name); return puffs[name], comp(getV(), "via.effect.script.ObjectEffectManager") end
 -- "Out" for both ways: "In" has a streak of a metre and a half in it, his dash (a mesh and lines; K: a plume off sideways). At his joint root, his own place is metres off
@@ -622,8 +624,6 @@ function fx.look()
     local x = mount and mount.on and mount or leave; local on = x and x.k.takes; if on and not shared.sight then shared.sight = {} end; local s = shared.sight; if not s then return end
     local v = getV(); if not v then shared.sight = nil; return end; local dt = ticks(v, s)
     if on then s.rest = 48.0 elseif not ride or ride.k.takes then s.rest = (s.rest or 48.0) - dt else s.rest = 0.0 end; if s.rest <= 0.0 then shared.sight = nil; return end
-    s.pair = mount and not mount.hid and mount or nil
-    s.stage = mount and (mount.holds and string.format("embrace %.0f", mount.last or 0.0) or "his finish") or ride and "in him" or leave and "out" or "after"
     if mount and not mount.holds then s.w, s.x = 0.0, nil; return end
     local q = ride and ride.e:call("get_position") or mount and mount.root:call("get_Position") or leave and not leave.gone and leave.e:call("get_position") or v:call("get_position"); local k = mount and 0.12 or 0.2
     s.w = math.min(1.0, s.rest / 22.0); s.w = s.w * s.w * (3.0 - 2.0 * s.w); if s.x then s.vx, s.vz = s.vx + ((q.x - s.x) * k * k - s.vx * 2.0 * k) * dt, s.vz + ((q.z - s.z) * k * k - s.vz * 2.0 * k) * dt; s.x, s.z = s.x + s.vx * dt, s.z + s.vz * dt end      -- it doesn't swing over, and sets off softly
@@ -667,7 +667,7 @@ local function emerge(v, x, l)                           -- before the motions
         for _, a in ipairs({ 0.0, 60.0, -60.0, 120.0, -120.0, 180.0 }) do local t = math.rad(x.y + a); if not hits(x.p[1], y, x.p[3], x.p[1] + math.sin(t) * 2.8, y, x.p[3] + math.cos(t) * 2.8) and hits(x.p[1] + math.sin(t) * 1.7, y, x.p[3] + math.cos(t) * 1.7, x.p[1] + math.sin(t) * 1.7, x.p[2] - DROP, x.p[3] + math.cos(t) * 1.7) then x.goal = x.y + a; break end end
         le:call("changeMotion", x.k.weak[1], x.k.weak[2], 0.0, 14.0, 2, 1); le:call("set_Speed", 1.0)
     end
-    if x.t < OUT then x.e:call("set_rotation", toQuat(yawed(x.y + wrap(x.goal - x.y) * x.t / OUT))); return end
+    if x.t < OUT then abide(l); x.e:call("set_rotation", toQuat(yawed(x.y + wrap(x.goal - x.y) * x.t / OUT))); return end
     if not x.gone then
         x.gone, x.t0 = true, x.t; local t = math.rad(x.goal); x.o, x.oy = { x.p[1] + math.sin(t) * ROOTS[1], x.p[2], x.p[3] + math.cos(t) * ROOTS[1] }, x.goal + 180.0; lead(1)
         v:call("set_position", Vector3f.new(x.o[1], x.o[2], x.o[3])); v:call("set_rotation", toQuat(yawed(x.oy))); l:call("changeMotion", BANK, 1000, 0.0, 0.0, 2, 1); l:call("set_Speed", 1.0); le:call("changeMotion", BANK, 0, 0.0, 10.0, 2, 1); le:call("set_Speed", 1.0); if cap then cap.done = true end
@@ -910,7 +910,5 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
-    local a, x = imgui.slider_float("V's shape as he goes in and out: glow", state.shape_glow or 1.5, 0.0, 6.0); local c, y = imgui.slider_float("its colour: violet to lavender", state.shape_pale or 0.6, 0.0, 1.0)      -- until K has picked
-    if a then state.shape_glow = x end; if c then state.shape_pale = y end; if a or c then save() end
     imgui.tree_pop()
 end

@@ -19,7 +19,7 @@ local FOURTH = { from = 24, settled = 44.0, claws = 2.0, least = 0.0, most = 1.4
 local SCUDO, BLOWS, MOVES = "Animation/Enemy/em0601/em0601_UBW_Scudo.motbank", 193, 194      -- the Scudo Angelo's motions fit him, joint by joint (K: "it looks sick"); a bank of ours names the game's own lists: 193 its attacks, 194 its moves (build/build_ride.py)
 -- The dodge's sounds: V's own trick (AIRTRICK_IN: it is he who moves him; K's pick of three), a step off and a heavy one down
 local STEPL, STEPR, LANDS, TRICK = 2849736287, 2339720599, 1291335748, 1698129498      -- SND_MOT_EM0601_MT_RUN_L, _MT_RUN_R, _MT_LAND; SND_MOT_PL0200_AIRTRICK_IN
-local CHARGE, SWELL = 3455029547, 3997670912             -- SND_MOT_EM0601_VO_ATTACK_CHARGE, "Charge!", his own word for this attack, and _FX_STRONGWSH_PRE: Vanguard from afar begins with a dash and looked like nothing had been pressed (K)
+local CHARGE, SWELL = 3455029547, 3997670912             -- SND_MOT_EM0601_VO_ATTACK_CHARGE, "Charge!", his own word for this attack, and _FX_STRONGWSH_PRE: Arc of Remembrance from afar begins with a dash and looked like nothing had been pressed (K)
 local OWN = 1.0 / 1.3                                    -- a motion at its own speed, not at his pace
 local WINDOW, SHUT = 23.0, 30.0                          -- ticks: the sword's way up into the guard (30 frames of it at 1.3), in which it is a perfect parry; how long there is none after one that caught nothing (K)
 local LOCK, FULL = 0x10, 0.85                            -- PadInput: lock-on; from where the stick is all the way

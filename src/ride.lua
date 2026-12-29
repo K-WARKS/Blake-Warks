@@ -921,12 +921,11 @@ function helps.batter(info, share)
     local key, rest = from:get_address() .. ":" .. u:get_address(), math.max(u:get_field("HitDisableTime") or 0.0, 10.0); ride.blows = ride.blows or {}; if ride.t - (ride.blows[key] or -1e9) < rest then return end; ride.blows[key] = ride.t
     local worth, blown, lean = u:get_field("DmgReactionValue") or 0.0, num(u:get_field("DamageTypeBlown")), num(u:get_field("DamageTypeLean")); local r = (share or ride.e:call("getReduceRateReaction") or 1.0) * k.body
     local hc = ride.e:call("get_cachedHitController"); for _, n in ipairs({ "get_baseReactionDamageRate", "get_reactionDamageRate", "get_reaction_damageRate", "get_reaction_baseReactionDamageRate" }) do r = r * (hc:call(n) or 1.0) end      -- his own, as the difficulty may have set them
-    ride.poise = ride.poise or { 0.0, 0.0 }; local p, how = ride.poise, nil; p[1], p[2] = p[1] + worth * r * k.rate, p[2] + worth * r * k.rate; local at = p[1]
+    ride.poise = ride.poise or { 0.0, 0.0 }; local p, how = ride.poise, nil; p[1], p[2] = p[1] + worth * r * k.rate, p[2] + worth * r * k.rate
     if blown ~= -1 and p[2] >= k.blown then how = "reelL"; p[1], p[2] = 0.0, 0.0
     elseif p[1] >= k.lean then how = lean == 1 and "reelS" or lean ~= -1 and "reelL" or nil; p[1] = 0.0
     else local less = (u:get_field("SubReactionBelowThreshold") or 0.0) * r; p[1], p[2] = math.max(0.0, p[1] - less), math.max(0.0, p[2] - less) end
     local ok, way = pcall(function() local a, c = from:call("get_GameObject"):call("get_Transform"):call("get_Position"), ride.e:call("get_position"); return math.deg(math.atan(a.x - c.x, a.z - c.z)) end); local yaw = yawOf(quat(ride.e:call("get_rotation"))); way = ok and way or yaw
-    L("CHECK armour: %s%s, %.0f points x %.2f: %.0f of %.0f%s", ride.act, share and ", guard" or "", worth, r * k.rate, at, k.lean, how and ", broken: " .. how or "")
     if how then local behind = math.abs(wrap(way - yaw)) > 90.0; ride.reels = { behind and how .. "B" or how, behind and way + 180.0 or way }; return end
     if share then return end
     local t = ride.e:call("get_GameObject"):call("get_Transform"); ride.e:call("setJointShake", t:call("getJointByName", k.shakes[1]), t:call("getJointByName", k.shakes[2]))      -- what his own body for hits hangs on, as when the enemy is hit. Not where V was hit (v0.59.0): his lower half is the joint `root` alone, and K saw it shake once in 14 blows

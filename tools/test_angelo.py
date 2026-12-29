@@ -26,7 +26,7 @@ BASE=obj("Joint", { get_LocalPosition=function() return P(0,0,RL.z) end, get_Loc
 function seen() local p=BASE:call("get_Position"); return p.x, p.z, (yaw(EQ)+RL.a+180)%360-180 end
 TAIL=BASE; V.call=(function(old) return function(s,k,...) if k=="set_drawSelf" then DRAWN=...; return elseif k=="get_afterImageTrack" then return TRACK elseif k=="get_cachedDynamicMotionBank" then return "holder" end; return old(s,k,...) end end)(V.call)
 -- the motion component as a whole: how fast it plays (his desperate mode; ours), and the banks put into it, the Scudo's among them; his sideways ways
-PS=1; function qs() return QM.s*PS end; HISBANKS={ "game" }; DESPERATE=0; AURA=nil; LEN[193]={ [10]=212 }; WAY[193]={ [10]={ {0,0}, {20,.79}, {28,1.23}, {36,1.74}, {44,2.35}, {52,3.2}, {60,4.17}, {72,5.48}, {80,6.04}, {100,7.28}, {116,7.55}, {212,7.6} } }; LEN[194]={ [60]=53, [62]=81, [63]=59, [65]=140 }
+PS=1; function qs() return QM.s*PS end; HISBANKS={ "game" }; DESPERATE=0; AURA=nil; LEN[193]={ [10]=212, [105]=50, [106]=36, [107]=33, [108]=71 }; WAY[193]={ [10]={ {0,0}, {20,.79}, {28,1.23}, {36,1.74}, {44,2.35}, {52,3.2}, {60,4.17}, {72,5.48}, {80,6.04}, {100,7.28}, {116,7.55}, {212,7.6} }, [105]={ {0,0}, {50,.1} }, [106]={ {0,0}, {20,.27}, {36,.26} }, [107]={ {0,0}, {12,.29}, {33,.48} }, [108]={ {0,0}, {28,-.03}, {34,.46}, {44,1.05}, {50,1.3}, {71,1.24} } }; LEN[194]={ [60]=53, [62]=81, [63]=59, [65]=140 }
 ASIDE={ [60]={ {0,0}, {12,-.15}, {24,-.56}, {36,-1.34}, {48,-2.5}, {53,-3.1} }, [62]={ {0,0}, {16,-1.89}, {32,-3.17}, {48,-4.03}, {81,-5.4} }, [63]={ {0,0}, {24,.21}, {36,.66}, {48,1.56}, {59,2.4} }, [65]={ {0,0}, {20,2.35}, {40,3.97}, {60,5}, {140,7.4} } }
 QUEEN.call=(function(old) return function(s,k,...)
   if k:find("^get_cachedMotion") and not k:find("FSM") then local m=old(s,k,...); return { call=function(_,k,a,c) if k=="set_PlaySpeed" then PS=a; return elseif k=="get_PlaySpeed" then return PS elseif k=="getDynamicMotionBankCount" then return #HISBANKS elseif k=="setDynamicMotionBankCount" then for i=#HISBANKS+1,a do HISBANKS[i]="" end; return elseif k=="setDynamicMotionBank" then HISBANKS[a+1]=c; return
@@ -47,6 +47,10 @@ SHAPE={ n=0 }; TRACK=obj("Track", { createShell=function(who, tree, life) assert
   return obj("Shape", { get_GameObject=function() return G end, get_cachedMotion=function() return M end, get_drawSelf=true }) end })
 PUFFS={}; HUSHED={}; SOUGHT={}; getV=function() return V end; HEARD={}; comp=function(x, t) return { call=function(_,k,id,at) if k:find('stopTriggered') then HUSHED[#HUSHED+1]=id; return elseif k:find('seekTrigger') then SOUGHT[#SOUGHT+1]=id..'@'..at; return elseif k:find('trigger') then HEARD[#HEARD+1]=id; return end; if t:find("ObjectEffectManager") then PUFFS[#PUFFS+1]={ id, k:find('via.vec3') and at.z or 'on him', DRAWN }; return obj('Fx', { setPlaySpeed=function(x) SLOW=x end }, {}) end end } end
 ''')
+# what he asks his effect manager for: lists' numbers, what ends, whether his motions' own tracks are off
+L.execute('''FX={}; ENDED=0; MUTED=false; comp=(function(old) return function(x, t) local o=old(x,t); if not t:find("ObjectEffectManager") then return o end
+  return { set_field=function(_,k,on) assert(k=="disableVFXTriggerTrack" and x==QUEEN); MUTED=on end, call=function(_,k,a,b,...) if k:find("^requestEffectFromFsm%(") then FX[#FX+1]=a.."-"..b.."@"..QM.i..":"..math.floor(QM.f); return obj("Fx", { finishAll=function() ENDED=ENDED+1 end }, {}) end; return o:call(k,a,b,...) end } end end)(comp)
+save=save or function() end''')
 L.execute('(function() ' + his + '\nend)(); (function() ' + src + '\nend)()')
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, '|', got); assert got == want, (what, got, want, list(ev('LOG').values())[-6:])
 turn = ('  VM.f=VM.f+VM.s;', '  local sw = QM.b==194 and ASIDE[QM.i]; if sw then local a, d = 2*math.atan(EQ.y, EQ.w), along(sw, QM.f+qs())-along(sw, QM.f); EP=P(EP.x+math.cos(a)*d, EP.y, EP.z-math.sin(a)*d) end\n  local tu = QM.b==20 and TURNS[QM.i]; if tu then local r=math.rad(along(tu, QM.f+qs())-along(tu, QM.f))/2; EQ={ w=EQ.w*math.cos(r)-EQ.y*math.sin(r), x=0, y=EQ.w*math.sin(r)+EQ.y*math.cos(r), z=0 } end\n  VM.f=VM.f+VM.s;')
@@ -112,6 +116,29 @@ expect('as V dissolves into him he goes desperate, not before; his sword burns o
 L.execute('EP, EQ = P(0,0,0), { w=1,x=0,y=0,z=0 }; TARGET=nil; tick(2); PADF[K]=0x1000; N=0; SHOTS={}; for i=1,60 do tick(); PADF[K]=0; N=N+1; if #SHOTS>0 then break end end'); expect('the first slash hits 0.6 s after the press', 32 <= ev('N') <= 38, True)
 L.execute('PADF[K]=4; tick(1); PADF[K]=0; tick(3); PROTO=0; tick(1)'); expect('on the way out: his own speed for the execution, the fire out', (ev('PS'), ev('PROTO')), (1, 0)); L.execute('NODE="BaseMove.Wait"; tick(90)')
 L.execute('PADF[K]=4; tick(1); PADF[K]=0; tick(3); NODE="BaseMove.Wait"; tick(90); PROTO=0; HUSHED={}; ' + RIDE.format('nil') + 'tick(400)'); expect('the hiss of his sword fades once, the fire burns on', (list(ev('HUSHED').values()), ev('PROTO') & 0x400), ([0xb56cac1d], 0x400))
+# the combo tree (K, 2026-12-29): slash, pause, taps = the flurry; back = the quick launcher
+TAP = 'function tap(b,x) if x then push(0,x) end; PADF[K]=b or 0x1000; tick(1); PADF[K]=0; push(0,0) end; function till(id,f,n) for i=1,n or 300 do if QM.i==id and QM.f>=f then return true end; tick() end; error("never at "..id..", "..f..", but at "..QM.b.."/"..QM.i.." "..QM.f) end; function see(n) SEQ, SHOTS, HITS, W = {}, {}, {}, -1; for i=1,n do tick(); if QM.b*100000+QM.i~=W then SEQ[#SEQ+1]=QM.b==20 and QM.i or QM.b==193 and QM.i or -QM.i end; W=QM.b*100000+QM.i end end; '
+L.execute(TAP); NEW = RIDE.format('nil') + 'FX={}; ENDED=0; HEARD={}; LOG={}; SHOTS={}; '
+MASH = 'SEQ={}; W=-1; for i=1,%d do PADF[K]=i%%10==1 and 0x1000 or 0; tick(); if QM.b*100000+QM.i~=W then SEQ[#SEQ+1]=QM.b==0 and -1 or QM.i end; W=QM.b*100000+QM.i end; PADF[K]=0; '
+L.execute(NEW + 'tap(); till(0,96); ' + MASH % 330); expect('slash, pause, taps: four swings, sweep, overhead', seq()[:7], [105, 106, 107, 108, 10, 15, 0])
+expect('each swing hits, with the slash\'s blade', [(16, i) in shots() for i in (105, 106, 107, 108)] + [(26, 10) in shots(), (31, 15) in shots()], [True] * 6)
+fx = lambda: [x for x in ev('FX').values()]
+expect('the glint once, then the red trail for each swing, over the frames of the Scudo\'s', [x.split('@')[0] for x in fx()][:5], ['1-1', '0-5', '0-5', '0-5', '0-5']); expect('at the right frames', [(i, 0 <= f - w <= 1) for (i, f), w in zip([[int(y) for y in x.split('@')[1].split(':')] for x in fx()], (88, 20, 15, 10, 43))], [(0, True), (105, True), (106, True), (107, True), (108, True)]); expect('and each ends; his own tracks are back', (ev('ENDED'), ev('MUTED')), (4, False))
+L.execute(NEW + 'tap(); till(0,80); tap(); see(60)'); expect('a tap before the pause is over: the sweep, no glint', (seq()[:2], fx()), ([0, 10], []))
+L.execute(NEW + 'tap(); till(0,118); tap(); see(60)'); expect('at the end of the pause: the flurry still', 105 in seq(), True)
+L.execute(NEW + 'tap(); till(0,136); tap(); see(80)'); expect('later: the first slash again', (105 in seq(), 10 in seq(), ev('QM.i')), (False, False, 0))
+for n, back in ((1, 10), (2, 10), (3, 10)):
+    L.execute(NEW + 'tap(); till(0,90); tap(); ' + ''.join(f'till({104 + k},5); tap(); ' for k in range(1, n)) + f'till({104 + n},20); see(40); SHOTS={{}}; tap(); see(110)'); expect(f'stopped after swing {n}, then a tap: the overhead ends it', (seq()[-1], (31, 15) in shots()), (15, True))
+L.execute(NEW + 'tap(); till(0,90); tap(); till(105,5); tap(); till(106,5); tap(); till(107,5); tap(); till(108,60); see(400)'); expect('nothing more: he comes to rest by his own way back', (seq(), ev('QM.b'), ev('QM.i')), ([108, 0, 0], 0, 0))
+for who, go in (('slash', 'tap(); till(0,80); '), ('sweep', 'tap(); till(0,70); tap(); till(10,36); '), *((f'swing {n}', 'tap(); till(0,90); tap(); ' + ''.join(f'till({104 + k},5); tap(); ' for k in range(1, n)) + f'till({104 + n},20); ') for n in (1, 2, 3, 4))):
+    L.execute(NEW + go + 'SHOTS={}; push(0,-1); PADF[K]=0x1010; tick(1); PADF[K]=0; push(0,0); N=0; while QM.i~=5 and N<60 do tick(); N=N+1 end; F=QM.f; SHOTS={}; N=0; while #SHOTS==0 and N<80 do tick(); N=N+1 end; '); expect(f'back + V Attack out of the {who}: the launcher from its last wind-up, 0.3 s', (53 <= ev('F') < 57, 14 <= ev('N') <= 21, ev('SHOTS[1][1]')), (True, True, 37))
+L.execute(NEW + 'PADF[K]=0x1010; push(0,-1); tick(2); F=QM.f; I=QM.i; PADF[K]=0; push(0,0)'); expect('from the stand: all of it', (ev('I'), ev('F') < 5), (5, True))
+L.execute(NEW + 'PADF[K]=0x1010; push(0,-1); tick(1); PADF[K]=0; push(0,0); till(5,84); tick(47); PADF[K]=0x1010; push(0,-1); tick(1); PADF[K]=0; push(0,0); tick(2); F=QM.f; I=QM.i'); expect('after a launcher: the quick one, too', (ev('I'), 54 <= ev('F') < 60), (5, True))
+L.execute(NEW + 'T={}; function T.set_field(_,k,x) T[k]=x end; HOOK["app.HitController:requestSeqCollider"][1]{ 0, QHC, T }; A=T.AtkDetectReqId; T.AtkDetectReqId=nil; HOOK["app.HitController:requestSeqCollider"][1]{ 0, VHC, T }; B=T.AtkDetectReqId'); expect('his thinking\'s box is never asked for; V\'s tracks are left alone', (ev('A'), ev('B')), (-2, None))
+# the same attack again counts anew (until v0.58.0 it went on from where the first had been: no recovery, and cut off before its hit)
+VAN = "push(0,1); PADF[K]=0x10; tick(1); PADF[K]=0x1010; tick(1); PADF[K]=0x10; push(0,0); "
+L.execute(RIDE.format('P(0,0,3)') + VAN + 'till(32,140); TARGET=P(EP.x,0,EP.z+3); ' + VAN + 'push(0,1); for i=1,60 do if QM.f<100 then break end; tick() end; push(0,0); A=QM.i; SHOTS={}; M=0; for i=1,200 do if QM.b~=20 then break end; M=math.max(M, QM.f); tick() end; H=#SHOTS; PADF[K]=0'); expect('Vanguard pressed in the recovery of Vanguard: it hits, and he has to recover from it, too', (ev('A'), ev('H') > 0, ev('M') > 170), (32, True, True))
+L.execute(NEW + 'PADF[K]=0x1010; push(0,-1); tick(1); PADF[K]=0; push(0,0); till(5,84); for j=1,2 do tick(47); SHOTS={}; PADF[K]=0x1010; push(0,-1); tick(1); PADF[K]=0; push(0,0); tick(30) end'); expect('the quick launcher after itself: hits again, and is not free at once', (ev('#SHOTS') > 0, ev('QM.i')), (True, 5))
 # the punch (K, 2026-12-29)
 PUNCH = 'push(0,1); tick(%d); PADF[K]=0x1000; tick(1); PADF[K]=0; push(0,0); '
 for z in (13, 14, 15): L.execute(RIDE.format('nil') + f'push(0,1); tick(120); TARGET=P(0,0,EP.z+{z - 11}); X=TARGET.z; PADF[K]=0x1000; tick(1); PADF[K]=0; N=0; SHOTS={{}}; for i=1,60 do tick(); N=N+1; if #SHOTS>0 then break end end; tick(3); D=X-EP.z; A=0; for i=1,40 do tick(); A=EP.z-X end'); expect(f'the punch out of the dash, he is {z - 11} m off: 0.2 s, on him, and no further than past him', (ev('N') <= 12, ev('SHOTS[1][1]'), 0.4 < ev('D') < 1.9, ev('A') < 1.2, ev('OURSETS[46].DamageTypeBlown')), (True, 46, True, True, 5))
@@ -181,11 +208,16 @@ for game_ in range(14):
     for _ in range(90):
         sx, sy = rnd.choice(((0, 0), (0, 1), (0, -1), (1, 0), (-1, 0), (0, .5), (0, -.5), (.5, 0))); on = rnd.choice((0, 0, 0x10, 0x10, 0x10)) | rnd.choice((0, 0, 0, 0x2000)); L.execute(f'INPUTS[#INPUTS+1]=NOW; push({sx},{sy}); PADF[K]={on}; for i=1,{rnd.randint(2, 40)} do NOW=NOW+1; tick() end')
         b = rnd.choice((0, 0x1000, 0x1000, 4 if on & 0x10 and (sx or sy < 0) else 0, 8)); L.execute(f'INPUTS[#INPUTS+1]=NOW; PADF[K]={on | b}; for i=1,{rnd.choice((2, 2, 2, 26))} do NOW=NOW+1; tick() end; INPUTS[#INPUTS+1]=NOW; PADF[K]={on}; DT=9000; HP=500; EP=P(0,0,0); VP=P(0,0,0)')
+        if rnd.random() < .3:      # the flurry, which nobody hits upon by chance: slash, pause, a few taps, sometimes back at the end, or a stop
+            wait = lambda n: L.execute(f'for i=1,{n} do NOW=NOW+1; tick() end'); press = lambda x, k=0x1000: L.execute(f'INPUTS[#INPUTS+1]=NOW; push(0,{x}); PADF[K]={k}; for i=1,2 do NOW=NOW+1; tick() end; INPUTS[#INPUTS+1]=NOW; PADF[K]=0; push(0,0); DT=9000; HP=500; EP=P(0,0,0); VP=P(0,0,0)')
+            press(0); wait(rnd.randint(54, 74))
+            for _ in range(rnd.randint(1, 7)): press(0); wait(rnd.choice((8, 14, 22, 34, 50)))
+            if rnd.random() < .5: press(-1, 0x1010); wait(rnd.randint(4, 60))
         if rnd.random() < .15: L.execute('OTHER=obj("HC",{ get_cachedGameModel=false },{},99); harm(QHC, OTHER)')
         if not ev('shared.riding'): break
     C = [tuple(x.values()) for x in ev('CHANGES').values()]; I = set(ev('INPUTS').values()); L.execute('ACTIVE=false; PADF[K]=0; push(0,0); NODE="BaseMove.Wait"; tick(90)')
     for x, y in zip(C, C[1:]):
-        if (x[1], x[2], x[4], x[5]) != (20, 80, 20, 81) and (x[4], x[5]) != (y[4], y[5]) and y[0] - x[0] < 4 and not any(x[0] <= t <= y[0] for t in I): short.setdefault((x[1:3], x[4:6], y[4:6]), 0); short[(x[1:3], x[4:6], y[4:6])] += 1
+        if (x[1], x[2], x[4], x[5]) != (20, 80, 20, 81) and (y[4], y[5]) != (2, 700) and (x[4], x[5]) != (y[4], y[5]) and y[0] - x[0] < 4 and not any(x[0] <= t <= y[0] for t in I): short.setdefault((x[1:3], x[4:6], y[4:6]), 0); short[(x[1:3], x[4:6], y[4:6])] += 1
     for x in C:
         if x[1:3] != x[4:6]: pairs.setdefault((x[1:3], x[4:6]), []).append((round(x[3]), round(x[6]), x[7]))
 expect('pressed at random for minutes: nothing is only there for a moment', short, {}); print('     ', sum(map(len, pairs.values())), 'changes,', len(pairs), 'kinds')

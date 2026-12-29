@@ -246,7 +246,7 @@ end
 local function set(name, lerp)
     local a = ACTS[name]; local l = layer(ride.e); local p, y = ride.e:call("get_position"), yawOf(quat(ride.e:call("get_rotation")))
     local was = ACTS[ride.act]; if (a.round and was.round or a.runs and was.runs) and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
-    if name ~= ride.act or not a.loops and a.again then  -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame)
+    if name ~= ride.act or not a.loops and (a.again or a.hits and ride.k.pick) then      -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame; the Proto Angelo's until v0.58.0)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
         if a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
         local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
@@ -290,7 +290,7 @@ local function input(v, dt)
         elseif lock and circled() then what = "rampage"; ride.turns = {}
         elseif front then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
-        ride.press = { what, ride.k.buffer or BUFFER }; ride.strikes = what == "strike"
+        ride.press = { what, ride.k.buffer or BUFFER }; ride.tap = { ride.act, ride.f }; ride.strikes = what == "strike"
     elseif ride.press and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
 end
 local function wall(yaw)
@@ -534,6 +534,7 @@ local function step(v)
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
         local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
     end
+    if ride.k.marks then local a = ACTS[ride.act]; guarded("marks", ride.k.marks, ride, a, plays(layer(ride.e), a[1], a[2]) and layer(ride.e):call("get_Frame") or nil) end
     local a = ACTS[ride.act]; if a.speed then layer(ride.e):call("set_Speed", a.speed) elseif a.speeds then local le = layer(ride.e); local f, sp = le:call("get_Frame"), 1.0; for _, x in ipairs(a.speeds) do if f >= x[1] then sp = x[2] end end; le:call("set_Speed", sp) elseif k.joint then layer(ride.e):call("set_Speed", 1.0) end      -- a layer keeps its speed over a change of motion (K, v0.43.0: V went through the execution at 0.4)
     if a.faces then local y = target(v, true); if y then local yaw = yawOf(quat(ride.e:call("get_rotation"))); local most = a.faces * dt; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(y - yaw)))))) end end
     if a.turns and ride.far > 0.0 and ride.f < (a.till or 1e9) then
@@ -878,6 +879,10 @@ end)
 sdk.hook(sdk.find_type_definition("app.Enemy"):get_method("updateRotateY"), function(args)
     if ride and sdk.to_int64(args[2]) == ride.it then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r) return r end)
+-- The box by which a demon's thinking finds somebody in its reach (AtkDetectReqId of a motion's track) is asked for like any other hit. The Scudo's, 44, is the Proto Angelo's super slam, from the first frame of a swing to the last: beside a crate he'd have stopped at each. V does the thinking now, so none. -2: not the controller's own either (-1)
+sdk.hook(sdk.find_type_definition("app.HitController"):get_method("requestSeqCollider"), function(args)
+    if ride and ride.k.takes and sdk.to_int64(args[2]) == ride.hc then guarded("reach", function() local t = sdk.to_managed_object(args[3]); if t then t:set_field("AtkDetectReqId", -2) end end) end
+end, function(r) return r end)
 local function dodging() local a = ACTS[ride.act]; return a.ghost ~= nil and ride.f < a.ghost end      -- nothing touches them, nor does it count as parried
 -- K's perfect parry: struck while the sword is still coming up, whoever strikes bounces off, and a bar of DT comes back (what counts as that: `open`, ride_angelo.lua). In the hit itself it is only noted; what follows comes in the next step
 -- Bouncing off is the game's own where a demon has it: action ParryLose, by its setParryAction (2 = Lose; with the data of the clash, of which only the opponent is read). The others get the big stagger. A shot that the game lets itself be thrown back changes sides (Shell.setReflect: owner, group, target; its own state machine turns it)
@@ -962,6 +967,6 @@ end, function(r) return r end)
 
 return function()
     if not imgui.tree_node("Capture") then return end
-    if shared.rideHints then shared.rideHints() end
+    if shared.rideHints then shared.rideHints() end; if shared.angeloMenu then shared.angeloMenu() end
     imgui.tree_pop()
 end

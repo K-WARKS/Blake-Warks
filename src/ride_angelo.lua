@@ -6,7 +6,7 @@ local SLASHWAY = { from = 22, settled = 56.0, claws = 1.7, least = 0.0, most = 2
 local UPWAY = { from = 24, settled = 76.0, claws = 2.0, least = -0.2, most = 1.5, 0.13, 0.19, 0.26, 0.33, 0.42, 0.52, 0.64, 0.77, 0.89, 0.98, 1.05, 1.11, 1.17, 1.22, 1.27, 1.33, 1.4, 1.49, 1.57, 1.67, 1.77, 1.87, 1.98, 2.08, 2.19, 2.28, 2.37, 2.45, 2.52, 2.58, 2.64, 2.67 }
 local DOWNWAY = { from = 0, settled = 46.0, claws = 2.0, least = -0.2, most = 1.4, 0.0, 0.23, 0.44, 0.66, 0.9, 1.17, 1.44, 1.69, 1.9, 2.08, 2.24, 2.36, 2.47, 2.57, 2.67, 2.76, 2.85, 2.94, 3.02, 3.09, 3.16, 3.24, 3.3, 3.37, 3.44, 3.51, 3.58, 3.65, 3.73 }
 local DASHWAY = { from = 24, settled = 46.0, claws = 2.0, least = -0.2, most = 2.0, table.unpack(DOWNWAY, 13) }
--- A hit of ours: number of the set, damage, points (from 50 on it flattens the small ones, 400 all but the biggest), what it does (-1: they stagger; 5: up; 6: flat on the ground). His own numbers are for the player, 700 to 1600
+-- A hit of ours: number of the set, damage, points (from 50 on it flattens the small ones, 400 all but the biggest), what it does (-1: they stagger; 5: up; 6: flat on the ground). His own numbers are for the player, 700 to 1600. Damage by Nightmare's measure: see WORTH in ride.lua
 local function hit(damage, points, blown, more) local x = { DamageValue = damage, DmgReactionValue = points, DamageTypeBlown = blown, DamageTypeLean = 2, GuardDmgValue = 0.0 }; for k, y in pairs(more or {}) do x[k] = y end; return x end
 local HIGH = { BlownTransType = 1 }                      -- how high the launchers throw: his own is S, 2.4 m, and down again after 58 frames; the sweep comes 72 after it (K: he lands before it). M: 3.8 m, and a metre up at that moment; L would be 8.4
 local HELD, SIDE, ROUND = 20.0, 45.0, 110.0             -- frames V Attack is held for the overhead; degrees: from there on the stick is to a side; a blow comes from behind
@@ -131,14 +131,14 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     armour = { lean = 200.0, blown = 250.0, body = 0.9, rate = 0.7, guard = 0.5 },
     behind = "launch", tame = {}, flat = { overhead = "weak", hammer = "weak", slam = "all", smite = "all", reap = "all", launch = "all", heave = "all", upcut = "all", punch = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
-        slash    = { { 62, 67, 16, hit(300.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(300.0, 50.0, -1) } },
-        upcut    = { { 79, 84, 37, hit(350.0, 200.0, 5, HIGH) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5, HIGH) } }, heave = { { 79, 84, 37, hit(300.0, 200.0, 5, HIGH) } },
+        slash    = { { 62, 67, 16, hit(140.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(160.0, 50.0, -1) } },
+        upcut    = { { 79, 84, 37, hit(160.0, 200.0, 5, HIGH) } }, launch = { { 79, 84, 37, hit(200.0, 200.0, 5, HIGH) } }, heave = { { 79, 84, 37, hit(120.0, 200.0, 5, HIGH) } },
         -- the slash's blade: what the Scudo's motions ask for (41) is the first hit of a team attack here
-        swing1   = { { 25, 30, 16, hit(200.0, 50.0, -1) } }, swing2 = { { 21, 25, 16, hit(200.0, 50.0, -1) } }, swing3 = { { 13, 19, 16, hit(200.0, 50.0, -1) } }, swing4 = { { 45, 50, 16, hit(200.0, 50.0, -1) } },
-        punch    = { { 52, 60, 46, hit(350.0, 200.0, 5, HIGH) } },      -- 46: the post before him, half a metre thick, that goes with his launcher; the fist is in it from 52 on
-        sweep    = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(450.0, 60.0, 6) } }, sweepB = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, sweepF = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, hammer = { { 89, 94, 31, hit(450.0, 60.0, 6) } },
-        slam     = { { 49, 53, 42, hit(500.0, 400.0, 6) } }, smite = { { 49, 53, 42, hit(500.0, 400.0, 6) } },
-        tackle   = { { 0, 64, 11, hit(120.0, 50.0, -1, { HitStopTime = 0.0, HitDisableTime = 24.0 }) } }, reap = { { 63, 72, 38, hit(500.0, 400.0, 6) } } },
+        swing1   = { { 25, 30, 16, hit(85.0, 50.0, -1) } }, swing2 = { { 21, 25, 16, hit(85.0, 50.0, -1) } }, swing3 = { { 13, 19, 16, hit(85.0, 50.0, -1) } }, swing4 = { { 45, 50, 16, hit(85.0, 50.0, -1) } },
+        punch    = { { 52, 60, 46, hit(160.0, 200.0, 5, HIGH) } },      -- 46: the post before him, half a metre thick, that goes with his launcher; the fist is in it from 52 on
+        sweep    = { { 29, 33, 26, hit(115.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(210.0, 60.0, 6) } }, sweepB = { { 29, 33, 26, hit(115.0, 50.0, -1) } }, sweepF = { { 29, 33, 26, hit(115.0, 50.0, -1) } }, hammer = { { 89, 94, 31, hit(210.0, 60.0, 6) } },
+        slam     = { { 49, 53, 42, hit(320.0, 400.0, 6) } }, smite = { { 49, 53, 42, hit(320.0, 400.0, 6) } },
+        tackle   = { { 0, 64, 11, hit(90.0, 50.0, -1, { HitStopTime = 0.0, HitDisableTime = 24.0 }) } }, reap = { { 63, 72, 38, hit(400.0, 400.0, 6) } } },
 }
 local HIM = shared.mounts["app.Em0601"]
 -- Before he is needed: the Scudo's motions, behind whatever banks he has (as V gets ours: cane_combo.lua). True once they are there

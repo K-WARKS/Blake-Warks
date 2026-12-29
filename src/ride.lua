@@ -233,8 +233,8 @@ end
 -- The beast (TempStatus): Fly keeps the game's gravity (Character.checkFall) out of the pounce; and nobody locks on to the one V rides (K)
 local HELDSO = 0x2 | 0x20 | 0x800 | 0x1000000000 | 0x400000000000      -- TempStatus of whom she holds: Fly, PressOff, ThinkOff, NoDie, IgnoreReactionDamage
 local NOFALL, FLY, NOLOCK = 0x1000000000, 0x2, 0x80000000
-local function flag(x, field, bits) local t = x:get_field(b(field)); t:write_qword(0x10, t:read_qword(0x10) | bits) end
-local function status(v, e) flag(v, "playerStatusTmp", NOFALL); flag(e or ride.e, "tempStatus", not e and ACTS[ride.act].flies and (FLY | NOLOCK) or NOLOCK); if ride and ride.prey then flag(ride.prey.e, "tempStatus", HELDSO) end; if ride and not e and ride.k.status then guarded("his status", ride.k.status, ride.e) end end
+local function flag(x, field, bits) local t = x:get_field(b(field)); if t then t:write_qword(0x10, t:read_qword(0x10) | bits) end end
+local function status(v, e) flag(v, "playerStatusTmp", NOFALL); flag(e or ride.e, "tempStatus", not e and ACTS[ride.act].flies and (FLY | NOLOCK) or NOLOCK); if ride and ride.prey then flag(ride.prey.e, "tempStatus", HELDSO) end; if ride and not e and ride.k.status then guarded("his status", ride.k.status, ride.e, ride) end end
 local held = nil                                         -- the state's VTargetConstraintAction
 local function lead(n) if held then pcall(held.set_field, held, "Const", n); if n == 1 then held = nil end end end
 local letgo, hold, vault, thrown                          -- further down: whom she holds, and her jump; the one she threw last
@@ -248,6 +248,7 @@ local function set(name, lerp)
     local was = ACTS[ride.act]; if a.round and was.round and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
     if name ~= ride.act or not a.loops and a.again then  -- the same attack again counts anew, too (until v0.28.3 it didn't, and so cut itself off at any frame)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
+        if a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
         local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
         if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]) end end
         ride.act, ride.f, ride.rung, ride.since = name, 0.0, 0, ride.t; ride.from = y; if not a.flies then ride.air = nil end
@@ -275,7 +276,7 @@ local function input(v, dt)
     if far >= 0.5 then if ride.raw then local d = wrap(raw - ride.raw); if math.abs(d) < 150.0 then ride.turns[#ride.turns + 1] = { ride.t, d } end end; ride.raw = raw else ride.raw = nil end
     ride.held = on & CANE ~= 0 and (ride.held or 0.0) + dt or 0.0
     if new & 8 ~= 0 then ride.taunts = true end
-    if new & BOOK ~= 0 then ride.warded = ride.t end; ride.wards = on & BOOK ~= 0                          -- the book's button is free while he rides: the guard of those who have one
+    if new & BOOK ~= 0 then ride.warded, ride.armed = ride.t, true end; ride.wards = on & BOOK ~= 0 and ride.armed                          -- the book's button is free while he rides: the guard of those who have one
     if ride.k.joint and new & 4 ~= 0 then                -- the button for jumping; on the Behemoth the state asks for it. With lock-on and a direction it is the dodge, as V's own (K): for those who can, to the sides and back
         local rel = wrap(way - yawOf(quat(ride.e:call("get_rotation")))); if ride.k.evades and on & LOCK ~= 0 and far >= 0.5 and math.abs(rel) > SIDE then ride.dodge = { math.abs(rel) > BEHIND and "B" or rel < 0.0 and "R" or "L", ride.t + BUFFER } else ride.leave = true end
     end
@@ -363,6 +364,7 @@ function stride(v)                                 -- after the motions: the gam
         if k > 1.0 and wall(yaw) then k = 1.0 elseif k < 0.0 and wall(yaw + 180.0) then k = 0.0 end; ride.pace = k
     end
     local more = (ride.pace - 1.0) * n; if more ~= 0.0 then local p = e:call("get_position"); e:call("set_position", Vector3f.new(p.x + math.sin(math.rad(yaw)) * more, p.y, p.z + math.cos(math.rad(yaw)) * more)) end
+    local on = STRIDE.after; if on and f > on.from then local m = (STRIDE.on - 1.0) * (gone(on, f) - gone(on, was)); local p = e:call("get_position"); e:call("set_position", Vector3f.new(p.x + math.sin(math.rad(yaw)) * m, p.y, p.z + math.cos(math.rad(yaw)) * m)) end
     for _, x in ipairs({ STRIDE.from, STRIDE.settled + 4.0 }) do if was < x and f >= x then local y, d = target(v, true); if y then local o = math.rad(wrap(y - yaw)); L("CHECK %s at %d: he is %.1f m ahead, %.1f to the left; stride %.2f", ride.act, x, d * math.cos(o), d * math.sin(o), ride.pace) end end end
 end
 end
@@ -518,7 +520,7 @@ local function step(v)
     elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
     input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint then aim(v, dt) end; if k.haste then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", haste()) end
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
-        local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", x[2]) end) end end      -- the third: from V's own list
+        local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
     end
     local a = ACTS[ride.act]; if a.speed then layer(ride.e):call("set_Speed", a.speed) elseif a.speeds then local le = layer(ride.e); local f, sp = le:call("get_Frame"), 1.0; for _, x in ipairs(a.speeds) do if f >= x[1] then sp = x[2] end end; le:call("set_Speed", sp) elseif k.joint then layer(ride.e):call("set_Speed", 1.0) end      -- a layer keeps its speed over a change of motion (K, v0.43.0: V went through the execution at 0.4)
     if a.faces then local y = target(v, true); if y then local yaw = yawOf(quat(ride.e:call("get_rotation"))); local most = a.faces * dt; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(y - yaw)))))) end end
@@ -921,6 +923,6 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
-    local c, x = imgui.checkbox("Proto Angelo: violet fire on his sword while V is in him", tune.aura ~= false); if c then tune.aura = x; save() end; c, x = imgui.combo("His dodge to the sides, sound", tune.dodge or 1, { "a step off, a heavy one down", "the same with V's trick", "the same with a low swell" }); if c then tune.dodge = x; save() end      -- until K has picked
+    local c, x = imgui.combo("Proto Angelo: his dodge to the sides, sound", tune.dodge or 1, { "a step off, a heavy one down", "the same with V's trick", "the same with a low swell" }); if c then tune.dodge = x; save() end      -- until K has picked
     imgui.tree_pop()
 end

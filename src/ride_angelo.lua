@@ -12,13 +12,15 @@ local function hit(damage, points, blown, more) local x = { DamageValue = damage
 local HIGH = { BlownTransType = 1 }                      -- how high the launchers throw: his own is S, 2.4 m, and down again after 58 frames; the sweep comes 72 after it (K: he lands before it). M: 3.8 m, and a metre up at that moment; L would be 8.4
 local HELD, SIDE, ROUND = 20.0, 45.0, 110.0             -- frames V Attack is held for the overhead; degrees: from there on the stick is to a side; a blow comes from behind
 local NEAR, STRIKES, BEHIND = 6.0, 4.6, 135.0           -- metres: up to there forward is the slam at once, else the dash first; from there on he slams out of the dash; degrees
-local SCUDO, MOVES = "Animation/Enemy/em0601/em0601_UBW_Scudo.motbank", 194      -- the Scudo Angelo's motions fit him, joint by joint (K: "it looks sick"); a bank of ours names the game's own lists: 193 its attacks, 194 its moves (build/build_ride.py)
+-- The punch's way, from 42 to the hit, and what comes after it: there he'd run on for four metres, away from the one he has thrown up
+local PUNCHWAY = { from = 42, settled = 55.0, claws = 1.0, least = 0.0, most = 2.0, 0.0, 0.18, 0.35, 0.53, 0.77, 1.02, 1.27, 1.51, on = 0.35, after = { from = 56, 0.0, 0.24, 0.48, 0.73, 0.95, 1.17, 1.38, 1.55, 1.7, 1.84, 1.98, 2.11, 2.23, 2.32, 2.45, 2.57, 2.7, 2.83, 2.96, 3.11, 3.24, 3.35, 3.42, 3.48, 3.53, 3.56 } }
+local SCUDO, BLOWS, MOVES = "Animation/Enemy/em0601/em0601_UBW_Scudo.motbank", 193, 194      -- the Scudo Angelo's motions fit him, joint by joint (K: "it looks sick"); a bank of ours names the game's own lists: 193 its attacks, 194 its moves (build/build_ride.py)
 -- The dodge's sounds: a step off and a heavy one down. K, of v0.53.0 (four steps and the whistle of a sword's tip): "dumb". Three to pick from, in the menu: these two alone; with V's own trick (AIRTRICK_IN), for it is he who moves him; with a low swell (FX_STRONGWSH_PRE)
 local STEPL, STEPR, LANDS, TRICK, SWELL = 2849736287, 2339720599, 1291335748, 1698129498, 3997670912      -- SND_MOT_EM0601_MT_RUN_L, _MT_RUN_R, _MT_LAND; SND_MOT_PL0200_AIRTRICK_IN; SND_MOT_EM0601_FX_STRONGWSH_PRE
 local DODGE = { { R = { { 20, STEPR } }, L = { { 25, STEPL } } }, { R = { { 15, TRICK, true }, { 20, STEPR } }, L = { { 15, TRICK, true }, { 25, STEPL } } }, { R = { { 15, SWELL }, { 20, STEPR } }, L = { { 15, SWELL }, { 25, STEPL } } } }
 local LOCK, FULL = 0x10, 0.85                            -- PadInput: lock-on; from where the stick is all the way
 local LAPS = 240.0                                       -- the longest charge, four laps nearly
-local CHAIN = { slash = "sweep", cut = "sweep", launch = "sweep", upcut = "sweep", sweep = "overhead", mend = "overhead", sweepB = "overhead" }
+local CHAIN = { slash = "sweep", cut = "sweep", launch = "sweep", upcut = "sweep", sweep = "overhead", mend = "overhead", sweepB = "overhead", punch = "slash" }
 
 shared.mounts = shared.mounts or {}
 shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDedicated.Em0601", id = 15, takes = true, locks = true, evades = true, haste = 1.3, smooth = true, buffer = 45.0, joint = "Chest", bow = { 2, 701 }, weak = { 2, 700 }, wall = 1.8,
@@ -45,7 +47,8 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     -- His combo, as his state machine has it (Kesa, Swipe, SwordSlam) and K saw it: slash or launcher, sweep, overhead. The poses meet to the millimetre at 100 of the slash, 130 of the launcher and 38 of the sweep (IsCancelAttack; kit links.py); the first two go on a little earlier, a hand's breadth off
     -- The first slash without the slow beginning of its wind-up: it hits 0.6 s after the press (it was a second)
     slash     = { 20, 0, from = 16.0, aims = 34.0, strides = SLASHWAY, free = 72.0, settles = 114.0, next = "idle", hits = true, ease = 24.0 },
-    sweep     = { 20, 10, aims = 26.0, free = 38.0, settles = 110.0, next = "idle", hits = true },
+    -- The sweep's arc runs on until 50 or so, long after the overhead may follow: the stick waits for it (`walks`; K, v0.54.0: walking back cut it short)
+    sweep     = { 20, 10, aims = 26.0, free = 38.0, walks = 56.0, settles = 110.0, next = "idle", hits = true },
     overhead  = { 20, 15, aims = 80.0, free = 140.0, settles = 200.0, next = "idle", hits = true },
     -- V Attack held: the overhead at once. 20 frames into the slash its wind-up is where the overhead's is at 58 (kit fit.py); down after 0.7 s
     hammer    = { 20, 15, from = 58.0, aims = 24.0, free = 82.0, settles = 142.0, next = "idle", hits = true },
@@ -54,7 +57,9 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     turnR     = { 20, 9090, aims = 44.0, side = -180.0, astray = -90.0, free = 1e9, next = "cut", hits = true },
     turnL     = { 20, 9091, speeds = TURN, aims = 46.0, side = 180.0, astray = 90.0, free = 1e9, next = "cut", hits = true },
     cut       = { 20, 0, from = 54.0, aims = 8.0, free = 34.0, settles = 76.0, next = "idle", hits = true },
-    -- forward: the slam, near by from its start, out of the dash from where the sword is up
+    -- out of the dash: the Scudo's blow with the shield, on him an uppercut with the fist (K: "I quite like the scudo's punch launcher"). Its first half is a run, and he is running already, so it begins behind that and hits 0.2 s after the press. Not before 41: at 40 the motion calls its effect 0-1, and on him that is the burst of his slam
+    punch     = { BLOWS, 10, from = 41.0, aims = 12.0, most = 4.0, ahead = true, strides = PUNCHWAY, free = 59.0, walks = 75.0, settles = 110.0, next = "idle", hits = true, ease = 24.0, rings = { { 42, 168337316 }, { 45, 3113803639 } } },      -- SND_MOT_EM0601_VO_ATTACK_BIG, _FX_WOOSH3
+    -- lock-on and forward: the slam, near by from its start, out of the dash from where the sword is up
     lunge     = { 20, 30, from = 88.0, aims = 1e9, most = 4.0, steers = true, free = 1e9, next = "home", hits = true, soft = 14.0 },
     home      = { 20, 31, from = 20.0, round = { 28.0, 64.0 }, aims = 1e9, most = 3.0, steers = true, free = 1e9, loops = true, hits = true },
     slam      = { 20, 32, from = 24.0, aims = 20.0, strides = DASHWAY, free = 80.0, settles = 104.0, next = "idle", hits = true, ease = 24.0 },
@@ -66,7 +71,7 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     tackle    = { 20, 41, aims = 1e9, most = 2.0, steers = true, free = 1e9, loops = true, hits = true },
     skid      = { 20, 44, speed = 1.8, free = 1e9, next = "idle", hits = true },
     reap      = { 20, 42, aims = 56.0, free = 1e9, next = "mend", hits = true },
-    mend      = { 20, 10, from = 36.0, free = 6.0, settles = 74.0, next = "idle", soft = 12.0 },
+    mend      = { 20, 10, from = 36.0, free = 6.0, walks = 20.0, settles = 74.0, next = "idle", soft = 12.0 },
     -- The book's button held: the guard, from the frame of the press on (K). Nothing hurts either of them (`safe`), and whoever strikes gets the flick and the slash behind it, with the stick back the spin and the rising slash
     ward      = { 20, 80, free = 1e9, next = "guard", safe = true },
     guard     = { 20, 81, aims = 1e9, most = 1.5, ahead = true, free = 1e9, loops = true, safe = true },
@@ -85,15 +90,17 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     -- more answers out of the guard, his own as well: the stick to a side, the spin into the sweep; struck from behind, he turns into it (his state machine: ParryWinToSwipe, BackAttack_FromSwordParryLoop)
     veer      = { 20, 93, aims = 40.0, most = 5.0, ahead = true, free = 1e9, next = "sweep", hits = true, safe = true },
     about     = { 20, 96, aims = 20.0, side = 180.0, astray = 180.0, free = 1e9, next = "sweepB", hits = true, safe = true },
-    sweepB    = { 20, 10, from = 20.0, aims = 6.0, free = 18.0, settles = 90.0, next = "idle", hits = true },
+    sweepB    = { 20, 10, from = 20.0, aims = 6.0, free = 18.0, walks = 36.0, settles = 90.0, next = "idle", hits = true },
     upcut     = { 20, 5, from = 70.0, free = 52.0, settles = 120.0, next = "idle", hits = true, ease = 24.0 },      -- the launcher from its last wind-up on, which is where the spin ends; so it goes on into the sweep, too
     -- the taunt: his command to the Scudos
     salute    = { 0, 11, free = 30.0, next = "dismiss" },
-    threat    = { 0, 10, free = 40.0, walks = 150.0, settles = 200.0, next = "idle" } },      -- with lock-on: the sword up and down again (em0601_menace_01)
-    behind = "launch", tame = {}, flat = { overhead = "weak", hammer = "weak", slam = "all", smite = "all", reap = "all", launch = "all", upcut = "all" },
+    -- with lock-on: the sword up and down again (em0601_menace_01). "Human... Exterminate...", he says in it, from 19 on; K wants the second word alone. There is no recording of it, so we begin behind the call and start the line itself 1.42 s in, where it falls in the game: as the sword comes down
+    threat    = { 0, 10, from = 20.0, free = 20.0, walks = 130.0, settles = 180.0, next = "idle", rings = { { 100, 921327597, false, 1420.0 } } } },
+    behind = "launch", tame = {}, flat = { overhead = "weak", hammer = "weak", slam = "all", smite = "all", reap = "all", launch = "all", upcut = "all", punch = "all" },
     file = "Collision/CharacterCollider/Enemy/em0601_UBW_Ride.rcol", strikes = {
         slash    = { { 62, 67, 16, hit(300.0, 50.0, -1) } }, cut = { { 62, 67, 16, hit(300.0, 50.0, -1) } },
         upcut    = { { 79, 84, 37, hit(350.0, 200.0, 5, HIGH) } }, launch = { { 79, 84, 37, hit(300.0, 200.0, 5, HIGH) } },
+        punch    = { { 52, 60, 46, hit(350.0, 200.0, 5, HIGH) } },      -- 46: the post before him, half a metre thick, that goes with his launcher; the fist is in it from 52 on
         sweep    = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, overhead = { { 89, 94, 31, hit(450.0, 60.0, 6) } }, sweepB = { { 29, 33, 26, hit(250.0, 50.0, -1) } }, hammer = { { 89, 94, 31, hit(450.0, 60.0, 6) } },
         slam     = { { 49, 53, 42, hit(500.0, 400.0, 6) } }, smite = { { 49, 53, 42, hit(500.0, 400.0, 6) } },
         tackle   = { { 0, 64, 11, hit(120.0, 50.0, -1, { HitStopTime = 0.0, HitDisableTime = 24.0 }) } }, reap = { { 63, 72, 38, hit(500.0, 400.0, 6) } } },
@@ -114,15 +121,20 @@ function HIM.enters(e)
 end
 -- A sign that V is in him: the fire the game has for his sword (Em0601.setSwordAuraEffect), which it only lights when he leads his Scudos
 -- Not by that call: doLateUpdate looks in every frame whether he may have it (TempProtoStatus.EnableSwordAura) and puts it out again (v0.53.0: K saw none). So the flag, in every frame, as his own states set it
-function HIM.status(e) if state.ride.aura ~= false then local t = e:get_field("<tempProtoStatus>k__BackingField"); t:write_qword(0x10, t:read_qword(0x10) | 0x400) end end
-function HIM.ends(e) e:call("get_cachedMotion"):call("set_PlaySpeed", 1.0) end      -- the execution runs in step with V's
+-- With it comes a hiss for as long as it burns (one event, 0xb56cac1d: the lighting, 1.2 s, and a loop over it), "annoying" (K): it fades once the fire is lit
+local FIRE = 0xb56cac1d
+function HIM.status(e, ride)
+    local t = e:get_field("<tempProtoStatus>k__BackingField"); if not t then return end; t:write_qword(0x10, t:read_qword(0x10) | 0x400)
+    if not e:get_field("EffectSwordAura") then ride.lit = nil elseif not ride.lit then ride.lit = ride.t elseif ride.lit >= 0.0 and ride.t - ride.lit > 45.0 then ride.lit = -1.0; comp(e, "via.wwise.WwiseContainer"):call("stopTriggered(System.UInt32, System.Single)", FIRE, 0.4) end
+end
+function HIM.ends(e) local m = e:call("get_cachedMotion"); if m then m:call("set_PlaySpeed", 1.0) end end      -- the execution runs in step with V's
 -- which of them a press is: x, by where the stick points
 function HIM.pick(h, ride, v, x)
     local act = ride.act; if x == "charge" then ride.turned = nil; return (act == "slash" or act == "cut") and "goadS" or (act == "reap" or act == "mend") and "goadR" or "goad" end
     if (x == "strike" or x == "back") and (act == "evadeB" or act == "lower" and ride.slid) or x == "strike" and (act == "guard" or act == "ward") then return "spin" end      -- the stick is still back from the dodge: that isn't the launcher (K)
     if x == "counterR" then return "turnR" elseif x == "counterL" then return "turnL" elseif x == "back" then return "launch" end
-    if x == "strike" and act == "rush" then x = "crouch" end; if x == "strike" then return CHAIN[act] or "slash" end      -- out of the dash it is the slam, whatever is held
     local fresh = act == "windup" and ride.f < 12.0      -- the stick pushed for this press: he has hardly set off
+    if x == "strike" and (act == "rush" or act == "windup" and not fresh) and h.has(BLOWS, 10) then return "punch" end; if x == "strike" then return CHAIN[act] or "slash" end
     if x == "crouch" or act == "rush" or act == "windup" then
         local _, d = h.target(v); if act == "rush" or act == "windup" and not fresh then return d and d > STRIKES and (act == "rush" and "home" or "lunge") or "slam" end      -- in the dash: on to him, or down with it
         return d and d <= NEAR and "smite" or "lunge"

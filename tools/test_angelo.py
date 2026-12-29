@@ -26,13 +26,13 @@ BASE=obj("Joint", { get_LocalPosition=function() return P(0,0,RL.z) end, get_Loc
 function seen() local p=BASE:call("get_Position"); return p.x, p.z, (yaw(EQ)+RL.a+180)%360-180 end
 TAIL=BASE; V.call=(function(old) return function(s,k,...) if k=="set_drawSelf" then DRAWN=...; return elseif k=="get_afterImageTrack" then return TRACK elseif k=="get_cachedDynamicMotionBank" then return "holder" end; return old(s,k,...) end end)(V.call)
 -- the motion component as a whole: how fast it plays (his desperate mode; ours), and the banks put into it, the Scudo's among them; his sideways ways
-PS=1; function qs() return QM.s*PS end; HISBANKS={ "game" }; DESPERATE=0; AURA=nil; LEN[194]={ [60]=53, [62]=81, [63]=59, [65]=140 }
+PS=1; function qs() return QM.s*PS end; HISBANKS={ "game" }; DESPERATE=0; AURA=nil; LEN[193]={ [10]=212 }; WAY[193]={ [10]={ {0,0}, {20,.79}, {28,1.23}, {36,1.74}, {44,2.35}, {52,3.2}, {60,4.17}, {72,5.48}, {80,6.04}, {100,7.28}, {116,7.55}, {212,7.6} } }; LEN[194]={ [60]=53, [62]=81, [63]=59, [65]=140 }
 ASIDE={ [60]={ {0,0}, {12,-.15}, {24,-.56}, {36,-1.34}, {48,-2.5}, {53,-3.1} }, [62]={ {0,0}, {16,-1.89}, {32,-3.17}, {48,-4.03}, {81,-5.4} }, [63]={ {0,0}, {24,.21}, {36,.66}, {48,1.56}, {59,2.4} }, [65]={ {0,0}, {20,2.35}, {40,3.97}, {60,5}, {140,7.4} } }
 QUEEN.call=(function(old) return function(s,k,...)
   if k:find("^get_cachedMotion") and not k:find("FSM") then local m=old(s,k,...); return { call=function(_,k,a,c) if k=="set_PlaySpeed" then PS=a; return elseif k=="get_PlaySpeed" then return PS elseif k=="getDynamicMotionBankCount" then return #HISBANKS elseif k=="setDynamicMotionBankCount" then for i=#HISBANKS+1,a do HISBANKS[i]="" end; return elseif k=="setDynamicMotionBank" then HISBANKS[a+1]=c; return
-    elseif k:find("^hasMotion") and a==194 then for _,x in ipairs(HISBANKS) do if x=="Animation/Enemy/em0601/em0601_UBW_Scudo.motbank" then return LEN[194][c]~=nil end end; return false end; return m:call(k,a,c) end } end
+    elseif k:find("^hasMotion") and (a==194 or a==193) then for _,x in ipairs(HISBANKS) do if x=="Animation/Enemy/em0601/em0601_UBW_Scudo.motbank" then return LEN[a][c]~=nil end end; return false end; return m:call(k,a,c) end } end
   if k=="get_desperateStatus" then return DESPERATE elseif k=="setDesperate" then DESPERATE=2; return end; return old(s,k,...) end end)(QUEEN.call)
-PROTO=0; QUEEN.get_field=(function(old) return function(s,k) if k=="<tempProtoStatus>k__BackingField" then return { read_qword=function() return PROTO end, write_qword=function(_,o,x) PROTO=x end } end; return old(s,k) end end)(QUEEN.get_field)
+PROTO=0; QUEEN.get_field=(function(old) return function(s,k) if k=="<tempProtoStatus>k__BackingField" then return { read_qword=function() return PROTO end, write_qword=function(_,o,x) PROTO=x end } elseif k=="EffectSwordAura" then return PROTO & 0x400 ~= 0 and "fire" or nil end; return old(s,k) end end)(QUEEN.get_field)
 EMAN.call=function(_,k) return { call=function(_,k,i) if k=="get_Count" then return 1 end return QUEEN end } end
 
 -- the shape: a body of its own, with the game's one shared bank; two frames later it begins, and asks for V's motion again, which it only has if it has the bank
@@ -45,7 +45,7 @@ SHAPE={ n=0 }; TRACK=obj("Track", { createShell=function(who, tree, life) assert
   local function body(kid, after) local T,G; G=obj('GO', { getComponent=mesh, get_Transform=function() return T end }); T=obj('T', { get_GameObject=function() return G end, get_Child=function() return kid end, get_Next=function() return after end }); return G, T end
   local _,b=body(); local _,a=body(nil,b); local G=body(a)
   return obj("Shape", { get_GameObject=function() return G end, get_cachedMotion=function() return M end, get_drawSelf=true }) end })
-PUFFS={}; getV=function() return V end; HEARD={}; comp=function(x, t) return { call=function(_,k,id,at) if k:find('trigger') then HEARD[#HEARD+1]=id; return end; if t:find("ObjectEffectManager") then PUFFS[#PUFFS+1]={ id, k:find('via.vec3') and at.z or 'on him', DRAWN }; return obj('Fx', { setPlaySpeed=function(x) SLOW=x end }, {}) end end } end
+PUFFS={}; HUSHED={}; SOUGHT={}; getV=function() return V end; HEARD={}; comp=function(x, t) return { call=function(_,k,id,at) if k:find('stopTriggered') then HUSHED[#HUSHED+1]=id; return elseif k:find('seekTrigger') then SOUGHT[#SOUGHT+1]=id..'@'..at; return elseif k:find('trigger') then HEARD[#HEARD+1]=id; return end; if t:find("ObjectEffectManager") then PUFFS[#PUFFS+1]={ id, k:find('via.vec3') and at.z or 'on him', DRAWN }; return obj('Fx', { setPlaySpeed=function(x) SLOW=x end }, {}) end end } end
 ''')
 L.execute('(function() ' + his + '\nend)(); (function() ' + src + '\nend)()')
 def expect(what, got, want): print('ok  ' if got == want else 'FAIL', what, '|', got); assert got == want, (what, got, want, list(ev('LOG').values())[-6:])
@@ -65,7 +65,7 @@ expect('V in him, unseen, with a purple shape, smoke where his body is, ink on t
 L.execute('function ready(dt) on(dt+3000); for i=1,700 do tick(); if shared.riding and QM.b==0 and QM.i==0 then break end end; EP, EQ = P(0,0,0), { w=1,x=0,y=0,z=0 }; tick(2); DT=dt; SHOTS={}; end')
 RIDE = 'ready(9000); TARGET={}; '
 def at(x, z): return f'P({x},0,{z})' if z is not None else 'nil'
-L.execute(RIDE.format('nil') + 'push(0,0.5); tick(120)'); expect('a little: he walks', (ev('QM.b'), ev('QM.i')), (1, 1)); L.execute('push(0,1); tick(100); A=EP.z; tick(60)'); expect('all the way: the dash, 9 m a second', (ev('QM.b'), ev('QM.i'), 8 < ev('EP.z') - ev('A') < 10), (20, 31, True)); L.execute('PADF[K]=0x1000; tick(1); PADF[K]=0; tick(1)'); expect('V Attack out of it: the slam, from where the sword is up', (ev('QM.i'), 24 <= ev('QM.f') < 28), (32, True))
+L.execute(RIDE.format('nil') + 'push(0,0.5); tick(120)'); expect('a little: he walks', (ev('QM.b'), ev('QM.i')), (1, 1)); L.execute('push(0,1); tick(100); A=EP.z; tick(60)'); expect('all the way: the dash, 9 m a second', (ev('QM.b'), ev('QM.i'), 8 < ev('EP.z') - ev('A') < 10), (20, 31, True)); L.execute('PADF[K]=0x1000; tick(1); PADF[K]=0; tick(1)'); expect('V Attack out of it: the punch, behind its run-up', (ev('QM.b'), ev('QM.i'), 41 <= ev('QM.f') < 45), (193, 10, True))
 L.execute(RIDE.format('nil') + 'push(0,1); tick(160); push(0,0); tick(4)'); expect('let go: he stops', (ev('QM.b'), ev('QM.i')), (1, 2)); L.execute('tick(80)'); expect('and stands', (ev('QM.b'), ev('QM.i')), (0, 0))
 L.execute(RIDE.format('nil') + 'push(0,-1); tick(60)'); expect('back, without lock-on: he turns round and goes there', (abs(abs(ev('deg()')) - 180) < 5, ev('QM.b')), (True, 20))
 for stick, want in (('1,0', 4 if True else 7), ('-1,0', 7), ('0,-0.6', 21), ('0,0.6', 1)):
@@ -111,7 +111,13 @@ L.execute('NODE="BaseMove.Wait"; tick(90); DESPERATE=0; AURA=nil; PS=1; PROTO=0;
 expect('as V dissolves into him he goes desperate, not before; his sword burns once V has him', (ev('D0'), ev('D1'), ev('A1'), ev('D2'), ev('A2')), (0, 0, 0, 2, 0x401)); expect('the rise at its own speed, then 1.3', (ev('P1'), ev('P2')), (1, 1.3))
 L.execute('EP, EQ = P(0,0,0), { w=1,x=0,y=0,z=0 }; TARGET=nil; tick(2); PADF[K]=0x1000; N=0; SHOTS={}; for i=1,60 do tick(); PADF[K]=0; N=N+1; if #SHOTS>0 then break end end'); expect('the first slash hits 0.6 s after the press', 32 <= ev('N') <= 38, True)
 L.execute('PADF[K]=4; tick(1); PADF[K]=0; tick(3); PROTO=0; tick(1)'); expect('on the way out: his own speed for the execution, the fire out', (ev('PS'), ev('PROTO')), (1, 0)); L.execute('NODE="BaseMove.Wait"; tick(90)')
-L.execute('state.ride.aura=false; ' + RIDE.format('nil') + 'PROTO=0; tick(5)'); expect('the fire switched off: none', ev('PROTO'), 0); L.execute('state.ride.aura=nil')
+L.execute('PADF[K]=4; tick(1); PADF[K]=0; tick(3); NODE="BaseMove.Wait"; tick(90); PROTO=0; HUSHED={}; ' + RIDE.format('nil') + 'tick(400)'); expect('the hiss of his sword fades once, the fire burns on', (list(ev('HUSHED').values()), ev('PROTO') & 0x400), ([0xb56cac1d], 0x400))
+# the punch (K, 2026-12-29)
+PUNCH = 'push(0,1); tick(%d); PADF[K]=0x1000; tick(1); PADF[K]=0; push(0,0); '
+for z in (13, 14, 15): L.execute(RIDE.format('nil') + f'push(0,1); tick(120); TARGET=P(0,0,EP.z+{z - 11}); X=TARGET.z; PADF[K]=0x1000; tick(1); PADF[K]=0; N=0; SHOTS={{}}; for i=1,60 do tick(); N=N+1; if #SHOTS>0 then break end end; tick(3); D=X-EP.z; A=0; for i=1,40 do tick(); A=EP.z-X end'); expect(f'the punch out of the dash, he is {z - 11} m off: 0.2 s, on him, and no further than past him', (ev('N') <= 12, ev('SHOTS[1][1]'), 0.4 < ev('D') < 1.9, ev('A') < 1.2, ev('OURSETS[46].DamageTypeBlown')), (True, 46, True, True, 5))
+L.execute(RIDE.format('nil') + PUNCH % 120 + SEQ % (150, 'PADF[K]=i%16==1 and 0x1000 or 0')); expect('and on from it: his combo', seq()[:3], [0, 10, 15])
+L.execute(RIDE.format('nil') + PUNCH % 120 + 'push(0,-1); N=0; while QM.b==193 and N<200 do tick(); N=N+1 end; push(0,0)'); expect('the stick alone waits until it is over', 50 <= ev('N') <= 70, True)
+L.execute(RIDE.format('P(0,0,16)') + 'PADF[K]=0x10; push(0,1); tick(60); PADF[K]=0x1010; tick(1); PADF[K]=0x10; ' + SEQ % (200, 'local _') + '; PADF[K]=0; push(0,0)'); expect('with lock-on, forward: Vanguard, out of the dash, too', 32 in seq(), True)
 # the dodge
 for st, ids, side in (('1,0', (63, 65), 1), ('-1,0', (60, 62), -1)):
     L.execute(RIDE.format('P(0,0,6)') + f'HEARD={{}}; push({st}); PADF[K]=0x14; tick(1); PADF[K]=0x10; push(0,0); GH=0; SEQ={{}}; W=-1; for i=1,70 do if harm(VHC, OTHER)=="skip" and GH==i-1 then GH=i end; tick(); if QM.b*1000+QM.i~=W then SEQ[#SEQ+1]=QM.i end; W=QM.b*1000+QM.i end; PADF[K]=0')
@@ -134,6 +140,13 @@ L.execute('OTHER=obj("HC",{},{},99); ' + RIDE.format('nil') + G + 'PADF[K]=0x300
 L.execute(RIDE.format('P(0,0,3)') + 'push(0,-1); PADF[K]=0x14; tick(1); PADF[K]=0x10; tick(34); PADF[K]=0x1010; tick(1); PADF[K]=0x10; ' + SEQ % (120, 'local _')); expect('the stick still back after the dodge, V Attack: the spin all the same', [x for x in seq() if x > 0][:2], [93, 10])
 L.execute(RIDE.format('nil') + 'PADF[K]=0x1000; tick(1); N=0; SHOTS={}; for i=1,70 do tick(); N=N+1; if #SHOTS>0 then break end end; PADF[K]=0'); expect('the held overhead: down after 0.7 s', (40 <= ev('N') <= 47, ev('SHOTS[1][1]')), (True, 31))
 L.execute(RIDE.format('nil') + 'PADF[K]=0x10; tick(2); PADF[K]=0x18; tick(1); PADF[K]=0x10; tick(3); A=QM.b*100+QM.i; tick(220); PADF[K]=0'); expect('lock-on and the taunt: his threat, and he stands', (ev('A'), ev('QM.b'), ev('QM.i')), (10, 0, 0))
+L.execute('push(0,0); PADF[K]=0; tick(30); SOUGHT={}; ' + RIDE.format('nil') + 'PADF[K]=0x10; tick(2); PADF[K]=0x18; tick(1); PADF[K]=0x10; N=0; for i=1,200 do tick(); if #SOUGHT==0 then N=N+1 end end; PADF[K]=0'); expect('in it "Exterminate" alone, once, as the sword comes down', (list(ev('SOUGHT').values()), 55 <= ev('N') <= 65), (['921327597@1420.0'], True))
+# K, 2026-12-29: the guard's button still held after a counter or an attack isn't another guard
+L.execute('OTHER=obj("HC",{},{},99); ' + RIDE.format('nil') + G + 'harm(QHC, OTHER); ' + SEQ % (400, 'PADF[K]=0x2000')); expect('held through the counter: the flick, the slash, and he stands', seq(), [82, 90, 0, 0])
+L.execute('PADF[K]=0x2000; tick(20); A=QM.i; PADF[K]=0; tick(2); PADF[K]=0x2000; tick(2); B=QM.i; PADF[K]=0; tick(60)'); expect('pressed again: the guard', (ev('A'), ev('B')), (0, 80))
+L.execute(RIDE.format('nil') + G + 'PADF[K]=0x3000; tick(1); PADF[K]=0x2000; ' + SEQ % (300, 'PADF[K]=0x2000')); expect('attacked out of it, held on: the spin, the sweep, no guard', [x for x in seq() if x > 0], [93, 10])
+L.execute('OTHER=obj("HC",{},{},99); ' + RIDE.format('nil') + G + 'harm(QHC, OTHER); ' + SEQ % (200, 'PADF[K]=(i<40 or i>44) and 0x2000 or 0')); expect('pressed anew during the counter: the guard behind it', seq()[:4], [82, 90, 0, 80])
+L.execute(RIDE.format('P(0,0,3)') + G + 'PADF[K]=0x3010; tick(1); PADF[K]=0x10; N=0; F=0; for i=1,200 do push(0,-1); tick(); if QM.b==20 and QM.i==10 then F=QM.f elseif F>0 then break end end; push(0,0); PADF[K]=0'); expect('walking back does not cut the sweep short', 55 <= ev('F') <= 60, True)
 # whatever is pressed: no motion is only there for a moment (the game blends out of one motion only, so the next one snaps: K, v0.53.0), and every change of motions for the kit's snaps.py
 import random
 L.execute("""NOW=0; CHANGES={}; local lay0=QUEEN:call("get_cachedMotion"):call("getLayer", 0); local c=lay0.call; lay0.call=function(s,k,b,i,f,lerp,...) if k=="changeMotion" and ACTIVE then CHANGES[#CHANGES+1]={ NOW, QM.b, QM.i, QM.f, b, i, f, lerp or 0 } end; return c(s,k,b,i,f,lerp,...) end""")

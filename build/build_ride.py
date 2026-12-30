@@ -4,7 +4,7 @@ Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_sold
 42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 48 (the rampage): both, the body from hip to head; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
 import math, struct, sys
 from build_motions import motlist, motion_bank
-from chariot import chariot
+from chariot import chariot, writhing
 from build_sword_colours import native, write
 PATH, OURS = 'Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol', 'Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol'
 TONGUES, BODY, ROLLING = 0.9, 2.4, 2.0                   # radius (were 0.65, 0.55, 0.4 from root to tip; 1.1; 1.7, around the head alone)
@@ -65,6 +65,9 @@ def proto(d):
 # The Scudo Angelo's attacks and moves for the Proto Angelo, who has the same joints: the game's own lists, by their paths, under numbers that he has none of
 SCUDO, LISTS = 'Animation/Enemy/em0601/em0601_UBW_Scudo.motbank', [('Animation/Enemy/em0600/motlist/em0600_%s.motlist' % n, i) for n, i in (('Attack', 193), ('Move', 194))]
 
+# The Behemoth's thrashing without the slapping of its tongues (chariot.py), under a number that it has no list for
+BEAST, ITS, NUMBER = 'Animation/Enemy/em0400/motlist/em0400_UBW_Ride.motlist', 'Animation/Enemy/em0400/em0400_UBW_Ride.motbank', 195
+
 if __name__ == '__main__':
     src, out = sys.argv[1:3]; write(out, OURS, '.10', ride(open(native(src, PATH, '.10'), 'rb').read()))
     write(out, HERS, '.10', queen(open(native(src, QUEEN, '.10'), 'rb').read()))
@@ -73,3 +76,4 @@ if __name__ == '__main__':
     lists = [motlist(native(src, p, '.85'))[2] for p in (finish % 'Enemy/em0400/motlist/em0400', basic, finish % 'Enemy/em0600/motlist/em0600', finish % 'Player/pl0300/motlist/pl0300')]
     write(out, 'Animation/Player/pl0200/motlist/pl0200_UBW_Ride.motlist', '.85', bytes(chariot(*lists)[0]))
     write(out, SCUDO, '.1', bytes(motion_bank(LISTS)))
+    write(out, BEAST, '.85', bytes(writhing(lists[0]))); write(out, ITS, '.1', bytes(motion_bank([(BEAST, NUMBER)])))

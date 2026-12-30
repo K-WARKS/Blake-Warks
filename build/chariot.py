@@ -55,6 +55,13 @@ def quiet(buf, m, mute):
 EMBRACE = dict(id=3, base=1010, name='UBW_Embrace', frames=98, speed=98 / 152, quiet=lambda b, m: (quiet(b, m, MUTE[1010][:1]), zoom(b, m, -20.0, 0.0)))
 KNEELS = 0.75                                            # how fast the demon goes on meanwhile (TAKE.slow in src/ride.lua)
 PACE, STEP, STEPS = ((0, 36), (64, 100), (105, 165), (152, 212)), 0.42, (40, 95)      # frames of time, frames of his; metres; from which to which of his
+# The game's own ride on the Behemoth without its grinding and slapping (K, 2026-12-30: "a little loud and annoying"): both loops as they are, key by key, but for those tracks. Nothing cuts such a sound off once the motion has set it going: it sounds at a joint, on an object of its own, and stopTriggered only reaches the demon's or V's (v0.64.0)
+SOUNDS = ('via.wwise.WwiseManualTriggerTracks', 'via.wwise.WwiseAutoTriggerDistanceTracks')
+HELD, WRITHES = dict(id=4, base=1010, name='UBW_Ride_Behemoth'), dict(id=1, base=10, name='UBW_Writhe')      # V's 4000/1010; the Behemoth's 4000/10
+def still(hit, ids):
+    m = ids[hit['base']]; buf = bytearray(m.d[m.o:min(x.o for x in ids.values() if x and x.o > m.o)]); assert any(t['name'] in SOUNDS and t['pc'] for c in clips(m) for t in c['T']); quiet(buf, m, SOUNDS)
+    buf.extend(b'\0' * (-len(buf) % 16)); struct.pack_into('<Q', buf, 0x50, len(buf)); buf.extend((hit['name'] + '\0').encode('utf-16le')); buf.extend(b'\0' * (-len(buf) % 16)); return bytes(buf)
+def writhing(ids): return motion_list('em0400_UBW_Ride', [WRITHES], [still(WRITHES, ids)], ids[10].col[3])
 def zoom(buf, m, a, z):                                   # the field of view that is added, from its beginning to its end. The game's finish has gone in by 20 degrees when ours takes over: at 0 there the camera jumped back (K); now it goes back slowly until V is gone
     for no, C in enumerate(clips(m)):
         p = U(buf, m.clip + 8 * no, 'Q')[0]; co = U(buf, p + 8, 'Q')[0]; H = U(buf, co + 40, '3Q')
@@ -75,4 +82,4 @@ def boned(ids):                                          # a list's motions with
     return ids
 def chariot(ids, basic, angelo, vergil):
     R, S, high = ride(ids, basic); E = embrace(ids, boned(angelo), boned(vergil))
-    return motion_list('pl0200_UBW_Ride', [LEAP, RIDE, EMBRACE], [motion(LEAP, ids, R), motion(RIDE, ids, S), motion(EMBRACE, ids, E)], ids[1010].col[3]), R, S, high, E
+    return motion_list('pl0200_UBW_Ride', [LEAP, RIDE, EMBRACE, HELD], [motion(LEAP, ids, R), motion(RIDE, ids, S), motion(EMBRACE, ids, E), still(HELD, ids)], ids[1010].col[3]), R, S, high, E

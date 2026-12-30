@@ -10,6 +10,8 @@ from build_mod import PLAY_TEMPLATE, PLUGIN_VORBIS, VOICE_MIXER
 from bankpatch import PLUGIN_PCM
 from pcmwem import pcm_wem
 LINES = {'slam_it_down': 1066378109}                 # WEM id; the game's event 983906814 plays it or silence
+# As the Queen V rides seizes a demon (K, 2026-12-30), src/ride.lua: the game's event 2677129182 has "So hungry for death" behind a switch, 3918192501 "Now, consume them!" by lot with "Checkmate!"
+LINES.update({'so_hungry_for_death': 99866718, 'now_consume_them': 697692096})
 # Million Stab's last blow, two in turn: without the silence between the words, so that the last one is 0.6 s in, in both. Round Trip, two in turn, as Vergil has. Helm Breaker, in turn with "Slam it down". Drive. The numbers: what is kept, in seconds
 RECORDED = {'get_thee_gone': ((0.15, 0.365), (0.415, 0.735), (0.775, 9)), 'get_thee_hence': ((0.15, 0.35), (0.41, 9)),
             'dance_for_me': ((0.04, 9),), 'tie_you_down': ((0.0, 9),), 'on_your_knees': ((0.075, 9),), 'to_hell_with_you': ((0.115, 9),), 'this_is_the_end': ((0.0, 9),),

@@ -3,11 +3,13 @@ usage: python3 build/build_ride.py <folder with the extracted natives/> <out fol
 Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_soldier.rcol, em0601_proto_angelo.rcol, the Behemoth's em0400_Todome.motlist V's pl0200_basic.motlist, the Queen's em0103_Move.motlist, the banks em0600_sfx and em0601_sfx with their event lists, the finishes em0600_Todome.motlist (Angelos) and pl0300_Todome.motlist (Vergil).
 42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 48 (the rampage): both, the body from hip to head; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
 import math, struct, sys
+import numpy as np
 from build_motions import motlist, motion_bank
 from chariot import chariot
 from build_sword_colours import native, write
 from steps import gaits
-from hircedit import Bank, wel_add
+from hircedit import Bank, fnv1_32, wel_add
+from validate import decode
 PATH, OURS = 'Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol', 'Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol'
 TONGUES, BODY, ROLLING = 0.9, 2.4, 2.0                   # radius (were 0.65, 0.55, 0.4 from root to tip; 1.1; 1.7, around the head alone)
 CRACK, AHEAD, DOWN = 4.2, 2.0, 2.0                       # the cracked ground (efd_03_em0400_006_01): a decal of 5 m each way, visible to 0.85 of it, 2 m before the root. A ball with its middle this far under the floor, so that it is 4.2 m wide there and 2.6 high
@@ -76,6 +78,33 @@ def aside(banks, lists):
     his, scudos = Bank(banks[1]), Bank(banks[0]); n, = struct.unpack_from('<I', lists[0], 0x200); wants = [struct.unpack_from('<2I', lists[0], 0x204 + 62 * i) for i in range(n)]; wants = [(r, e) for r, e in wants if r in STEPS_ASIDE]; assert len(wants) == 6
     new = his.graft(scudos, [e for r, e in wants], 'blake_warks_scudo'); return his.build(), wel_add(lists[1], [(r, new[e]) for r, e in wants], LIKE)
 
+# The cries of whom the Queen eats, in her own voice bank. From the demon itself they reached the ear 10 to 12 dB under her chewing (eight times over, from just before the camera; kit levels.py): K wasn't sure he heard anything. So each gets the gain its recordings need to be as loud as the next one's, on a mixer of its own, and all that in three loudnesses.
+# Per demon: its bank and the requests as it is seized, bitten, thrown. Those who share a voice in the game share it here
+CRY, VOICE, LIKE_HER = {'caina': ('em0000', 2368310708, 1566398829, 1566398829), 'antenora': ('em0001', 2893348911, 3320238467, 2893348911), 'empusa': ('em0100', 2196449577, 2196449577, 2196449577), 'riot': ('em0200', 876628192, 876628192, 1067511102),
+    'riot2': ('em0202', 876628192, 876628192, 1067511102), 'angelo': ('em0600', 3377757620, 1742110750, 3377757620), 'bat': ('em0700', 1503551775, 3795802251, 3827741914), 'fury': ('em0800', 535159938, 2993015624, 535159938)}, ('Sound/Wwise/%s_v.bnk', 'Sound/Resource/snd_eventlist/el_enemy/snd_%s_v.wel'), 3261118227      # her chewing: its entry is the pattern
+LOUD = (-24.0, -18.0, -12.0)                             # dB with every volume on the way counted in; the camera is 14 m off, which takes 4.5: as loud as her own roars, as her chewing (-23 at the ear), well over it
+def loudness(wem): rate, ch, x = decode(wem); e = (x[:len(x) // 480 * 480].reshape(-1, 480) ** 2).mean(1); return 10 * np.log10(e[e > e.max() / 30].mean())
+def cries(src, hers, listed):
+    her, new = Bank(hers), []
+    for who, (bank, *asked) in CRY.items():
+        its = Bank(open(native(src, VOICE[0] % bank, '.2.x64'), 'rb').read()); d = open(native(src, VOICE[1] % bank, '.11'), 'rb').read(); n, = struct.unpack_from('<I', d, 0x200); events = dict(struct.unpack_from('<2I', d, 0x204 + 62 * i) for i in range(n))
+        for r in dict.fromkeys(asked):
+            level = {}                                   # of each recording, with all that is put on it on its way up
+            def down(i, dB):
+                o = its.objs[i]; dB += its.volume(i)
+                if o['type'] == 2:
+                    if o['src'] in its.media: level[o['src']] = loudness(its.media[o['src']]) + dB
+                else: [down(k, dB) for k in o['kids']]
+            def above(i): p = its.objs[i].get('parent'); return its.volume(p) + above(p) if p in its.objs else 0.0
+            for a in its.objs[events[r]]['actions']:
+                if its.objs[a]['atype'] == 0x0403: t = its.objs[a]['target']; down(t, above(t))
+            was = float(np.mean(list(level.values())))
+            for k, loud in enumerate(LOUD, 1):
+                tag = 'blake_warks_cry_%s_%d_%d' % (who, r, k); got = her.graft(its, [events[r]], tag); tops = {fnv1_32('%s_%d' % (tag, i)) for t, i, b in its.recs if t == 7} & her.ids; tops = [x for x in tops if struct.unpack_from('<I', her.rec(x)[2], 2 + (1 + 7 * her.rec(x)[2][1] if her.rec(x)[2][1] else 0) + 5)[0] == 0]
+                assert len(tops) == 1, (who, tops); her.volume(tops[0], loud - was); new.append((fnv1_32(tag), got[events[r]]))
+            print('%s %d: %d recordings, %.1f dB, %+.1f to %+.1f' % (who, r, len(level), was, LOUD[0] - was, LOUD[-1] - was))
+    return her.build(), wel_add(listed, new, LIKE_HER)
+
 if __name__ == '__main__':
     src, out = sys.argv[1:3]; write(out, OURS, '.10', ride(open(native(src, PATH, '.10'), 'rb').read()))
     write(out, HERS, '.10', queen(open(native(src, QUEEN, '.10'), 'rb').read()))
@@ -86,3 +115,4 @@ if __name__ == '__main__':
     write(out, SCUDO, '.1', bytes(motion_bank(LISTS)))
     write(out, GAITS, '.85', bytes(gaits(motlist(native(src, 'Animation/Enemy/em0103/motlist/em0103_Move.motlist', '.85'))[2]))); write(out, HER, '.1', bytes(motion_bank([(GAITS, NUMBER)])))
     read = lambda name, ext: [open(native(src, name % i, ext), 'rb').read() for i in (0, 1)]; bank, listed = aside(read(BANKS, '.2.x64'), read(LISTED, '.11')); write(out, BANKS % 1, '.2.x64', bank); write(out, LISTED % 1, '.11', listed)
+    bank, listed = cries(src, *[open(native(src, v % 'em0103', x), 'rb').read() for v, x in zip(VOICE, ('.2.x64', '.11'))]); write(out, VOICE[0] % 'em0103', '.2.x64', bank); write(out, VOICE[1] % 'em0103', '.11', listed)

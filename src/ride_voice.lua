@@ -38,9 +38,10 @@ local SAYS = {
     TRIPLE_BOMB = { 2814567182, 0, 844401036 },
     AUTOMODE_OUT = { 3533567030, 0, 820626815, 867742600, 343233350, 237473438, 626735510, 864485561 },
 }
-local function request(name)                            -- the number build/add_lines.py gives it (FNV-1, as Wwise's own)
-    local h = 0x811C9DC5; for c in ("blake_warks_line_" .. name .. "_request"):gmatch(".") do h = (h * 0x01000193) & 0xFFFFFFFF ~ c:byte() end; return h
+function shared.number(name)                             -- the number of an event or a request of ours by its name (FNV-1, as Wwise's own); src/ride.lua asks for the cries by it
+    local h = 0x811C9DC5; for c in name:gmatch(".") do h = (h * 0x01000193) & 0xFFFFFFFF ~ c:byte() end; return h
 end
+local function request(name) return shared.number("blake_warks_line_" .. name .. "_request") end      -- as build/add_lines.py makes it
 local OWN = {}; for id, name in pairs({ [4135230116] = "seek_thy_nest", [792093675] = "fold_thy_wings", [2708749076] = "sheathe_thy_claws", [2179358147] = "quit_thy_form" }) do OWN[id] = request("inside_" .. name) end      -- K's four, as a familiar is sent into the tattoos (src/recall.lua)
 local byNumber = {}; for name, s in pairs(SAYS) do byNumber[s[1]] = name end
 local function inside() local r = shared.ridden; return r ~= nil and r.k.takes == true end
@@ -48,8 +49,8 @@ function shared.spoken(id) return inside() and OWN[id] or id end                
 local last, failed, tick, spoke = {}, {}, 0, -999      -- frames; when he last said something in there
 local function guarded(what, f, ...) local ok, e = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; log.info("[UBW voice] " .. what .. " error: " .. tostring(e)) end; return ok and e end
 local function say(v, name)                              -- true: it is ours to say
-    local s = SAYS[name]; if not s then return false end; if math.random(100) <= s[2] then log.info("[UBW voice] CHECK " .. name .. ": nothing, as in the game"); return true end
-    local n = #s - 2; local i = math.random(n); if n > 1 and i == last[name] then i = i % n + 1 end; last[name] = i; comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", request("inside_" .. s[i + 2])); spoke = tick; log.info("[UBW voice] CHECK " .. name .. ": " .. s[i + 2]); return true
+    local s = SAYS[name]; if not s then return false end; if math.random(100) <= s[2] then return true end
+    local n = #s - 2; local i = math.random(n); if n > 1 and i == last[name] then i = i % n + 1 end; last[name] = i; comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", request("inside_" .. s[i + 2])); spoke = tick; return true
 end
 local function ours(this) local v = getV(); return v ~= nil and sdk.to_int64(this) == v:get_address() and v or nil end
 local function named(args) local v = ours(args[2]); if not v or sdk.to_int64(args[3]) == 0 then return false end; local n = sdk.to_managed_object(args[3]):call("ToString()"); return n:sub(1, #BEGINS) == BEGINS and say(v, n:sub(#BEGINS + 1)) end

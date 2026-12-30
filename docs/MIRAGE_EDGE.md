@@ -1,5 +1,7 @@
 # Mirage Edge for V: design and build
 
+_What the player reads (K, v0.68.0), with the code's names: Vorpal Blade = Mirage Edge; Pawn Splitter = Helm Breaker; En Passant = Stinger; Blitz = Million Stab; Load, Over Load = Drive, Over Drive; Windmill = Round Trip; Swallow's Tail = Roulette Spin. High Time still has the game's name._
+
 Three design rounds with K, settled 2026-12-18. Built so far: the blade, switching, Combo A, Helm Breaker, High Time, Stinger on the ground and (v0.9.8, not run yet) in the air.
 
 ## Settled by K

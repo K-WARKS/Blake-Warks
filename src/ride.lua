@@ -3,7 +3,7 @@
 -- pairs, one for the player and one that Capcom named "for enemies", so they hurt other demons as they are. It ends as the game's: Finish, by the button for jumping or when the time is up.
 -- V stands on its upper jaw. The game puts his root to the Behemoth's root, which fits the ride's own motions alone; in them his feet don't move at all as seen from the joint JoeU. So here he is put to that joint, with his place on it read out of those two motions (SEAT).
 local tune = state.ride or {}; state.ride = tune
-tune.enabled, tune.queen, tune.chews, state.shape_glow, state.shape_pale = nil, nil, nil, nil, nil; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew, tune.writhes = nil, nil, nil, nil, nil, nil, nil
+tune.enabled, tune.queen, tune.chews, state.shape_glow, state.shape_pale = nil, nil, nil, nil, nil; tune.spot, tune.side = nil, nil; tune.gait, tune.pace, tune.riot = nil, nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew, tune.writhes = nil, nil, nil, nil, nil, nil, nil
 local function able() return shared.skill("capture") end   -- the ability of that name (src/menu.lua), bought and switched on: without it all of this is the game's own, its ride on the Behemoth, too (K)
 local LOOP = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
 local BANK, HIS, ITS, SWINGS = 4000, 1010, 10, { [20] = true, [30] = true }      -- of the ride: V's loop, the Behemoth's, its swings by the stick, which ours take the place of
@@ -77,7 +77,7 @@ local QUEEN = { locks = true, sides = true, list = { path = "Animation/Enemy/em0
     stepB     = { 195, 3, sides = "B", faces = 3.0, free = 0.0, blend = 10.0 },
     landR     = { 1, 201, fits = { [1] = { { 0, 0 }, { 89, 89 } } }, free = 0.0, settles = 70.0, next = "idle" },
     landL     = { 1, 202, fits = { [2] = { { 0, 0 }, { 89, 89 } } }, free = 0.0, settles = 70.0, next = "idle" },
-    landB     = { 1, 203, fits = { [3] = { { 0, 0 }, { 139, 139 } }, [4] = { { 0, 52 }, { 5, 46 }, { 15, 43 }, { 25, 46 }, { 35, 37 }, { 45, 28 }, { 55, 29 }, { 65, 40 }, { 70, 52 } } }, free = 0.0, settles = 62.0, next = "idle" },
+    landB     = { 1, 203, fits = { [3] = { { 0, 0 }, { 139, 139 } } }, free = 0.0, settles = 62.0, next = "idle" },
     -- the rush (back to front; a bar): the end of its wind-up, a slash every half second for as long as V Attack is held, four laps at most, and the slam
     charge    = { 20, 100, from = 82.0, speed = 1.2, aims = 50.0, free = 1e9, next = "rake", hits = true },
     rake      = { 20, 101, aims = 1e9, most = 2.5, free = 1e9, loops = true, hits = true },
@@ -106,9 +106,8 @@ local QUEEN = { locks = true, sides = true, list = { path = "Animation/Enemy/em0
     -- V stands on her abdomen as on a chariot (K): the point between his feet, seen from that joint, and how it is turned (tools/model/chariot_look.py)
     joint = "Swollen_Tail1", deck = { -0.044, 0.367, -0.85, 0.249, 0.016, -0.003, 0.968 },
 }
--- Her steps (build/steps.py): motion, from which frame back to which, how fast. To the sides 6.3 m/s; back K has the choice: her step (5.6) or her run played backwards (5.3)
-QUEEN.gaits = { R = { 1, 51.0, 18.0, 0.9 }, L = { 2, 51.0, 18.0, 0.9 }, { 3, 38.0, 8.0, 1.0 }, { 4, 70.0, 0.0, 1.1 } }
-tune.back = tune.back or 1; tune.gait, tune.pace, tune.riot = nil, nil, nil
+-- Her steps (build/steps.py): motion, from which frame back to which, how fast. To the sides 6.3 m/s, back 5.6
+QUEEN.gaits = { R = { 1, 51.0, 18.0, 0.9 }, L = { 2, 51.0, 18.0, 0.9 }, B = { 3, 38.0, 8.0, 1.0 } }
 -- Whoever her bite kills makes her a fifth faster (K, 2026-12-30). It is the game's own: her crunching attack on a player powers her up (`isZakuZakuPowerUp`, Em0103CatchPowerUpCheck), with the glow and the aura, for 60 s (75 on the hard ones); a further kill begins them anew. Of what the game adds to it only the pace is left, `fury`, set by us like the Proto Angelo's
 function QUEEN.rouse(e) e:call("setPowerUpStart"); e:call("setPowerUpEmissive") end
 local BEAST = { backs = 4.6, name = "app.Em0400", acts = ACTS, lasts = 6.5, buffer = 45.0, smooth = true, walls = true }      -- `buffer`, `smooth`: as the Proto Angelo; `walls`: a wall comes before the wait for a blend
@@ -422,13 +421,15 @@ local WAYS = {                                           -- every so many frames
 local LETS_GO, RIOTS = 32.0, { ["app.Em0200"] = true, ["app.Em0201"] = true, ["app.Em0202"] = true, up = 0.45, off = 0.4 }      -- frame of the throw; the lizards, who hang low: up to her mouth, and off it (metres; K: at 0.25 they were in her head)
 -- What is to be heard of it (K, 2026-12-30: it "sounds empty without pain vocalizations from the victim"): the demon's own cries, from its own list. As she seizes it, at her bites, as she throws it; one at every bite (K: they were not as frequent as the damage), and the one before it breaks off some frames ahead of it (`hush`): stopTriggered is worked off at the end of the frame and takes away a trigger of the same frame that hasn't begun, so stopped and called at once none was heard (v0.66.0). Those that share a voice in the game share it here
 local voices = {}; do
-local EMPUSA, RIOT, ANGELO, FURY = { 2196449577, 2196449577, 2196449577 }, { 876628192, 876628192, 1067511102 }, { 3377757620, 1742110750, 3377757620 }, { 535159938, 2993015624, 535159938 }      -- SND_MOT_EM0100_VO_DAMAGE; EM0200_VO_DAMAGE, _STUN_SCREAM; EM0601_VO_DAMAGE_BIG, _S; EM0800_VO_DAMAGE_M, _S
-local CRIES = { ["app.Em0000"] = { 2368310708, 1566398829, 1566398829 }, ["app.Em0001"] = { 2893348911, 3320238467, 2893348911 }, ["app.Em0100"] = EMPUSA, ["app.Em0101"] = EMPUSA, ["app.Em0102"] = EMPUSA, ["app.Em0200"] = RIOT, ["app.Em0201"] = RIOT, ["app.Em0202"] = RIOT,      -- EM0000_VO_SNATCHED, _DMG; EM0001_VO_DAM_TRANS_A, _S
-    ["app.Em0600"] = ANGELO, ["app.Em0601"] = ANGELO, ["app.Em0700"] = { 1503551775, 3795802251, 3827741914 }, ["app.Em0800"] = FURY, ["app.Em0801"] = FURY }      -- EM0700_VO_DMG_M, _S, _L
+-- They come out of her own voice bank, in events of ours (build/build_ride.py, `cries`): from the demon itself, with the game's volumes, they lay 10 to 12 dB under her chewing (v0.67.0: K wasn't sure that he heard anything). There each is as loud as the next, in three loudnesses. Name, then the game's requests: seized, bitten, thrown
+local EMPUSA, RIOT, ANGELO, FURY = { "empusa", 2196449577, 2196449577, 2196449577 }, { "riot", 876628192, 876628192, 1067511102 }, { "angelo", 3377757620, 1742110750, 3377757620 }, { "fury", 535159938, 2993015624, 535159938 }      -- SND_MOT_EM0100_VO_DAMAGE; EM0200_VO_DAMAGE, _STUN_SCREAM; EM0601_VO_DAMAGE_BIG, _S; EM0800_VO_DAMAGE_M, _S
+local CRIES = { ["app.Em0000"] = { "caina", 2368310708, 1566398829, 1566398829 }, ["app.Em0001"] = { "antenora", 2893348911, 3320238467, 2893348911 }, ["app.Em0100"] = EMPUSA, ["app.Em0101"] = EMPUSA, ["app.Em0102"] = EMPUSA, ["app.Em0200"] = RIOT, ["app.Em0201"] = RIOT, ["app.Em0202"] = { "riot2", 876628192, 876628192, 1067511102 },      -- EM0000_VO_SNATCHED, _DMG; EM0001_VO_DAM_TRANS_A, _S
+    ["app.Em0600"] = ANGELO, ["app.Em0601"] = ANGELO, ["app.Em0700"] = { "bat", 1503551775, 3795802251, 3827741914 }, ["app.Em0800"] = FURY, ["app.Em0801"] = FURY }      -- EM0700_VO_DMG_M, _S, _L
+tune.cries = tune.cries or 2
 function voices.cry(p, when)
-    local c = CRIES[p.name]; if not c then return end; p.cried = c[when]; comp(p.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", p.cried)
+    local c = CRIES[p.name]; if not c then return end; p.cried = shared.number(("blake_warks_cry_%s_%.0f_%.0f"):format(c[1], c[when + 1], tune.cries)); comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", p.cried)
 end
-function voices.hush(p) if p.cried then comp(p.e, "via.wwise.WwiseContainer"):call("stopTriggered(System.UInt32, System.Single)", p.cried, 0.05); p.cried = nil end end
+function voices.hush(p) if p.cried then comp(ride.e, "via.wwise.WwiseContainer"):call("stopTriggered(System.UInt32, System.Single)", p.cried, 0.05); p.cried = nil end end
 end
 -- V, as she has seized one (K's pick of what the game has him say): "So hungry for death." and "Now, consume them!", in turn, and not each time (build/add_lines.py gives both an event of their own)
 voices.lines, voices.every = { 443471624, 2811154155 }, 12.0      -- seconds
@@ -507,10 +508,10 @@ local function special(v, a, l, yaw, rel)
         local to = ride.far > 0.0 and (ride.old or 0) & LOCK ~= 0 and (locked(v) or yaw); local d = to and wrap(ride.way - to) or 0.0; local off, was = math.abs(d), a.sides; local still = was and ride.f < 0.7 * (ride.lerp or 0.0)
         local way = to and (off > (was == "B" and 125.0 or was and 145.0 or BEHIND) and "B" or off > (was and was ~= "B" and 35.0 or SIDE) and (d < 0.0 and "R" or "L")) or nil; local blocked = way and wall(way == "B" and yaw + 180.0 or ride.way)
         if way and not blocked and ride.e:call("get_cachedMotion"):call("hasMotion(System.UInt32, System.UInt32)", QUEEN.list.bank, 1) == true then
-            local g = QUEEN.gaits[way == "B" and tune.back or way]; local x = ACTS["step" .. way]; x.speed = g[4]; ACTS["land" .. way].speed = x.speed
+            local g = QUEEN.gaits[way]; local x = ACTS["step" .. way]; x.speed = g[4]; ACTS["land" .. way].speed = x.speed
             if was ~= way or a[2] ~= g[1] then if still then return true end; x[2] = g[1]; set("step" .. way, 12.0)
             elseif not mine then set(act, 0.0) elseif f >= g[2] then l:call("changeMotion", a[1], a[2], g[3] + f - g[2], 0.0, 2, 1); ride.last = -1.0 end; return true
-        elseif was and (way or ride.far <= 0.0) then if not still then set("land" .. was, a[2] == 4 and 10.0 or 6.0) end; return true end
+        elseif was and (way or ride.far <= 0.0) then if not still then set("land" .. was, 6.0) end; return true end
     end
     return false
 end
@@ -1060,6 +1061,6 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
-    local c, x = imgui.combo("Queen's way back", tune.back, { "Her step", "Her run, backwards" }); if c then tune.back = x; save() end
+    local c, x = imgui.combo("Queen's prey cries", tune.cries, { "Softer", "As loud as her chewing", "Louder" }); if c then tune.cries = x; save() end
     imgui.tree_pop()
 end

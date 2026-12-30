@@ -78,6 +78,16 @@ class Bank:
             (last if t in (3, 4) else above).append([t, new[i], b])
         self.recs[:0] = above; self.recs += last; self.ids |= set(new.values()); return {e: new[e] for e in events}
 
+    def volume(self, oid, more=0.0):
+        """What a sound, container or mixer adds in dB by its own Volume; `more` is put on top."""
+        r = self.rec(oid); b = r[2]; o = 0
+        if r[0] == 2: o = 14 + ((4 + struct.unpack_from('<I', b, 14)[0]) if struct.unpack_from('<I', b, 0)[0] & 0xF == 2 else 0)
+        n = b[o + 1]; o += 2 + ((1 + 7 * n) if n else 0) + 10; c = b[o]; ids = list(b[o + 1:o + 1 + c]); at = o + 1 + c      # effects, bus, parent, flags; then so many properties, their numbers, their values
+        now, = struct.unpack_from('<f', b, at + 4 * ids.index(0)) if 0 in ids else (0.0,)
+        if more and 0 in ids: struct.pack_into('<f', b, at + 4 * ids.index(0), now + more)
+        elif more: r[2] = b[:o] + bytes([c + 1, 0]) + bytes(ids) + struct.pack('<f', more) + b[at:]
+        return now
+
     def empty_event(self, event_id):
         self.rec(event_id)[2] = bytearray(b'\x00')
 

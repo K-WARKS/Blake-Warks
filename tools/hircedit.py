@@ -55,6 +55,29 @@ class Bank:
         self.recs.append([3, action_id, a]); self.recs.append([4, event_id, bytearray(b'\x01' + struct.pack('<I', action_id))])
         self.ids |= {event_id, action_id}
 
+    def graft(self, other, events, prefix):
+        """Events of another bank with everything they need, into this one: every object under a number of its own (fnv1 of prefix and old number), so that both banks may be loaded; recordings keep theirs, as the game's own banks do. {old event: new}"""
+        need = set()
+        def down(i):
+            if i in need or i not in other.objs: return
+            need.add(i); [down(k) for k in other.objs[i]['kids']]; p = other.objs[i].get('parent')
+            while p in other.objs and p not in need: need.add(p); p = other.objs[p].get('parent')      # the parents alone, not their other children
+        acts = [a for e in events for a in other.objs[e]['actions']]; [down(other.objs[a]['target']) for a in acts]
+        bodies = b''.join(bytes(b) for t, i, b in other.recs if i in need); need |= {i for t, i, b in other.recs if t not in (2, 3, 4, 5, 6, 7, 9) and struct.pack('<I', i) in bodies}      # attenuations, effects
+        new = {i: fnv1_32('%s_%d' % (prefix, i)) for i in need | set(acts) | set(events)}; assert not set(new.values()) & self.ids and len(set(new.values())) == len(new)
+        above, last = [], []
+        for t, i, b in other.recs:
+            if i not in new: continue
+            b = bytearray(b)
+            if t == 7:                                       # a mixer: only the children that come along
+                kids = other.objs[i]['kids']; cs = len(b) - 4 - 4 * len(kids); assert struct.unpack_from('<I', b, cs)[0] == len(kids); mine = [k for k in kids if k in new]; b = b[:cs] + struct.pack('<I', len(mine)) + b''.join(struct.pack('<I', new[k]) for k in sorted(mine, key=new.get))
+            for old, now in new.items():
+                x = struct.pack('<I', old); at = b.find(x)
+                while at >= 0: b[at:at + 4] = struct.pack('<I', now); at = b.find(x, at + 4)
+            if t == 2: w = other.objs[i]['src']; assert self.media.setdefault(w, other.media[w]) == other.media[w]
+            (last if t in (3, 4) else above).append([t, new[i], b])
+        self.recs[:0] = above; self.recs += last; self.ids |= set(new.values()); return {e: new[e] for e in events}
+
     def empty_event(self, event_id):
         self.rec(event_id)[2] = bytearray(b'\x00')
 

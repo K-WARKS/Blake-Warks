@@ -9,7 +9,7 @@ local HELD = 0x10                                        -- lock-on, PadInput
 -- The Queen's are K's own words (2026-12-28), and the pattern for all others: "<DEMON> <what became of it>", how to steer and to end it; ATTACK; with lock-on the special ones, "<input>: <name>"; spaces around the "+"; no full stops, as in all the game's hints
 local MORE, COST = "\r\nHold " .. LOCK .. " for additional attack options", "\r\nConsumes 1 stock of DT Gauge when performed"
 local PAGES = { ["app.Em0400"] = {                       -- after K's pattern, read by him
-    free = { { "BEHEMOTH BONDAGE", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish it" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. "\r\nto the sides or back" } },
+    free = { { "BEHEMOTH BONDAGE", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish it" .. MORE }, { "ATTACK", CANE .. " to attack, with " .. LOCK .. " also to the sides" } },
     lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Pounce\r\n" .. STICK .. " back + " .. CANE .. ": Backblast" }, { "RAMPAGE", STICK .. " full circle + " .. CANE .. COST } },
 }, ["app.Em0103"] = {                                    -- since v0.64.0 hers need lock-on, too (K); so the sides are named with it
     free = { { "EMPUSA QUEEN DETHRONED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish her" .. MORE }, { "ATTACK", CANE .. " to attack, with " .. LOCK .. " also to the sides\r\nHold " .. BOOK .. " to grab and devour a demon" } },

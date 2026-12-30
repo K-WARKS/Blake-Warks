@@ -18,7 +18,7 @@ local THIRD = { from = 0, settled = 12.0, claws = 2.0, least = 0.0, most = 2.5, 
 local FOURTH = { from = 24, settled = 44.0, claws = 2.0, least = 0.0, most = 1.4, -0.13, -0.1, -0.03, 0.1, 0.27, 0.46, 0.64, 0.78, 0.84, 0.92, 1.05, 1.18, 1.26, 1.3, 1.32 }
 local SCUDO, BLOWS, MOVES = "Animation/Enemy/em0601/em0601_UBW_Scudo.motbank", 193, 194      -- the Scudo Angelo's motions fit him, joint by joint (K: "it looks sick"); a bank of ours names the game's own lists: 193 its attacks, 194 its moves (build/build_ride.py)
 -- The dodge's sounds: V's own trick (AIRTRICK_IN: it is he who moves him; K's pick of three), a step off and a heavy one down
-local STEPL, STEPR, LANDS, TRICK, SIDEL, SIDER = 2849736287, 2339720599, 1291335748, 1698129498, 3425561341, 141571131      -- SND_MOT_EM0601_MT_RUN_L, _MT_RUN_R, _MT_LAND; SND_MOT_PL0200_AIRTRICK_IN; SND_MOT_EM0601_MT_SIDE_WALK_L, _R
+local STEPL, STEPR, LANDS, TRICK = 2849736287, 2339720599, 1291335748, 1698129498      -- SND_MOT_EM0601_MT_RUN_L, _MT_RUN_R, _MT_LAND; SND_MOT_PL0200_AIRTRICK_IN
 local CHARGE, SWELL = 3455029547, 3997670912             -- SND_MOT_EM0601_VO_ATTACK_CHARGE, "Charge!", his own word for this attack, and _FX_STRONGWSH_PRE: Arc of Remembrance from afar begins with a dash and looked like nothing had been pressed (K)
 local OWN = 1.0 / 1.3                                    -- a motion at its own speed, not at his pace
 local WINDOW, SHUT = 23.0, 30.0                          -- ticks: the sword's way up into the guard (30 frames of it at 1.3), in which it is a perfect parry; how long there is none after one that caught nothing (K)
@@ -48,11 +48,11 @@ shared.mounts["app.Em0601"] = { name = "app.Em0601", state = "Checkmate.FinishDe
     rush      = { 20, 31, from = 20.0, round = { 28.0, 64.0 }, turns = 3.0, free = 0.0, loops = true, goes = true, fast = true },      -- the start-up's last frame is its 20th to the millimetre; its end doesn't fit its beginning (a hand's breadth, a quarter of the speed), 64 fits 28 (kit dash.py)
     stop      = { 1, 2, free = 0.0, next = "idle", soft = 18.0 },
     crash     = { 0, 0, free = 0.0, loops = true, blend = 14.0, soft = 14.0 },
-    -- lock-on held: he keeps his eyes on the one it is on (`faces`: degrees a frame) and walks round him. The game has all four ways, but his own to the sides do 0.9 m/s (K: "super slow"); the Scudo's do 1.7, begin a hand's breadth from them, and are as fast as his march at this pace. Their steps are the Scudo's, whose sounds aren't loaded: `rings`, anew in each round
+    -- lock-on held: he keeps his eyes on the one it is on (`faces`: degrees a frame) and walks round him. The game has all four ways, but his own to the sides do 0.9 m/s (K: "super slow"); the Scudo's do 1.7, begin a hand's breadth from them, and are as fast as his march at this pace. Their steps are the Scudo's, too (K: his own didn't match): the two sounds are put into his bank by build/build_ride.py, and the motion sets them off itself
     march     = { 1, 1, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
     retreat   = { 1, 21, speed = 1.2, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
-    sideR     = { MOVES, 4, speed = 1.3, faces = 3.0, free = 0.0, loops = true, soft = 12.0, rings = { { 16, SIDEL }, { 62, SIDER }, { 108, SIDEL }, { 150, SIDER } } },
-    sideL     = { MOVES, 7, speed = 1.3, faces = 3.0, free = 0.0, loops = true, soft = 12.0, rings = { { 26, SIDER }, { 68, SIDEL }, { 112, SIDER }, { 154, SIDEL } } },
+    sideR     = { MOVES, 4, speed = 1.3, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
+    sideL     = { MOVES, 7, speed = 1.3, faces = 3.0, free = 0.0, loops = true, soft = 12.0 },
     -- His combo, as his state machine has it (Kesa, Swipe, SwordSlam) and K saw it: slash or launcher, sweep, overhead. The poses meet to the millimetre at 100 of the slash, 130 of the launcher and 38 of the sweep (IsCancelAttack; kit links.py); the first two go on a little earlier, a hand's breadth off
     -- The first slash without the slow beginning of its wind-up: it hits 0.6 s after the press (it was a second)
     -- `settles`: his own way back into the stand, to where he is a hand's breadth from it (kit fit.py). Cut off in the middle he snapped into it, over a metre and with the sword over three (K, v0.55.0); whoever wants something else needn't wait for it

@@ -15,10 +15,10 @@ local SKILLS = {
       "Canes line up behind one another and\r\nfire down the open file, one by one." .. DT },
     { id = 903, key = "damocles", page = CANE, sold = 40, name = "de4dcc77-73a7-4974-82ae-b4781b8811e2", "CANES DAMOCLES",
       "Canes hang over an enemy's head, then\r\nfall and pin it in place." .. DT },
-    { id = 910, key = "comboA", page = EDGE, name = "f303603b-2f5e-45da-84dd-45732c84a964", nil,
-      "Two blows of the cane, then V draws\r\nMirage Edge for three more.", "While Mirage Edge is out, press\r\n<ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR>" },
-    { id = 914, key = "comboB", page = EDGE, sold = 27, name = "a87d13e7-422d-4d6c-8cc7-5247844779a0", nil,
-      "Pause after the cane, and Mirage Edge\r\nstrikes harder, with a thrust to end it.", "While Mirage Edge is out, press <ICON ACT_BtnR><ICON ACT_BtnR>\r\npause, <ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR>" },
+    { id = 910, key = "comboA", page = EDGE, name = "f303603b-2f5e-45da-84dd-45732c84a964", "VORPAL BLADE COMBO A",
+      "Two blows of the cane, then V draws\r\nVorpal Blade for three more.", "While Vorpal Blade is out, press\r\n<ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR>" },
+    { id = 914, key = "comboB", page = EDGE, sold = 27, name = "a87d13e7-422d-4d6c-8cc7-5247844779a0", "VORPAL BLADE COMBO B",
+      "Pause after the cane, and Vorpal Blade\r\nstrikes harder, with a thrust to end it.", "While Vorpal Blade is out, press <ICON ACT_BtnR><ICON ACT_BtnR>\r\npause, <ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR>" },
     { id = 911, key = "helm", page = EDGE, name = "73f3dbf2-24a3-4fbd-89a6-5323e07816e2", nil, nil, "In mid-air, press <ICON ACT_RB>+<ICON ACT_LS>\r\nback +<ICON ACT_BtnR>" },
     { id = 912, key = "stinger", page = EDGE, name = "a9612678-87c7-48c8-8d5a-1006fd3449cf", nil,
       "Shadow carries V forward as a wave,\r\nand he runs the enemy through.\r\nWith a full DT Gauge he needs no help." },
@@ -31,7 +31,7 @@ local SKILLS = {
     { id = 916, key = "overdrive", page = EDGE, sold = 33, needs = 915, name = "9432e24e-d1bd-40dc-979f-567fd63c9cfe", nil,
       "After Drive, hold to gather power and\r\nrelease one great wave. The longer the\r\nhold, the stronger it is." .. DT, "After Drive, press and hold <ICON ACT_BtnR>,\r\nthen release" },
     { id = 908, key = "roundtrip", page = EDGE, sold = 28, name = "2b7ebac6-f546-4232-b3a1-1343421cf83a", nil,
-      "Throws Mirage Edge. It turns on the spot,\r\npulls enemies in, and returns when\r\n<ICON ACT_BtnR> is pressed." .. DT, "Hold <ICON ACT_BtnR>, then release when\r\nMirage Edge glows" },
+      "Throws Vorpal Blade. It turns on the spot,\r\npulls enemies in, and returns when\r\n<ICON ACT_BtnR> is pressed." .. DT, "Hold <ICON ACT_BtnR>, then release when\r\nVorpal Blade glows" },
     { id = 913, key = "hightime", page = EDGE, name = "fe5b396b-8415-4ffc-b00b-471495b53ae5", nil,
       "Launches an enemy skyward. Hold <ICON ACT_BtnR>\r\nto follow: Griffon lifts V up.\r\nWith a full DT Gauge he needs no help." },
     { id = 917, key = "rooklift", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", name = "fc18d64f-db77-42ab-8a1e-6a9cce139500", "ROOK LIFT",      -- Vergil's Beast Uppercut; behind Nightmare Combo B. There from the start (K)
@@ -47,7 +47,7 @@ local SKILLS = {
 -- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
 for _, s in ipairs({
     { id = 905, key = "aerial", page = EDGE, sold = 120, nero = true, price = 5000, name = "b689f80d-7414-4562-ac08-234123d41e81", nil,
-      "Mirage Edge swung in mid-air. V sinks\r\nwith each swing. With a full DT Gauge\r\nhe stays aloft." },
+      "Vorpal Blade swung in mid-air. V sinks\r\nwith each swing. With a full DT Gauge\r\nhe stays aloft." },
     { id = 906, key = "roulette", page = EDGE, sold = 120, nero = true, price = 7000, needs = 905, name = "bed6513b-54cc-4072-a72b-b6732b7d9d98", nil,
       "V whirls upward, once per jump, with a\r\nfull DT Gauge. Aerial Combo also fills\r\nthe gauge twice as fast from now on." },
 }) do SKILLS[#SKILLS + 1] = s end
@@ -188,8 +188,8 @@ local function write(c)
 end
 local function under(panel) local k = panel and panel:call("get_Child"); if k then walk(k, write) end end
 local function after(kind, name, f, all)                    -- f(menu, first argument) when one of its methods is done
-    sdk.hook(sdk.find_type_definition(kind):get_method(name), function(args) local st = thread.get_hook_storage(); st.ui, st.x = args[2], args[3] end, function(r)
-        local st = thread.get_hook_storage(); guarded(name, function() local ui = sdk.to_managed_object(st.ui); if all or ui:get_field("playerID") == V then f(ui, st.x) end end); return r
+    sdk.hook(sdk.find_type_definition(kind):get_method(name), function(args) local st = thread.get_hook_storage(); st.ui, st.x, st.y = args[2], args[3], args[4] end, function(r)
+        local st = thread.get_hook_storage(); guarded(name, function() local ui = sdk.to_managed_object(st.ui); if all or ui:get_field("playerID") == V then f(ui, st.x, st.y) end end); return r
     end)
 end
 local SHOP, LIST = "app.ui2027GUI", "app.ui3110GUI"
@@ -199,6 +199,10 @@ for _, kind in ipairs({ SHOP, LIST }) do
 end
 after(SHOP, "updateSkillCommandMemo", function(ui) under(ui:get_field("descPanel")); under(ui:get_field("memoPanel")) end)
 after(LIST, "setupSkillData", fill)
+-- Its page is Vergil's, with the name of his blade. V's is Vorpal Blade (K, 2026-12-30): out of Jabberwocky, in a book that is a game of chess behind a mirror, as his moves are Vergil's in one
+for kind, m in pairs({ [SHOP] = "setupCategoryInfo(via.gui.SelectItem, app.SkillPriceCategory)", [LIST] = "setupCategoryInfo" }) do
+    after(kind, m, function(_, item, category) local c = sdk.to_managed_object(category); if c:get_field("Category") == EDGE then words[guid(c:get_field("NameID"))] = "VORPAL BLADE"; under(sdk.to_managed_object(item)) end end)
+end
 sdk.hook(sdk.find_type_definition(SHOP):get_method("updateSkillCategoryList"), function(args) guarded("shop", function() offer(sdk.to_managed_object(args[2])) end) end, same)
 sdk.hook(sdk.find_type_definition(SHOP):get_method("checkSkillAchievement"), function() pretend = "ours" end, function(r) pretend = false; return r end)
 

@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-30: v0.65.0-alpha on K's PC (**needs a full restart:** new natives, voice bank and event list), **not played yet** (Next, 1). There: script, `em0601_ubw_scudo.motbank`, `ubw_skillmovieholder_v_abilities.pfb` (clip pages; Capture has Promotion's clip), `pl0200_ubw_cane.motbank` (with bank 192), `pl0200_ubw_ride.motlist`, `em0103_ubw_ride.rcol`, `em0601_ubw_ride.rcol`, `em0400_ubw_ride.motlist` and `.motbank`, V's voice bank and `snd_pl0200_v.wel`, no zip of it. `pl0200_ubw_ride.motbank` in his game is left over from v0.42.0 and not used. The last full zip is v0.41.2-alpha, in the `Unlimited Blake Works` folder beside the scratch folder.
+_State of 2026-12-30: v0.66.0-alpha on K's PC (**needs a full restart:** new natives, two voice and sound banks with their event lists), **not played yet** (Next, 1). There: script, `em0601_ubw_scudo.motbank`, `ubw_skillmovieholder_v_abilities.pfb` (clip pages; Capture has Promotion's clip), `pl0200_ubw_cane.motbank` (with bank 192), `pl0200_ubw_ride.motlist`, `em0103_ubw_ride.rcol`, `em0601_ubw_ride.rcol`, `em0103_ubw_ride.motlist` and `.motbank`, V's voice bank and `snd_pl0200_v.wel`, the Proto Angelo's `em0601_sfx.bnk` and `snd_em0601_sfx.wel`, no zip of it. `pl0200_ubw_ride.motbank` in his game is left over from v0.42.0 and not used. The last full zip is v0.41.2-alpha, in the `Unlimited Blake Works` folder beside the scratch folder.
 **Demon capture is built; now the finishing touches for the first version** (Next). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -17,15 +17,15 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 The way to the first version. K decides the order; this one puts what can still break things first.
-1. **K's run of v0.65.0** (built 2026-12-30, tested in the stand-in only). Read his log first. From v0.64.0 he confirmed the lashes, the drawing in, the Behemoth backing off, lock-on for the Queen's directions; Capture on/off he hasn't tried.
-   - *All three:* free cameras; the Queen strafes and dodges, the Proto Angelo's strafe goes 2.9 m/s instead of 1.8 (IDEAS, *The three as characters of DMC*).
-   - *Behemoth:* the writhing's three choices do something now (K's saved setting is still 1, the game's own: he has to pick). In the log "its quiet thrashing is there".
-   - *Queen:* the devoured one cries, V says one of two lines.
-2. **V's voice inside the Proto Angelo:** four filters are with K (`V inside the Proto Angelo.html` in the `Unlimited Blake Works` folder). IDEAS has the way to build it; he skips it if none convinces him.
-3. **Clean-up, the very last step (K):** `src/spawn.lua` and the CHECK lines of `ride.lua` and `ride_angelo.lua` out, the test buttons that kill Griffon and Shadow, and the menu's choice of the writhing once he has picked.
+1. **K's run of v0.66.0** (built 2026-12-30, tested in the stand-in only). Read his log first. From v0.65.0 he confirmed the free cameras, the Queen's lock-on, the devouring but for two things below; Capture on/off he hasn't said anything about.
+   - *Queen:* her steps as gaits, two kinds and a slider for the speed (script menu, Capture): he picks, then the other kind and the slider go. The leap out of claws that are in the ground. Riots higher in her claws (slider, goes too). A cry at every bite.
+   - *Proto Angelo:* the Scudo's steps in his strafe; V's orders and the lines for the tattoos in the Angelo's voice.
+   - *Behemoth:* directions only with lock-on; the writhing is the game's again.
+2. **Vorpal Blade's texts:** K writes them into `UBW texts.txt` (Unlimited Blake Works folder) while this was built. Read the file back by its `== key | part ==` lines; the name itself is in already.
+3. **Clean-up, the very last step (K):** `src/spawn.lua` and the CHECK lines of `ride.lua` and `ride_angelo.lua` out, the test buttons that kill Griffon and Shadow, the choice of the Queen's steps and the two sliders once he has picked.
 4. **V's lines for each captured demon,** as he takes it, and for attacks: a writing jam with K once everything else is done (K). Nothing else from the game fits, so ElevenLabs. Kept in mind from the first round: Behemoth "Behold now Behemoth, which I made with thee", Proto Angelo "The mind-forg'd manacles I hear"; more needed.
    ElevenLabs: his voice there is called "DMC5 - V"; plan Starter, on 30 Dec 759 of 40000 credits left, new ones on 2 January. Generate only texts he has chosen. Lines go in by `build/add_lines.py`; new bank and event list = full restart.
-5. **Mirage Edge's name for V, then its texts.** K may rename it after a book Vergil could have read as a child, English or American; his own idea: Vorpal Blade. The list of candidates is with him (chat of 30 Dec; IDEAS, *Names for V's Mirage Edge*). The Cane's page of `UBW texts.txt` is done, the rest waits for the name. He edits the file in place, read it back by its `== key | part ==` lines (kit `textaudit.py` made it).
+5. **A Vorpal Blade combo from the Scudo's one-handed swings** (K, "just an idea"): it can be done, IDEAS has what was looked into. Before building: a round of questions (input, place beside Combo A and B, price, reason).
 6. **The script menu, gone over with K:** the switches of the features, colours, shadows, rumble, the ride's hints, the jump's distance, the bookmarks.
 7. **Clips of K's own** for the skills: Capture (now Promotion's), Rook Lift and Nightmare Combo C (now with Combo A's), the formations, Mirage Edge, Gambit's page (`build/build_menu.py`, page 22; the game's are `.mov` in `streaming/ui/gui/ui2000/movie/shop_v`).
 8. **The two old faults** (Open): neither seen for many versions. Ask K whether they hold the version up; then their log lines go, too.

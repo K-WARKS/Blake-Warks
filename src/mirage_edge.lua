@@ -961,9 +961,9 @@ shared.edge = { look = function()                            -- for src/menu_bla
     end }
 
 return function()                                        -- the menu
-    if not imgui.tree_node("Mirage Edge") then return end
+    if not imgui.tree_node("Vorpal Blade") then return end
     local changed = false
-    local c, x = imgui.checkbox("Mirage Edge on (Change Weapon draws it with three bars of DT)", tune.enabled); if c then tune.enabled = x; changed = true end
+    local c, x = imgui.checkbox("Vorpal Blade on (Change Weapon draws it with three bars of DT)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     if changed then save() end
     imgui.text("For testing:")

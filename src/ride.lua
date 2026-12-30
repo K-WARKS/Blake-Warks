@@ -3,7 +3,7 @@
 -- pairs, one for the player and one that Capcom named "for enemies", so they hurt other demons as they are. It ends as the game's: Finish, by the button for jumping or when the time is up.
 -- V stands on its upper jaw. The game puts his root to the Behemoth's root, which fits the ride's own motions alone; in them his feet don't move at all as seen from the joint JoeU. So here he is put to that joint, with his place on it read out of those two motions (SEAT).
 local tune = state.ride or {}; state.ride = tune
-tune.enabled, tune.queen, tune.chews, state.shape_glow, state.shape_pale = nil, nil, nil, nil, nil; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew = nil, nil, nil, nil, nil, nil
+tune.enabled, tune.queen, tune.chews, state.shape_glow, state.shape_pale = nil, nil, nil, nil, nil; tune.spot, tune.side = nil, nil; tune.third, tune.back, tune.away, tune.down, tune.bite, tune.chew, tune.writhes = nil, nil, nil, nil, nil, nil, nil
 local function able() return shared.skill("capture") end   -- the ability of that name (src/menu.lua), bought and switched on: without it all of this is the game's own, its ride on the Behemoth, too (K)
 local LOOP = "Checkmate.FinishDedicated.Em0400.Normal.Loop"
 local BANK, HIS, ITS, SWINGS = 4000, 1010, 10, { [20] = true, [30] = true }      -- of the ride: V's loop, the Behemoth's, its swings by the stick, which ours take the place of
@@ -48,8 +48,9 @@ local SHORT = { { 0, 1.7 }, { 39, 0.7 }, { 47, 1.25 }, { 74, 1.0 } }
 local SLAM = { { 0, 1.0 }, { 8, 1.3 }, { 27, 0.35 }, { 29, 1.15 }, { 46, 1.1 } }
 local COUNTER = { { 0, 0.8 }, { 21, 0.9 }, { 76, 1.0 }, { 120, 1.1 } }
 -- The Empusa Queen. Her motions strike demons as they are: each asks for two hits, and the second is Capcom's "against EM" (22, 27, 32, 47, 49, 62: 180, both claws 280)
--- `locks`: her attacks with a direction need lock-on held (K, 2026-12-30; until v0.63.0 they went with and without), `sides`: she has some to the sides, too, and in all she does the direction is that to or from the one locked on to. `evades`: a dodge, see input()
-local QUEEN = { locks = true, sides = true, evades = true, lasts = 7.0, fury = 1.2, buffer = 45.0, smooth = true, walls = true, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
+-- `locks`: her attacks with a direction need lock-on held (K, 2026-12-30; until v0.63.0 they went with and without), `sides`: she has some to the sides, too, and in all she does the direction is that to or from the one locked on to
+-- `list`: motions of our own for her, behind whatever banks she has
+local QUEEN = { locks = true, sides = true, list = { path = "Animation/Enemy/em0103/em0103_UBW_Ride.motbank", bank = 195 }, lasts = 7.0, fury = 1.2, buffer = 45.0, smooth = true, walls = true, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
     idle      = { 2, 700, free = 0.0, loops = true, blend = 18.0 },                    -- as she is when she is weakened (stun_loop): she sways and stumbles (K)
     rise      = { 0, 155, speed = 1.6, free = 55.0, settles = 55.0, next = "idle" },                   -- out of the bow in which V gets on (orb_absorb: her head goes down to the ground)
     walk      = { 1, 10, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
@@ -60,38 +61,35 @@ local QUEEN = { locks = true, sides = true, evades = true, lasts = 7.0, fury = 1
     stop      = { 1, 62, free = 0.0, next = "idle" },
     crash     = { 2, 700, free = 0.0, loops = true, blend = 18.0 },
     -- Long claw: straight down, 4 to 7 m before her; short claw: 5 m wide, from beside her to 4 m ahead; both: 6 to 9 m ahead; slam: 4 to 6 m; counter: all round her, 4 m. `aims`: until then she turns to the target; `side`: how far the motion itself turns her
-    farR      = { 20, 0, speeds = CLAW, aims = when(CLAW, 66), free = when(CLAW, 110), next = "idle", ducks = { 56, 77 }, hits = true },
-    farL      = { 20, 1, speeds = CLAW, aims = when(CLAW, 66), free = when(CLAW, 110), next = "idle", ducks = { 56, 77 }, hits = true },
-    clawR     = { 20, 2, speeds = SHORT, aims = when(SHORT, 54), free = when(SHORT, 105), next = "idle", ducks = { 43, 72 }, hits = true },
-    clawL     = { 20, 3, speeds = SHORT, aims = when(SHORT, 54), free = when(SHORT, 105), next = "idle", ducks = { 43, 72 }, hits = true },
-    claws     = { 20, 5, ahead = true, strides = true, speeds = BOTHCLAWS, aims = when(BOTHCLAWS, 140), free = when(BOTHCLAWS, 330), next = "idle", ducks = { 140, 164 }, hits = true },
+    farR      = { 20, 0, speeds = CLAW, aims = when(CLAW, 66), free = when(CLAW, 110), next = "idle", hits = true },
+    farL      = { 20, 1, speeds = CLAW, aims = when(CLAW, 66), free = when(CLAW, 110), next = "idle", hits = true },
+    clawR     = { 20, 2, speeds = SHORT, aims = when(SHORT, 54), free = when(SHORT, 105), next = "idle", hits = true },
+    clawL     = { 20, 3, speeds = SHORT, aims = when(SHORT, 54), free = when(SHORT, 105), next = "idle", hits = true },
+    claws     = { 20, 5, ahead = true, strides = true, speeds = BOTHCLAWS, aims = when(BOTHCLAWS, 140), free = when(BOTHCLAWS, 330), next = "idle", plants = { 295, 342 }, hits = true },
     -- `soft`: out of the second claw her left hand is 2.4 m from where the slam has it, too far for ten frames (kit snapq.py)
-    slam      = { 20, 102, soft = 16.0, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", ducks = { 26, 49 }, hits = true },
-    counterR  = { 20, 60, speeds = COUNTER, aims = when(COUNTER, 44), side = -90.0, free = when(COUNTER, 110), next = "idle", ducks = { 33, 60 }, hits = true },
-    counterL  = { 20, 61, speeds = COUNTER, aims = when(COUNTER, 44), side = 90.0, free = when(COUNTER, 110), next = "idle", ducks = { 33, 60 }, hits = true },
-    -- Lock-on held (K, 2026-12-30: as DMC has it, no more "monster cam"; until v0.64.0 back was her step without it, too): her eyes stay on him, and she goes round him sideways, or back by her step, over and over; at 50 of it she is as she was at 0, 3.7 m further back
-    goR       = { 1, 13, sides = "R", speed = 1.5, faces = 3.0, free = 0.0, next = "roundR", blend = 14.0 },
-    goL       = { 1, 16, sides = "L", speed = 1.5, faces = 3.0, free = 0.0, next = "roundL", blend = 14.0 },
-    roundR    = { 1, 14, sides = "R", speed = 1.5, faces = 3.0, free = 0.0, loops = true, blend = 14.0 },      -- 2.6 m/s
-    roundL    = { 1, 17, sides = "L", speed = 1.5, faces = 3.0, free = 0.0, loops = true, blend = 14.0 },
-    restR     = { 1, 15, speed = 1.5, free = 0.0, settles = 34.0, next = "idle", blend = 14.0 },
-    restL     = { 1, 18, speed = 1.5, free = 0.0, settles = 34.0, next = "idle", blend = 14.0 },
-    retreat   = { 1, 203, turns = 1.5, free = 0.0, back = true, lap = 50.0, settles = 62.0, next = "idle", blend = 10.0 },
-    -- Lock-on, a direction and the button for jumping: her own quick steps, faster than the game has them. As V's dodge and the Proto Angelo's: nothing touches her (`ghost`), another move from `free` on, another dodge from `slips`. She gets out of an attack by it at any time but in the blow itself (`ducks`: from which frame to which of the motion). To the sides without the first of it, in which she only leans the other way
-    evadeR    = { 1, 201, from = 10.0, speed = 1.4, faces = 5.0, ghost = 38.0, slips = 30.0, free = 34.0, settles = 44.0, next = "idle", blend = 10.0 },      -- 4.4 m
-    evadeL    = { 1, 202, from = 10.0, speed = 1.4, faces = 5.0, ghost = 38.0, slips = 30.0, free = 34.0, settles = 44.0, next = "idle", blend = 10.0 },
-    evadeB    = { 1, 203, speed = 1.5, faces = 5.0, ghost = 36.0, slips = 28.0, free = 32.0, settles = 40.0, next = "idle", blend = 10.0 },
+    slam      = { 20, 102, soft = 16.0, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", plants = { 85, 228 }, hits = true },
+    counterR  = { 20, 60, speeds = COUNTER, aims = when(COUNTER, 44), side = -90.0, free = when(COUNTER, 110), next = "idle", hits = true },
+    counterL  = { 20, 61, speeds = COUNTER, aims = when(COUNTER, 44), side = 90.0, free = when(COUNTER, 110), next = "idle", hits = true },
+    -- Lock-on held (K, 2026-12-30: as DMC has it, no more "monster cam"; until v0.64.0 back was her step without it, too): her eyes stay on him, and she goes round him sideways, or back
+    -- To the sides, too, it is her quick step (K, 2026-12-30: her walk "looks bad", "the side dodge looks amazing as a strafe"), and all three run in loops of our own, made of the game's (build/steps.py): GAITS. Let go she lands by the game's motion, from the same frame on. So there is no dodge any more: it was the same motions
+    stepR     = { 195, 1, sides = "R", from = 10.0, faces = 3.0, free = 0.0, blend = 12.0 },
+    stepL     = { 195, 2, sides = "L", from = 10.0, faces = 3.0, free = 0.0, blend = 12.0 },
+    stepB     = { 195, 3, sides = "B", faces = 3.0, free = 0.0, blend = 10.0 },
+    landR     = { 1, 201, fits = { [1] = { { 0, 0 }, { 89, 89 } }, [4] = { { 0, 0 }, { 89, 89 } } }, free = 0.0, settles = 70.0, next = "idle" },
+    landL     = { 1, 202, fits = { [2] = { { 0, 0 }, { 89, 89 } }, [5] = { { 0, 0 }, { 89, 89 } } }, free = 0.0, settles = 70.0, next = "idle" },
+    landB     = { 1, 203, fits = { [3] = { { 0, 0 }, { 139, 139 } }, [6] = { { 0, 0 }, { 139, 139 } } }, free = 0.0, settles = 62.0, next = "idle" },
     -- the rush (back to front; a bar): the end of its wind-up, a slash every half second for as long as V Attack is held, four laps at most, and the slam
     charge    = { 20, 100, from = 82.0, speed = 1.2, aims = 50.0, free = 1e9, next = "rake", hits = true },
     rake      = { 20, 101, aims = 1e9, most = 2.5, free = 1e9, loops = true, hits = true },
     -- jump and press (forward): the game only takes her up and down (13 m); ours is the way to whom she jumps at (vault)
-    crouch    = { 20, 150, from = 22.0, leaps = true, aims = 1e9, free = 1e9, next = "spring", hits = true },
+    -- `fits`: slam, both claws and her landing leave her claws in the ground (`plants`: from when to when), and that is how the leap begins: out of them it goes on from there and she is off a quarter of a second later (K: "a little combo of her own"). How early it may follow is damage: by tools/dps.py no chain with it beats Nightmare's Combo A, powered up neither (kit plants.py: worst joint 0.4 to 0.7 m, from her stand it is 0.8)
+    crouch    = { 20, 150, from = 22.0, fits = { bank = 20, [102] = { { 54, 46 }, { 228, 46 }, { 234, 22 } }, [5] = { { 172, 49 }, { 342, 49 }, { 350, 22 } }, [154] = { { 24, 48 }, { 142, 49 }, { 150, 22 } } }, leaps = true, aims = 1e9, free = 1e9, next = "spring", hits = true },
     spring    = { 20, 151, speed = 1.2, free = 1e9, next = "drop", hits = true, flies = true },
     drop      = { 20, 152, speed = 1.2, free = 1e9, loops = true, hits = true, flies = true },
     land      = { 20, 153, free = 1e9, next = "press", hits = true },
-    press     = { 20, 154, speed = 1.2, free = 38.0, settles = 95.0, next = "idle", hits = true },
+    press     = { 20, 154, speed = 1.2, free = 38.0, settles = 95.0, next = "idle", plants = { 24, 142 }, hits = true },
     -- The book's button (K, 2026-12-30: V Attack held bit by accident): the grab, by its motion the slam, and that is what it is if nobody is there; else she lifts him up, bites for as long as it is held, and throws him down over her head
-    grab      = { 20, 102, soft = 16.0, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", ducks = { 26, 49 }, hits = true },
+    grab      = { 20, 102, soft = 16.0, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", plants = { 85, 228 }, hits = true },
     lift      = { 20, 110, free = 1e9, hits = true },
     bite      = { 20, 111, free = 1e9, loops = true, hits = true },
     fling     = { 20, 112, free = 85.0, settles = 130.0, next = "idle", hits = true } },
@@ -108,6 +106,9 @@ local QUEEN = { locks = true, sides = true, evades = true, lasts = 7.0, fury = 1
     -- V stands on her abdomen as on a chariot (K): the point between his feet, seen from that joint, and how it is turned (tools/model/chariot_look.py)
     joint = "Swollen_Tail1", deck = { -0.044, 0.367, -0.85, 0.249, 0.016, -0.003, 0.968 },
 }
+-- Her steps: motion, from which frame back to which, how fast: once running on from the frame in which she is round to where she took off, once landing in between (K's to choose). 6.3 m/s to the sides and 5.2 back; 6.4 and 4.7
+QUEEN.gaits = { { R = { 1, 51.0, 18.0, 0.9 }, L = { 2, 51.0, 18.0, 0.9 }, B = { 3, 46.0, 1.0, 1.1 } }, { R = { 4, 62.0, 14.0, 1.1 }, L = { 5, 62.0, 14.0, 1.1 }, B = { 6, 59.0, 1.0, 1.2 } } }
+tune.gait, tune.pace, tune.riot = tune.gait or 1, tune.pace or 1.0, tune.riot or 0.45
 -- Whoever her bite kills makes her a fifth faster (K, 2026-12-30). It is the game's own: her crunching attack on a player powers her up (`isZakuZakuPowerUp`, Em0103CatchPowerUpCheck), with the glow and the aura, for 60 s (75 on the hard ones); a further kill begins them anew. Of what the game adds to it only the pace is left, `fury`, set by us like the Proto Angelo's
 function QUEEN.rouse(e) e:call("setPowerUpStart"); e:call("setPowerUpEmissive") end
 local BEAST = { backs = 4.6, name = "app.Em0400", acts = ACTS, lasts = 6.5, buffer = 45.0, smooth = true, walls = true }      -- `buffer`, `smooth`: as the Proto Angelo; `walls`: a wall comes before the wait for a blend
@@ -239,6 +240,7 @@ local function begin(v)
         guarded("tame", function()
             local r = e:call("get_cachedRequestSetCollider")
             for _, h in ipairs(k.tame) do local u = r:call("getRequestSetUserData(System.UInt32)", h[1]); if u then u = u:add_ref(); write(u, "DamageTypeBlown", h[2]); if h[3] then write(u, "DmgReactionValue", h[3]) end end end; for id, x in pairs(k.worth or {}) do local u = r:call("getRequestSetUserData(System.UInt32)", id); if u then write(u:add_ref(), "DamageValue", x) end end; join(r, k.file)
+            if k.list and k.list.whose ~= e:get_address() then local m = e:call("get_cachedMotion"); k.list.made, k.list.whose = shared.bank(k.list.path), e:get_address(); local n = math.max(m:call("getDynamicMotionBankCount"), 1); m:call("setDynamicMotionBankCount", n + 1); m:call("setDynamicMotionBank", n, k.list.made) end
             if k.rouse then for _, n in ipairs({ "PowerUpParamNormal", "PowerUpParamHard" }) do local u = e:get_field("Em0103Param"):get_field(n):add_ref(); write(u, "PowerUpRate", 1.0); write(u, "PowerUpMotionSpeedRate", 1.0) end end      -- her power-up: no more damage (K: that is balanced), and the pace is ours, whichever way hers would come in
         end); return
     end
@@ -274,7 +276,7 @@ end
 
 local function set(name, lerp)
     local a = ACTS[name]; local l = layer(ride.e); local p, y = ride.e:call("get_position"), yawOf(quat(ride.e:call("get_rotation")))
-    local was, at = ACTS[ride.act], a.from; local fit = a.fits and plays(l, was[1], was[2]) and a.fits[was[2]]
+    local was, at = ACTS[ride.act], a.from; local fit = a.fits and (a.fits.bank or was[1]) == was[1] and plays(l, was[1], was[2]) and a.fits[was[2]]
     if fit then local f = l:call("get_Frame"); at = fit[#fit][2]; for i = #fit, 2, -1 do if f < fit[i][1] then local p, q = fit[i - 1], fit[i]; at = p[2] + (q[2] - p[2]) * math.max(0.0, f - p[1]) / (q[1] - p[1]) end end end      -- where its own way is the pose he has now
     if (a.round and was.round or a.runs and was.runs) and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
     if a.loops then ride.rung = 0 end; if name ~= ride.act or a.hits and not a.loops then      -- the same attack again counts anew, too: else its time runs on and the stick cuts it off at once (the Proto Angelo's until v0.58.0; until v0.62.0 also the Queen's both claws and the Behemoth's rampage, a bar of DT for one frame)
@@ -310,7 +312,7 @@ local function input(v, dt)
     if new & BOOK ~= 0 then ride.warded, ride.armed = ride.t, true end; ride.wards = on & BOOK ~= 0 and ride.armed                          -- the book's button is free while he rides: the guard of those who have one
     local base = yawOf(quat(ride.e:call("get_rotation"))); if ride.k.locks and on & LOCK ~= 0 and (ride.k.sides or ride.act == "windup" or ride.act == "rush") then local o, at = shared.lockTarget(v); if o and at then local p = ride.e:call("get_position"); base = math.deg(math.atan(at.x - p.x, at.z - p.z)) end end      -- in the dash with lock-on a direction is one towards or away from the one it is on, for there he looks where he runs (K, v0.55.0: "pressing and not getting it")
     if ride.k.joint and new & 4 ~= 0 then                -- the button for jumping; on the Behemoth the state asks for it. With lock-on and a direction it is the dodge, as V's own (K): for those who can, to the sides and back
-        local rel = wrap(way - (ride.k.sides and base or yawOf(quat(ride.e:call("get_rotation"))))); if ride.k.evades and on & LOCK ~= 0 and far >= 0.5 and math.abs(rel) > SIDE then ride.dodge = { math.abs(rel) > BEHIND and "B" or rel < 0.0 and "R" or "L", ride.t + BUFFER } else ride.leave = true end
+        local rel = wrap(way - yawOf(quat(ride.e:call("get_rotation")))); if ride.k.evades and on & LOCK ~= 0 and far >= 0.5 and math.abs(rel) > SIDE then ride.dodge = { math.abs(rel) > BEHIND and "B" or rel < 0.0 and "R" or "L", ride.t + BUFFER } else ride.leave = true end
     end
     if ride.k.joint and far >= 0.5 and math.abs(wrap(way - base)) > BEHIND and (not ride.k.locks or on & LOCK ~= 0) then ride.backed = ride.t end
     if new & CANE ~= 0 then
@@ -318,7 +320,8 @@ local function input(v, dt)
         local front; if ride.k.locks and not lock then rel = 0.0 end; if ride.k.joint then front = far >= 0.5 and math.abs(rel) < SIDE else front = lock and far > 0.0 and (pad:call("isFrontInput", SIDE) == true or math.abs(rel) < SIDE) end; ride.strikes = false
         if ride.k.locks and (not lock or not ride.k.sides and math.abs(rel) > SIDE and math.abs(rel) <= BEHIND) then what = "strike"      -- to a side he has none of his own any more (K, v0.58.2: they "don't feel very deliberate")
         elseif ride.k.joint then what = front and (ride.t - (ride.backed or -99.0) < BACKFRONT and "charge" or "crouch") or math.abs(rel) > BEHIND and "back" or math.abs(rel) > SIDE and "counter" .. (rel < 0.0 and "R" or "L") or "strike"
-        elseif lock and circled() then what = "rampage"; ride.turns = {}
+        elseif not lock then what = "tongues"            -- a direction needs lock-on here, too (K, 2026-12-30: "let's be consistent")
+        elseif circled() then what = "rampage"; ride.turns = {}
         elseif front then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
         -- the same attack again: only a press in the last `buffer` before it may begin anew. It used to wait from the middle of the lashes on (61 of 196), so a second tap gave two more of them up to 2.2 s later (K, v0.63.0: "doubled lash inputs")
@@ -416,14 +419,14 @@ local WAYS = {                                           -- every so many frames
     bite  = { 12.0, { -0.15, 2.5, 2.2, -22 }, { -0.13, 2.56, 2.11, -14 }, { -0.13, 2.56, 2.07, -11 }, { -0.15, 2.55, 2.09, -10 }, { -0.14, 2.52, 2.2, -18 }, { -0.15, 2.5, 2.2, -22 } },
     fling = { 3.0, { -0.13, 2.48, 2.19, -21 }, { 0.04, 2.35, 2.13, -16 }, { 0.11, 2.31, 2.34, -13 }, { 0.13, 2.99, 2.6, -13 }, { -0.01, 4.33, 2.11, -27 }, { -0.1, 5.25, 1.27, -47 }, { -0.11, 5.64, 0.22, -62 }, { -0.08, 5.91, 0.01, -65 }, { -0.04, 5.88, 0.82, -69 }, { 0.0, 5.07, 2.39, -47 }, { -0.03, 2.81, 3.69, 7 }, { -0.13, 0.9, 4.6, 40 } },
 }
-local LETS_GO = 32.0                                     -- frame of the throw
--- What is to be heard of it (K, 2026-12-30: it "sounds empty without pain vocalizations from the victim"): the demon's own cries, from its own list. As she seizes it, at her bites, as she throws it; frames between two of them, about as long as the cry lasts (kit cries.py). Those that share a voice in the game share it here
+local LETS_GO, RIOTS = 32.0, { ["app.Em0200"] = true, ["app.Em0201"] = true, ["app.Em0202"] = true }      -- frame of the throw; the lizards
+-- What is to be heard of it (K, 2026-12-30: it "sounds empty without pain vocalizations from the victim"): the demon's own cries, from its own list. As she seizes it, at her bites, as she throws it; one at every bite (K: they were not as frequent as the damage), and the one before it breaks off for it. Those that share a voice in the game share it here
 local voices = {}; do
-local EMPUSA, RIOT, ANGELO, FURY = { 2196449577, 2196449577, 2196449577, 45.0 }, { 876628192, 876628192, 1067511102, 115.0 }, { 3377757620, 1742110750, 3377757620, 65.0 }, { 535159938, 2993015624, 535159938, 40.0 }      -- SND_MOT_EM0100_VO_DAMAGE; EM0200_VO_DAMAGE, _STUN_SCREAM; EM0601_VO_DAMAGE_BIG, _S; EM0800_VO_DAMAGE_M, _S
-local CRIES = { ["app.Em0000"] = { 2368310708, 1566398829, 1566398829, 40.0 }, ["app.Em0001"] = { 2893348911, 3320238467, 2893348911, 50.0 }, ["app.Em0100"] = EMPUSA, ["app.Em0101"] = EMPUSA, ["app.Em0102"] = EMPUSA, ["app.Em0200"] = RIOT, ["app.Em0201"] = RIOT, ["app.Em0202"] = RIOT,      -- EM0000_VO_SNATCHED, _DMG; EM0001_VO_DAM_TRANS_A, _S
-    ["app.Em0600"] = ANGELO, ["app.Em0601"] = ANGELO, ["app.Em0700"] = { 1503551775, 3795802251, 3827741914, 100.0 }, ["app.Em0800"] = FURY, ["app.Em0801"] = FURY }      -- EM0700_VO_DMG_M, _S, _L
+local EMPUSA, RIOT, ANGELO, FURY = { 2196449577, 2196449577, 2196449577 }, { 876628192, 876628192, 1067511102 }, { 3377757620, 1742110750, 3377757620 }, { 535159938, 2993015624, 535159938 }      -- SND_MOT_EM0100_VO_DAMAGE; EM0200_VO_DAMAGE, _STUN_SCREAM; EM0601_VO_DAMAGE_BIG, _S; EM0800_VO_DAMAGE_M, _S
+local CRIES = { ["app.Em0000"] = { 2368310708, 1566398829, 1566398829 }, ["app.Em0001"] = { 2893348911, 3320238467, 2893348911 }, ["app.Em0100"] = EMPUSA, ["app.Em0101"] = EMPUSA, ["app.Em0102"] = EMPUSA, ["app.Em0200"] = RIOT, ["app.Em0201"] = RIOT, ["app.Em0202"] = RIOT,      -- EM0000_VO_SNATCHED, _DMG; EM0001_VO_DAM_TRANS_A, _S
+    ["app.Em0600"] = ANGELO, ["app.Em0601"] = ANGELO, ["app.Em0700"] = { 1503551775, 3795802251, 3827741914 }, ["app.Em0800"] = FURY, ["app.Em0801"] = FURY }      -- EM0700_VO_DMG_M, _S, _L
 function voices.cry(p, when)
-    local c = CRIES[p.name]; if not c or when == 2 and p.t < (p.quiet or 0.0) then return end; p.quiet = p.t + c[4] * (0.9 + 0.3 * math.random()); comp(p.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", c[when])
+    local c = CRIES[p.name]; if not c then return end; local wc = comp(p.e, "via.wwise.WwiseContainer"); if p.cried then wc:call("stopTriggered(System.UInt32, System.Single)", p.cried, 0.08) end; p.cried = c[when]; wc:call("trigger(System.UInt32)", p.cried)
 end end
 -- V, as she has seized one (K's pick of what the game has him say): "So hungry for death." and "Now, consume them!", in turn, and not each time (build/add_lines.py gives both an event of their own)
 voices.lines, voices.every = { 443471624, 2811154155 }, 12.0      -- seconds
@@ -464,6 +467,8 @@ function hold(dt)                                        -- after the motions, e
     local i = math.max(0.0, math.min(f / act[1], #act - 2.001)); local k = math.floor(i); local a, c = act[k + 2], act[k + 3]; k = i - k; local w = {}; for j = 1, 4 do w[j] = a[j] + (c[j] - a[j]) * k end
     local g, her = vec(ride.e:call("get_position")), yawed(yawOf(quat(ride.e:call("get_rotation"))))
     if ride.act == "fling" and not p.room then local o = turned(her, { 0.0, 0.0, 6.0 }); p.room = clear(g[1], g[2] + CHEST, g[3], g[1] + o[1], g[2] + CHEST, g[3] + o[3]) * 6.0 - 0.7 end; if p.room then w[3] = math.min(w[3], math.max(1.0, p.room)) end      -- not into a wall
+    -- The Riots hang folded over their hips, their chests 0.3 m further back and lower than the others': they didn't reach her mouth (K). So they are held higher and further out, from the lift on until she throws (kit hangs.py)
+    if RIOTS[p.name] then local on = ride.act == "lift" and math.max(0.0, math.min(1.0, (f - 20.0) / 40.0)) or ride.act == "fling" and math.max(0.0, 1.0 - f / 9.0) or 1.0; w[2], w[3] = w[2] + tune.riot * on, w[3] + 0.55 * tune.riot * on end
     w[4] = w[4] + 4.0 * math.sin(p.t / 20.0); if ride.act == "bite" then local jolt = math.exp(-(f % 20.0) / 5.0); w[2], w[3], w[4] = w[2] + 0.06 * jolt, w[3] - 0.14 * jolt, w[4] - 11.0 * jolt end      -- she pulls him to her mouth
     local t = math.rad(w[4]) / 2.0; local q = mul(mul(her, { math.sin(t), 0.0, 0.0, math.cos(t) }), { 0.0, 1.0, 0.0, 0.0 })      -- he faces her
     local at, off = vec(p.e:call("get_position")), { 0.0, 1.0, 0.0 }; if p.hip then local h = vec(p.hip:call("get_Position")); off = turned(inverse(quat(p.e:call("get_rotation"))), { h[1] - at[1], h[2] - at[2], h[3] - at[3] }) end
@@ -487,8 +492,7 @@ local function special(v, a, l, yaw, rel)
     if ride.warded and ride.warded ~= ride.eaten and (ride.wards or ride.t - ride.warded < ride.k.buffer) then      -- the book's button: out of the wind-up of a claw, or as soon as she can; once for each press
         if act == "slam" and ride.f < a.aims then ride.act, ride.eaten = "grab", ride.warded elseif (act == "clawR" or act == "clawL" or act == "farR" or act == "farL") and ride.f < a.aims and ride.f >= 0.7 * (ride.lerp or 0.0) or ride.f >= a.free then ride.eaten, ride.press = ride.warded, nil; set("grab", 10.0); return true end
     end
-    if ride.dodge and ride.t > ride.dodge[2] then ride.dodge = nil
-    elseif ride.dodge and not stop and not ride.prey and not a.flies and (ride.f >= (a.slips or a.free) or a.ducks and mine and (f < a.ducks[1] or f > a.ducks[2])) then local to = "evade" .. ride.dodge[1]; ride.dodge, ride.press = nil, nil; set(to, 8.0); return true end
+    if ride.press and ride.press[1] == "crouch" and a.plants and not stop and not ride.prey and f >= a.plants[1] and f <= a.plants[2] then ride.press = nil; set("crouch", 8.0); return true end
     if act ~= "bite" then ride.chewed = nil end
     if act == "grab" and f >= 38.0 and f <= 46.0 and not ride.prey and seize(v) then set("lift", 8.0); return true
     elseif act == "lift" and f >= 60.0 then set("bite", 8.0); return true
@@ -496,34 +500,18 @@ local function special(v, a, l, yaw, rel)
     elseif act == "bite" and ride.prey and hpOf(ride.prey.e) <= 1.0 then set("fling", 6.0); return true      -- nothing left of him (K)
     elseif act == "bite" and ride.f >= 45.0 and (not ride.wards or stop or ride.f >= 235.0) then set("fling", 4.0); return true
     elseif act == "rake" and (wall(yaw) or f >= 56.0 and (not on or stop or ride.f >= 230.0)) then set("slam", 8.0); return true
-    elseif not ride.press and (a.back or a.sides or not a.held and ride.f >= math.max(a.free, 0.7 * (ride.lerp or 0.0))) then      -- also right out of an attack: she began to run for one frame first, and out of that the step back snapped
-        local to = ride.far > 0.0 and (ride.old or 0) & LOCK ~= 0 and (locked(v) or yaw); local d = to and wrap(ride.way - to) or 0.0; local off = math.abs(d); local still = ride.f < 0.7 * (ride.lerp or 0.0)
-        local way = to and (off > (a.back and 125.0 or a.sides and 145.0 or BEHIND) and "B" or off > (a.sides and 35.0 or SIDE) and (d < 0.0 and "R" or "L")) or nil
-        if way == "B" and not wall(yaw + 180.0) then
-            if a.sides and still then return true end; if not a.back then set("retreat", 10.0) elseif f >= a.lap then l:call("changeMotion", a[1], a[2], 0.0, 8.0, 2, 1); ride.f, ride.last = 0.0, -1.0 end; return true
-        elseif (way == "R" or way == "L") and not wall(ride.way) then
-            if a.sides ~= way then if a.sides and still then return true end; set("go" .. way, 14.0) elseif mine and f >= l:call("get_EndFrame") - 1.0 then set("round" .. way, 2.0) elseif not mine then set(act, 0.0) end; return true
-        elseif a.sides and (way or ride.far <= 0.0) then if still then return true end; set("rest" .. a.sides, 14.0); return true
-        elseif a.back and (way or ride.far <= 0.0) then if wall(yaw + 180.0) then set("idle", 14.0); return true end; if f < a.settles then return true end end
+    elseif not ride.press and (a.sides or not a.held and ride.f >= math.max(a.free, 0.7 * (ride.lerp or 0.0))) then      -- also right out of an attack: she began to run for one frame first, and out of that the step snapped
+        local to = ride.far > 0.0 and (ride.old or 0) & LOCK ~= 0 and (locked(v) or yaw); local d = to and wrap(ride.way - to) or 0.0; local off, was = math.abs(d), a.sides; local still = was and ride.f < 0.7 * (ride.lerp or 0.0)
+        local way = to and (off > (was == "B" and 125.0 or was and 145.0 or BEHIND) and "B" or off > (was and was ~= "B" and 35.0 or SIDE) and (d < 0.0 and "R" or "L")) or nil; local blocked = way and wall(way == "B" and yaw + 180.0 or ride.way)
+        if way and not blocked and ride.e:call("get_cachedMotion"):call("hasMotion(System.UInt32, System.UInt32)", QUEEN.list.bank, 1) == true then
+            local g = QUEEN.gaits[tune.gait][way]; local x = ACTS["step" .. way]; x.speed = g[4] * tune.pace; ACTS["land" .. way].speed = x.speed
+            if was ~= way or a[2] ~= g[1] then if still then return true end; x[2] = g[1]; set("step" .. way, 12.0)
+            elseif not mine then set(act, 0.0) elseif f >= g[2] then l:call("changeMotion", a[1], a[2], g[3] + f - g[2], 0.0, 2, 1); ride.last = -1.0 end; return true
+        elseif was and (way or ride.far <= 0.0) then if not still then set("land" .. was, 6.0) end; return true end
     end
     return false
 end
 local helps = { set = set, wall = wall, plays = plays, target = target, wrap = wrap, has = function(bank, id) return ride.e:call("get_cachedMotion"):call("hasMotion(System.UInt32, System.UInt32)", bank, id) == true end }      -- for the demons with a file of their own
--- What is to be heard while the Behemoth writhes (K: "a little loud and annoying"): V's cane grinding in its flesh, twice in each round of his pose, whatever it does; and its tongues, slapping about and tearing, while it thrashes where it is. All of it hangs on tracks of the game's two motions, and such a sound can't be cut off
--- (it sounds at a joint, on an object of its own: v0.64.0 tried stopTriggered). So there are copies of both without those tracks (build/chariot.py): V's `held` in our own bank, the Behemoth's in one of its own, put behind whatever it has
-helps.quiet = { path = "Animation/Enemy/em0400/em0400_UBW_Ride.motbank", bank = 195, its = 1, held = 4 }
-tune.writhes = tune.writhes or 3                         -- 1: the game's; 2: without the cane; 3: without both
-function helps.holds(l) return plays(l, BANK, HIS) or plays(l, OURS, helps.quiet.held) end      -- V's pose
-function helps.pose(v, l)                                -- V's loop, whatever his state wants for the stick to a side; the frame goes on from the one to the other
-    local b, id = BANK, HIS; if tune.writhes >= 2 and v:call("get_cachedMotion"):call("hasMotion(System.UInt32, System.UInt32)", OURS, helps.quiet.held) then b, id = OURS, helps.quiet.held end
-    if not plays(l, b, id) then l:call("changeMotion", b, id, helps.holds(l) and l:call("get_Frame") or ride.his, 0.0, 2, 1) elseif l:call("get_Frame") >= l:call("get_EndFrame") - 0.01 then l:call("changeMotion", b, id, 0.0, 0.0, 2, 1) end
-end
-function helps.hush()                                    -- the Behemoth's: `idle` is the one or the other
-    local q, e, idle = helps.quiet, ride.e, ACTS.idle
-    if q.whose ~= e:get_address() then local m = e:call("get_cachedMotion"); q.made, q.whose = shared.bank(q.path), e:get_address(); local n = math.max(m:call("getDynamicMotionBankCount"), 1); m:call("setDynamicMotionBankCount", n + 1); m:call("setDynamicMotionBank", n, q.made) end
-    local there = helps.has(q.bank, q.its); if there and q.there ~= q.whose then q.there = q.whose; L("CHECK its quiet thrashing is there, %.0f frames after it began", ride.t) end; if tune.writhes >= 3 and there then idle[1], idle[2] = q.bank, q.its else idle[1], idle[2] = BANK, ITS end
-    local l = layer(e); if ride.act == "idle" and plays(l, idle[1], idle[2]) and l:call("get_Frame") >= l:call("get_EndFrame") - 0.01 then l:call("changeMotion", idle[1], idle[2], 0.0, 0.0, 2, 1) end
-end
 function helps.inway(yaw, reach, wide)                   -- who is right before him, on his way: so far ahead at most, so far to a side
     local p, a = ride.e:call("get_position"), math.rad(yaw); local list = sdk.get_managed_singleton("app.EnemyManager"):call("getAliveEnemyList"); local best, near = nil, reach
     for i = 0, (list and list:call("get_Count") or 0) - 1 do
@@ -604,8 +592,8 @@ local function step(v)
     if k.joint then
         if (ride.ending or ride.leave) and not ride.prey and not ACTS[ride.act].flies then L("CHECK off: %s", ride.ending or "the button"); over(v, "off"); return end
         abide(l)
-    elseif ride.ending then if n:sub(-7) ~= ".Normal" and helps.holds(l) then if plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) else l:call("changeMotion", BANK, HIS, l:call("get_EndFrame") - 1.0, 0.0, 2, 1) end end; return
-    else helps.pose(v, l); guarded("hush", helps.hush) end
+    elseif ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return
+    elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
     if ride.bounced then guarded("bounce", helps.bounce, v) end
     input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint or ACTS[ride.act].aims then aim(v, dt) end; ride.tempo = haste(); if k.haste or ride.fury ~= nil then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", ride.tempo) end
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
@@ -619,7 +607,7 @@ local function step(v)
         guarded("pace", function() L("CHECK pace: %s, frame %.0f after %.0f ticks, by the table %.0f; her rate %.2f", ride.act, layer(ride.e):call("get_Frame"), ride.f, x, ride.e:call("get_cachedWorkRate"):call("get_Rate")) end) end      -- does the game's own pace (track WorkRateSpeed) come on top of ours? Goes once K's log has said it
     if a.faces then local y = target(v, true); if y then local yaw = yawOf(quat(ride.e:call("get_rotation"))); local most = a.faces * dt; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(y - yaw)))))) end end
     if a.turns and ride.far > 0.0 and ride.f < (a.till or 1e9) then
-        local q = quat(ride.e:call("get_rotation")); local yaw = yawOf(q); local most = a.turns * dt; local way = ride.way + (a.back and 180.0 or 0.0); if a.back and (ride.old or 0) & LOCK ~= 0 then way = target(v) or way end; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(way - yaw))))))
+        local q = quat(ride.e:call("get_rotation")); local yaw = yawOf(q); local most = a.turns * dt; local way = ride.way; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, wrap(way - yaw))))))
     end
 end
 -- After the motions: the pounce along its way, then V on its jaw
@@ -658,7 +646,7 @@ local function inside(x, v) v:call("set_position", x.e:call("get_position")); v:
 local function stand(x, v, f) local p, q = deckOf(x); local o = turned(q, feet(f)); put(x, v, { p[1] - o[1], p[2] - o[2], p[3] - o[3] }, q) end
 local function seat(v)
     if ride.k.takes then inside(ride, v); return elseif ride.k.joint then stand(ride, v, 120.0); return end
-    local l = layer(v); if not helps.holds(l) then return end; ride.his = l:call("get_Frame")
+    local l = layer(v); if not plays(l, BANK, HIS) then return end; ride.his = l:call("get_Frame")
     local p, q = row(SEAT, ride.his / 2.0); local jp, jq = vec(ride.jaw:call("get_Position")), quat(ride.jaw:call("get_Rotation"))
     local o = turned(jq, p); local rq, rp = mul(jq, q), { jp[1] + o[1], jp[2] + o[2], jp[3] + o[3] }      -- where his joint root belongs
     local lq, lp = quat(ride.root:call("get_LocalRotation")), vec(ride.root:call("get_LocalPosition"))      -- and what it is off himself
@@ -1069,6 +1057,8 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
-    local c, x = imgui.combo("Behemoth writhing", tune.writhes, { "As the game has it", "Without the cane's grinding", "Without the tongues, either" }); if c then tune.writhes = x; save() end
+    local c, x = imgui.combo("Queen's steps, back and to the sides", tune.gait, { "Running on", "Leap by leap" }); if c then tune.gait = x; save() end
+    c, x = imgui.slider_float("Their speed", tune.pace, 0.6, 1.6, "%.2f"); if c then tune.pace = x; save() end
+    c, x = imgui.slider_float("Riots in her claws: higher by (m)", tune.riot, 0.0, 1.0, "%.2f"); if c then tune.riot = x; save() end
     imgui.tree_pop()
 end

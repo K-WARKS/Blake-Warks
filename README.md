@@ -21,7 +21,7 @@ Tapping it on the ground does Vergil's two scabbard hits (Yamato Combo A) with t
 the cane bounces off as before, and a weakened
 enemy in front still gets V's own finish.
 
-Mirage Edge (in progress): D-pad left or right draws Vergil's spectral blade with three bars of DT, and puts it away again. It stays on V's back
+Vorpal Blade (V's Mirage Edge, and called that in the code): D-pad left or right draws Vergil's spectral blade with three bars of DT, and puts it away again. It stays on V's back
 and goes to his left hand for Combo A; it fades below one bar.
 
 Colour (violet by default, or any RGB), shadows and rumble are in the REFramework menu.

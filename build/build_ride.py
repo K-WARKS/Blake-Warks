@@ -1,11 +1,13 @@
 """The hits of the ridden Behemoth that its own file doesn't have: a copy of its collider file under a name of our own, put beside it by src/ride.lua while V rides. The game's file stays as it is. Why: docs/IDEAS.md, "Hits of its own".
 usage: python3 build/build_ride.py <folder with the extracted natives/> <out folder>
-Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_soldier.rcol, em0601_proto_angelo.rcol, the Behemoth's em0400_Todome.motlist V's pl0200_basic.motlist, the finishes em0600_Todome.motlist (Angelos) and pl0300_Todome.motlist (Vergil).
+Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_soldier.rcol, em0601_proto_angelo.rcol, the Behemoth's em0400_Todome.motlist V's pl0200_basic.motlist, the Queen's em0103_Move.motlist, the banks em0600_sfx and em0601_sfx with their event lists, the finishes em0600_Todome.motlist (Angelos) and pl0300_Todome.motlist (Vergil).
 42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 48 (the rampage): both, the body from hip to head; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
 import math, struct, sys
 from build_motions import motlist, motion_bank
-from chariot import chariot, writhing
+from chariot import chariot
 from build_sword_colours import native, write
+from steps import gaits
+from hircedit import Bank, wel_add
 PATH, OURS = 'Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol', 'Collision/CharacterCollider/Enemy/em0400_UBW_Ride.rcol'
 TONGUES, BODY, ROLLING = 0.9, 2.4, 2.0                   # radius (were 0.65, 0.55, 0.4 from root to tip; 1.1; 1.7, around the head alone)
 CRACK, AHEAD, DOWN = 4.2, 2.0, 2.0                       # the cracked ground (efd_03_em0400_006_01): a decal of 5 m each way, visible to 0.85 of it, 2 m before the root. A ball with its middle this far under the floor, so that it is 4.2 m wide there and 2.6 high
@@ -65,8 +67,14 @@ def proto(d):
 # The Scudo Angelo's attacks and moves for the Proto Angelo, who has the same joints: the game's own lists, by their paths, under numbers that he has none of
 SCUDO, LISTS = 'Animation/Enemy/em0601/em0601_UBW_Scudo.motbank', [('Animation/Enemy/em0600/motlist/em0600_%s.motlist' % n, i) for n, i in (('Attack', 193), ('Move', 194))]
 
-# The Behemoth's thrashing without the slapping of its tongues (chariot.py), under a number that it has no list for
-BEAST, ITS, NUMBER = 'Animation/Enemy/em0400/motlist/em0400_UBW_Ride.motlist', 'Animation/Enemy/em0400/em0400_UBW_Ride.motbank', 195
+# The Queen's steps as gaits (steps.py), under a number that she has no list for
+GAITS, HER, NUMBER = 'Animation/Enemy/em0103/motlist/em0103_UBW_Ride.motlist', 'Animation/Enemy/em0103/em0103_UBW_Ride.motbank', 195
+
+# His strafe is the Scudo's walk to the sides, whose steps (thud, clank, rattle; his own have the thud alone) are in the Scudo's bank: K heard at once that his own didn't fit. So those two sounds go into his, under numbers of their own, and the motion's own tracks set them off
+BANKS, LISTED, STEPS_ASIDE, LIKE = 'Sound/Wwise/em060%d_sfx.bnk', 'Sound/Resource/snd_eventlist/el_enemy/snd_em060%d_sfx.wel', (40151757, 3898768289), 3425561341      # SND_MOT_EM0600_MT_SIDE_WALK_R, _L; his own _L, after which the entries are made
+def aside(banks, lists):
+    his, scudos = Bank(banks[1]), Bank(banks[0]); n, = struct.unpack_from('<I', lists[0], 0x200); wants = [struct.unpack_from('<2I', lists[0], 0x204 + 62 * i) for i in range(n)]; wants = [(r, e) for r, e in wants if r in STEPS_ASIDE]; assert len(wants) == 6
+    new = his.graft(scudos, [e for r, e in wants], 'blake_warks_scudo'); return his.build(), wel_add(lists[1], [(r, new[e]) for r, e in wants], LIKE)
 
 if __name__ == '__main__':
     src, out = sys.argv[1:3]; write(out, OURS, '.10', ride(open(native(src, PATH, '.10'), 'rb').read()))
@@ -76,4 +84,5 @@ if __name__ == '__main__':
     lists = [motlist(native(src, p, '.85'))[2] for p in (finish % 'Enemy/em0400/motlist/em0400', basic, finish % 'Enemy/em0600/motlist/em0600', finish % 'Player/pl0300/motlist/pl0300')]
     write(out, 'Animation/Player/pl0200/motlist/pl0200_UBW_Ride.motlist', '.85', bytes(chariot(*lists)[0]))
     write(out, SCUDO, '.1', bytes(motion_bank(LISTS)))
-    write(out, BEAST, '.85', bytes(writhing(lists[0]))); write(out, ITS, '.1', bytes(motion_bank([(BEAST, NUMBER)])))
+    write(out, GAITS, '.85', bytes(gaits(motlist(native(src, 'Animation/Enemy/em0103/motlist/em0103_Move.motlist', '.85'))[2]))); write(out, HER, '.1', bytes(motion_bank([(GAITS, NUMBER)])))
+    read = lambda name, ext: [open(native(src, name % i, ext), 'rb').read() for i in (0, 1)]; bank, listed = aside(read(BANKS, '.2.x64'), read(LISTED, '.11')); write(out, BANKS % 1, '.2.x64', bank); write(out, LISTED % 1, '.11', listed)

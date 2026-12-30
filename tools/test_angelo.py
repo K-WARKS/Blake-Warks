@@ -75,7 +75,7 @@ L.execute(RIDE.format('nil') + 'push(0,1); tick(160); push(0,0); tick(4)'); expe
 L.execute(RIDE.format('nil') + 'push(0,-1); tick(60)'); expect('back, without lock-on: he turns round and goes there', (abs(abs(ev('deg()')) - 180) < 5, ev('QM.b')), (True, 20))
 for stick, want in (('1,0', 4 if True else 7), ('-1,0', 7), ('0,-0.6', 21), ('0,0.6', 1)):
     L.execute(RIDE.format('P(0,0,30)') + f'PADF[K]=0x10; push({stick}); tick(120)'); side = stick[-2:] == ',0'; got = ev('QM.i'), ev('QM.b'), abs(ev('deg()')) < 14; expect(f'lock-on held, stick {stick}: round him, eyes on him, to the sides by the Scudo\'s walk', (got[1], got[2], got[0] in ((4, 7) if side else (want,))), (194 if side else 1, True, True))
-    if side: L.execute('HEARD={}; tick(330)'); h = [*ev('HEARD').values()]; n = [h.count(x) for x in (3425561341, 141571131)]; expect('   his own steps with it, left and right, in every round', (abs(n[0] - n[1]) <= 1, sum(n) >= 8), (True, True))
+    if side: L.execute('HEARD={}; tick(330)'); expect('   its steps are the motion\'s own business', len(ev('HEARD')), 0)
 L.execute('push(0,0); tick(20)'); expect('let go: stands', (ev('QM.b'), ev('QM.i')), (0, 0)); L.execute('push(0,1); tick(40); A=QM.i; push(0,0); PADF[K]=0; tick(5)'); expect('a full tilt at him: the dash all the same', ev('A') in (30, 31), True)
 SEQ = 'SEQ={}; HITS={}; SHOTS={}; W=-1; for i=1,%d do %s; tick(); if (QM.b==20 or QM.b==0 or QM.b==1) and QM.b*100000+QM.i~=W then SEQ[#SEQ+1]=QM.b==20 and QM.i or -QM.i end; W=QM.b*100000+QM.i end; PADF[K]=0; push(0,0)'
 seq = lambda: [x for x in ev('SEQ').values()]; shots = lambda: sorted({(x[1], x[3]) for x in ev('SHOTS').values()})

@@ -171,7 +171,7 @@ local function hold(v, flag)
     c:call(ORDER, sdk.create_managed_string("Retreat"), 0, 10.0, 1, 0, RETREAT_ORDER); warping[flag] = nil; going[flag] = true
     L("%s sent into the tattoos", who.name); quiet = SPEAKS; if reading(v) then return end
     if not shared.aboard(v) and not shared.riding then guarded("motion", motion, v) end
-    who.turn = (who.turn or 0) % #who.lines + 1; local wc = comp(v, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", who.lines[who.turn]) end
+    who.turn = (who.turn or 0) % #who.lines + 1; local wc = comp(v, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", shared.spoken and shared.spoken(who.lines[who.turn]) or who.lines[who.turn]) end
 end
 local function tattoos(v, flag)                          -- when its dissolve begins: V's tattoos with it
     local who = WHO[flag]; local c, status, s = familiar(v, who)

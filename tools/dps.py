@@ -37,4 +37,7 @@ rule('the bites: over her combo, under Critical Position (held as well)', d('qA'
 for w, ks in (('Proto Angelo', ('pA', 'pB')), ('Queen', ('qA', 'qI')), ('Behemoth', ('bA', 'bM'))):
     dm, sc = sum(T[k]['dmg'] for k in ks), sum(T[k]['sec'] for k in ks); use = sum(T[k]['dts'] * T[k]['sec'] for k in ks); x = dm / use * 1000; rule(f'{w}: a bar of his combos buys 0.8 to 1 of Nightmare\'s Combo A', .8 < x / b('nA') <= 1, '%.0f, %.2f' % (x, x / b('nA')))
 for w, ks, l in (('Proto Angelo', ('pA', 'pB'), 'P'), ('Queen', ('qA', 'qI'), 'Q'), ('Behemoth', ('bA', 'bM'), 'B')): full = 10 * last[l]; nm = 8500 / T['nA']['dts']; x, y = full * sum(T[k]['dmg'] for k in ks) / sum(T[k]['sec'] for k in ks), nm * d('nA') + 500; rule(f'{w}: a full gauge in his combos, 0.85 to 1 of Nightmare\'s (one bar to get on; to call him one and a half, and his arrival hits for 500)', .85 < x / y <= 1, '%.0f s and %.0f damage against %.0f s and %.0f, %.2f' % (full, x, nm, y, x / y))
+f = ev('QUEENS.fury')      # after a kill with her bite, 60 s: a fifth faster, the same numbers (K, 2026-12-30)
+for k in ('qA', 'qF', 'qC', 'qI', 'qJ'): rule(f"{T[k]['name']}, powered up: still under Nightmare's Combo A", d(k) * f < d('nA'), '%.0f' % (d(k) * f))
+rule("the bites, powered up: under Critical Position", d('qB') * f < d('nC'), '%.0f' % (d('qB') * f)); print('      Royal Rushdown, powered up: %.0f a second (Domination held %.0f), the same damage for the bar' % (d('qS') * f, d('nD')))
 print('all right' if not bad else f'{bad} broken'); sys.exit(bad > 0)

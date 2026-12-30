@@ -10,7 +10,7 @@ local BANK, HIS, ITS, SWINGS = 4000, 1010, 10, { [20] = true, [30] = true }     
 local CANE, LOCK, BOOK, JUMPS = 0x1000, 0x10, 0x2000, 2                -- PadInput: V's cane, lock-on, the book; GameAction of the button for jumping
 local FREE, BAR, RAMPAGE = 300.0, 1000.0, 1000.0         -- frames that cost nothing (the game's own time); a bar of DT; what the rampage costs
 local QUIET = 10.0                                       -- frames after the pause menu in which a button may still be down from there
-local BACKFRONT, HELD = 30.0, 20.0                       -- back to front: how long the back counts (as for the canes); frames V Attack is held for the grab (as the game's own held buttons)
+local BACKFRONT = 30.0                                   -- back to front: how long the back counts (as for the canes)
 local BUFFER, TILT, FULL = 24.0, 0.25, 0.85              -- frames a press is remembered; the stick: from where it counts, and from where it is all the way
 local SIDE, BEHIND, SHARP = 45.0, 135.0, 60.0            -- degrees off its nose: a side, behind; from where it takes the turn in its rush
 local LEDGE, DEEP = 2.0, 2.5                                        -- for a demon without a fall: metres before it at which there must be ground, and how far down
@@ -44,7 +44,7 @@ local SHORT = { { 0, 1.7 }, { 39, 0.7 }, { 47, 1.25 }, { 74, 1.0 } }
 local SLAM = { { 0, 1.0 }, { 8, 1.3 }, { 27, 0.35 }, { 29, 1.15 }, { 46, 1.1 } }
 local COUNTER = { { 0, 0.8 }, { 21, 0.9 }, { 76, 1.0 }, { 120, 1.1 } }
 -- The Empusa Queen. Her motions strike demons as they are: each asks for two hits, and the second is Capcom's "against EM" (22, 27, 32, 47, 49, 62: 180, both claws 280)
-local QUEEN = { lasts = 7.0, buffer = 45.0, smooth = true, walls = true, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
+local QUEEN = { lasts = 7.0, fury = 1.2, buffer = 45.0, smooth = true, walls = true, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
     idle      = { 2, 700, free = 0.0, loops = true, blend = 18.0 },                    -- as she is when she is weakened (stun_loop): she sways and stumbles (K)
     rise      = { 0, 155, speed = 1.6, free = 55.0, settles = 55.0, next = "idle" },                   -- out of the bow in which V gets on (orb_absorb: her head goes down to the ground)
     walk      = { 1, 10, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
@@ -75,7 +75,7 @@ local QUEEN = { lasts = 7.0, buffer = 45.0, smooth = true, walls = true, name = 
     drop      = { 20, 152, speed = 1.2, free = 1e9, loops = true, hits = true, flies = true },
     land      = { 20, 153, free = 1e9, next = "press", hits = true },
     press     = { 20, 154, speed = 1.2, free = 38.0, settles = 95.0, next = "idle", hits = true },
-    -- V Attack held: the grab, by its motion the slam, and that is what it is if nobody is there; else she lifts him up, bites for as long as it is held, and throws him down over her head
+    -- The book's button (K, 2026-12-30: V Attack held bit by accident): the grab, by its motion the slam, and that is what it is if nobody is there; else she lifts him up, bites for as long as it is held, and throws him down over her head
     grab      = { 20, 102, soft = 16.0, speeds = SLAM, aims = when(SLAM, 36), free = when(SLAM, 130), next = "idle", hits = true },
     lift      = { 20, 110, free = 1e9, hits = true },
     bite      = { 20, 111, free = 1e9, loops = true, hits = true },
@@ -93,6 +93,8 @@ local QUEEN = { lasts = 7.0, buffer = 45.0, smooth = true, walls = true, name = 
     -- V stands on her abdomen as on a chariot (K): the point between his feet, seen from that joint, and how it is turned (tools/model/chariot_look.py)
     joint = "Swollen_Tail1", deck = { -0.044, 0.367, -0.85, 0.249, 0.016, -0.003, 0.968 },
 }
+-- Whoever her bite kills makes her a fifth faster (K, 2026-12-30). It is the game's own: her crunching attack on a player powers her up (`isZakuZakuPowerUp`, Em0103CatchPowerUpCheck), with the glow and the aura, for 60 s (75 on the hard ones); a further kill begins them anew. Of what the game adds to it only the pace is left, `fury`, set by us like the Proto Angelo's
+function QUEEN.rouse(e) e:call("setPowerUpStart"); e:call("setPowerUpEmissive") end
 local BEAST = { name = "app.Em0400", acts = ACTS, lasts = 6.5, buffer = 45.0, smooth = true, walls = true }      -- `buffer`, `smooth`: as the Proto Angelo; `walls`: a wall comes before the wait for a blend
 local KINDS = { [BEAST.name] = BEAST, [QUEEN.name] = QUEEN }; for n, k in pairs(shared.mounts or {}) do KINDS[n] = k end      -- the others have files of their own (src/ride_angelo.lua)
 -- its way in the pounce (20/40), every 4 frames from 66: up, ahead. It is moved along it, and on down with the same slope, until there is ground
@@ -220,6 +222,7 @@ local function begin(v)
         guarded("tame", function()
             local r = e:call("get_cachedRequestSetCollider")
             for _, h in ipairs(k.tame) do local u = r:call("getRequestSetUserData(System.UInt32)", h[1]); if u then u = u:add_ref(); write(u, "DamageTypeBlown", h[2]); if h[3] then write(u, "DmgReactionValue", h[3]) end end end; for id, x in pairs(k.worth or {}) do local u = r:call("getRequestSetUserData(System.UInt32)", id); if u then write(u:add_ref(), "DamageValue", x) end end; join(r, k.file)
+            if k.rouse then for _, n in ipairs({ "PowerUpParamNormal", "PowerUpParamHard" }) do local u = e:get_field("Em0103Param"):get_field(n):add_ref(); write(u, "PowerUpRate", 1.0); write(u, "PowerUpMotionSpeedRate", 1.0) end end      -- her power-up: no more damage (K: that is balanced), and the pace is ours, whichever way hers would come in
         end); return
     end
     if num(e:get_field("Armor")) == 0 then e:call("setAllBreakCore"); e:call("setAllBreakPartsControlOnly") end      -- V frees it (K); as its own state does it (Em0400ArmorDestruction)
@@ -248,7 +251,7 @@ local held = nil                                         -- the state's VTargetC
 local function lead(n) if held then pcall(held.set_field, held, "Const", n); if n == 1 then held = nil end end end
 local letgo, hold, vault, thrown                          -- further down: whom she holds, and her jump; the one she threw last
 local function over(v, why)
-    if v and ride.k.joint and why == "off" then leave = { e = ride.e, k = ride.k, hc = ride.hc, jaw = ride.jaw, root = ride.root, t = 0.0, weak = ride.act == "idle", base = ride.base } elseif v and ride.k.takes then lead(1); pcall(v.call, v, "set_drawSelf", true) elseif v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; if ride.prey then guarded("let go", letgo, "DamageCaughtRelease") end; if ride.k.ends then guarded("ends", ride.k.ends, e) end; ride = nil; shared.riding, shared.ridden = false, nil; weaken()
+    if v and ride.k.joint and why == "off" then leave = { e = ride.e, k = ride.k, hc = ride.hc, jaw = ride.jaw, root = ride.root, t = 0.0, weak = ride.act == "idle", base = ride.base } elseif v and ride.k.takes then lead(1); pcall(v.call, v, "set_drawSelf", true) elseif v and ride.at then off = { n = 0.0, at = ride.at, q = ride.q, e = ride.e } end; local e = ride.e; if ride.prey then guarded("let go", letgo, "DamageCaughtRelease") end; if ride.k.ends then guarded("ends", ride.k.ends, e) end; if ride.fury ~= nil then guarded("calm", function() e:call("get_cachedMotion"):call("set_PlaySpeed", 1.0); e:call("resetPowerTimer") end) end; ride = nil; shared.riding, shared.ridden = false, nil; weaken()
     if v then if why == "off" or why:find("Finish", 1, true) then guarded("spare", spare, v, e) else guarded("war", war, v, e) end end
 end
 
@@ -259,7 +262,7 @@ local function set(name, lerp)
     if (a.round and was.round or a.runs and was.runs) and name ~= ride.act and plays(l, a[1], a[2]) then ride.act, ride.f, ride.from = name, 0.0, y; return end      -- the same dash, for another end: he runs on
     if name ~= ride.act or a.hits and not a.loops then      -- the same attack again counts anew, too: else its time runs on and the stick cuts it off at once (the Proto Angelo's until v0.58.0; until v0.62.0 also the Queen's both claws and the Behemoth's rampage, a bar of DT for one frame)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
-        if a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
+        if not ride.k.rouse and a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
         local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
         if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]); u:set_field("DamageTypeBlown", kind == "tongues" and -1 or 4) end end
         ride.act, ride.f, ride.rung, ride.since = name, fit and at - (a.from or 0.0) or 0.0, 0, ride.t; ride.from = y; if not a.flies then ride.air = nil end
@@ -381,13 +384,13 @@ function stride(v)                                 -- after the motions: the gam
     for _, x in ipairs({ STRIDE.from, STRIDE.settled + 4.0 }) do if was < x and f >= x then local y, d = target(v, true); if y then local o = math.rad(wrap(y - yaw)); L("CHECK %s at %d: he is %.1f m ahead, %.1f to the left; stride %.2f", ride.act, x, d * math.cos(o), d * math.sin(o), ride.pace) end end end
 end
 end
--- The bite (K: V Attack held). By the game her slam is a grab (capture_attack), and whom she has caught she lifts up, bites and throws. She has it for the four players only, so here a demon is put into the state each of them has for being held (DamageCaught: it stays there until somebody
+-- The bite (K: the book's button held, as the Proto Angelo's guard; until v0.62.0 V Attack held). By the game her slam is a grab (capture_attack), and whom she has caught she lifts up, bites and throws. She has it for the four players only, so here a demon is put into the state each of them has for being held (DamageCaught: it stays there until somebody
 -- takes it out) and into her claws, by the way V goes there when she has him: his hip as seen from her root, and how far he is tilted (em0103_other: 20, 21, 23). It hangs as in Nero's fist (2/3010, each has it), swaying a little, with a jolt at each bite. The game's own hold (CatchManager) isn't used: she has one place for the other
 -- one of a hold, and that is V's. At the end of the throw the demon is in its own slam (DamageSlam).
 local GRABS = { ["app.Em0000"] = 1, ["app.Em0001"] = 1, ["app.Em0100"] = 1, ["app.Em0101"] = 1, ["app.Em0102"] = 1, ["app.Em0200"] = 1, ["app.Em0201"] = 1, ["app.Em0202"] = 1, ["app.Em0600"] = 1, ["app.Em0601"] = 1, ["app.Em0700"] = 1, ["app.Em0800"] = 1, ["app.Em0801"] = 1 }
 local CLAWS, AROUND = 2.7, 2.6                           -- metres before her root where the claws meet, and how far around it she gets hold of somebody
 local DANGLES = { { 2, 3010 }, { 2, 3000 } }            -- the pose in which it is held in a fist (Nero's Buster): it hangs still, and we move it. 2/150, "snatched", is the pull of the Wire Snatch: a metre from one frame to the next (K: "spazzes out")
-local function meal() return BAR / (3.0 * ride.k.lasts) end      -- DT for a bite that goes home: three a second, as much as the ride costs (K)
+local function meal() return BAR / (3.0 * ride.k.lasts * (ride.tempo or 1.0)) end      -- DT for a bite that goes home: three a second, as much as the ride costs (K)
 local WAYS = {                                           -- every so many frames: x y z of the hip, degrees of tilt
     lift  = { 4.0, { 0.14, 1.04, 3.1, -9 }, { -0.06, 1.01, 2.74, 7 }, { -0.03, 1.03, 2.45, 12 }, { 0.04, 1.05, 2.36, 10 }, { 0.04, 1.09, 2.33, 21 }, { 0.06, 1.26, 2.2, 36 }, { 0.09, 1.5, 2.08, 51 }, { 0.07, 1.81, 2.06, 60 }, { 0.03, 2.14, 2.04, 59 }, { -0.02, 2.41, 2.07, 47 }, { -0.05, 2.45, 2.14, 37 },
               { -0.06, 2.47, 2.2, 30 }, { -0.06, 2.47, 2.28, 23 }, { -0.06, 2.46, 2.33, 15 }, { -0.06, 2.45, 2.38, 8 }, { -0.05, 2.44, 2.41, 3 } },
@@ -439,7 +442,7 @@ function hold(dt)                                        -- after the motions, e
     p.e:call("set_speedY", 0.0); p.e:call("set_position", Vector3f.new(to[1], to[2], to[3])); p.e:call("set_rotation", toQuat(q))
 end
 local function watch()                                   -- CHECK: what becomes of it; and nobody stays in the state of being held
-    local x = thrown; x.t = x.t + 1.0; local n = node(x.p.e); if x.t == 4.0 or x.t == 45.0 then L("CHECK %s, %.0f frames later: %s, health %.0f", x.p.name, x.t, n, hpOf(x.p.e)) end
+    local x = thrown; x.t = x.t + 1.0; if not x.dead and hpOf(x.p.e) <= 0.0 then x.dead = true; if ride and ride.k.rouse then L("CHECK her bite has killed %s", x.p.name); guarded("rouse", ride.k.rouse, ride.e) end end; local n = node(x.p.e); if x.t == 4.0 or x.t == 45.0 then L("CHECK %s, %.0f frames later: %s, health %.0f", x.p.name, x.t, n, hpOf(x.p.e)) end
     if x.t == 20.0 and n:find("DamageCaught", 1, true) and not n:find("Release", 1, true) then order(x.p, "DamageCaughtRelease") end; if x.t > 45.0 then thrown = nil end
 end
 local function chew()
@@ -450,15 +453,15 @@ end
 -- What the table of her acts can't say. True: decided for this frame
 local function special(v, a, l, yaw, rel)
     local act = ride.act; local mine = plays(l, a[1], a[2]); local f = mine and l:call("get_Frame") or 0.0; local on, stop = ride.held > 0.0, ride.dry or ride.leave
-    if ride.strikes and ride.held >= HELD then           -- V Attack held: out of the wind-up of a claw, or as soon as she can
-        if act == "slam" and ride.f < a.aims then ride.act, ride.strikes = "grab", false elseif (act == "clawR" or act == "clawL" or act == "farR" or act == "farL") and ride.f < a.aims or ride.f >= a.free then ride.strikes, ride.press = false, nil; set("grab", 10.0); return true end
-    elseif not on then ride.strikes = false end
+    if ride.warded and ride.warded ~= ride.eaten and (ride.wards or ride.t - ride.warded < ride.k.buffer) then      -- the book's button: out of the wind-up of a claw, or as soon as she can; once for each press
+        if act == "slam" and ride.f < a.aims then ride.act, ride.eaten = "grab", ride.warded elseif (act == "clawR" or act == "clawL" or act == "farR" or act == "farL") and ride.f < a.aims and ride.f >= 0.7 * (ride.lerp or 0.0) or ride.f >= a.free then ride.eaten, ride.press = ride.warded, nil; set("grab", 10.0); return true end
+    end
     if act ~= "bite" then ride.chewed = nil end
     if act == "grab" and f >= 38.0 and f <= 46.0 and not ride.prey and seize(v) then set("lift", 8.0); return true
     elseif act == "lift" and f >= 60.0 then set("bite", 8.0); return true
     elseif act == "bite" and math.floor(f / 20.0) ~= ride.chewed then ride.chewed = math.floor(f / 20.0); guarded("chew", chew)
     elseif act == "bite" and ride.prey and hpOf(ride.prey.e) <= 1.0 then set("fling", 6.0); return true      -- nothing left of him (K)
-    elseif act == "bite" and ride.f >= 45.0 and (not on or stop or ride.f >= 235.0) then set("fling", 4.0); return true
+    elseif act == "bite" and ride.f >= 45.0 and (not ride.wards or stop or ride.f >= 235.0) then set("fling", 4.0); return true
     elseif act == "rake" and (wall(yaw) or f >= 56.0 and (not on or stop or ride.f >= 230.0)) then set("slam", 8.0); return true
     elseif not ride.press and (a.back or not a.held and ride.f >= math.max(a.free, 0.7 * (ride.lerp or 0.0))) then      -- also right out of an attack: she began to run for one frame first, and out of that the step back snapped
         local back = ride.far > 0.0 and math.abs(rel) > (a.back and 110.0 or BEHIND) and not wall(yaw + 180.0)
@@ -484,7 +487,6 @@ local function choose(v)                                 -- what comes next, onc
     if ride.f >= a.free then
         local press = ride.press; if press and press[1] == ride.act and a.again and ride.f < a.again then return end      -- it waits, and so does everything else
         if press and not (ride.did and ride.did[1] == press[1] and ride.t < ride.did[2]) then                                   -- nor by way of a step or two
-            if ride.strikes and ride.held >= HELD - 8.0 and ride.k.joint and not ride.k.special then return end      -- V Attack held since before she was free, nearly long enough for the grab: no claw for a moment first
             ride.press = nil; if press[1] == "rampage" or press[1] == "charge" then
                 local dt = v:call("get_devilTriggerGauge"); if dt >= RAMPAGE then v:call("addDevilTriggerGauge", -RAMPAGE, 1, false) else shared.refuse(dt, 1); press = nil end
             end
@@ -534,7 +536,8 @@ end
 local function step(v)
     local n, k = node(v), ride.k; local at = k.state or LOOP; if n:sub(1, #at) ~= at then L("CHECK thrown off: %s", n); over(v, n); return end
     local dt = ticks(v); ride.dt = dt; if dt <= 0.0 then return end
-    local function haste() return k.haste and not ACTS[ride.act].calm and k.haste or 1.0 end      -- how much faster he is than his motions; the frames in the table are those of the motions
+    if k.rouse then guarded("fury", function() local on = ride.e:call("get_isPowerUp") == true; if on or ride.fury then if on ~= ride.fury then L("CHECK powered up: %s", tostring(on)) end; ride.fury = on end end) end
+    local pace = k.haste or ride.fury and k.fury; local function haste() return pace and not ACTS[ride.act].calm and pace or 1.0 end      -- how much faster he is than his motions; the frames in the table are those of the motions
     ride.t, ride.f = ride.t + dt, ride.f + dt * haste() * (ride.slack or 1.0); truce(v, ride.e); pay(v, dt); status(v)
     local l = layer(v)
     if k.joint then
@@ -543,7 +546,7 @@ local function step(v)
     elseif ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return
     elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
     if ride.bounced then guarded("bounce", helps.bounce, v) end
-    input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint or ACTS[ride.act].aims then aim(v, dt) end; if k.haste then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", haste()) end
+    input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint or ACTS[ride.act].aims then aim(v, dt) end; ride.tempo = haste(); if k.haste or ride.fury ~= nil then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", ride.tempo) end
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
         local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
     end
@@ -748,7 +751,7 @@ local function after()
     if mount then guarded("climb", climb, v); return end
     if leave then guarded("sail", sail, v); return end
     if ride and not ride.ending then
-        local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", ride.k.joint and vault or fly, dt, v) end; if ride.prey then guarded("hold", hold, dt) end; if ACTS[ride.act].strides then guarded("stride", stride, v) else ride.strode = nil end; if ride.pin then guarded("up", function() local p = ride.pin; p.t = p.t + dt; if p.t <= TAKE.up + 2.0 then pin(ride, p.p, p.q) else ride.pin = nil; ride.e:call("set_position", Vector3f.new(p.p[1], p.p[2], p.p[3])); ride.e:call("set_rotation", toQuat(p.q)) end end) elseif ACTS[ride.act].flies then ride.stood = nil elseif not ACTS.fall then guarded("brink", brink) end
+        local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", ride.k.joint and vault or fly, dt * (ride.tempo or 1.0), v) end; if ride.prey then guarded("hold", hold, dt) end; if ACTS[ride.act].strides then guarded("stride", stride, v) else ride.strode = nil end; if ride.pin then guarded("up", function() local p = ride.pin; p.t = p.t + dt; if p.t <= TAKE.up + 2.0 then pin(ride, p.p, p.q) else ride.pin = nil; ride.e:call("set_position", Vector3f.new(p.p[1], p.p[2], p.p[3])); ride.e:call("set_rotation", toQuat(p.q)) end end) elseif ACTS[ride.act].flies then ride.stood = nil elseif not ACTS.fall then guarded("brink", brink) end
         if dt > 0.0 then guarded("ours", ours); local own = ride.k.strikes and ride.ours and ride.k.strikes[ride.act]; local at = own and layer(ride.e):call("get_Frame") or 0.0; for _, h in ipairs(own or {}) do if at >= h[1] and at <= h[2] then guarded("strike", strike, h[3], h[4]) end end
             if ride.wild then local x = ride.act == "rampage" and ride.f >= RAGES and 4 or -1; if x ~= ride.throws then ride.throws = x; for _, u in ipairs(ride.wild) do u:set_field("DamageTypeBlown", x) end end end
             for _, h in ipairs(not ride.k.file and STRIKES[ride.act] or {}) do if ride.f >= h[1] and ride.f <= h[2] then guarded("strike", strike, h[3]) end end end

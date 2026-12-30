@@ -33,7 +33,7 @@ def line(path, keep, more=0.0):
 def fade(a): a = a.copy(); a[:144] *= np.linspace(0, 1, 144); a[-144:] *= np.linspace(1, 0, 144); return a
 def inside(pcm, rate, work):                             # tools/angelovoice.py; 16-bit samples in and out
     with wave.open(work, 'wb') as f: f.setparams((1, 2, rate, 0, 'NONE', '')); f.writeframes(pcm)
-    return (voiced(work, 'B', RATE) * 32767).astype('<i2').tobytes()
+    return (voiced(work, 'E', RATE) * 32767).astype('<i2').tobytes()
 def recorded(folder, name):
     hits = [f for f in os.listdir(folder) if re.fullmatch(r'ubw_%s_[0-9A-F]+\.wem' % name, f)]
     if not hits: return line(next(os.path.join(folder, name + x) for x in ('.wav', '.mp3', '.ogg') if os.path.exists(os.path.join(folder, name + x))), RECORDED[name], SOFTER.get(name, 0.0)), None

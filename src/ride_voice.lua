@@ -1,5 +1,7 @@
--- V's voice while he is in the Proto Angelo (K, 2026-12-30): what he says to the familiars comes out of the Angelo, deeper and with a second voice under it (K's pick of four: tools/angelovoice.py, B). The recordings are V's own, put through it by build/add_lines.py, which reads the numbers of this table.
--- The game says these lines by app.PlayerV.triggerVoice, by name or number, and that keeps quiet while V isn't drawn, as he is not in there; only what it says by triggerSE (the familiars called back) was to be heard, as V. So in there we say them, each with an event of its own: V's list has them (his place is the Angelo's).
+-- V's voice while he is in the Proto Angelo (K, 2026-12-30): what he says to the familiars comes out of the Angelo, deeper and with a second voice under it (K's pick, brought closer to the Angelo's own sound: tools/angelovoice.py, E). The recordings are V's own, put through it by build/add_lines.py, which reads the numbers of this table.
+-- The game says the orders with words by app.PlayerV.triggerVoice, by name or number (Griffon speaks first, V's answer comes by onMediaIdResult), and that keeps quiet while V isn't drawn, as he is not in there; by triggerSE only the familiars called back.
+-- All else is in the motions of his gestures: his lines as he summons one, his "Hm." at every order. He makes no gestures in there, so here the summon and the order themselves say them (in v0.66.0 they were missing, and most orders have no words: K heard nothing). Each line has an event of its own: V's list has them (his place is the Angelo's).
+local function b(k) return "<" .. k .. ">k__BackingField" end
 local BEGINS = "SND_AUTO_PL0200_V_"
 -- the name after that; its number; of a hundred times, how often he says nothing; the recordings it takes turns with: all as in the game's bank
 local SAYS = {
@@ -43,11 +45,11 @@ local OWN = {}; for id, name in pairs({ [4135230116] = "seek_thy_nest", [7920936
 local byNumber = {}; for name, s in pairs(SAYS) do byNumber[s[1]] = name end
 local function inside() local r = shared.ridden; return r ~= nil and r.k.takes == true end
 function shared.spoken(id) return inside() and OWN[id] or id end                                            -- a line of ours, as it sounds where he is now
-local last, failed = {}, {}
+local last, failed, tick, spoke = {}, {}, 0, -999      -- frames; when he last said something in there
 local function guarded(what, f, ...) local ok, e = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; log.info("[UBW voice] " .. what .. " error: " .. tostring(e)) end; return ok and e end
 local function say(v, name)                              -- true: it is ours to say
-    local s = SAYS[name]; if not s then return false end; if math.random(100) <= s[2] then return true end
-    local n = #s - 2; local i = math.random(n); if n > 1 and i == last[name] then i = i % n + 1 end; last[name] = i; comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", request("inside_" .. s[i + 2])); return true
+    local s = SAYS[name]; if not s then return false end; if math.random(100) <= s[2] then log.info("[UBW voice] CHECK " .. name .. ": nothing, as in the game"); return true end
+    local n = #s - 2; local i = math.random(n); if n > 1 and i == last[name] then i = i % n + 1 end; last[name] = i; comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", request("inside_" .. s[i + 2])); spoke = tick; log.info("[UBW voice] CHECK " .. name .. ": " .. s[i + 2]); return true
 end
 local function ours(this) local v = getV(); return v ~= nil and sdk.to_int64(this) == v:get_address() and v or nil end
 local function named(args) local v = ours(args[2]); if not v or sdk.to_int64(args[3]) == 0 then return false end; local n = sdk.to_managed_object(args[3]):call("ToString()"); return n:sub(1, #BEGINS) == BEGINS and say(v, n:sub(#BEGINS + 1)) end
@@ -55,3 +57,17 @@ for _, m in ipairs({ { "app.PlayerV", "triggerVoice(System.String)", named }, { 
     { "app.PlayerV", "triggerVoice(System.UInt32)", function(args) local v = ours(args[2]); local n = v and byNumber[sdk.to_int64(args[3]) & 0xFFFFFFFF]; return n ~= nil and say(v, n) end } }) do
     sdk.hook(sdk.find_type_definition(m[1]):get_method(m[2]), function(args) if inside() and guarded(m[2], m[3], args) == true then return sdk.PreHookResult.SKIP_ORIGINAL end end, function(r) return r end)
 end
+-- summoned: 0, 1, 2 as summonsServant counts them; only one who was in the tattoos (ServantController.Status 0)
+local WHO, HM = { [0] = { "SUMMON_SHADOW", "get_shadow" }, { "SUMMON_GRI", "get_griffon" }, { "SUMMON_NIGHTMARE", "get_nightmare" } }, { wait = 4, rest = 40, at = nil }      -- frames: so long the "Hm." waits for words; so long after anything he said there is none
+local function home(v, who) local s = v:call(who[2]); local c = s and s:call("get_cachedServantController"); return c and c:get_field(b("status")) == 0 end
+sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("summonsServant"), function(args)
+    local st = thread.get_hook_storage(); st.who = nil; if not inside() then return end
+    guarded("summon", function() local v, who = ours(args[2]), WHO[sdk.to_int64(args[3]) & 0xFF]; if v and who and home(v, who) then st.v, st.who = v, who end end)
+end, function(r) local st = thread.get_hook_storage(); if st.who then guarded("summoned", function() if not home(st.v, st.who) then say(st.v, st.who[1]) end end) end; return r end)
+sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("setInstructionAction"), function(args)      -- the gesture of an order; none with an order that was given before
+    if inside() then guarded("order", function() if ours(args[2]) and not sdk.to_managed_object(args[3]):get_field(b("isInstruction")) then HM.at = tick end end) end
+end, function(r) return r end)
+re.on_pre_application_entry("UpdateBehavior", function()
+    tick = tick + 1; if not HM.at or tick < HM.at + HM.wait then return end; HM.at = nil
+    if inside() and tick >= spoke + HM.rest then guarded("hm", function() say(getV(), "ORDER_S") end) end
+end)

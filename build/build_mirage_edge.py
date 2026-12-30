@@ -8,9 +8,13 @@ made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's b
 import colorsys, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, murmur, native, paths, recolour, regroup, swap, write
-# Nero's Aerial Combo and Roulette Spin, and the last three swings of his Combo A (32 to 37) (K): his own collider file beside Vergil's, his hits at 69 % of the damage, also without killing. He has the sword in the left hand already, so nothing is mirrored. His two
+# Nero's Aerial Combo and Roulette Spin (K): his own collider file beside Vergil's, his hits at 69 % of the damage, also without killing. The sets of his Combo A on the ground (30 to 37) are the Scudo's four swings now (SWUNG). He has the sword in the left hand already, so nothing is mirrored. His two
 # effects there, the arc of a slash and the whirl, only in V's colours.
-NERO, NERO_SETS, NERO_DAMAGE = 'Collision/CharacterCollider/Player/pl0000.rcol', {32: 60, 33: 60, 34: 40, 35: 40, 36: 100, 37: 100, 64: 100, 65: 100, 66: 80, 68: 80, 67: 120, 72: 96, 69: 90, 70: 90, 71: 90}, 0.69
+NERO, NERO_SETS, NERO_DAMAGE = 'Collision/CharacterCollider/Player/pl0000.rcol', {30: 80, 31: 80, 32: 60, 33: 60, 34: 40, 35: 40, 36: 100, 37: 100, 64: 100, 65: 100, 66: 80, 68: 80, 67: 120, 72: 96, 69: 90, 70: 90, 71: 90}, 0.69
+# Combo A's blade (K, 2026-12-30): weapon and the boxes before him, for each swing: damage, HitMarkAngle, AttackDir of the boxes (the weapon's comes of its way). Swing 1 comes down to his left, 2 goes up to his right, 3 up to his left, 4 down to his right and throws away (DamageTypeBlown 4, as Nero's last).
+# How much (kit combodps.py; one enemy, everything as early as it goes, no hit stop; a second): with the two hits of the cane 90, as Combo B. V's own cane bouncing off 56, his cane combo 78; Vergil's Mirage Edge 66, 87, 104 by concentration, Dante's Rebellion B 111, Vergil's Yamato B 115, Nero's combo with the pause 121,
+# his Combo A 133, Dante's Rebellion A 171, Yamato A 191. DT as before, 0.58 for each point.
+SWUNG, GIVES = {(32, 33): (30.0, 3, 6), (34, 35): (30.0, 6, 2), (30, 31): (34.0, 5, 8), (36, 37): (63.0, 8, 4)}, 0.58
 NERO_FULL, SPHERE = {65: 112, 66: 113, 67: 114}, 0x50      # normal: Exceed; where a shape's place and radius are
 NERO_FX = ['VFX/EffectEditer/EFD_Player/EFD_pl0000/efd_03_pl0000_000_00.efx', 'VFX/EffectEditer/EFD_Player/EFD_Weapon/EFD_wp00_001/efd_wp00_001_004_00.efx']
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'
@@ -200,6 +204,11 @@ def nero(d, R):
         struct.pack_into('<f', d, f['DamageValue'][0], now * NERO_DAMAGE); o = f['DevilTriggerAdd'][0]; struct.pack_into('<f', d, o, struct.unpack_from('<f', d, o)[0] * DT)
         o = f['AttackFlag'][0]; struct.pack_into('<Q', d, o, struct.unpack_from('<Q', d, o)[0] | NODIE_DYING); done.add(sid)
     assert done == set(NERO_SETS), done
+    where = {struct.unpack_from('<i', d, ro + 0x30 * i)[0]: i for i in range(sets)}
+    for pair, (much, mark, way) in SWUNG.items():
+        for sid in pair:
+            f = inst[objects[where[sid]]][1]; struct.pack_into('<f', d, f['DamageValue'][0], much); struct.pack_into('<f', d, f['DevilTriggerAdd'][0], much * GIVES); struct.pack_into('<i', d, f['HitMarkAngle'][0], mark)
+            if sid == pair[1]: struct.pack_into('<i', d, f['AttackDir'][0], way)
     # With Roulette Spin bought the Aerial Combo builds all of Nero's DT (K). For that his Exceed sets, which V has no use for, get the numbers of the normal ones; their blade as wide as the normal one's
     sid = [struct.unpack_from('<2i', d, ro + 0x30 * i) for i in range(sets)]; at = {s: (i, g) for i, (s, g) in enumerate(sid)}; go, = struct.unpack_from('<Q', d, 32)
     for a, b in NERO_FULL.items():

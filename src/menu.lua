@@ -16,7 +16,7 @@ local SKILLS = {
     { id = 903, key = "damocles", page = CANE, sold = 40, name = "de4dcc77-73a7-4974-82ae-b4781b8811e2", "CANES DAMOCLES",
       "Canes hang over an enemy's head, then\r\nfall and pin it in place." .. DT },
     { id = 910, key = "comboA", page = EDGE, name = "f303603b-2f5e-45da-84dd-45732c84a964", "VORPAL BLADE COMBO A",
-      "Two strikes of the cane, then V draws\r\nVorpal Blade for three more.", "While Vorpal Blade is out, press\r\n<ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR>" },
+      "Two strikes of the cane, then V draws\r\nVorpal Blade for four more.", "While Vorpal Blade is out, press\r\n<ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR>" },
     { id = 914, key = "comboB", page = EDGE, sold = 27, name = "a87d13e7-422d-4d6c-8cc7-5247844779a0", "VORPAL BLADE COMBO B",
       "Two cane strikes, pause, Vorpal Blade\r\nfollows with a flourish and a thrust.", "While Vorpal Blade is out, press <ICON ACT_BtnR><ICON ACT_BtnR>\r\npause, <ICON ACT_BtnR><ICON ACT_BtnR><ICON ACT_BtnR>" },
     { id = 911, key = "helm", page = EDGE, name = "73f3dbf2-24a3-4fbd-89a6-5323e07816e2", "PAWN SPLITTER",

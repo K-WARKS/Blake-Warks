@@ -18,8 +18,8 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 ## Next
 The way to the first version. K decides the order; this one puts what can still break things first.
 1. **K's run of v0.65.0** (built 2026-12-30, tested in the stand-in only). Read his log first. From v0.64.0 he confirmed the lashes, the drawing in, the Behemoth backing off, lock-on for the Queen's directions; Capture on/off he hasn't tried.
-   - *All three:* free cameras; the Queen strafes and dodges, the Proto Angelo's strafe is three times as fast (IDEAS, *The three as characters of DMC*).
-   - *Behemoth:* the writhing's three choices do something now (default: both sounds off). In the log "its quiet thrashing is there".
+   - *All three:* free cameras; the Queen strafes and dodges, the Proto Angelo's strafe goes 2.9 m/s instead of 1.8 (IDEAS, *The three as characters of DMC*).
+   - *Behemoth:* the writhing's three choices do something now (K's saved setting is still 1, the game's own: he has to pick). In the log "its quiet thrashing is there".
    - *Queen:* the devoured one cries, V says one of two lines.
 2. **V's voice inside the Proto Angelo:** four filters are with K (`V inside the Proto Angelo.html` in the `Unlimited Blake Works` folder). IDEAS has the way to build it; he skips it if none convinces him.
 3. **Clean-up, the very last step (K):** `src/spawn.lua` and the CHECK lines of `ride.lua` and `ride_angelo.lua` out, the test buttons that kill Griffon and Shadow, and the menu's choice of the writhing once he has picked.

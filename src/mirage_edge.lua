@@ -53,12 +53,12 @@ local SWINGS = {
 -- the motion, with the numbers of src/cane_combo.lua. The blade stays on the back, or goes there from the hand, on the way that the motion's joint makes.
 SWINGS[13] = { cane = 1, next = 14, till = 83, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
 SWINGS[14] = { cane = 2, next = 15, till = 53, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
--- When he holds and when he strikes is in the motions (GROUND, time); the blows fall 26, 22 and 43 frames apart. go: from when on the next one comes; pressed later the pose is farther off, so the blend is longer.
+-- When he holds and when he strikes is in the motions (GROUND, time); the blows fall 27, 22 and 44 frames apart. go: from when on the next one comes, which begins in the pose this one is held in; pressed later he is farther off, so the blend is longer.
 -- nero: the hits are sets of his collider file, with damage of their own (build/build_mirage_edge.py, SWUNG)
-SWINGS[15] = { nero = 1, black = true, next = 16, go = 26, till = 50, pace = { { 0, 1.0 } }, hand = 1, back = 65, all = 50, stop = 80, trail = { { 9, 19 } }, hits = { { 13, 17, 32 }, { 14, 17, 33 } }, sounds = { { 8, SND.low }, { 48, SND.back } } }
-SWINGS[16] = { nero = 1, black = true, next = 17, go = 27, till = 47, pace = { { 0, 1.0 } }, hand = 0, back = 56, all = 45, stop = 71, trail = { { 10, 19 } }, hits = { { 14, 18, 34 }, { 15, 18, 35 } }, sounds = { { 9, SND.low2 }, { 40, SND.back } } }
-SWINGS[17] = { nero = 1, black = true, next = 44, go = 22, till = 46, pace = { { 0, 1.0 } }, hand = 0, back = 57, all = 45, stop = 72, trail = { { 6, 14 } }, hits = { { 9, 13, 30 }, { 10, 13, 31 } }, sounds = { { 4, SND.low }, { 40, SND.back } } }
-SWINGS[44] = { nero = 1, black = true, next = 13, voice = { 22, 1415886990 }, pace = { { 0, 1.0 } }, hand = 0, back = 90, all = 85, stop = 105, trail = { { 28, 37 } }, hits = { { 30, 35, 36 }, { 31, 35, 37 } }, sounds = { { 21, SND.high }, { 73, SND.back } } }
+SWINGS[15] = { nero = 1, black = true, next = 16, go = 25, till = 50, pace = { { 0, 1.0 } }, hand = 1, back = 65, all = 50, stop = 80, trail = { { 9, 19 } }, hits = { { 13, 17, 32 }, { 14, 17, 33 } }, sounds = { { 8, SND.low }, { 48, SND.back } } }
+SWINGS[16] = { nero = 1, black = true, next = 17, go = 26, till = 50, pace = { { 0, 1.0 } }, hand = 0, back = 59, all = 47, stop = 74, trail = { { 12, 21 } }, hits = { { 15, 19, 34 }, { 16, 19, 35 } }, sounds = { { 11, SND.low2 }, { 43, SND.back } } }
+SWINGS[17] = { nero = 1, black = true, next = 44, go = 23, till = 47, pace = { { 0, 1.0 } }, hand = 0, back = 58, all = 47, stop = 73, trail = { { 8, 16 } }, hits = { { 11, 15, 30 }, { 12, 15, 31 } }, sounds = { { 6, SND.low }, { 41, SND.back } } }
+SWINGS[44] = { nero = 1, black = true, next = 13, voice = { 24, 1415886990 }, pace = { { 0, 1.0 } }, hand = 0, back = 97, all = 87, stop = 112, trail = { { 30, 39 } }, hits = { { 32, 37, 36 }, { 33, 37, 37 } }, sounds = { { 23, SND.high }, { 80, SND.back } }, fx = { { 32, "sweep" } } }
 -- The second hit of the cane ends with the free hand at the hilt; 15 and 10 begin there, and the blade is on the back until the hand has it (hand).
 local PAUSE = 34                                         -- frames of the second hit of the cane, from which on it is Combo B: 27 after the strike, as in Mirage Edge's own pause; Nero's are 24 and 28 after it, the Yamato's 32 (K: felt too long)
 -- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
@@ -125,7 +125,9 @@ local NERO = { first = 60, second = 61, third = 62, roulette = 63, again = { [60
            [62] = { 43, { 0, 0 }, { 16, -0.26 }, { 21, -0.0718 }, { 40, -0.0718 }, { 44, -0.2232 } }, [63] = { 59, { 0, 0 }, { 6, -0.5 }, { 13, 0.9654 }, { 30, 2.0 }, { 50, 1.0272 }, { 60, -0.0426 } } },      -- he falls from the first number on; his height: frame, metres
     rcol = "Collision/CharacterCollider/Player/pl0200_UBW_Nero.rcol",
     fx = { arc1 = { id = 941, file = "efd_03_pl0000_000_00", at = { 0.0, 1.7, 0.25 }, turn = { 0.0, 50.0, 140.0 } }, arc2 = { id = 942, file = "efd_03_pl0000_000_00", at = { 0.0, 1.8, 0.0 }, turn = { -10.0, -10.0, -130.0 } },
-           arc3 = { id = 943, file = "efd_03_pl0000_000_00", at = { 0.25, 1.5, -0.2 }, turn = { 40.0, 0.0, 20.0 }, scale = 0.8 }, whirl = { id = 944, file = "efd_wp00_001_004_00", at = { 0.0, 0.0, 0.0 } } },
+           arc3 = { id = 943, file = "efd_03_pl0000_000_00", at = { 0.25, 1.5, -0.2 }, turn = { 40.0, 0.0, 20.0 }, scale = 0.8 }, whirl = { id = 944, file = "efd_wp00_001_004_00", at = { 0.0, 0.0, 0.0 } },
+           -- the air his High Roller, Streak and short swings bend (K): for the last blow of Combo A. Made for a level sweep from the right; ours comes from the left, from above
+           sweep = { id = 967, file = "efd_wp00_001_100_00", at = { 0.0, 1.0, 0.1 }, turn = { 0.0, 0.0, -155.0 }, scale = 0.85 } },
     full = { [65] = 112, [66] = 113, [67] = 114 },       -- the same hits with all of Nero's DT instead of half: once Roulette is bought (K)
     lift = 0.5 }                                         -- metres he rises in a swing straight out of Roulette
 do
@@ -514,9 +516,9 @@ local function next(v, was, b, id, f)                    -- the motion to put in
     if v:call("get_isLockOn") and v:call("get_padInput"):call("isFrontInput", 45.0) then return helper(v) and RUSH or SPOT, 4.0 end
     if shared.weakenedNear(v) then return end
     local s = SWINGS[was]; local new = s and s.next and at + 1.0 <= (s.till or 999) and s.next or FIRST
-    if new > ONTO and s.go then return new, math.min(12.0, 5.0 + math.max(0.0, at - s.go) * 0.5) end
+    if new > ONTO and s.go then return new, math.min(12.0, 3.0 + math.max(0.0, at - s.go) * 0.5) end
     if new == ONTO then                                  -- out of the cane: the blade is drawn while he is on his way into the swing
-        if at + 1.0 >= PAUSE and shared.skill("comboB") then new = PAUSED end; return new, 7.0
+        if at + 1.0 >= PAUSE and shared.skill("comboB") then return PAUSED, 7.0 end; return new, 3.0
     end
     -- pressed late, the cane's arm has long moved on: 2 frames made it jump by half a metre (K's clip)
     return new, new == 12 and 8.0 or new == FIRST and INTO or 4.0

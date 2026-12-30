@@ -23,6 +23,8 @@ class Bank:
             wid, off, ln = struct.unpack_from('<III', self.d, o + k); self.media[wid] = self.d[dat + off: dat + off + ln]
         self.ids = {r[1] for r in self.recs}
 
+    @property
+    def number(self): return struct.unpack_from('<I', self.d, self.sec['BKHD'][0] + 4)[0]
     def rec(self, oid): return next(r for r in self.recs if r[1] == oid)
     def index(self, oid): return next(n for n, r in enumerate(self.recs) if r[1] == oid)
 
@@ -74,6 +76,7 @@ class Bank:
             for old, now in new.items():
                 x = struct.pack('<I', old); at = b.find(x)
                 while at >= 0: b[at:at + 4] = struct.pack('<I', now); at = b.find(x, at + 4)
+            if t == 3 and struct.unpack_from('<H', b)[0] == 0x0403: assert struct.unpack_from('<I', b, len(b) - 4)[0] == other.number; struct.pack_into('<I', b, len(b) - 4, self.number)      # a play names the bank its sound is in; with the other one's it is silent unless that is loaded too
             if t == 2: w = other.objs[i]['src']; assert self.media.setdefault(w, other.media[w]) == other.media[w]
             (last if t in (3, 4) else above).append([t, new[i], b])
         self.recs[:0] = above; self.recs += last; self.ids |= set(new.values()); return {e: new[e] for e in events}

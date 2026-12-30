@@ -75,10 +75,9 @@ def finished(P, ids, hit, before, BM):
         short = {k: (t[:m], q[:m]) for k, (t, q) in P.items()}; arms.solve(short, bones, 'L', (hand[0][:m], hand[1][:m]), still=.3); e = np.minimum(ease(f[:m] / 3), 1 - ease((f[:m] - to + 3) / 3)); first = ease(f[:m] / 3); last = ease((f[:m] - to + 3) / 3)
         for k in ('L_UpperArm', 'L_Forearm', 'L_Hand', 'L_Shoulder'): x = BM.mix((B[k][0][:m], B[k][1][:m]), short[k], first); P[k] = P[k][0], np.concatenate([slerp(x[1], sword[k][1][:m], last), sword[k][1][m:]])
         g = ease((f - 1) / 4); P['L_WeaponHand'] = BM.mix(B['L_WeaponHand'], sword['L_WeaponHand'], g); start = B['R_WeaponHand']
-    clear(P, ids, BM); rest = P['R_WeaponHand']; keys = [list(k) for k in hit['cane']]
-    if start is not None: d = qrot(start[1][:1], np.array([[0, 0, 1.]]))[0]; keys[0][1] = keys[1][1] = np.degrees(np.arctan2(-d[0], -d[2]))
-    psi = keyed(keys, f); cane(P, bones, psi); a, b = hit['home']; P['R_WeaponHand'] = BM.mix(P['R_WeaponHand'], rest, ease((f - a) / (b - a)))
-    if start is not None: P['R_WeaponHand'] = BM.mix(start, P['R_WeaponHand'], ease(f / 4))
+    clear(P, ids, BM); rest = P['R_WeaponHand']; psi = keyed(hit['cane'], f) if 'cane' in hit else np.full(n, float(ICE))
+    cane(P, bones, psi); a, b = hit['home']; P['R_WeaponHand'] = BM.mix(P['R_WeaponHand'], rest, ease((f - a) / (b - a)))
+    if start is not None: P['R_WeaponHand'] = BM.mix(start, P['R_WeaponHand'], ease(f / 8))
     loose = np.clip(np.abs(np.gradient(psi)) / 30, 0, 1) * .5                                # while it spins it hangs on one finger, the others let it through
     for k in P:
         if k[:2] == 'R_' and any(x in k for x in ('Middle', 'Ring', 'Pinky', 'Thumb')): P[k] = P[k][0], slerp(P[k][1], np.tile([0., 0, 0, 1], (n, 1)), loose)

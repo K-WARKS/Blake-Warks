@@ -21,6 +21,7 @@ MOT = 'natives/x64/animation/player/pl0200/motlist/'
 NERO = 'natives/x64/animation/player/pl0000/motlist/pl0000_rq.motlist.85'
 VERGIL = 'natives/x64/animation/player/pl0800/motlist/pl0800_%s.motlist.85'
 SCALE = 0.971                                        # V's leg length / Vergil's
+SCUDO_SCALE = 0.713                                  # V's / the Scudo Angelo's: 0.89 m and 1.25 m. With Vergil's he floated 25 cm over the ground (K saw it)
 GRIP = 17                                            # the frame of V's cane attack whose grip is used
 # req: V's request sets with spheres along the cane, from his powered-up taunt: 80 and 81 (its first two hits), 85 (around the hand)
 # ready, go: next attack pressed, started; all: everything else, walking too. Hit one has Vergil's times. Hit two ends the chain with the downtime
@@ -106,10 +107,14 @@ CANE = [dict(HITS[0], id=13, name='UBW_Mirage_Cane_1'), dict(HITS[1], id=14, nam
 # slow: from this frame on the motion runs out instead of stopping dead at its end, where the next one would begin. then: where he has finished, the rest comes from one of ours, whose pose is the nearest (kit tails.py): from frame a on, that one's
 # frame b, over so many frames; so he puts the blade away as ever. The windows are frames of the motions, which src/mirage_edge.lua plays 1.2 to 2 times as fast (pace): blow to blow as in Nero's combo with the pause (kit tempo.py).
 SCUDO = 'natives/x64/animation/enemy/em0600/motlist/em0600_attack.motlist.85'
-GROUND = [dict(id=15, src=105, name='UBW_Mirage_Black_A_1', ready=27, go=46, jump=(25, 38), all=62, turn=22, spin=10.0, spin2=6.0, voice=12, slow=46, then=(46, 10, 88, 24), draw=(2, 9), rest=((54, 82), (60, 94))),
-          dict(id=16, src=106, name='UBW_Mirage_Black_A_2', ready=22, go=34, jump=(21, 31), all=48, turn=16, spin=10.0, spin2=6.0, slow=34, then=(34, 10, 94, 24), rest=((42, 68), (48, 80))),
-          dict(id=17, src=107, name='UBW_Mirage_Black_A_3', ready=14, go=31, jump=(13, 26), all=46, turn=10, spin=10.0, spin2=6.0, voice=4, slow=31, then=(31, 10, 92, 24), rest=((39, 65), (45, 77))),
-          dict(id=44, src=108, name='UBW_Mirage_Black_A_4', ready=60, go=74, jump=(45, 60), all=84, turn=42, spin=10.0, spin2=6.0, slow=64, then=(70, 10, 100, 18), rest=((80, 104), (86, 118)), shake=((46, 48, 1), (47, 49, 6)))]
+# time: (frame of ours, frame of the Scudo's), then one to one. As the other players' swings go (kit shape.py): quickly into the wind-up, a moment still, 110 to 160 m/s through the enemy in 4 to 6 frames, and still again until the
+# next one. The Scudo never stops and is never fast: heavy for his size, floating for V's (K: loose, too smoothed-out). His last blow has the wind-up over the head and the end of the lunge held, before the blade goes on up to the shoulder.
+# drive: from, to, how much farther he goes in the blow (m): Nero and Dante slide into theirs, too.
+# slow, then, draw, rest and ROUND are the Scudo's frames, all others ours.
+GROUND = [dict(id=15, src=105, name='UBW_Mirage_Black_A_1', time=((0, 0), (6, 13), (10, 17), (17, 33.5), (26, 37.5)), drive=(10, 17, 0.30), ready=14, go=26, jump=(13, 24), all=50, turn=10, spin=20.0, spin2=6.0, voice=6, slow=46, then=(46, 10, 88, 24), draw=(2, 9), rest=((54, 82), (60, 94))),
+          dict(id=16, src=106, name='UBW_Mirage_Black_A_2', time=((0, 0), (3, 4.5), (7, 7), (11, 15), (13, 19), (18, 27.5), (27, 30)), drive=(10, 17, 0.25), ready=15, go=27, jump=(14, 25), all=45, turn=9, spin=20.0, spin2=6.0, slow=34, then=(34, 10, 94, 24), rest=((42, 68), (48, 80))),
+          dict(id=17, src=107, name='UBW_Mirage_Black_A_3', time=((0, 0), (4, 6), (7, 8), (13, 21), (23, 24)), drive=(6, 12, 0.30), ready=10, go=22, jump=(9, 20), all=45, turn=6, spin=20.0, spin2=6.0, voice=2, slow=31, then=(31, 10, 92, 24), rest=((39, 65), (45, 77))),
+          dict(id=44, src=108, name='UBW_Mirage_Black_A_4', time=((0, 0), (19, 31), (28, 39.5), (34, 52), (55, 54)), drive=(27, 34, 0.50), ready=40, go=56, jump=(32, 46), all=85, turn=26, spin=15.0, spin2=6.0, slow=64, then=(70, 10, 100, 18), rest=((80, 104), (86, 118)), shake=((31, 35, 2), (31, 35, 4)))]
 
 # Putting the blade away with the arm alone, for when V walks out of a swing: the rest of that swing, only the left arm. So the arm goes on
 # without a break. Vergil's own motion for it (3010) starts with a flourish, and the way there went through V's body. The base is V's
@@ -158,7 +163,7 @@ def calm(q, width=2.0):
     k = np.exp(-np.arange(-6, 7) ** 2 / (2 * width ** 2)); out = np.stack([np.convolve(np.pad(q[:, c], 6, mode='edge'), k / k.sum(), 'valid') for c in range(4)], 1)
     return out / np.linalg.norm(out, axis=1)[:, None]
 
-def swing(hit, ids, gids):
+def swing(hit, ids, gids, scale=SCALE):
     """a Mirage Edge move: Vergil's whole body mirrored, blade in V's left hand, cane in his right, changing places where Vergil changes hands"""
     src = gids[hit['src']]; n = hit.get('hold', hit.get('last', int(src.frames))) + 1
     if 'hold' not in hit and hit['back'] != NEVER: n = max(n, hit['back'][1] + 1)
@@ -171,12 +176,12 @@ def swing(hit, ids, gids):
     out = {}
     for joint in ids[5000].bones:
         name = joint['name']; m = other(name); it, iq = rep(idle.get(name, cut[name]))
-        if name == 'root': out[name] = ((G[name][0] - G[name][0][0]) * [-SCALE, 0, SCALE], np.tile([0., 0, 0, 1], (n, 1))); continue
+        if name == 'root': out[name] = ((G[name][0] - G[name][0][0]) * [-scale, 0, scale], np.tile([0., 0, 0, 1], (n, 1))); continue
         if name in ('L_WeaponHand', 'R_WeaponHand'): continue
         if finger(name):                                     # the hand with the cane has V's grip, the other one Vergil's hand
             grip = rep(cut[name] if name[0] == 'R' else flip(cut[m])); blade = (it, G[m][1] * [1, -1, -1, 1])
             t, q = mix(grip, blade, other_hand if name[0] == 'R' else 1 - other_hand); t = it
-        elif m in G: q = G[m][1] * [1, -1, -1, 1]; t = G[m][0] * [-SCALE, SCALE, SCALE] if name == 'Hip' else it
+        elif m in G: q = G[m][1] * [1, -1, -1, 1]; t = G[m][0] * [-scale, scale, scale] if name == 'Hip' else it
         else: t, q = it, iq
         out[name] = (it * (1 - w)[:, None] + t * w[:, None], slerp(iq, q, w))
     full = {**out, 'L_WeaponHand': rep(idle['L_WeaponHand']), 'R_WeaponHand': rep(idle['R_WeaponHand'])}; W = world(ids[5000].bones, full)
@@ -211,10 +216,14 @@ def turned(a, b):
     """the shortest turn from direction a to b, for every frame"""
     a, b = (v / np.linalg.norm(v, axis=1)[:, None] for v in (a, b)); q = np.concatenate([np.cross(a, b), 1 + (a * b).sum(1)[:, None]], 1); return q / np.linalg.norm(q, axis=1)[:, None]
 LONG = np.array([0., 0, 1])                             # the cane lies along z of its joint
+def planted(P, ids, at, src):
+    """the lower toe as high over the ground as in the motion it comes from: the proportions of thigh, shin and foot aren't the same. But never in the air: he hops into his last blow, and with the wind-up held V would hang there"""
+    low = lambda W: np.minimum(W['L_Toe'][0][:, 1], W['R_Toe'][0][:, 1]); t, q = P['Hip']
+    P['Hip'] = t - np.outer(low(world(ids[5000].bones, P)) - np.minimum(low(world(src.bones, local(src, at))), 0.035), [0, 1, 0]), q; return P
 def black(hit, ids, gids, sids):
     """a swing of the Scudo's, then the end of one of ours"""
     at, whose, there, over = hit['then']; tail = swing(next(h for h in SWINGS if h['id'] == whose), ids, gids); n = at + len(tail['Hip'][0]) - there; fr = np.arange(n, dtype=float)
-    P = swing(dict(hit, start=0, back=NEVER, last=n - 1), ids, sids); g = np.maximum(fr - at + there, there).astype(int); w = smooth((fr - at) / over)
+    P = planted(swing(dict(hit, start=0, back=NEVER, last=n - 1), ids, sids, SCUDO_SCALE), ids, np.minimum(fr, sids[hit['src']].frames), sids[hit['src']]); g = np.maximum(fr - at + there, there).astype(int); w = smooth((fr - at) / over)
     out = {k: mix(P[k], (tail[k][0][g], tail[k][1][g]), w) for k in P if k != 'root'}; step = lambda z: np.diff(z, axis=0, prepend=z[:1])
     out['root'] = np.cumsum(step(P['root'][0]) * (1 - w)[:, None] + step(tail['root'][0][g]) * w[:, None], axis=0), np.tile([0., 0, 0, 1], (n, 1)); return out
 
@@ -233,7 +242,14 @@ def rounded(P, ids, keys):
 def made(hit, ids, gids, sids):
     P = black(hit, ids, gids, sids) if hit in GROUND else swing(hit, ids, gids)
     if 'draw' in hit: a, b = hit['draw']; fr = np.arange(len(P['Hip'][0]), dtype=float); drawn(P, ids, gids, 1 - smooth((fr - a) / (b - a)), np.maximum(1 - smooth((fr - a) / 2), 0) * (fr < 20))
-    P = settled(P, ids, hit['rest']) if 'rest' in hit else P; return rounded(P, ids, ROUND[hit['id']]) if hit['id'] in ROUND else P
+    P = settled(P, ids, hit['rest']) if 'rest' in hit else P; P = rounded(P, ids, ROUND[hit['id']]) if hit['id'] in ROUND else P; return timed(P, hit) if 'time' in hit else P
+def when(hit, n):
+    """which frame of the Scudo's (and what follows it) is seen at each of ours"""
+    t, x = (list(v) for v in zip(*hit['time'])); a, b = t[-1], x[-1]; g = np.arange(int(np.ceil(n - 1 - b)) + a + 1.0); curve = PchipInterpolator(t + [a + 8, a + 16, a + 24], x + [b + 8, b + 16, b + 24])
+    return np.clip(np.where(g < a + 16, curve(np.minimum(g, a + 24)), g - a + b), 0, n - 1)
+def timed(P, hit):
+    n = len(P['Hip'][0]); at = when(hit, n); i = np.minimum(at.astype(int), n - 2); w = at - i; out = {k: mix((t[i], q[i]), (t[i + 1], q[i + 1]), w) for k, (t, q) in P.items()}
+    a, b, far = hit['drive']; g = np.arange(len(at), dtype=float); t, q = out['root']; out['root'] = t + np.outer(far * smooth((g - a) / (b - a)), [0, 0, 1]), q; return out
 def settled(P, ids, rest):
     """V comes to his own rest, while only the blade's arm is still busy: Vergil's has the cane hanging by his thigh and his neck straight, and V went there first and from there to his own with a jerk (K).
     rest: the frames in which the cane's arm and the neck, and then the rest of him, go over to his idle"""

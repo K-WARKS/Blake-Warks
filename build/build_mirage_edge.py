@@ -14,7 +14,7 @@ NERO, NERO_SETS, NERO_DAMAGE = 'Collision/CharacterCollider/Player/pl0000.rcol',
 # Combo A's blade (K, 2026-12-30): weapon and the boxes before him, for each swing: damage, HitMarkAngle, AttackDir of the boxes (the weapon's comes of its way). Swing 1 comes down to his left, 2 goes up to his right, 3 up to his left, 4 down to his right and throws away (DamageTypeBlown 4, as Nero's last).
 # How much (kit combodps.py; one enemy, everything as early as it goes, no hit stop; a second): with the two hits of the cane 90, as Combo B. V's own cane bouncing off 56, his cane combo 78; Vergil's Mirage Edge 66, 87, 104 by concentration, Dante's Rebellion B 111, Vergil's Yamato B 115, Nero's combo with the pause 121,
 # his Combo A 133, Dante's Rebellion A 171, Yamato A 191. DT as before, 0.58 for each point.
-SWUNG, GIVES = {(32, 33): (30.0, 3, 6), (34, 35): (30.0, 6, 2), (30, 31): (34.0, 5, 8), (36, 37): (63.0, 8, 4)}, 0.58
+SWUNG, GIVES = {(32, 33): (30.0, 3, 6), (34, 35): (30.0, 6, 2), (30, 31): (34.0, 5, 8), (36, 37): (81.0, 8, 4)}, 0.58
 NERO_FULL, SPHERE = {65: 112, 66: 113, 67: 114}, 0x50      # normal: Exceed; where a shape's place and radius are
 NERO_FX = ['VFX/EffectEditer/EFD_Player/EFD_pl0000/efd_03_pl0000_000_00.efx', 'VFX/EffectEditer/EFD_Player/EFD_Weapon/EFD_wp00_001/efd_wp00_001_004_00.efx']
 RCOL = 'Collision/CharacterCollider/Player/pl0800.rcol'

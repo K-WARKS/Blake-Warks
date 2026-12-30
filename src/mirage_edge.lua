@@ -53,12 +53,12 @@ local SWINGS = {
 -- the motion, with the numbers of src/cane_combo.lua. The blade stays on the back, or goes there from the hand, on the way that the motion's joint makes.
 SWINGS[13] = { cane = 1, next = 14, till = 83, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
 SWINGS[14] = { cane = 2, next = 15, till = 53, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
--- pace: fast between the blows and 1.2 through them, so that they fall as in Nero's combo with the pause: 24, 21, 34 frames from one to the next (kit tempo.py). go: from when on the next one comes; pressed later the pose is farther off, so the blend is longer.
+-- When he holds and when he strikes is in the motions (GROUND, time); the blows fall 26, 22 and 43 frames apart. go: from when on the next one comes; pressed later the pose is farther off, so the blend is longer.
 -- nero: the hits are sets of his collider file, with damage of their own (build/build_mirage_edge.py, SWUNG)
-SWINGS[15] = { nero = 1, black = true, next = 16, go = 46, till = 62, pace = { { 0, 1.74 }, { 22, 1.2 }, { 29, 1.93 }, { 46, 1.0 } }, hand = 2, back = 77, all = 62, stop = 92, trail = { { 17, 37 } }, hits = { { 25, 30, 32 }, { 26, 30, 33 } }, sounds = { { 17, SND.low }, { 60, SND.back } } }
-SWINGS[16] = { nero = 1, black = true, next = 17, go = 34, till = 50, pace = { { 0, 1.93 }, { 18, 1.2 }, { 25, 1.32 }, { 34, 1.0 } }, hand = 0, back = 59, all = 48, stop = 74, trail = { { 13, 31 } }, hits = { { 21, 26, 34 }, { 22, 26, 35 } }, sounds = { { 14, SND.low2 }, { 43, SND.back } } }
-SWINGS[17] = { nero = 1, black = true, next = 44, go = 31, till = 47, pace = { { 0, 1.32 }, { 10, 1.2 }, { 17, 2.02 }, { 31, 1.0 } }, hand = 0, back = 58, all = 46, stop = 73, trail = { { 7, 24 } }, hits = { { 13, 18, 30 }, { 14, 18, 31 } }, sounds = { { 7, SND.low }, { 41, SND.back } } }
-SWINGS[44] = { nero = 1, black = true, next = 13, voice = { 34, 1415886990 }, pace = { { 0, 2.02 }, { 42, 1.2 }, { 49, 1.15 }, { 64, 1.0 } }, hand = 0, back = 89, all = 84, stop = 104, trail = { { 40, 62 } }, hits = { { 45, 50, 36 }, { 46, 50, 37 } }, sounds = { { 25, SND.high }, { 72, SND.back } } }
+SWINGS[15] = { nero = 1, black = true, next = 16, go = 26, till = 50, pace = { { 0, 1.0 } }, hand = 1, back = 65, all = 50, stop = 80, trail = { { 9, 19 } }, hits = { { 13, 17, 32 }, { 14, 17, 33 } }, sounds = { { 8, SND.low }, { 48, SND.back } } }
+SWINGS[16] = { nero = 1, black = true, next = 17, go = 27, till = 47, pace = { { 0, 1.0 } }, hand = 0, back = 56, all = 45, stop = 71, trail = { { 10, 19 } }, hits = { { 14, 18, 34 }, { 15, 18, 35 } }, sounds = { { 9, SND.low2 }, { 40, SND.back } } }
+SWINGS[17] = { nero = 1, black = true, next = 44, go = 22, till = 46, pace = { { 0, 1.0 } }, hand = 0, back = 57, all = 45, stop = 72, trail = { { 6, 14 } }, hits = { { 9, 13, 30 }, { 10, 13, 31 } }, sounds = { { 4, SND.low }, { 40, SND.back } } }
+SWINGS[44] = { nero = 1, black = true, next = 13, voice = { 22, 1415886990 }, pace = { { 0, 1.0 } }, hand = 0, back = 90, all = 85, stop = 105, trail = { { 28, 37 } }, hits = { { 30, 35, 36 }, { 31, 35, 37 } }, sounds = { { 21, SND.high }, { 73, SND.back } } }
 -- The second hit of the cane ends with the free hand at the hilt; 15 and 10 begin there, and the blade is on the back until the hand has it (hand).
 local PAUSE = 34                                         -- frames of the second hit of the cane, from which on it is Combo B: 27 after the strike, as in Mirage Edge's own pause; Nero's are 24 and 28 after it, the Yamato's 32 (K: felt too long)
 -- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
@@ -193,7 +193,7 @@ local LOOKS = { { 5, "UBW_colou5", { 0.133, 0.036, 0.514 }, { 0.42, 0.3, 1.0 } }
 local CUSTOM = 4
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last", "bright", "blend", "x", "y", "z" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last", "bright", "blend", "x", "y", "z", "gleam" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
 if type(tune.enabled) ~= "boolean" then tune.enabled = true end
 local INTO = 6.0                                         -- frames into the first swing
 
@@ -293,7 +293,7 @@ local function addEffects()                              -- Vergil's attack moti
     for _, e in ipairs(WAVES) do add(blade.body, PLAIN, e.id, e.path, e) end
     for _, e in pairs(NERO.fx) do add(blade.body, PLAIN, e.id, string.format("VFX/EffectEditer/EFD_Player/%s/%s.efx", blade.look[2], e.file), e) end
     grey(COME, "pl0200_600_00", true)
-    add(blade.body, PLAIN, NERO.GLEAMS[1].id, NERO.GLEAMS[1].path, { at = { 0.0, 0.0, 0.0 } }); add(blade.oem, PLAIN, NERO.GLEAMS[2].id, NERO.GLEAMS[2].path, { at = { 0.0, 0.0, 0.0 } })
+    add(blade.body, PLAIN, NERO.GLEAM.id, NERO.GLEAM.path, { at = { 0.0, 0.0, 0.0 } })
 end
 local running = {}                                       -- some of them loop: told to end after a while
 local function onV(id, life, rgb) local c = request(blade.body, blade.vgo, id, rgb); running[#running + 1] = { c, time + life }; return c end
@@ -301,15 +301,15 @@ local function sound(id, own)                            -- own: from V's contai
     local wc = component(own and blade.vgo or blade.go, "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32)", id) else error("no sound container") end
 end
 local function full(v) return v:call("get_devilTriggerGauge") >= v:call("get_maxDevilTriggerGauge") - 1.0 end
--- The flash that says "the pause is over, press now", as at Nightmare's eye and on the Proto Angelo's sword (K, 2026-12-30): at the hilt, where a pause leads somewhere else: Combo B, and Roulette Spin if he may. Two of the game's to pick from: the Proto Angelo's glint for his command to the Scudos, whose layers
--- hang on L_WeaponHand by themselves, V's joint for the blade, on his back too; and Vergil's "Just Judgement Cut, ready", which hangs on the root of who has it: the blade. The sound is that of Nightmare's eye, at V's place; it swells, so it begins sooner
-NERO.GLEAMS = { { id = 965, path = "VFX/EffectEditer/EFD_Enemy/EFD_em0601/efd_03_em0601_001_00.efx" }, { id = 966, path = "VFX/EffectEditer/EFD_Player/EFD_pl0800/efd_03_pl0800_003_20.efx" }, sound = 0xE2E66129, ahead = 4 }
-tune.gleam, tune.tempo = tune.gleam or 1, tune.tempo or 1.0
+-- The flash that says "the pause is over, press now", as at Nightmare's eye and on the Proto Angelo's sword (K, 2026-12-30): at the hilt, where a pause leads somewhere else: Combo B, and Roulette Spin if he may. It is the Proto Angelo's glint without what fills the screen, and its sound,
+-- which Nightmare's bank has now (build/build_gleam.py). Its layers hang on L_WeaponHand by themselves, V's joint for the blade, on his back too.
+NERO.GLEAM = { id = 965, path = "VFX/EffectEditer/EFD_Player/UBW_Gleam/efd_03_ubw_gleam.efx", sound = 3796313100 }
+if type(tune.signal) ~= "boolean" then tune.signal = true end; tune.tempo = tune.tempo or 1.0
 function NERO.gleam(v, id, from, f)
-    local at = id == 14 and PAUSE or id == NERO.second and NERO.pause; if not at or f < at - NERO.GLEAMS.ahead or from >= at then return end
+    local at = id == 14 and PAUSE or id == NERO.second and NERO.pause; if not at or f < at or from >= at or not tune.signal then return end
     if id == 14 then if not shared.skill("comboB") then return end elseif not shared.skill("roulette") or NERO.spun or not full(v) then return end
-    if from < at - NERO.GLEAMS.ahead then guarded("its sound", function() local n = v:call("get_nightmare"); local wc = n and component(n:call("get_GameObject"), "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32, via.vec3)", NERO.GLEAMS.sound, v:call("get_position")) end end) end
-    if f >= at then local g = NERO.GLEAMS[tune.gleam]; if tune.gleam == 1 then guarded("gleam", onV, g.id, 2.0) else guarded("gleam", request, blade.oem, blade.go, g.id, blade.hue and blade.glow.EmissiveColor_High) end end
+    guarded("gleam", onV, NERO.GLEAM.id, 2.0)
+    guarded("its sound", function() local n = v:call("get_nightmare"); local wc = n and component(n:call("get_GameObject"), "via.wwise.WwiseContainer"); if wc then wc:call("trigger(System.UInt32, via.vec3)", NERO.GLEAM.sound, v:call("get_position")) end end)
 end
 local function trail(on)
     if not blade then return end
@@ -979,7 +979,7 @@ return function()                                        -- the menu
     local c, x = imgui.checkbox("Vorpal Blade on (Change Weapon draws it with three bars of DT)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.slider_float("Combo A: pace", tune.tempo, 0.7, 1.4, "%.2f"); if c then tune.tempo = x; changed = true end
-    c, x = imgui.combo("Flash when a pause is over", tune.gleam, { "The Proto Angelo's glint", "Vergil's 'ready'" }); if c then tune.gleam = x; changed = true end
+    c, x = imgui.checkbox("Flash when a pause is over", tune.signal); if c then tune.signal = x; changed = true end
     if changed then save() end
     imgui.text("For testing:")
     for _, name in ipairs({ "griffon", "shadow" }) do

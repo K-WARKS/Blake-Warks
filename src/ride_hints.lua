@@ -10,9 +10,9 @@ local HELD = 0x10                                        -- lock-on, PadInput
 local MORE, COST = "\r\nHold " .. LOCK .. " for additional attack options", "\r\nConsumes 1 stock of DT Gauge when performed"
 local PAGES = { ["app.Em0400"] = {                       -- after K's pattern, read by him
     free = { { "BEHEMOTH BONDAGE", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish it" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. "\r\nto the sides or back" } },
-    lock = { { "SPECIAL ATTACK", STICK .. " forward + " .. CANE .. ": Pounce" }, { "RAMPAGE", STICK .. " full circle + " .. CANE .. COST } },
-}, ["app.Em0103"] = {                                    -- hers go the same way with and without lock-on (K): it only turns the page
-    free = { { "EMPUSA QUEEN DETHRONED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish her" .. MORE }, { "ATTACK", CANE .. " to attack, also with " .. STICK .. " to the sides\r\nHold " .. BOOK .. " to grab and devour a demon" } },
+    lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Pounce\r\n" .. STICK .. " back + " .. CANE .. ": Backblast" }, { "RAMPAGE", STICK .. " full circle + " .. CANE .. COST } },
+}, ["app.Em0103"] = {                                    -- since v0.64.0 hers need lock-on, too (K); so the sides are named with it
+    free = { { "EMPUSA QUEEN DETHRONED", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish her" .. MORE }, { "ATTACK", CANE .. " to attack, with " .. LOCK .. " also to the sides\r\nHold " .. BOOK .. " to grab and devour a demon" } },
     lock = { { "SPECIAL ATTACKS", STICK .. " forward + " .. CANE .. ": Queen's Leap\r\n" .. STICK .. " back + " .. CANE .. ": Inverse Impale" }, { "ROYAL RUSHDOWN", STICK .. " back to forward + " .. CANE .. ", hold to extend" .. COST } },
 }, ["app.Em0601"] = {                                    -- names and texts: K, 2026-12-29
     free = { { "PROTO ANGELO BROKEN", "Steer with " .. STICK .. ", press " .. JUMP .. " to finish him" .. MORE }, { "ATTACK", "Press " .. CANE .. " to attack and perform combos\r\nHold " .. BOOK .. " to guard and counter" } },

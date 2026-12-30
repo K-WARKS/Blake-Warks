@@ -27,6 +27,10 @@ local ACTS = {
     left      = { 20, 114, speed = 1.2, free = 108.0, next = "rush", goes = true, fast = true, held = true },
     stop      = { 20, 115, speed = 1.2, free = 45.0, next = "idle" },
     crash     = { 20, 103, free = 70.0, next = "idle" },
+    -- lock-on held, the stick away from the one it is on: it backs off and keeps its eyes on him (K: it turned round), by its own run backwards, a little faster (3.1 m/s to 2.4)
+    recoil    = { 1, 60, speed = 1.3, faces = 2.0, free = 0.0, next = "backing", backs = true },
+    backing   = { 1, 61, speed = 1.3, faces = 2.0, free = 0.0, loops = true, backs = true },
+    rest      = { 1, 62, speed = 1.2, free = 0.0, next = "idle" },
     -- `aims`: until then it turns to the target, as the others do (K, of the Queen: she didn't, and hit nothing); without one, to where the stick points
     tongues   = { 20, 10, aims = 86.0, most = 1.2, free = 130.0, again = 196.0, next = "idle", hits = true },
     sweepR    = { 20, 20, free = 115.0, again = 140.0, next = "idle", hits = true },
@@ -44,7 +48,8 @@ local SHORT = { { 0, 1.7 }, { 39, 0.7 }, { 47, 1.25 }, { 74, 1.0 } }
 local SLAM = { { 0, 1.0 }, { 8, 1.3 }, { 27, 0.35 }, { 29, 1.15 }, { 46, 1.1 } }
 local COUNTER = { { 0, 0.8 }, { 21, 0.9 }, { 76, 1.0 }, { 120, 1.1 } }
 -- The Empusa Queen. Her motions strike demons as they are: each asks for two hits, and the second is Capcom's "against EM" (22, 27, 32, 47, 49, 62: 180, both claws 280)
-local QUEEN = { lasts = 7.0, fury = 1.2, buffer = 45.0, smooth = true, walls = true, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
+-- `locks`: her attacks with a direction need lock-on held (K, 2026-12-30; until v0.63.0 they went with and without), `sides`: she has some to the sides, too, and in all she does the direction is that to or from the one locked on to
+local QUEEN = { locks = true, sides = true, lasts = 7.0, fury = 1.2, buffer = 45.0, smooth = true, walls = true, name = "app.Em0103", state = "Checkmate.FinishDedicated.Em0103", id = 6, sits = 1.5, ahead = -0.5, away = 14.0, down = 18.0, bow = { 0, 155 }, weak = { 2, 700 }, acts = {
     idle      = { 2, 700, free = 0.0, loops = true, blend = 18.0 },                    -- as she is when she is weakened (stun_loop): she sways and stumbles (K)
     rise      = { 0, 155, speed = 1.6, free = 55.0, settles = 55.0, next = "idle" },                   -- out of the bow in which V gets on (orb_absorb: her head goes down to the ground)
     walk      = { 1, 10, turns = 2.0, free = 0.0, next = "run", goes = true, starts = true },
@@ -95,7 +100,7 @@ local QUEEN = { lasts = 7.0, fury = 1.2, buffer = 45.0, smooth = true, walls = t
 }
 -- Whoever her bite kills makes her a fifth faster (K, 2026-12-30). It is the game's own: her crunching attack on a player powers her up (`isZakuZakuPowerUp`, Em0103CatchPowerUpCheck), with the glow and the aura, for 60 s (75 on the hard ones); a further kill begins them anew. Of what the game adds to it only the pace is left, `fury`, set by us like the Proto Angelo's
 function QUEEN.rouse(e) e:call("setPowerUpStart"); e:call("setPowerUpEmissive") end
-local BEAST = { name = "app.Em0400", acts = ACTS, lasts = 6.5, buffer = 45.0, smooth = true, walls = true }      -- `buffer`, `smooth`: as the Proto Angelo; `walls`: a wall comes before the wait for a blend
+local BEAST = { backs = 4.6, name = "app.Em0400", acts = ACTS, lasts = 6.5, buffer = 45.0, smooth = true, walls = true }      -- `buffer`, `smooth`: as the Proto Angelo; `walls`: a wall comes before the wait for a blend
 local KINDS = { [BEAST.name] = BEAST, [QUEEN.name] = QUEEN }; for n, k in pairs(shared.mounts or {}) do KINDS[n] = k end      -- the others have files of their own (src/ride_angelo.lua)
 -- its way in the pounce (20/40), every 4 frames from 66: up, ahead. It is moved along it, and on down with the same slope, until there is ground
 local FLIGHT, FLIES = { { 0.0, 0.29 }, { 0.87, 0.85 }, { 2.61, 2.2 }, { 3.91, 3.53 }, { 4.94, 4.83 }, { 5.66, 6.09 }, { 6.0, 7.35 }, { 5.94, 8.56 }, { 5.49, 9.65 }, { 4.81, 10.62 }, { 3.88, 11.46 }, { 2.68, 12.16 }, { 1.47, 12.81 }, { 0.3, 13.43 } }, 66.0
@@ -167,9 +172,11 @@ local changed, file, group = {}, {}, nil                -- group: the last beast
 local function write(u, k, x) changed[#changed + 1] = { u, k, num(u:get_field(k)) }; u:set_field(k, x) end
 local function weaken() for i = #changed, 1, -1 do local c = changed[i]; pcall(c[1].set_field, c[1], c[2], c[3]) end; changed = {} end
 -- All its hits on demons throw them away (DamageTypeBlown 4), as the Queen's did (K: nothing could follow): the first lash threw them out of the second, the first blow of the rampage out of the other eight. So these two only stagger (-1), but for the end of the rampage, from RAGES of the motion on; the side attack, the backwards charge and the pounce throw as before
-local RAGES = 395.0
-local function lash(u) write(u, "DamageValue", WORTH.tongues); write(u, "HitDisableTime", REST.tongues); write(u, "DamageTypeBlown", -1); ride.lashes[#ride.lashes + 1] = u end
-local function wild(u) write(u, "DamageValue", WORTH.rage); write(u, "DamageTypeBlown", -1); ride.wild = ride.wild or {}; ride.wild[#ride.wild + 1] = u end
+-- And they draw them in: a stagger carries a demon 1 to 2.6 m, away from it, out of the reach of the second lash (7.3 m) and of most of the rampage (K: "pushed around in a way that may put them out of range"; kit lashreach.py: 2 to 3 of 8 blows went home, now 5 to 6). The game has that itself:
+-- HitBackDir 6, ToAtkOwner; the stagger looks the same, but its way is turned round (DamageStand.start, isDamageTransXZInverse). 0: away, as before
+local RAGES = { from = 395.0, draws = 6 }
+local function lash(u) write(u, "DamageValue", WORTH.tongues); write(u, "HitDisableTime", REST.tongues); write(u, "DamageTypeBlown", -1); write(u, "HitBackDir", RAGES.draws); ride.lashes[#ride.lashes + 1] = u end
+local function wild(u) write(u, "DamageValue", WORTH.rage); write(u, "DamageTypeBlown", -1); write(u, "HitBackDir", RAGES.draws); ride.wild = ride.wild or {}; ride.wild[#ride.wild + 1] = u end
 local function rear(u) write(u, "DamageValue", WORTH.back); write(u, "HitDisableTime", REST.back) end
 -- Her chewing, SND_MOT_EM0103_VO_EAT_BITE: her motion has it once in three bites. The bite's hit stays without a sound of its own (K, of three of the game's: "all pretty horrible"). It is soft (-17 dB, her cries -8), and her sounds fade to nothing at 50 m, about 6 dB at the 14 m of the camera.
 -- So it sounds from just before the camera, in her direction, and several of its four recordings at once: her voices are limited to one at a time per object, but the engine makes an object of its own for each trigger with a place. Eight by K's ear
@@ -264,7 +271,7 @@ local function set(name, lerp)
         local was = ACTS[ride.act]; if name ~= ride.act and was.again and ride.f < was.again then ride.did = { ride.act, ride.t + 15.0 } end
         if not ride.k.rouse and a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
         local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
-        if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]); u:set_field("DamageTypeBlown", kind == "tongues" and -1 or 4) end end
+        if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]); u:set_field("DamageTypeBlown", kind == "tongues" and -1 or 4); u:set_field("HitBackDir", kind == "tongues" and RAGES.draws or 0) end end
         ride.act, ride.f, ride.rung, ride.since = name, fit and at - (a.from or 0.0) or 0.0, 0, ride.t; ride.from = y; if not a.flies then ride.air = nil end
     end
     if a.soft then lerp = math.max(lerp or 10.0, a.soft) end; if a.blend or ride.was then lerp = math.max(lerp or 10.0, a.blend or ride.was) end; ride.was = a.blend      -- her weakened pose is far from all others
@@ -294,21 +301,22 @@ local function input(v, dt)
     if ride.k.joint and new & 4 ~= 0 then                -- the button for jumping; on the Behemoth the state asks for it. With lock-on and a direction it is the dodge, as V's own (K): for those who can, to the sides and back
         local rel = wrap(way - yawOf(quat(ride.e:call("get_rotation")))); if ride.k.evades and on & LOCK ~= 0 and far >= 0.5 and math.abs(rel) > SIDE then ride.dodge = { math.abs(rel) > BEHIND and "B" or rel < 0.0 and "R" or "L", ride.t + BUFFER } else ride.leave = true end
     end
-    local base = yawOf(quat(ride.e:call("get_rotation"))); if ride.k.locks and on & LOCK ~= 0 and (ride.act == "windup" or ride.act == "rush") then local o, at = shared.lockTarget(v); if o and at then local p = ride.e:call("get_position"); base = math.deg(math.atan(at.x - p.x, at.z - p.z)) end end      -- in the dash with lock-on a direction is one towards or away from the one it is on, for there he looks where he runs (K, v0.55.0: "pressing and not getting it")
+    local base = yawOf(quat(ride.e:call("get_rotation"))); if ride.k.locks and on & LOCK ~= 0 and (ride.k.sides or ride.act == "windup" or ride.act == "rush") then local o, at = shared.lockTarget(v); if o and at then local p = ride.e:call("get_position"); base = math.deg(math.atan(at.x - p.x, at.z - p.z)) end end      -- in the dash with lock-on a direction is one towards or away from the one it is on, for there he looks where he runs (K, v0.55.0: "pressing and not getting it")
     if ride.k.joint and far >= 0.5 and math.abs(wrap(way - base)) > BEHIND and (not ride.k.locks or on & LOCK ~= 0) then ride.backed = ride.t end
     if new & CANE ~= 0 then
         local rel = far > 0.0 and wrap(way - base) or 0.0; local lock = on & LOCK ~= 0; local what
-        local front; if ride.k.locks and not lock then rel = 0.0 end; if ride.k.joint then front = far >= 0.5 and math.abs(rel) < SIDE else front = lock and far > 0.0 and (pad:call("isFrontInput", SIDE) == true or math.abs(rel) < SIDE) end; ride.strikes = false      -- hers go by where she looks, locked on or not (K)
-        if ride.k.locks and (not lock or math.abs(rel) > SIDE and math.abs(rel) <= BEHIND) then what = "strike"      -- to a side he has none of his own any more (K, v0.58.2: they "don't feel very deliberate")
+        local front; if ride.k.locks and not lock then rel = 0.0 end; if ride.k.joint then front = far >= 0.5 and math.abs(rel) < SIDE else front = lock and far > 0.0 and (pad:call("isFrontInput", SIDE) == true or math.abs(rel) < SIDE) end; ride.strikes = false
+        if ride.k.locks and (not lock or not ride.k.sides and math.abs(rel) > SIDE and math.abs(rel) <= BEHIND) then what = "strike"      -- to a side he has none of his own any more (K, v0.58.2: they "don't feel very deliberate")
         elseif ride.k.joint then what = front and (ride.t - (ride.backed or -99.0) < BACKFRONT and "charge" or "crouch") or math.abs(rel) > BEHIND and "back" or math.abs(rel) > SIDE and "counter" .. (rel < 0.0 and "R" or "L") or "strike"
         elseif lock and circled() then what = "rampage"; ride.turns = {}
         elseif front then what = "pounce"
         elseif math.abs(rel) > BEHIND then what = "back" elseif rel < -SIDE then what = "sweepR" elseif rel > SIDE then what = "sweepL" else what = "tongues" end
-        ride.press = { what, ride.k.buffer or BUFFER }; ride.tap = { ride.act, ride.f }; ride.strikes = what == "strike"
-    elseif ride.press and not (ride.press[1] == ride.act and ride.f >= (ACTS[ride.act].free - BUFFER)) then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
+        -- the same attack again: only a press in the last `buffer` before it may begin anew. It used to wait from the middle of the lashes on (61 of 196), so a second tap gave two more of them up to 2.2 s later (K, v0.63.0: "doubled lash inputs")
+        local now = ACTS[ride.act]; ride.press = not (what == ride.act and ride.f < (now.again or now.free) - (ride.k.buffer or BUFFER)) and { what, ride.k.buffer or BUFFER } or nil; ride.tap = { ride.act, ride.f }; ride.strikes = what == "strike"
+    elseif ride.press and ride.press[1] ~= ride.act then ride.press[2] = ride.press[2] - dt; if ride.press[2] <= 0.0 then ride.press = nil end end
 end
-local function wall(yaw)
-    local WALL = ride.k.wall or WALL; local p = ride.e:call("get_position"); local s, c = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)); if hits(p.x, p.y + CHEST, p.z, p.x + s * WALL, p.y + CHEST, p.z + c * WALL) then return true end
+local function wall(yaw, far)
+    local WALL = far or ride.k.wall or WALL; local p = ride.e:call("get_position"); local s, c = math.sin(math.rad(yaw)), math.cos(math.rad(yaw)); if hits(p.x, p.y + CHEST, p.z, p.x + s * WALL, p.y + CHEST, p.z + c * WALL) then return true end
     return not ACTS.fall and not hits(p.x + s * LEDGE, p.y + CHEST, p.z + c * LEDGE, p.x + s * LEDGE, p.y - DEEP, p.z + c * LEDGE)      -- one that can't fall keeps off the edge
 end
 local function edge(v)                                   -- it ran off one: it falls as at the end of its pounce
@@ -335,7 +343,8 @@ end
 local function aim(v, dt)                                -- before the motions; in an attack to the side: so that she ends up looking at it, whatever the motion turns
     local a = ACTS[ride.act]; local yaw = yawOf(quat(ride.e:call("get_rotation"))); local lock = (ride.old or 0) & LOCK ~= 0
     if a.aims then
-        if ride.f >= a.aims then return end; local y; if a.leaps then y = locked(v) elseif a.steers then y = locked(v) or ride.far > 0.0 and ride.way or target(v) else y = target(v, a.ahead) end; if not y and a.astray then y = ride.from + a.astray end; if not y then if ride.far <= 0.0 or a.side or a.ahead then return end; y = ride.way end      -- never with the stick back: she spun round, and then back was in front (K, v0.46.0)
+        local shy = ride.k.sides and ride.far > 0.0 and math.abs(wrap(ride.way - (ride.from or yaw))) > BEHIND      -- out of her steps back she strikes at whom she looks at, not behind her
+        if ride.f >= a.aims then return end; local y; if a.leaps then y = locked(v) elseif a.steers then y = locked(v) or ride.far > 0.0 and ride.way or target(v) else y = target(v, a.ahead or shy) end; if not y and a.astray then y = ride.from + a.astray end; if not y then if ride.far <= 0.0 or a.side or a.ahead or shy then return end; y = ride.way end      -- never with the stick back: she spun round, and then back was in front (K, v0.46.0)
         local off = wrap(y - yaw); if a.side then off = wrap(y - ride.from - a.side); if math.abs(off) > 120.0 and not a.astray then return end; ride.e:call("set_rotation", toQuat(yawed(yaw + off / a.aims * dt))); return end
         local most = (a.most or 4.0) * dt; ride.e:call("set_rotation", toQuat(yawed(yaw + math.max(-most, math.min(most, off)))))
     elseif lock and ride.far <= 0.0 and a.blend then
@@ -471,6 +480,13 @@ local function special(v, a, l, yaw, rel)
     return false
 end
 local helps = { set = set, wall = wall, plays = plays, target = target, wrap = wrap, has = function(bank, id) return ride.e:call("get_cachedMotion"):call("hasMotion(System.UInt32, System.UInt32)", bank, id) == true end }      -- for the demons with a file of their own
+-- What is to be heard while the Behemoth writhes (K: "a little loud and annoying"): V's cane grinding in its flesh, twice in each round of his pose, whatever it does; and its tongues, slapping about and tearing, while it thrashes where it is. All of it hangs on the game's motions, whose sounds no script gets to see: cut off as they begin
+helps.hushed = { cane = 3776275613, tongues = { 4029839408, 3393473839 } }      -- SND_MOT_PL0200_FINISH_STICK_BEHIMOS_BLOOD_GIRIGIRI; SND_MOT_EM0400_FT_RUN_TONG_L, _TONG_GORE_COM_R
+tune.writhes = tune.writhes or 3                         -- 1: the game's; 2: without the cane; 3: without both
+function helps.hush(v)
+    if tune.writhes >= 2 then comp(v, "via.wwise.WwiseContainer"):call("stopTriggered(System.UInt32, System.Single)", helps.hushed.cane, 0.02) end
+    if tune.writhes >= 3 and ride.act == "idle" then local wc = comp(ride.e, "via.wwise.WwiseContainer"); for _, id in ipairs(helps.hushed.tongues) do wc:call("stopTriggered(System.UInt32, System.Single)", id, 0.02) end end
+end
 function helps.inway(yaw, reach, wide)                   -- who is right before him, on his way: so far ahead at most, so far to a side
     local p, a = ride.e:call("get_position"), math.rad(yaw); local list = sdk.get_managed_singleton("app.EnemyManager"):call("getAliveEnemyList"); local best, near = nil, reach
     for i = 0, (list and list:call("get_Count") or 0) - 1 do
@@ -481,6 +497,14 @@ function helps.inway(yaw, reach, wide)                   -- who is right before 
     return best
 end
 function helps.face(to, most) local y = yawOf(quat(ride.e:call("get_rotation"))); most = most * (ride.dt or 1.0); ride.e:call("set_rotation", toQuat(yawed(y + math.max(-most, math.min(most, wrap(to - y)))))) end
+-- Backwards, for those who have it (`backs`: how far behind the root a wall stops it, its tail reaches 4.3 m). True: something new has begun; "on": the stick has nothing more to say
+function helps.backs(v, a, yaw, early)
+    if a.held then return false end; local to = (ride.old or 0) & LOCK ~= 0 and (locked(v) or yaw); local away = to and ride.far > 0.0 and math.abs(wrap(ride.way - to)) > (a.backs and 100.0 or 120.0)
+    if away and not wall(yaw + 180.0, ride.k.backs) then
+        if a.backs or early then return "on" end; set(a.fast and ride.act ~= "windup" and "stop" or "recoil", a.fast and 8.0 or 14.0); return true      -- out of the rush it brakes first
+    elseif a.backs and (away or ride.far <= 0.0 or wall(ride.way)) then if early then return "on" end; set(away and "idle" or "rest", away and 18.0 or 14.0); return true end      -- its way out of it takes it 1.7 m further: not against a wall
+    return away and "on" or false      -- its back to the wall: it stands
+end
 local function choose(v)                                 -- what comes next, once something may
     local a, l = ACTS[ride.act], layer(ride.e); local yaw = yawOf(quat(ride.e:call("get_rotation"))); local rel = ride.far > 0.0 and wrap(ride.way - yaw) or 0.0
     if ride.k.special then if ride.k.special(helps, ride, v, a, l, yaw, rel) then return end; a = ACTS[ride.act] elseif ride.k.joint and special(v, a, l, yaw, rel) then return end
@@ -499,10 +523,10 @@ local function choose(v)                                 -- what comes next, onc
         end
         local early = ride.k.smooth and ride.f < 0.7 * (ride.lerp or 0.0); if early and not ride.k.walls then a = {} end      -- the stick waits for a blend that is still going on: the game blends out of one motion only, and what was fading before it would be gone at once
         if a.goes and wall(yaw) and not (a.starts and ride.far > 0.0 and not wall(ride.way)) then set(a.fast and ride.act ~= "windup" and "crash" or "halt", 6.0); return end
-        if early then a = {} end; local want = ride.far <= 0.0 and "none" or ride.far >= FULL and "fast" or "slow"
+        local back = ride.k.backs and helps.backs(v, a, yaw, early); if back == true then return end; if early or back then a = {} end; local want = ride.far <= 0.0 and "none" or ride.far >= FULL and "fast" or "slow"
         if want == "none" then
             if a.goes then set(a.fast and ride.act ~= "windup" and "stop" or "halt", 12.0) end
-        elseif ride.act == "rush" and ACTS.right and math.abs(rel) > SHARP then set(rel < 0.0 and "right" or "left", 8.0); return
+        elseif ride.act == "rush" and ACTS.right and not back and math.abs(rel) > SHARP then set(rel < 0.0 and "right" or "left", 8.0); return
         elseif a[1] and not a.held and ride.f >= (a.walks or 0.0) and not wall(ride.way) then
             if want == "fast" and not a.fast then set("windup", 15.0); return elseif want == "slow" and (not a.goes or a.fast) then set(a.fast and "run" or "walk", 15.0); return end
         end
@@ -545,7 +569,7 @@ local function step(v)
         abide(l)
     elseif ride.ending then if n:sub(-7) ~= ".Normal" and plays(l, BANK, HIS) then l:call("set_Frame", l:call("get_EndFrame") - 1.0) end; return
     elseif not plays(l, BANK, HIS) then l:call("changeMotion", BANK, HIS, ride.his, 0.0, 2, 1) end      -- the state wants a swing for the stick to a side
-    if ride.bounced then guarded("bounce", helps.bounce, v) end
+    if ride.bounced then guarded("bounce", helps.bounce, v) end; if not k.joint then guarded("hush", helps.hush, v) end
     input(v, dt); if not edge(v) then choose(v) end; dt = dt * haste(); if k.joint or ACTS[ride.act].aims then aim(v, dt) end; ride.tempo = haste(); if k.haste or ride.fury ~= nil then ride.e:call("get_cachedMotion"):call("set_PlaySpeed", ride.tempo) end
     local rings = ACTS[ride.act].rings; if type(rings) == "function" then rings = rings() end; if rings and plays(layer(ride.e), ACTS[ride.act][1], ACTS[ride.act][2]) then      -- sounds of his own for a motion that isn't: the other demon's aren't loaded
         local f = layer(ride.e):call("get_Frame"); for i, x in ipairs(rings) do if f >= x[1] and (ride.rung or 0) < i then ride.rung = i; guarded("ring", function() local w = comp(x[3] and v or ride.e, "via.wwise.WwiseContainer"); if x[4] then w:call("seekTrigger(System.UInt32, System.Single)", x[2], x[4]) else w:call("trigger(System.UInt32)", x[2]) end end) end end      -- the third: from V's own list; the fourth: from so many ms on
@@ -753,7 +777,7 @@ local function after()
     if ride and not ride.ending then
         local dt = ride.dt or 0.0; if ACTS[ride.act].flies and dt > 0.0 then guarded("fly", ride.k.joint and vault or fly, dt * (ride.tempo or 1.0), v) end; if ride.prey then guarded("hold", hold, dt) end; if ACTS[ride.act].strides then guarded("stride", stride, v) else ride.strode = nil end; if ride.pin then guarded("up", function() local p = ride.pin; p.t = p.t + dt; if p.t <= TAKE.up + 2.0 then pin(ride, p.p, p.q) else ride.pin = nil; ride.e:call("set_position", Vector3f.new(p.p[1], p.p[2], p.p[3])); ride.e:call("set_rotation", toQuat(p.q)) end end) elseif ACTS[ride.act].flies then ride.stood = nil elseif not ACTS.fall then guarded("brink", brink) end
         if dt > 0.0 then guarded("ours", ours); local own = ride.k.strikes and ride.ours and ride.k.strikes[ride.act]; local at = own and layer(ride.e):call("get_Frame") or 0.0; for _, h in ipairs(own or {}) do if at >= h[1] and at <= h[2] then guarded("strike", strike, h[3], h[4]) end end
-            if ride.wild then local x = ride.act == "rampage" and ride.f >= RAGES and 4 or -1; if x ~= ride.throws then ride.throws = x; for _, u in ipairs(ride.wild) do u:set_field("DamageTypeBlown", x) end end end
+            if ride.wild then local x = ride.act == "rampage" and ride.f >= RAGES.from and 4 or -1; if x ~= ride.throws then ride.throws = x; for _, u in ipairs(ride.wild) do u:set_field("DamageTypeBlown", x); u:set_field("HitBackDir", x == 4 and 0 or RAGES.draws) end end end
             for _, h in ipairs(not ride.k.file and STRIKES[ride.act] or {}) do if ride.f >= h[1] and ride.f <= h[2] then guarded("strike", strike, h[3]) end end end
         guarded("seat", seat, v)
     elseif ride and ride.k.joint then guarded("seat", seat, v)
@@ -954,7 +978,7 @@ local function parried(info)                             -- the guard has taken 
 end
 -- V can be hurt, but nobody throws him off (K), and his own beast does him nothing
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
-    local st = thread.get_hook_storage(); st.none, st.blow = false, nil; local x = ride or mount or leave; if not x then return end
+    local st = thread.get_hook_storage(); st.none, st.blow, st.felt = false, nil, nil; local x = ride or mount or leave; if not x then return end
     if x.k.joint and sdk.to_int64(args[2]) == x.hc then     -- nobody else's hits do anything to the one he is on (K); his own finish does
         st.none = guarded("hers", function() if ride then if ACTS[ride.act].safe and not dodging() then parried(args[3]) end; return true end; local v = getV(); local from = sdk.to_managed_object(args[3]):call("get_AttackHitController"); return not (v and from and from:get_address() == v:call("get_cachedHitController"):get_address()) end) == true
         if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
@@ -967,6 +991,7 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
             for _, n in ipairs({ "shadow", "griffon", "nightmare" }) do                              -- nor does it hurt his familiars (K)
                 local f = v:call("get_" .. n); if f and f:call("get_cachedHitController"):get_address() == whom then return true end
             end
+            if ride.lashes then local ok, w = pcall(function() return sdk.to_managed_object(args[2]):get_field(b("cachedCharacter")) end); st.felt = ok and w or nil end      -- CHECK
             return
         end
         local di = sdk.to_managed_object(args[3]); local from = di:call("get_AttackHitController"); local own = from ~= nil and from:get_address() == ride.hc
@@ -976,6 +1001,8 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
     if st.none then return sdk.PreHookResult.SKIP_ORIGINAL end
 end, function(r)
     local st = thread.get_hook_storage(); if st.none then return sdk.to_ptr(0) end      -- false: as the game says of a hit that did not count
+    local w = st.felt; st.felt = nil; if w and ride and sdk.to_int64(r) & 1 == 1 then guarded("felt", function() local p, q = w:call("get_position"), ride.e:call("get_position"); local x, z = p.x - q.x, p.z - q.z      -- CHECK: does each blow draw them in
+        L("CHECK %s at %.0f hits %s (%s), %.1f m off, %.0f degrees", ride.act, ride.f, w:get_type_definition():get_full_name(), w:get_address() & 0xFFFF, math.sqrt(x * x + z * z), wrap(math.deg(math.atan(x, z)) - yawOf(quat(ride.e:call("get_rotation"))))) end) end
     local di = st.blow; st.blow = nil; if di and ride and sdk.to_int64(r) & 1 == 1 then guarded("batter", helps.batter, di) end
     return r
 end)
@@ -1005,5 +1032,6 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
+    local c, x = imgui.combo("Behemoth writhing", tune.writhes, { "As the game has it", "Without the cane's grinding", "Without the tongues, either" }); if c then tune.writhes = x; save() end
     imgui.tree_pop()
 end

@@ -39,8 +39,9 @@ local SKILLS = {
     { id = 918, key = "comboC", page = NIGHTMARE, behind = "cd565195-f05c-4471-982f-537327e5b869", sold = 18, price = 9000, name = "6eb341eb-5ec8-4ada-8724-4b4ad98af2df", "NIGHTMARE COMBO C",      -- Vergil's Beowulf Combo B; behind Nightmare Combo B, at its price (K)
       "A new combo for Nightmare, ending in a\r\nshoulder charge that knocks enemies back.", "During Promotion:\r\nOn the ground, press <ICON ACT_BtnR> (or Rook Lift),\r\nthen <ICON ACT_BtnR> once his eye flashes" },
     -- Demon capture (src/ride.lua); it takes the place of Vergil's last skill with Beowulf. Its clip is Promotion's for now. The texts are K's; every new demon gets a line of its own at the end. The game's longest have eight lines (Vergil's Devil Clone), ours seven: for more, the box must be made taller or the list wider
+    -- free: his from the start, for nothing (K, 2026-12-30: "built in"), but in Customize like what one has bought, so it can be switched off there
     -- before: the Gainers (K), Green, or White without it
-    { id = 919, key = "capture", page = ABILITIES, before = { ["288fc62f-751b-4a6a-8dce-8f37c8b55128"] = true, ["72bdda87-db55-45f1-98f0-82d72341804f"] = true }, sold = 26, price = 50000, name = "71bda40f-0b26-47ac-aefc-517fd72256d4", "CAPTURE",
+    { id = 919, key = "capture", page = ABILITIES, before = { ["288fc62f-751b-4a6a-8dce-8f37c8b55128"] = true, ["72bdda87-db55-45f1-98f0-82d72341804f"] = true }, sold = 26, price = 0, free = true, name = "71bda40f-0b26-47ac-aefc-517fd72256d4", "CAPTURE",
       "V bends a weakened demon to his will\r\nand takes control of it." .. DT .. "\r\n\r\nCapture works on:\r\nBehemoth\r\nEmpusa Queen\r\nProto Angelo", "Near a weakened demon, hold <ICON ACT_RT>\r\nand press <ICON ACT_BtnR>" },
 }
 -- Nero's, with his names and clips. He has Aerial Combo from the start: its entry for the shop is made from that of Roulette. needs: what must be owned before it is for sale, as Million Stab needs Stinger for Dante
@@ -90,8 +91,8 @@ local function page(list, category) return each(list, function(c) if c:get_field
 -- 1) what he has
 local has = json.load_file(FILE) or {}
 local pretend = false                                    -- a moment in which everything is his: for the game's own lists, and its trophy for owning all
-local function access(s, a) local x = has[s.key]; return not s.sold or x ~= nil and x[tostring(a)] == true end
-function shared.skill(key) local x = has[key]; return x ~= nil and x[tostring(POSSESS)] == true and x[tostring(EQUIP)] == true end
+local function access(s, a) local x = has[s.key]; if s.free then return a ~= EQUIP or x == nil or x[tostring(EQUIP)] ~= false end; return not s.sold or x ~= nil and x[tostring(a)] == true end
+function shared.skill(key) for _, s in ipairs(SKILLS) do if s.key == key and s.free then return access(s, EQUIP) end end; local x = has[key]; return x ~= nil and x[tostring(POSSESS)] == true and x[tostring(EQUIP)] == true end
 local function change(to) return function(args)
     local s = byId[sdk.to_int64(args[3]) & 0xFFFFFFFF]; if not s then return end
     if s.sold then local x = has[s.key] or {}; has[s.key] = x; x[tostring(sdk.to_int64(args[2]) & 0xFFFFFFFF)] = to; json.dump_file(FILE, has) end

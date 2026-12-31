@@ -4,7 +4,7 @@ from lupa import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
 LOG, PRE, POST, HK, RESET = {}, {}, {}, {}, {}; local n = 0
-function obj(kind, m, f) n = n + 1; local a = n; return { f=f or {}, get_address=function() return a end, get_field=function(s,k) local x=s.f[k]; assert(x~=nil, kind.." has no field "..k); return x end,
+function obj(kind, m, f) n = n + 1; local a = n; return { add_ref=function(s) return s end, f=f or {}, get_address=function() return a end, get_field=function(s,k) local x=s.f[k]; assert(x~=nil, kind.." has no field "..k); return x end,
   set_field=function(s,k,x) assert(s.f[k]~=nil, kind.." has no field "..k); s.f[k]=x end, call=function(s,k,...) local x=m[k]; assert(x~=nil, kind.." has no method "..k); if type(x)=="function" then return x(...) end return x end } end
 function list(t) return obj("List", { get_Count=function() return #t end, get_Item=function(i) return t[i+1] end }) end
 b = function(k) return "<"..k..">k__BackingField" end
@@ -28,7 +28,7 @@ V = obj("PlayerV", { get_nightmare=function() return NM end, get_isRide=function
   get_cachedRequestSetCollider=obj("RSC", { getRequestSetGroupsCount=function() return GROUPS end, setRequestSetGroupsCount=function(n) GROUPS=n end, setRequestSetGroups=function(i, g) assert(i==GROUPS-1); ADDED=ADDED+1 end,
     ["getRequestSetUserData(System.UInt32, System.UInt32)"]=function(i, id) if i==0 and id==32 then return UPPER end; if i==0 and id==87 then return RAMDATA end; assert(i==GROUPS-1 and OURDATA[id]); return OURDATA[id] end }),
   get_cachedHitController=HITS, get_GameObject=obj("GO", { ["getComponent(System.Type)"]=function(t) assert(t=="via.wwise.WwiseContainer"); return WC end, get_Transform=obj("TR", { get_AxisZ=function() return { x=math.sin(YAW), y=0, z=math.cos(YAW) } end }), }) }, { [b"cachedTargetController"]=obj("TC", {}, { [b"TargetPosition"]={ x=0, y=0, z=5 } }), [b"cachedMotionFSM2"]=obj("Fsm", { getCurrentNodeName=function() return NODE end }) })
-C.f[b"owner"]=V; function getV() return V end; state = {}; function save() SAVED = true end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
+C.f[b"owner"]=V; function getV() return V end; state = {}; function save() SAVED = true end; shared = {on=function(k) return not (OFF and OFF[k]) end}; log = { info=function(x) LOG[#LOG+1]=x end }
 function calc(t, timer, count) return obj("AppearCalcData", {}, { Type=t, IntervalTimer=timer, IntervalCount=count, appearSettingList=list({ 1, 2 }) }) end
 CALC = { calc(3, 5.0, 0), calc(7, 20.0, 2), calc(1, 9.0, 1), calc(0, 0.0, 0) }
 ROWS = {}; for i, p in ipairs({ 3, 3, 10, 10, 10, 3, 8, 6, 6, 8, 3 }) do ROWS[i] = obj("Data", {}, { ActionType=i-1, Priority=p }) end
@@ -114,12 +114,12 @@ fr(20, 10, 1); expect('   the next one is new', homes(0.5), [1, 0.5, 1, 0.5]); s
 st(1, 40, True); fr(20, 10, 3); L.execute('GOAL=1.0'); expect('lock-on: the target, not the stick, as quickly', [homes(0.5), round(ev('SEEN'), 3), round(ev('V.f[b"inputAngle"]'), 3)], [[2, 1.5, 1, 0.5], 1.0, 0.698]); L.execute('GOAL=nil')
 side = ev('side'); st(1, 120); fr(1, 0, 5); expect('turning punch: left, not right', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [1, 0]); st(1, 10); fr(1, 0, 6); expect('   ahead: neither', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [0, 0]); expect('   others ask for themselves', side(ev('OTHER'), 75.0), 'own')
 st(0, 0); fr(1, 0, 7); L.execute('GOAL=math.rad(-28)'); a = [side(ev('NM'), 75.0), side(ev('NM'), -180.0)]; L.execute('GOAL=math.rad(-130)'); expect('   without the stick: after the target', a + [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [0, 0, 0, 1]); L.execute('GOAL=nil; RIDE=false'); fr(1, 0, 8); L.execute('RIDE=true'); st(1, 180); fr(1, 0, 8); L.execute('GOAL=math.rad(4); PAD.f[b"buttonOnFlags"]=0x1010'); expect('   lock-on pressed together with B, the stick held back: the target counts', [side(ev('NM'), 75.0), side(ev('NM'), -180.0)], [0, 0]); st(0, 0); L.execute('GOAL=nil; RIDE=false'); fr(1, 0, 8); expect('   on foot the game answers', side(ev('NM'), 75.0), 'own'); L.execute('RIDE=true'); fr(1, 0, 9)
-def jump(want, target=None):
-    L.execute('state.nightmare.jump=%f; TARGET=%s' % (want, 'nil' if target is None else 'obj("LO", { get_isValid=true, get_position={ x=0, y=0, z=%f } })' % target)); st(1, 0, target is not None); fr(1, 0, 0); x = 0.0
+def jump(target=None):
+    L.execute('TARGET=%s' % ('nil' if target is None else 'obj("LO", { get_isValid=true, get_position={ x=0, y=0, z=%f } })' % target)); st(1, 0, target is not None); fr(1, 0, 0); x = 0.0
     for f in range(0, 110):
         L.execute('FREE=0.0'); fr(0, 1100, f); x += ev('FREE')
     fr(0, 1120, 0); return round(x + 0.66 + 62 * 0.0609, 1)
-expect('jump: the slider; to the target if it is nearer; past none', [jump(7.5), jump(4.4), jump(10.0), jump(7.5, 5.0), jump(7.5, 20.0)], [7.5, 4.4, 10.0, 4.7, 7.5]); L.execute('TARGET=nil')
+expect('jump: K\'s 7.5 m; to the target if it is nearer; past none', [jump(), jump(5.0), jump(20.0)], [7.5, 4.7, 7.5]); L.execute('TARGET=nil')
 st(0, 0); expect('arrival: one press remembered from mounting on', [fr(10, 0, 100, N, 1), fr(10, 0, 200, N, 1), fr(10, 0, 349)], [0, 1, 1]); fr(10, 0, 350); expect('   done as soon as he stands', [ev('T.f.AllStart'), bits(0) or ev('C.f[b"cancelReserveBit"]')], [True, 0])
 fr(10, 202, 80); expect('   out of a portal, too', ev('T.f.AllStart'), True); L.execute('RIDE=false'); fr(10, 0, 360); expect('   not on foot', ev('T.f.AllStart'), False)
 # --- Rook Lift: lock-on + back + B. The stand-in for the game: B begins A-01 (or what is given) in the next frame; a swap takes effect a frame later, as setActionFullName may
@@ -226,7 +226,11 @@ L.execute("""function hurt(dt, ours) local who = obj("Em0000", { get_position=fu
 expect('   knocks over whoever is not in Devil Trigger; other hits are left alone', [ev('hurt(false, true)'), ev('hurt(true, true)'), ev('hurt(true, false)')], [1.0, 0.0, 1.0])
 L.execute('RIDE=true'); fr(1, 0, 0); L.execute('RESET[1]()'); expect('script reset', [ev('SLOWINFO.f.Rate'), ev('M.speed')], [0.3, 1.0])
 L.execute('NM0=NM; NM=nil'); fr(1, 0, 0); L.execute('getV=function() end'); fr(1, 0, 0)
-L.execute('HIT=0; imgui={ tree_node=function() return true end, tree_pop=function() end, slider_float=function(t,x) HIT=HIT+1; return false, x end}; MENU()'); expect('menu', ev('HIT'), 1)
+L.execute('getV=function() return V end; NM=NM0; RIDE=true'); fr(1, 10, 5); expect('he walks faster', ev('M.speed') > 1.0, True); L.execute('OFF={ nightmare=true }'); fr(1, 10, 6)
+expect('switched off: his pace, his way of being hit, the table of arrivals', (ev('M.speed'), ev('SLOWINFO.f.Rate'), ev('ROWS[6].f.Priority')), (1.0, 0.3, 3)); expect('   his prices', price(250.0), [250.0, 250.0]); L.execute('C.f[b"cancelReserveBit"]=0'); fr(20, 0, 100); expect('   his windows', ev('T.f.CommandAttackReserve'), False)
+L.execute('CAM = function() HK.RequestNightmareAppearCamera[1]({0, obj("Cam", {}, { _NightmareAppearParameterList=nil or CAMLIST })}) end; CAMLIST=obj("PL", {}, { CameraParameterList=list({ obj("Agg", {}, { GroundParameter=P1, AirParameter=P2 }) }) }); CAM()'); cam = lambda: [ev('%s.f.%s' % (p, k)) for p in ('P1', 'P2') for k in ('PermissionAngle', 'PermissionDistanceMin')]
+expect('   the camera\'s own numbers', cam(), [45.0, 12.5, 45.0, 18.0]); L.execute('OFF=nil'); fr(1, 10, 7); L.execute('CAM()'); expect('on again', (ev('M.speed') > 1.0, ev('ROWS[6].f.Priority'), cam()), (True, 4, [90.0, 8.0, 90.0, 8.0])); L.execute('RESET[1]()'); expect('a script reset leaves nothing behind', (ev('M.speed'), ev('ROWS[6].f.Priority'), cam()), (1.0, 3, [45.0, 12.5, 45.0, 18.0]))
+L.execute('getV=function() end'); fr(1, 0, 0)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])
 L.execute('getV=function() return V end; NM=NM0'); L.execute('for k in pairs(PRE) do PRE[k]=nil end; for k in pairs(POST) do POST[k]=nil end; ELS={ [12]=ELS[12] }; STARTED={}; NOFILE=true; LOG={}; ASKED={}; MENU2 = (function() ' + src + '\nend)()'); fr(1, 0, 0); [fr(0, 1100, f) for f in range(0, 109)]; expect('the file is missing: each said once, the rest goes on', [len([x for x in ev('LOG').values() if 'file not found' in x]), round(ev('FREE'), 3) > 0], [2, True])
 L.execute('RIDE=true; NODE="Combo.A-02"; C.f[b"cancelReserveBit"]=0'); fr(20, 10, 60); fr(20, 10, 91); expect('   without the flash Combo B is there all the same', [len(ev('STARTED')), ev('T.f.DelayAttackStart'), len([x for x in ev('LOG').values() if 'error' in x])], [0, True, 2])

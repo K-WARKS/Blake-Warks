@@ -20,7 +20,7 @@ HK = {}; local store = {}; thread = { get_hook_storage=function() return store e
 sdk = { to_int64=function(x) return type(x)=="table" and x:get_address() or x end, find_type_definition=function(t) assert(t=="app.PlayerV"); return { get_method=function(s,n) return n end } end, hook=function(m,x,y) HK[m]={x,y} end }
 V = obj("PlayerV", { get_cachedMotion=motion(VM), get_isWind=false, get_isInstructionGesture=true, get_playerTrack=PT, get_shadow=S, get_griffon=S, isGround=function() return G end, get_position=function() return { y = 5.0 + H } end, get_groundHeight=function() return H end, get_targetLengthXZ=3.0, get_padInput=obj("PadInput", {}, { [b"buttonTriggerFlags"]=1 }) },
   { [b"cachedMotionFSM2"]=fsm(VM), [b"isEm5801Enable"]=true, [b"isEm5800Enable"]=true, [b"instructionBanTimer"]=0.0 })
-function getV() return V end; shared = {}; log = { info=function(x) LOG[#LOG+1]=x end }
+function getV() return V end; shared = {on=function(k) return not (OFF and OFF[k]) end}; log = { info=function(x) LOG[#LOG+1]=x end }
 re = { on_application_entry=function(n,f) APP[n]=f end, on_pre_application_entry=function(n,f) PRE[n]=f end }
 function clear(t) for k in pairs(t.f) do t.f[k]=false end end
 function at(m, t, bank, id, f, k) clear(PT); clear(ST); m.bank, m.id, m.f = bank, id, f; PRE.UpdateBehavior(); return (t.f[k.."Reserve"] and "kept" or "")..(t.f[k.."Start"] and "free" or "") end
@@ -33,6 +33,7 @@ expect('back dodge', v(0, 2510, 'Command', 39, 40, 44.9, 45, 64, 65), ['', 'kept
 expect('Shadow called in the air', v(20, 1100, 'Jump', 18, 19, 24), ['', 'kept', 'free']); expect('Griffon', v(20, 2100, 'Command', 24, 25, 30), ['', 'kept', 'free'])
 expect('others are left alone', v(0, 2010, 'Command', 45) + v(20, 2510, 'Command', 45), ['', '']); L.execute('VM.bank, VM.id = 0, 0')
 expect('Combo B, second part', s(20, 11, 'NormalAttack', 110, 111, 116, 140), ['', 'kept', 'free', '']); expect('not the combo command', s(20, 11, 'ComboAttack', 120), [''])
+L.execute('OFF={ familiars=true }'); expect('switched off', v(0, 2510, 'Command', 45), ['']); L.execute('OFF=nil; VM.bank, VM.id = 0, 0')
 if 'CHECK' in src:
     L.execute('for i=1,3 do APP.UpdateBehavior() end; shared.pressed(1, false); for i=1,50 do APP.UpdateBehavior() end'); expect('not out: told', any('pressed, not out' in x for x in ev('LOG').values()), True); print('    ', *[x for x in ev('LOG').values() if 'lost' in x or 'error' in x]); expect('and how far it got', any("press lost" in x and 'NOT RUN' in x for x in ev('LOG').values()), True)
     L.execute('G=false; H=0.4; VM.node="BaseMove.Fall"; shared.pressed(1, false); APP.UpdateBehavior(); VM.node="SummonShadow.Air.Air-Summon_Shadow"; for i=1,6 do APP.UpdateBehavior() end; H=0; G=true; VM.node="BaseMove.Wait"; APP.UpdateBehavior()')

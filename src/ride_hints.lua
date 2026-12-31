@@ -60,4 +60,4 @@ sdk.hook(sdk.find_type_definition("app.ui7002GUI"):get_method("doUpdate"), funct
     end)
 end, function(r) return r end)
 re.on_script_reset(function() if on then pcall(away) end end)
-shared.rideHints = function() local c, x = imgui.checkbox("Show its controls", tune.hints); if c then tune.hints = x; save() end end
+shared.rideHints = function() local c, x = imgui.checkbox("Show its controls while riding", tune.hints); if c then tune.hints = x; save() end end

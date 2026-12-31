@@ -75,6 +75,13 @@ say('DT: option off / on, in battle but far from everybody, above three bars'); 
 print('  off',g.GIVE())
 L.execute("imgui.tree_node=function() return true end")
 g.SAVED.downtime=True; g.DT=1000; print('  on',g.GIVE()); g.BATTLE=True; print('  battle',g.GIVE()); g.BATTLE=False; g.DT=3001; print('  full',g.GIVE()); leave(); g.DT=0; print('  no book',g.GIVE())
+say('the poems switched off: the game\'s two passages in turn, no bookmark, no pacing')
+run(20,HELD=False,DT=5000); g.SAVED.features.poems=False; b=dict(g.SAVED.bookmarks); press0=g.press._f['<timer>k__BackingField']; said=[]
+def heard(): said.extend(int(x) for x in g.PLAY.values() if not said or said[-1]!=int(x))
+g.press._f['<timer>k__BackingField']=0; run(0.05,HELD=True); assert g.press._f['<timer>k__BackingField']==0; opened(); g.DT=1000; assert g.GIVE()==0; g.DT=5000
+for _ in range(40): run(0.5); heard(); assert g.SPEED in (None,1,1.0)
+print('  ',said,'node',g.NODE); own=[int(re.search(r'key = "%s".*?\{ \{ (\d+)' % k,code).group(1)) for k in ('angel','auguries')]; assert said==own and dict(g.SAVED.bookmarks)==b
+run(20,HELD=False); run(0.05,HELD=True); opened(); run(1,HELD=False); leave(); run(1/60); assert int(list(g.PLAY.values())[-1])==own[0]; run(20); g.SAVED.features.poems=True
 say('Angel with the button held on: Auguries after it, and no farther than its own end'); run(20,HELD=False,DT=0); n=g.SAVED.bookmarks.auguries
 run(0.05,HELD=True); opened(); run(34); print('  node',g.NODE,'bookmark',n,'>',g.SAVED.bookmarks.auguries); assert g.SAVED.bookmarks.auguries!=n and g.NODE=='DTRecovery.Loop'
 say('lock-on + back, held on'); run(40,HELD=False); g.DT=5000; g.LOCK=True; n=g.SAVED.bookmarks.auguries

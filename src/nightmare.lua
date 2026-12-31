@@ -13,10 +13,9 @@
 --   Unsummoned by hand (K): his blow still lands, or the beam ends, then he goes, without the recovery; the game makes him wait for that. With the DT used up he finishes as ever. His moves cost a fifth less DT, Domination keeps its three bars.
 --   Always: he turns faster while he walks (the game's: 0.45 degrees a frame, 0.25 in the first steps), and walks faster, the whole motion, so that his feet don't slide.
 --   A special arrival (through a wall, from the ceiling, as a meteorite ...) goes before a plain one wherever V stands in the area of one: the game lets most of them out only every second or third time.
-local tune = state.nightmare or {}; state.nightmare = tune
-tune.turn, tune.spot, tune.walk, tune.way, tune.throw = nil, nil, nil, nil, nil      -- settled (K)
+state.nightmare = nil                                    -- settled (K)
+local FARTHER = 7.5                                      -- metres of his jump (K; the game's: 4.4)
 local TURN, SPOT, WALK = 1.0, 1.6, 1.25                  -- degrees a frame while he walks (the game's: 0.45, 0.25 in the first steps); turning on the spot and walking, times the game's
-if type(tune.jump) ~= "number" then tune.jump = 7.5 end      -- metres
 local function b(k) return "<" .. k .. ">k__BackingField" end
 local C, M, N, J = "ComboAttackReserve", "CommandAttackReserve", "NormalAttackReserve", "JumpReserve"
 local HEARS = {                                          -- bank, motion: lands, may act (the game's own), and what may follow there
@@ -146,7 +145,7 @@ local function swing(to)                                 -- a punch out of a tur
 end
 local function leap(v)
     if him.bank ~= 0 or him.id ~= 1100 or not him.ride then him.leap = nil; return end
-    local j = him.leap or { f = him.f }; him.leap = j; local p = him.n:call("get_position"); if not j.x then j.x, j.z, j.far = p.x, p.z, tune.jump end
+    local j = him.leap or { f = him.f }; him.leap = j; local p = him.n:call("get_position"); if not j.x then j.x, j.z, j.far = p.x, p.z, FARTHER end
     if him.f < OFF then return end
     if not j.k then
         local o = v:call("get_padInput"):get_field(b("buttonOnFlags")) & LOCKON ~= 0 and v:call("get_lockOnTarget"); local t = o and o:call("get_isValid") and o:call("get_position")
@@ -280,8 +279,13 @@ local function hear()                                    -- what is remembered a
     for i = 3, #kinds do t:set_field(kinds[i], true) end
     him.was = him.c:get_field(b("cancelReserveBit")); if him.was ~= 0 then him.c:call("set_cancelReserveBit", 0) end; him.kept = true
 end
+local function vanilla()                                 -- all that is ours in him is given back
+    pcall(hitSlow, SLOW); pcall(unlift); pcall(discharge); if him.go or him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end
+end
+local function busy() return him.lift ~= nil or him.charge ~= nil or him.go ~= nil or him.leap ~= nil end      -- a move of ours ends first
 re.on_pre_application_entry("UpdateBehavior", function()
     him.kept = nil; local ok, v = pcall(getV); if not ok or not v then him = {}; slowed = nil; return end
+    if not shared.on("nightmare") and not busy() then if him.c then vanilla(); him = {}; slowed = nil end; return end
     guarded("him", function()
         local n = v:call("get_nightmare"); local c = n and n:call("get_cachedServantController"); if not c then him = {}; slowed = nil; return end
         local a = c:get_address(); if him.addr ~= a then him = { addr = a, new = true }; slowed = nil end; him.c, him.n = c, n; if him.new then him.new = nil; guarded("light", light) end
@@ -302,7 +306,7 @@ re.on_application_entry("UpdateBehavior", function()
 end)
 sdk.hook(sdk.find_type_definition("app.fsm2.servant.ServantDevilTriggerCostAction"):get_method("start"), function(args)      -- only he has them
     local st = thread.get_hook_storage(); st.a = nil
-    guarded("price", function() local a = sdk.to_managed_object(args[2]); local own = a:get_field("Cost"); if own >= ALL then return end
+    guarded("price", function() if not him.c then return end; local a = sdk.to_managed_object(args[2]); local own = a:get_field("Cost"); if own >= ALL then return end
         st.a, st.cost = a, own; a:set_field("Cost", him.paid and 0.0 or (him.back and (own == 450.0 or own == 550.0) and LIFT.price or own) * CHEAPER); him.paid = nil end)
 end, function(r) local st = thread.get_hook_storage(); if st.a then st.a:set_field("Cost", st.cost); st.a = nil end; return r end)
 -- turning: the game reads the speed right here, from the track of the motion (which has an end: 35 of the first punches, 29 of the second, 49 of the third; after it the speed is 0, so the swing out of a turn needs its own), and with "Always" the stick from V. Aboard his attacks get their goal and their speed here
@@ -380,30 +384,26 @@ end, function(r) return r end)
 -- Special arrivals. The table gives each kind its priority (kinds of the same one are drawn), its timer and how many summonings it sits out after use; a place can have its own
 local function each(list, f) for i = 0, list:call("get_Count") - 1 do local x = list:call("get_Item", i); if x then f(x) end end end
 sdk.hook(sdk.find_type_definition("app.NightmareSpecialAppearManager"):get_method("getAppearInfo"), function(args)
-    guarded("arrivals", function()
+    if shared.on("nightmare") then guarded("arrivals", function()
         local m = sdk.to_managed_object(args[2])
         each(m:get_field("appearCalcDataList"), function(x) if not PLAIN[x:get_field("Type")] then x:set_field("IntervalTimer", 0.0); x:set_field("IntervalCount", 0) end end)
-    end)
+    end) end
 end, function(r) return r end)
-local tabled = nil
+local lent = {}                                          -- what is ours in the game's own tables: name: { of: the table's address, { object, field, the game's value } ... }
+local function lend(what, table_, f)                     -- once for each table; switched off, it all goes back. f(set) puts ours in
+    local on, is = shared.on("nightmare"), lent[what]; local of = table_ and table_:get_address()
+    if is and (not on or of and is.of ~= of) then for _, x in ipairs(is) do pcall(x[1].set_field, x[1], x[2], x[3]) end; lent[what], is = nil, nil end
+    if on and of and not is then is = { of = of }; lent[what] = is; f(function(o, k, x) is[#is + 1] = { o:add_ref(), k, o:get_field(k) }; o:set_field(k, x) end) end
+end
 re.on_application_entry("UpdateBehavior", function()     -- the priorities are read when a level brings its places
     guarded("table", function()
-        local m = sdk.get_managed_singleton("app.NightmareSpecialAppearManager"); local u = m and m:get_field("appearUserData"); if not u or u:get_address() == tabled then return end
-        each(u:get_field("RoutineData"), function(x) if x:get_field("ActionType") == JUMPS_IN and x:get_field("Priority") == 3 then x:set_field("Priority", 4) end end); tabled = u:get_address()
+        local m = sdk.get_managed_singleton("app.NightmareSpecialAppearManager"); local u = m and m:get_field("appearUserData"); lend("arrivals", u, function(set) each(u:get_field("RoutineData"), function(x) if x:get_field("ActionType") == JUMPS_IN and x:get_field("Priority") == 3 then set(x, "Priority", 4) end end) end)
     end)
 end)
 -- the camera at his arrival: its rule stands in a list of the camera's, read right after this
-local seen = nil
 sdk.hook(sdk.find_type_definition("app.PlayerCameraController"):get_method("RequestNightmareAppearCamera"), function(args)
     guarded("camera", function()
-        local l = sdk.to_managed_object(args[2]):get_field("_NightmareAppearParameterList"); if not l or l:get_address() == seen then return end
-        each(l:get_field("CameraParameterList"), function(x) for _, k in ipairs({ "GroundParameter", "AirParameter" }) do local p = x:get_field(k); if p then p:set_field("PermissionAngle", VIEW); p:set_field("PermissionDistanceMin", NEAR) end end end); seen = l:get_address()
+        local l = sdk.to_managed_object(args[2]):get_field("_NightmareAppearParameterList"); lend("camera", l, function(set) each(l:get_field("CameraParameterList"), function(x) for _, k in ipairs({ "GroundParameter", "AirParameter" }) do local p = x:get_field(k); if p then set(p, "PermissionAngle", VIEW); set(p, "PermissionDistanceMin", NEAR) end end end) end)
     end)
 end, function(r) return r end)
-re.on_script_reset(function() pcall(hitSlow, SLOW); pcall(unlift); pcall(discharge); if him.go then pcall(function() him.layer:call("set_Speed", 1.0) end) end; if him.fast then pcall(function() him.layer:call("set_Speed", 1.0) end) end end)
-
-return function()
-    if not imgui.tree_node("Nightmare") then return end
-    local c, x = imgui.slider_float("Jump (metres, the game's: 4.4)", tune.jump, 4.4, 10.0, "%.1f"); if c then tune.jump = x; save() end
-    imgui.tree_pop()
-end
+re.on_script_reset(function() vanilla(); for _, is in pairs(lent) do for _, x in ipairs(is) do pcall(x[1].set_field, x[1], x[2], x[3]) end end end)

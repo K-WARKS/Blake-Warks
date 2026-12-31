@@ -13,7 +13,7 @@ function button(bit, t) local b=bit; local o; o=obj("app.ButtonCommand", { get_b
 function lever(a, t, time, trig) return obj("app.LeverCommand", { get_angle=a, get_type=t, get_timer=time, get_trigger=trig }) end
 function holder(t, time, parts) local o; o=obj("app.CommandHolder", { get_type=t, get_timer=time, reset=function() o.resets=(o.resets or 0)+1 end,
   AddCommand=function(c) parts[o.f.commandCount+1]=c; o.f.commandCount=o.f.commandCount+1 end }, { commandList=arr(parts), commandCount=#parts }); o.parts=parts; return o end
-shared = { aboard=function() return ABOARD==true end, his=function() return ABOARD==true or HIS==true end, mirage=true }
+shared = { on=function(k) return not (OFF and OFF[k]) end, aboard=function() return ABOARD==true end, his=function() return ABOARD==true or HIS==true end, mirage=true }
 sdk = { PreHookResult={SKIP_ORIGINAL="skip"}, to_ptr=function(x) return x end, to_managed_object=function(x) return x end, create_managed_string=function(x) return x end,
   create_instance=function(kind) if kind~="via.Prefab" then return nil end local path; return obj(kind, { [".ctor"]=function() end, set_Path=function(x) path=x end, get_Path=function() return path end }) end,      -- as the engine: nothing for a class without an empty constructor
   hook=function(m,a,b) HOOK[m]={a,b} end,
@@ -40,4 +40,7 @@ check = lambda: ev('(function() S={}; local a=HOOK["app.PlayerV:checkCommand"][1
 expect('in the air: goes on', check(), False); L.execute('STEP=true'); expect('an enemy to step on first', check(), True); L.execute('GROUND=true'); expect('not on the ground', check(), False)
 L.execute('GROUND=false; STEP=false; WALL=true'); expect('a wall first', check(), True); L.execute('V.f["<commandType>k__BackingField"]=0x200'); expect('other commands', check(), False)
 L.execute('V.f["<commandType>k__BackingField"]=0x800000000000; GROUND=true; WALL=false; ABOARD=true'); expect('aboard: no Gambit, the jump is his', check(), True); L.execute('ABOARD=false'); expect('and again on foot', check(), False)
+L.execute('TYPE0=V.f["<commandType>k__BackingField"]; ABOARD=true; OFF={ gambit=true }; APP.UpdateBehavior()'); vanilla = lambda: (ev('GAMBIT.f.commandCount'), ev('GAMBIT.parts[1].bit'), ev('GAMBIT.parts[2].bit'), ev('GAMBIT.parts[2].t'))
+expect('canes and blade off: lock-on, B again', vanilla(), (2, 0x10, 0x1000, 2)); expect('   and the game decides', (check(), off()), (False, 1)); L.execute('OFF=nil; ABOARD=false; APP.UpdateBehavior()'); expect('on again', (ev('GAMBIT.f.commandCount'), ev('GAMBIT.parts[3].bit'), off()), (3, 4, 'own'))
+L.execute('OFF={ gambit=true }; HOOK={}; APP={}'); L.execute('(function() ' + src + '\nend)()'); L.execute('APP.UpdateBehavior()'); expect('switched off across a script reset', vanilla(), (2, 0x10, 0x1000, 2)); L.execute('OFF=nil; APP.UpdateBehavior()')
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

@@ -3,7 +3,7 @@ import sys
 from lupa import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
-LOG, HOOK, S, SAVED, shared, CLOCK = {}, {}, {}, nil, {}, 0
+LOG, HOOK, S, SAVED, shared, CLOCK = {}, {}, {}, nil, {on=function(k) return not (OFF and OFF[k]) end}, 0
 local PANEL = { ["via.gui.Control"]={ ["via.gui.Panel"]=1 }, ["via.gui.TransformObject"]={["via.gui.Panel"]=1,["via.gui.SelectItem"]=1} }
 function obj(kind, f, m) f, m = f or {}, m or {}; local o; o = { kind=kind, f=f, m=m, mem={}, add_ref=function(s) return s end,
   get_type_definition=function() return { is_a=function(_, x) return x==kind or (PANEL[x] or {})[kind]==1 end } end,
@@ -60,6 +60,13 @@ hook("app.ui2027GUI:setupSkillInfo", SHOP, ITEM); HOOK["app.ui2027GUI:setupSkill
 expect('names', (ev('D'), ev('A.said'), ev('C.said'), ev('B.said')), ('CANES ROCHADE', None, None, 'text 45911be5-6efb-4bcb-84b2-3f5ace0832e5 <ICON ACT_BtnD><ICON ACT_BtnU>'))
 L.execute('''PL = {}; for i = 1, 32 do PL[i] = obj("via.Prefab", {}, { get_Path="page"..i }) end; M = obj("app.SkillMovieManager", { MovieResoucePrefabList=list(PL) }); for _ = 1, 2 do hook("app.SkillMovieManager:requestReadyPrefab", M) end''')
 expect('Nightmare\'s page, too', [ev('PL[%d]:call("get_Path")' % i) for i in (26, 27)], ['Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_Nightmare.pfb', 'page27']); expect('pages with more clips', [ev('PL[%d]:call("get_Path")' % i) for i in (22, 23, 24, 25)], ['page22', 'Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_Abilities.pfb', 'Prefab/Menu/Thumbnail/V/UBW_SkillMovieHolder_V_Cane.pfb', 'page25'])
+# switched off in the script's menu (K, 2026-12-31): not listed, not his to use, but bought all the same
+L.execute('SHOP.f.playerID=2; function ids() local r={} for _,p in ipairs(VSHOP.f.t) do r[#r+1]=p.f.Category..":"..#p.f.PriceList.f.t end return table.concat(r," ") end; function visit() hook("app.ui2027GUI:updateSkillCategoryList", SHOP) end'); on = ev('ids()'); ev('set("checkSkillMemory", 2, 900)'); ev('set("checkSkillMemory", 3, 900)')
+L.execute('menu()'); ON_ = [ev('names(%d)' % c) for c in (0, 27, 24, 30)]
+L.execute('OFF={ canes=true, blade=true, nightmare=true, capture=true, gambit=true }; visit(); menu()'); expect('all off: the shop is the game\'s', ev('ids()'), '0:3 27:0 24:2'); expect('   and the list', [ev('names(%d)' % c) for c in (0, 27, 24, 30)], ['-1 -2 2/2', '343 1/1', '70 71 2/2', ''])
+expect('   none is his to use, all stay bought', (ev('shared.skill("rochade")'), ev('shared.skill("capture")'), ev('shared.skill("rooklift")'), has(2, 900)), (False, False, False, 1))
+L.execute('B.said=nil; hook("app.ui2027GUI:setupSkillInfo", SHOP, ITEM); HOOK["app.ui2027GUI:setupSkillInfo"][2](0)'); expect('   Gambit\'s own input in its text', '851c5b1c' in str(ev('B.said')), True)
+L.execute('OFF=nil; visit(); menu()'); expect('on again', (sorted(ev('ids()').split()), [ev('names(%d)' % c) for c in (0, 27, 24, 30)], ev('shared.skill("rochade")')), (sorted(on.split()), ON_, True)); L.execute('SHOP.f.playerID=3')
 # its page has Vergil's name of the blade
 L.execute('''NAMED={}; local function cat(c, id) return obj("app.SkillPriceCategory", { Category=c, NameID=guid(id) }) end; local function item(id) local t; t=obj("via.gui.Text", {}, { get_MessageId=guid(id), set_Message=function(x) NAMED[id]=x end, get_Next=function() end }); return obj("via.gui.SelectItem", {}, { get_Child=t }) end; local was=SHOP.f.playerID; SHOP.f.playerID=2
 hook("app.ui2027GUI:setupCategoryInfo(via.gui.SelectItem, app.SkillPriceCategory)", SHOP, item("blade"), cat(30, "blade")); HOOK["app.ui2027GUI:setupCategoryInfo(via.gui.SelectItem, app.SkillPriceCategory)"][2](0)

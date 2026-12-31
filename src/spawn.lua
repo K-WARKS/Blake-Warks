@@ -53,7 +53,6 @@ re.on_pre_application_entry("UpdateBehavior", function()
     if all > 0 then local ok, e = pcall(everybody); if not ok then L("error: %s", tostring(e)); said, all = "error, see the log", 0 end end
 end)
 return function()
-    if not imgui.tree_node("For testing: demons") then return end
     for _, k in ipairs(KINDS) do
         if imgui.button("Weakened " .. k.name) and not job then
             local ok, e = pcall(function() prefabs():call("requestLoad", k.id, false) end); if ok then job, said = { f = 0, k = k }, "loading" else L("error: %s", tostring(e)); said = "error, see the log" end
@@ -65,5 +64,5 @@ return function()
     if imgui.button("Spawn them") and not job then
         local ok, e = pcall(function() prefabs():call("requestLoad", FOES[foe][1], false) end); if ok then job, said = { f = 0, k = { id = FOES[foe][1], name = FOES[foe][2], n = many, away = 6.0 } }, "loading" else L("error: %s", tostring(e)); said = "error, see the log" end
     end
-    imgui.text(said); imgui.tree_pop()
+    imgui.text(said)
 end

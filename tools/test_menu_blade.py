@@ -15,7 +15,7 @@ sdk = { create_managed_string=function(x) return x end, typeof=function(t) retur
   call_native_func=function(_, _, k) assert(k=="get_CurrentScene"); return obj("Scene", { ["findGameObject(System.String)"]=function(n) return SCENE[n] end }) end,
   create_resource=function(kind, path) if BROKEN then return nil end return { add_ref=function(s) return s end, create_holder=function(_, h) assert(h==kind.."Holder"); return { path=path, add_ref=function(s) return s end } end } end }
 re = { on_application_entry=function(n,f) assert(n=="UpdateBehavior"); CB[1]=f end, on_script_reset=function(f) CB.reset=f end }
-shared = { edge={ look=function() if ON then return { x=.1, y=.2, z=-.3, q={ 1, 2, 3, 4 } }, GLOW end end, material=function(v, m) COLOUR = { v.EmissiveColor_High[1], m } end } }
+shared = { on=function(k) return not (OFF and OFF[k]) end, edge={ look=function() if ON then return { x=.1, y=.2, z=-.3, q={ 1, 2, 3, 4 } }, GLOW end end, material=function(v, m) COLOUR = { v.EmissiveColor_High[1], m } end } }
 function run(n) for _=1,n do CB[1]() end end
 OTHER = person(true); T = obj("GameObject", {})
 function knot(name, child, next) local tr, o; tr = obj("Transform", { get_GameObject=function() return o end, get_Child=function() return child() end, get_Next=function() return next end }); o = obj("GameObject", { get_Name=name, get_Transform=tr }); return o, tr end

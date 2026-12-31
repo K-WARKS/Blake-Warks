@@ -42,7 +42,7 @@ VO.addr = 0x7000; function getV() return VO end
 function say(x) local h = HOOK["app.GameModel:triggerSE(System.String)"]; if h[1]({0, VO, x}) ~= SKIP then rec("V", "line", x.s) end; h[2](0) end
 WC = obj("via.wwise.WwiseContainer", { ["trigger(System.UInt32)"]=function(id) rec("V", "says", id) end })
 function comp(o, t) assert(o == VO and t == "via.wwise.WwiseContainer"); return WC end
-SAVED = 0; state, shared = { recall = { motion='comeback' }, canes = {} }, {aboard=function() return ABOARD==true end, his=function() return ABOARD==true or HIS==true end, }; function save() SAVED = SAVED + 1 end
+SAVED = 0; state, shared = { recall = { motion='comeback' }, canes = {} }, {on=function(k) return not (OFF and OFF[k]) end, aboard=function() return ABOARD==true end, his=function() return ABOARD==true or HIS==true end, }; function save() SAVED = SAVED + 1 end
 SKIP = "skip"
 sdk = { PreHookResult = { SKIP_ORIGINAL = SKIP }, to_managed_object=function(x) return x end, to_int64=function(x) if type(x)=="table" then return x.addr end return x end, hook=function(m,a,b) HOOK[m]={a,b} end,
   find_type_definition=function(t) return { get_method=function(_,m) return t..":"..m end } end, create_managed_string=function(s) return { s=s, call=function(_, m) assert(m == "ToString()", m); return s end } end }
@@ -88,7 +88,7 @@ ex('frame({})')
 expect('tap: at the 10th frame Griffon goes to End', ev('calls()'), 'Griffon jump WarpReturn.End')
 ex('frames(3, {}); NODE.Griffon = "Wait.Loop"; frames(3, {})')
 expect('tap: once', ev('calls()'), '')
-ex('shared.recallMenu(); frames(2, {[0x200]=true, [1]=true}); frame({}); calls(); NODE.Shadow = "WarpReturn.Start"; frames(4, {}); NODE.Shadow = "WarpReturn.MeltOut"; frames(4, {})')
+ex('frames(2, {[0x200]=true, [1]=true}); frame({}); calls(); NODE.Shadow = "WarpReturn.Start"; frames(4, {}); NODE.Shadow = "WarpReturn.MeltOut"; frames(4, {})')
 expect('Shadow: dissolving, not yet', ev('calls()'), '')
 ex('frame({})')
 expect('Shadow from MeltOut to MeltIn at the 10th', ev('calls()'), 'Shadow jump WarpReturn.MeltIn')
@@ -218,4 +218,6 @@ expect('and both are in the log', len([x for x in ev('LOG').values() if "Shadow'
 ex('ABOARD = true; PAD.f["<isInteractionKeyMask>k__BackingField"] = false; home0(); frames(5, {}); calls(); frame({[0x200]=true}); frame({[0x200]=true,[2]=true})'); saw = ev('SEEN[2]'); ex('frames(5, {}); CALLED = calls()'); print('     aboard, tap:', ev('CALLED')); expect('on Nightmare: a tap calls it back as on foot', (saw, 'warpAction' in ev('CALLED')), (False, True))
 ex('home0(); frames(5, {}); calls(); frames(20, {[0x200]=true, [2]=true}); frame({}); CALLED = calls()'); c = ev('CALLED'); print('     aboard, hold:', c); expect('   a hold sends it in, with the line, without the gesture', ('setOrder Retreat' in c, 'V says' in c, 'setAction' in c or 'ComeBackU' in c), (True, True, False))
 ex('ABOARD = false; shared.riding = true; frames(5, {}); home0(); frames(5, {}); calls(); frame({[0x200]=true}); frame({[0x200]=true,[2]=true})'); saw = ev('SEEN[2]'); ex('frames(5, {})'); expect('on a captured demon a tap works, too', (saw, ev('calls()')), (False, 'Griffon warpAction | V line SND_AUTO_PL0200_V_AUTOMODE_OUT')); ex('home0(); frames(5, {}); calls(); frames(20, {[0x200]=true, [2]=true}); frame({}); CALLED = calls()'); c = ev('CALLED'); expect('   and a hold, without the gesture', ('setOrder Retreat' in c, 'V says' in c or 'V line' in c, 'setAction' in c), (True, True, False)); ex('shared.riding = nil; ABOARD = false')
+ex('ABOARD = false; shared.riding = nil; OFF = { familiars=true }; home0(); frames(5, {}); calls(); frame({[0x200]=true}); frame({[0x200]=true,[2]=true})'); saw = ev('SEEN[2]'); ex('frames(25, {[0x200]=true,[2]=true}); frames(5, {})'); expect('switched off: the press is the game\'s, nothing of ours', (saw, ev('calls()')), (True, '')); ex('OFF = nil')
+ex('home0(); frames(5, {}); calls(); frame({[0x200]=true}); frame({[0x200]=true,[2]=true}); OFF = { familiars=true }; frames(5, {})'); expect('switched off with the button down: ends as it began', 'warpAction' in ev('calls()'), True); ex('OFF = nil')
 print('all passed')

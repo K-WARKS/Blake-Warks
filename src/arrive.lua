@@ -63,7 +63,7 @@ local function step(name)
     pending[name] = nil; begin(p.s, p.c, p.order)
 end
 local function arrive(name, who, this)                   -- true: done, the game needn't look any more
-    local v = getV(); if not v or this ~= v:get_address() or shared.aboard(v) then return false end
+    local v = getV(); if not v or not shared.on("familiars") or this ~= v:get_address() or shared.aboard(v) then return false end
     local s = v:call(who.get); local c = s and s:call("get_cachedServantController"); if not c or c:get_field(b("status")) ~= HOME then return false end
     local move = who.move[tonumber(c:get_field(b("commandType")))]; if not move or shared.recallHeld and shared.recallHeld() then return false end
     local pad = v:call("get_padInput"); if not pad or pad:get_field(b("buttonOnFlags")) & LOCKON == 0 then return false end
@@ -88,11 +88,13 @@ for name, who in pairs(WHO) do
 end
 -- Shadow called in the air comes out as an attack (Appear 4: Dart, his plain air summon), but the game asks for 2.5 m under him, more than most of a jump. K: from low down, too.
 local AIR, LOW = 4, 0.5                                  -- metres
-local set = nil
-local function lower(v)
+local set, low = nil, nil                                -- the player whose table has been seen to, and to which height: ours or the game's
+local old = {}                                           -- the game's: address: { from, how much }
+local function lower(v, on)
     local list = v:get_field("CharacteristicParameter"):get_field("ServantAppear"):get_field("Shadow"):get_field("ConditionsList")
     for i = 0, list:call("get_Count") - 1 do local x = list:call("get_Item", i)
-        if x:get_field("Appear") == AIR and x:read_float(0x28) > LOW then local top = x:read_float(0x28) + x:read_float(0x2C)      -- MyHeight, a via.Range: from, how much
+        local was = old[x:get_address()]; if not on and was then x:write_float(0x28, was[1]); x:write_float(0x2C, was[2]); old[x:get_address()] = nil end
+        if on and x:get_field("Appear") == AIR and x:read_float(0x28) > LOW then old[x:get_address()] = { x:read_float(0x28), x:read_float(0x2C) } local top = x:read_float(0x28) + x:read_float(0x2C)      -- MyHeight, a via.Range: from, how much
             x:write_float(0x28, LOW); x:write_float(0x2C, top - LOW) end
     end
 end
@@ -103,7 +105,7 @@ local function guide(v)
     local s = v:call("get_shadow"); local n = s and node(s) or ""
     if n:sub(1, 10) ~= "Dart.Dart." or s:get_field(b("appearNo")) ~= AIR then blade = nil; return end
     local p = s:call("get_position")
-    if not blade then
+    if not blade then if not shared.on("familiars") then return end
         local o = v:call("get_lockOnTarget"); local d = v:call("get_targetLengthXZ"); blade = { target = o and o:call("get_isValid") and d <= NEAR and o or nil }
     end
     if not blade.target then return end
@@ -163,6 +165,7 @@ re.on_application_entry("UpdateBehavior", function()
     local ok, v = pcall(getV); if not ok or not v then set, fresh, dive, pending = nil, {}, nil, {}; return end
     guarded("guide", guide, v); for name in pairs(WHO) do if pending[name] then guarded("step", step, name) end end; if dive then guarded("diving", diving) end
     for name, who in pairs(WHO) do if fresh[name] and not pending[name] and not (who == WHO.Shadow and dive and dive.f == 0) then guarded("enter", enter, v, name) end end
-    for name, who in pairs(WHO) do guarded("wake", wake, v, name, who) end
-    if set ~= v:get_address() then set = v:get_address(); guarded("height", lower, v) end
+    local on = shared.on("familiars"); if on then for name, who in pairs(WHO) do guarded("wake", wake, v, name, who) end end
+    if set ~= v:get_address() or low ~= on then set, low = v:get_address(), on; guarded("height", lower, v, on) end
 end)
+re.on_script_reset(function() if low then pcall(function() lower(getV(), false) end) end end)      -- or the next start would take ours for the game's

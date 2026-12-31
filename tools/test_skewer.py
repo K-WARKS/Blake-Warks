@@ -3,7 +3,7 @@ import sys
 from lupa import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
-LOG, HOOKS, shared = {}, {}, {}
+LOG, HOOKS, shared = {}, {}, {on=function(k) return not (OFF and OFF[k]) end}
 function P(x,y,z) return { x=x, y=y, z=z } end; Vector3f = { new=P }
 function obj(kind, m, f, a) return { f=f or {}, m={}, get_address=function() return a or 1 end, get_field=function(s,k) local x=s.f[k]; assert(x~=nil, kind.." has no field "..k); return x end,
   call=function(s,k,...) local x=m[k]; assert(x~=nil, kind.." has no method "..k); if type(x)=="function" then return x(...) end return x end, write_float=function(s,o,x) s.m[o]=x end } end
@@ -34,4 +34,5 @@ L.execute('over(); begin(); POS=P(0.5,3.2,4); for i=1,10 do FRAME(); POS=P(POS.x
 L.execute('NODE="AirAttack"; fall(0.5, 4.5, 4, 10)'); expect('in a move of his', ev('POS.x'), 0.5); L.execute('NODE="BaseMove.Fall"; GROUND=true; fall(0.5, 3.1, 4, 1)'); expect('standing', ev('POS.x'), 0.5)
 L.execute('GROUND=false; over(); POS=P(0.9,4,4); for i=1,3 do FRAME() end'); expect('gone: nothing', ev('POS.x'), 0.9)
 L.execute('SHELL.m={}; SHELL.f[b"cachedEm5801"]=obj("Em5801", {}, {}, 8); begin()'); expect('a hostile Shadow: not hers', ev('SHELL.m[0x380]'), None)
+L.execute('SHELL.m={}; SHELL.f[b"cachedEm5801"]=OWNER; OFF={ familiars=true }; begin()'); expect('switched off: as long as ever', ev('SHELL.m[0x380]'), None); L.execute('OFF=nil; begin()'); expect('   on again', ev('SHELL.m[0x380]'), 0)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

@@ -1,6 +1,6 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.77.0-alpha
+-- v0.78.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -28,7 +28,7 @@
 --             the book plays its own 1280-frame Loop motion in step. While the button is held and the poem
 --             has stanzas left, both are set back to frame 540 just before the End key, so the game turns
 --             the page again at 550 and the script reads the next stanza once the page has turned
---             (Page-turn delay after the key, set in the menu).
+--             (1.5 s after the key).
 --   Rewinds:  a backward frame jump fires the skipped range's sequence events in reverse (the page-turn
 --             sound played at the jump and again at the turn), so during Loop both layers run with
 --             SequenceUpdateMode.DisableReverseEvent; their own modes are restored when the book leaves Loop.
@@ -57,6 +57,15 @@ if type(state.bookmarks) ~= "table" then state.bookmarks = {} end
 state.activationFrames = nil   -- v0.1.0/0.1.1 setting, no longer used
 if type(state.directionDeg) ~= "number" then state.directionDeg = 60 end
 state.turnDelay, state.turnLead = nil, nil
+-- What a player can switch off (K, 2026-12-31), all on by default. Off is the game as it was; what is under way ends as it began. Three have their switch with their own settings
+if type(state.features) ~= "table" then state.features = {} end
+for _, k in ipairs({ "poems", "familiars", "nightmare", "capture" }) do if type(state.features[k]) ~= "boolean" then state.features[k] = true end end
+local HOME_OF = { canes = "canes", combo = "combo", blade = "mirage" }
+local function enabled(k)
+    if k == "gambit" then return enabled("canes") or enabled("blade") end      -- its new input is there because B is theirs (K)
+    local own = HOME_OF[k]; if own then return state[own] ~= nil and state[own].enabled == true end
+    return state.features[k] == true
+end
 local TURN_DELAY = 1.5   -- seconds from a page key to the page being turned
 local TURN_LEAD = 0.0    -- page key relative to the end of the line (s; negative = after)
 state.downtime = state.downtime == true             -- DT for reading outside battle
@@ -113,6 +122,8 @@ local savedModes = nil        -- { {layer, mode}, ... } while the guard is on
 local rewound = false         -- set back this page; read the stanza once the page turns
 local finishedLatch = false   -- poem ended while held: keep the press timer empty until release
 local lastNode = nil          -- FSM tree 2 node seen last frame
+-- Without the poems the book is the game's: two passages in turn, one for each page, no faster, no longer. Its own event for them is silent in this mod's bank, so they are asked for here
+local plain = { n = 0 }       -- on: such a book is out; due: { req, at }
 
 local function poemFor(slot)
     for i, p in ipairs(POEMS) do if p.slot == slot then return i end end
@@ -233,7 +244,7 @@ re.on_frame(function()
         local bits = bindBits(pad, DTR)
         local h = bits ~= 0 and ((pad:get_field("<padButton>k__BackingField") or 0) & bits) ~= 0
         pcall(turnStick, pad)
-        if h and not held and not reading then
+        if h and not held and not reading and not plain.on and enabled("poems") then
             chosen = chooseAtPress(v, pad)
             pcall(function()     -- tap to read: fill the press timer (only with no book out, or it re-opens the book)
                 local pc = v:call("get_dtRecoveryPress")
@@ -248,6 +259,9 @@ re.on_frame(function()
     checkVoice()
     goOn(v, pad)
     playQueued(v)
+    if plain.due and clock() >= plain.due.at then
+        local req = plain.due.req; plain.due = nil; pcall(function() comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", req) end)
+    end
 
     local fsm = comp(v, "via.motion.MotionFsm2"); if not fsm then return end
     local ok, node = pcall(function() return fsm:call("getCurrentNodeName", 2) end)
@@ -265,7 +279,7 @@ re.on_frame(function()
             end)
         end
         lastNode = node
-        if node == "DTRecovery.Start" then     -- the press has been used: clear it so it can't re-open the book
+        if node == "DTRecovery.Start" and (reading or enabled("poems")) then     -- the press has been used: clear it so it can't re-open the book
             pcall(function() v:call("get_dtRecoveryPress"):set_field("<timer>k__BackingField", 0.0) end)
         end
     end
@@ -341,6 +355,7 @@ sdk.hook(td:get_method("start"), function(args)
             voice.over, busyUntil = true, clock() + 0.2
         else isRead() end
     end
+    if not reading and (plain.on or not enabled("poems")) then plain.on = true; return end
     if not reading then local p = POEMS[chosen] or POEMS[1]; reading = { poem = p, node = "", next = poemNext(p) } end
     reading.book = me; rewound = false
 end, function(r) return r end)
@@ -349,12 +364,15 @@ sdk.hook(td:get_method("update"), function(args)
     local a = me:get_address(); local ph = phaseOf(me)
     if ph ~= lastPhase[a] then
         lastPhase[a] = ph
-        if ph == 1 then pageTurned(0) elseif ph == 2 then pageTurned(TURN_DELAY) end
+        if plain.on and (ph == 1 or ph == 2) then
+            plain.n = plain.n % 2 + 1; local slot = plain.n == 1 and "dt_empty" or "neutral"      -- the Angel first, then the World in a Grain of Sand, as logged; both are the first stanza of a poem
+            plain.due = { req = POEMS[poemFor(slot)].stanzas[1][1], at = clock() + (ph == 2 and TURN_DELAY or 0.0) }
+        elseif ph == 1 then pageTurned(0) elseif ph == 2 then pageTurned(TURN_DELAY) end
     end
 end, function(r) return r end)
 sdk.hook(td:get_method("end"), function(args)
     local me = sdk.to_managed_object(args[2]); if me then lastPhase[me:get_address()] = nil end
-    reading, queued = nil, nil                         -- also when V is taken out of the loop: an old reading would stay silent next time
+    plain.on, plain.due = nil, nil; reading, queued = nil, nil                         -- also when V is taken out of the loop: an old reading would stay silent next time
     rewound = false
 end, function(r) return r end)
 
@@ -369,7 +387,7 @@ end, function(r)
     return ok and give and sdk.to_ptr(1) or r
 end)
 
-local shared = { mirage = false, tinted = {} }           -- between the modules: is Mirage Edge out; colours for the effects of objects
+local shared = { mirage = false, tinted = {}, on = enabled }           -- between the modules: is Mirage Edge out; colours for the effects of objects
 -- V rides Nightmare or the Behemoth: none of our inputs then (K). The canes hid a held B from the game and gave it a tap when it was let go: no Domination, no Critical Position, and Combo B's mashing came late.
 function shared.aboard(v)
     if shared.riding then return true end
@@ -407,20 +425,37 @@ local nightmareMenu = --@@NIGHTMARE@@
 --@@AIR@@
 --@@MENUBLADE@@
 
+-- The menu (K, 2026-12-31): a tick box for each feature, its own options under it only while it is on
+local function option(label, tip, at, k)
+    local c, x = imgui.checkbox(label, at[k]); if c then at[k] = x; save() end
+    if tip and imgui.is_item_hovered() then imgui.set_tooltip(tip) end
+end
+local FEATURES = {
+    { "poems", "Expanded Poems", "Tap to read. More of Blake's poems, chosen with lock-on and the stick, with a bookmark for each.\nV reads on while the button is held, and in mid-air.\nOff: the game's two passages.", function()
+        option("DT Rhyme Downtime", "Reading away from enemies fills up to three DT bars.", state, "downtime")
+        for _, p in ipairs(POEMS) do if p.slot ~= "circle" or state.bookmarks[p.key] then      -- a secret until he has read it
+            imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))
+        end end
+        if imgui.button("Reset bookmarks") then state.bookmarks = {}; save() end
+    end },
+    { "combo", "Cane Combo", "V's cane attack hits like Vergil's scabbard, with three bars of DT or powered up by his taunt.", comboMenu },
+    { "canes", "Summoned Canes", "Hold the cane attack: canes in Vergil's sword formations. For sale in Customize.", canesMenu },
+    { "blade", "Vorpal Blade", "Change Weapon draws it with three bars of DT. Its moves are in Customize.", function() if not enabled("canes") then canesMenu() end; mirageMenu() end },
+    { "familiars", "Familiar Improvements", "Recall Familiar, moves straight out of the tattoos, longer glide, standing on Skewer,\nquicker release after some moves, and a wall kick keeps the double jump.", nil },
+    { "nightmare", "Nightmare Improvements", "Better handling, longer leap that hits, Rook Lift, Nightmare Combo C.", nightmareMenu },
+    { "capture", "Demon Capture", "Hold the book's button and press the cane attack at a weakened Behemoth, Empusa Queen or Proto Angelo to ride it.", rideMenu },
+}
 re.on_draw_ui(function()
     if not imgui.tree_node("Unlimited Blake Works") then return end
-    local c, d = imgui.checkbox("DT Rhyme Downtime (reading away from enemies fills up to three DT bars)", state.downtime)
-    if c then state.downtime = d; save() end
-    for _, p in ipairs(POEMS) do if p.slot ~= "circle" or state.bookmarks[p.key] then      -- a secret until he has read it
-        imgui.text(string.format("%s: stanza %d of %d", p.title, poemNext(p), #p.stanzas))
-    end end
-    if imgui.button("Reset bookmarks") then state.bookmarks = {}; save() end
-    canesMenu()
-    comboMenu()
-    mirageMenu()
-    controlsMenu()
-    rideMenu()
-    spawnMenu()
-    nightmareMenu()
+    imgui.set_next_item_open(true, 4)                    -- the first time
+    if imgui.tree_node("Features") then
+        for _, f in ipairs(FEATURES) do
+            local own = HOME_OF[f[1]]; option(f[2], f[3], own and state[own] or state.features, own and "enabled" or f[1])
+            if f[4] and enabled(f[1]) then imgui.indent(24); f[4](); imgui.unindent(24) end
+        end
+        imgui.tree_pop()
+    end
+    if imgui.tree_node("Before uninstalling") then controlsMenu(); imgui.tree_pop() end
+    if imgui.tree_node("For testing") then shared.kills(); spawnMenu(); imgui.tree_pop() end      -- goes with the release
     imgui.tree_pop()
 end)

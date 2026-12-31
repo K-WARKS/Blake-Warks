@@ -1071,8 +1071,4 @@ sdk.hook(sdk.find_type_definition("app.PlayerV"):get_method("setDamageReaction")
     end
 end, function(r) return r end)
 
-return function()
-    if not imgui.tree_node("Capture") then return end
-    if shared.rideHints then shared.rideHints() end
-    imgui.tree_pop()
-end
+return function() if shared.rideHints then shared.rideHints() end end

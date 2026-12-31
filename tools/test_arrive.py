@@ -37,8 +37,8 @@ V = obj("PlayerV", { get_lockOnTarget=function() return TARGET end, get_targetLe
   ["setAction(app.PlayerV.Actions, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean)"]=function(a) CALLS[#CALLS+1]="pose "..a; VW.node = a==4 and "SummonShadow.Air.Air-Summon_Shadow" or "SummonGriffon.Air.Summon" end },
   { [b"cachedMotionFSM2"]=fsm(VW), _IsSummon=false, [b"saveData"]=obj("VData", {}, { Shadow=SK, Griffon=GK }),
     CharacteristicParameter=obj("GilverParameter", {}, { ServantAppear=obj("A", {}, { Shadow=obj("S", {}, { ConditionsList=obj("List", { get_Count=2, get_Item=function(i) return CO[i+1] end }) }) }) }) })
-function getV() return V end; shared = { aboard=function() return ABOARD==true end, his=function() return ABOARD==true or HIS==true end, arriveOff=false, recallHeld=function() return RECALLS end }; log = { info=function(x) LOG[#LOG+1]=x end }
-re = { on_application_entry=function(n,f) APP[n]=f end }
+function getV() return V end; shared = { on=function(k) return not (OFF and OFF[k]) end, aboard=function() return ABOARD==true end, his=function() return ABOARD==true or HIS==true end, arriveOff=false, recallHeld=function() return RECALLS end }; log = { info=function(x) LOG[#LOG+1]=x end }
+re = { on_script_reset=function(f) RESET=f end, on_application_entry=function(n,f) APP[n]=f end }
 local store
 thread = { get_hook_storage=function() return store end }
 sdk = { create_managed_string=function(x) return x end, to_ptr=function(x) return x end, PreHookResult={ SKIP_ORIGINAL="skip" }, to_int64=function(x) return x==true and 1 or x==false and 0 or x end, find_type_definition=function(t) assert(t=="app.PlayerV" or t=="app.ServantController" or t=="app.EnemyWeapon"); return { get_method=function(s,n) return n end } end, hook=function(m,pre,post) HOOKS[m]={pre,post} end }
@@ -87,4 +87,6 @@ L.execute('S.node="Wait"; APP.UpdateBehavior(); S.pos=P(1,1,0); S.node="Dart.Dar
 L.execute('T.pos=P(3,0,4); S.node="Dart.DartRush.Start"; for i=1,5 do APP.UpdateBehavior() end'); expect('only that attack', ev('S.pos.x'), 1)
 L.execute('reset(); S.c.f[b"status"]=1; S.o.f.Action="Combo"; EV=16; for i=1,40 do APP.UpdateBehavior() end; EV=0; for i=1,19 do APP.UpdateBehavior() end'); expect('waiting order: not yet, and not in a scene', ev('#CALLS'), 0)
 L.execute('for i=1,30 do APP.UpdateBehavior() end'); expect('then it is begun, once', [ev('table.concat(CALLS, ", ")'), ev('S.o.f.Action')], ['begins Combo', ''])
+H0 = ev('CO[1].m[0x28]'), ev('CO[2].m[0x28]'); L.execute('OFF={ familiars=true }; APP.UpdateBehavior()'); H1 = ev('CO[1].m[0x28]'), ev('CO[2].m[0x28]'); expect('switched off: the game\'s height again', (H0 != H1, 2.5 in H1), (True, True))
+expect('   and the game\'s summon', run('s', 1), 'the game'); L.execute('OFF=nil; APP.UpdateBehavior()'); expect('on again', (ev('CO[1].m[0x28]'), ev('CO[2].m[0x28]')), H0); L.execute('RESET()'); expect('a script reset leaves nothing behind', (ev('CO[1].m[0x28]'), ev('CO[2].m[0x28]')), H1)
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

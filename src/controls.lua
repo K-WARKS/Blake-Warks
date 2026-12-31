@@ -125,9 +125,6 @@ for _, name in ipairs({ "setupKeyConfigList", "setupKeyboardConfigList" }) do
 end
 
 return function()                                        -- the menu
-    if not imgui.tree_node("V's controls") then return end
-    imgui.text("Auto Attack, Recall Familiar and Change Weapon are in the game's Controls screen for V.")
-    if shared and shared.recallMenu then shared.recallMenu() end
     if imgui.button("Restore V's vanilla controls") then
         guarded("restore", function()
             vanilla = true; local p, k = lists(); if p then p:call("init") end; if k then k:call("init") end; vanilla = false
@@ -135,6 +132,5 @@ return function()                                        -- the menu
         end)
         vanilla = false
     end
-    imgui.text("Before uninstalling: also undoes your own bindings for V. They stay vanilla until the scripts are reset.")
-    imgui.tree_pop()
+    imgui.text("Also undoes your own bindings for V. They stay vanilla until the scripts are reset.")
 end

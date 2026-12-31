@@ -86,7 +86,7 @@ _Measured in the game's files and code, 2026-12-22. Nothing here was measured in
 - No lock-on: he strikes where the stick points; lock-on: at the target. Orders from 350 out of the ground, one remembered before that; same rule for the other arrivals. A special arrival always goes before a plain one.
 - Desperado's fists hit on the way down; Combo B's loop catches what stands under the arms; total damage not raised. Nothing of Enhanced V's unless a new move is worth it.
 - **Round 2:** Combo B: the second punch is split at 90, a press before it is Combo A 3, from 90 to about 150 Combo B, no mashing to start it. A short round flash at his eye at 90, seen from behind; use an effect of the game's. Shoulder Bash as B, pause, B by the same rule after the first punch (from 126), from the game's motion, damage of the second punch, straight back; its DT cost is still open.
-  Jump 7.5 m (slider 4.4 to 10), same height and time; lock-on: he lands at the target if it is nearer; upward stays. Walking 1.25 times his speed (slider 1.0 to 1.6).
+  Jump 7.5 m (fixed since v0.78.0), same height and time; lock-on: he lands at the target if it is nearer; upward stays. Walking 1.25 times his speed (slider 1.0 to 1.6).
 - **Order:** (1) remembered presses, no hit slow-down aboard, turning, walking, special arrivals; (2) attacks follow the stick, jump, orders on arriving; (3) Combo B's rule and the flash; (4) hits of Desperado and Combo B (restart); (5) Shoulder Bash.
 
 ## Built

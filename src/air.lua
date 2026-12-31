@@ -24,7 +24,7 @@ local glide = nil                                        -- { at: the first of t
 sdk.hook(sdk.find_type_definition("app.fsm2.player.pl0200.GlideAction"):get_method("update"), function(args)
     guarded("glide", function()
         local a, v = sdk.to_managed_object(args[2]), getV(); if not a or not v or a:read_qword(0x60) ~= v:get_address() then return end
-        local t = a:read_float(TIMER); if not glide or t < glide.t - 20.0 then glide = { rounds = 0, f = 0, own = 0.0 } end
+        local t = a:read_float(TIMER); if not glide or t < glide.t - 20.0 then if not shared.on("familiars") then glide = nil; return end; glide = { rounds = 0, f = 0, own = 0.0 } end
         glide.t, glide.f = t, glide.f + 1; local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0)
         if glide.last and dt > 0.0 then glide.own = (glide.last - a:read_float(OLD + 4)) / dt; if glide.at then glide.first = glide.first or glide.own end end      -- what the curve does by itself
         if t >= FROM and t < BACK and not glide.at then glide.at = { t, a:read_float(OLD), a:read_float(OLD + 4), a:read_float(OLD + 8) }
@@ -77,7 +77,7 @@ end)
 -- 2) A wall kick leaves him his double jump: Griffon hasn't lifted him yet (K). The game counts it as a jump twice over: Player.wallJump adds one, and checkJumpCancel makes sure that it is two. The count of wall kicks stays: one until he lands, none after the double jump.
 local kick = nil                                         -- the count before it
 sdk.hook(sdk.find_type_definition("app.Player"):get_method("wallJump"), function(args)
-    guarded("kick", function() local v = getV(); if v and sdk.to_int64(args[2]) == v:get_address() then kick = v:call("get_jumpCount") end end)
+    guarded("kick", function() local v = getV(); if v and shared.on("familiars") and sdk.to_int64(args[2]) == v:get_address() then kick = v:call("get_jumpCount") end end)
 end, function(r) return r end)
 sdk.hook(sdk.find_type_definition("app.Player"):get_method("checkJumpCancel"), function() end, function(r)
     if kick then guarded("count", function() getV():call("set_jumpCount", kick) end); kick = nil end

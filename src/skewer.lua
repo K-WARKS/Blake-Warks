@@ -9,6 +9,7 @@ local failed = {}
 local function guarded(what, f, ...) local ok, e = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; L("%s error: %s", what, tostring(e)) end end
 local drill = nil                                        -- { act, a, z: its joints, y, side: V's height and distance in the last frame }
 local function out(act)
+    if not shared.on("familiars") then return end
     local shell = act:get_field("cachedCannonShell"); local v = getV(); local s = v and v:call("get_shadow"); local owner = shell and shell:get_field(b("cachedEm5801"))
     if not s or not owner or owner:get_address() ~= s:get_address() then return end      -- a hostile Shadow has one, too
     shell:write_float(RATE, 0.0); shell:write_float(RATE + 4, 0.0)

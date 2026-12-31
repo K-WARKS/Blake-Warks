@@ -40,10 +40,10 @@ local BLISTER = { cost = 1000.0, size = 0.75, gap = 0.2, interval = 0.05, early 
 local RAIN = { cost = 1000.0, size = 0.7, wait = 0.5, interval = 0.02, radius = 3.0, gap = 0.3, height = 5.0, slope = 5.0, stick = 5.0, range = 64.0 }
 local MAX_RANGE = 32.0
 local tune = state.canes or {}; state.canes = tune       -- the settings, saved with the mod's
-for k, x in pairs({ enabled = true, shadow = true, rumble = true, colour = 1, r = VIOLET[1], g = VIOLET[2], b = VIOLET[3] }) do
+for k, x in pairs({ enabled = true, colour = 1, r = VIOLET[1], g = VIOLET[2], b = VIOLET[3] }) do
     if type(tune[k]) ~= type(x) then tune[k] = x end
 end
-tune.size, tune.line, tune.rain = nil, nil, nil
+tune.size, tune.line, tune.rain, tune.shadow, tune.rumble = nil, nil, nil, nil, nil
 local LINE, RAINING = 3, 12                              -- canes per Blistering line and in Heavy Rain: Vergil's level 2
 if tune.palette ~= 2 then tune.palette, tune.colour = 2, 1 end      -- v0.16: the colours are V's own now, and his is the default (K)
 if not COLOURS[tune.colour] then tune.colour = 1 end
@@ -264,7 +264,6 @@ local function summon(v, kind, n, setup, total)                 -- the shells of
     return canes[#canes - total + 1]
 end
 local function rumble(v, i)                              -- PlayerVergilPL.RequestPadShake
-    if not tune.rumble then return end
     local shake = v:get_field("CommonParamter"):call("get_padShakePreset"):get_field("PadShakeDataList"):call("get_Item", i)
     shake:call("requestShake")
 end
@@ -446,7 +445,7 @@ local function drive(s)
             ownLook = true; s.fx = try(oem.call, oem, "requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", 0, BODY.id, -1); ownLook = false
             if s.fx then s.fx = s.fx:add_ref() else L("cane#%d: the cane effect did not start", s.n) end
         end)
-        if tune.shadow then guarded("shadow", shadow, s) end
+        guarded("shadow", shadow, s)
     end
     if s.kind == "fly" then
         local p = transform(s.shell):call("get_Position"); local dx, dy, dz = p.x - s.from.x, p.y - s.from.y, p.z - s.from.z
@@ -562,20 +561,12 @@ re.on_application_entry("UpdateBehavior", function()
 end)
 re.on_application_entry("LateUpdateBehavior", function() if paused then return end; for _, s in ipairs(canes) do pcall(place, s); guarded("strikes", strikes, s) end end)
 re.on_script_reset(function() pcall(reset) end)
-return function()                                        -- the menu
-    local changed = false
-    local function keep(k, c, x) if c then tune[k] = x; changed = true end end
-    if not imgui.tree_node("Summoned canes") then return end
-    local c, x = imgui.checkbox("Summoned canes on hold", tune.enabled); keep("enabled", c, x)
-    local names = {}; for i, e in ipairs(COLOURS) do names[i] = e[1] end
-    keep("colour", imgui.combo("Colour", tune.colour, names))
+return function()                                        -- its options in the menu: the colour, which the blade has, too. From the next summon on
+    local changed, names = false, {}; for i, e in ipairs(COLOURS) do names[i] = e[1] end
+    local c, x = imgui.combo("Colour", tune.colour, names); if c then tune.colour = x; changed = true end
     if tune.colour == CUSTOM then
         c, x = imgui.color_edit3("Custom colour", Vector3f.new(tune.r, tune.g, tune.b))
         if c then tune.r, tune.g, tune.b = x.x, x.y, x.z; changed = true end
     end
-    keep("shadow", imgui.checkbox("Cane shadows", tune.shadow))
-    keep("rumble", imgui.checkbox("Rumble", tune.rumble))
-    imgui.text("Changes show on the next summon.")
     if changed then save() end
-    imgui.tree_pop()
 end

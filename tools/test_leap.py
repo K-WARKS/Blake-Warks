@@ -38,7 +38,7 @@ sdk = { to_managed_object=function(x) return x end, to_int64=function(x) return 
   find_type_definition=function(t) return { get_method=function(_,n) if t=="via.physics.System" then return { call=function(_,none,q,r) assert(none==nil and q and r) end } end return t..":"..n end, get_field=function(_,k) local x=KNOWN[t:gsub("app.Collision.CollisionSystem.","")..":"..k]; assert(x, t..k); return { get_data=function() return x end } end } end, hook=function(m,a,z) HOOK[m]={a,z} end }
 local function add(n,f) local was=CB[n]; CB[n]=was and function() was(); f() end or f end
 re = { on_application_entry=add, on_pre_application_entry=function(n,f) add("pre"..n,f) end }
-PLAYING, DASH, LEFT = nil, nil, 0; shared = { edge={ playing=function() return PLAYING end, dash=function() return DASH end, leaves=function() LEFT=LEFT+1; return DASH and DASH.shadow==true end } }
+PLAYING, DASH, LEFT = nil, nil, 0; shared = { on=function(k) return not (OFF and OFF[k]) end, edge={ playing=function() return PLAYING end, dash=function() return DASH end, leaves=function() LEFT=LEFT+1; return DASH and DASH.shadow==true end } }
 WAY = 0.48
 function frame() CB.preUpdateBehavior(); CB.UpdateBehavior(); if CB.UpdateMotionX then CB.UpdateMotionX() end; if #CALLED>0 and PLAYING then PLAYING, DASH = nil, nil end; CB.preUpdateMotion(); M.f=M.f+1
   if PLAYING then PLAYING.at=PLAYING.at+1; if PLAYING.at>10 then local x=POS.x+math.sin(YAW)*WAY; if DASH.drill then x=math.max(-0.2,math.min(0.2,x)) end; POS=P(x,POS.y,POS.z+math.cos(YAW)*WAY) end end end

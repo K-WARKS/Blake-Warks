@@ -78,6 +78,8 @@ local GAMBIT, LIKE = "851c5b1c-1a1a-4117-9b8e-50f100e42358", "45911be5-6efb-4bcb
 local NIGHT_B = "573f00cf-41a5-47a0-8d58-d4140dde832a"        -- ReportSkill_V_com_2010, the input of Nightmare Combo B: the game says "tap repeatedly", which gives Combo A
 local KICK_JUMP = "96cb64cc-9eb1-49e0-8fa1-43b3f80c40e2"      -- its name: Gambit goes above it, under Jump (K)
 local byId = {}; for _, s in ipairs(SKILLS) do byId[s.id] = s end
+local PART = { [CANE] = "canes", [EDGE] = "blade", [NIGHTMARE] = "nightmare", [ABILITIES] = "capture" }      -- the feature a page of ours belongs to: switched off, its skills are not listed and not his to use, but stay bought
+local function live(s) return shared.on(PART[s.page]) end
 
 local failed = {}
 local function guarded(what, f, ...)
@@ -93,7 +95,7 @@ local function page(list, category) return each(list, function(c) if c:get_field
 local has = json.load_file(FILE) or {}
 local pretend = false                                    -- a moment in which everything is his: for the game's own lists, and its trophy for owning all
 local function access(s, a) local x = has[s.key]; if s.free then return a ~= EQUIP or x == nil or x[tostring(EQUIP)] ~= false end; return not s.sold or x ~= nil and x[tostring(a)] == true end
-function shared.skill(key) for _, s in ipairs(SKILLS) do if s.key == key and s.free then return access(s, EQUIP) end end; local x = has[key]; return x ~= nil and x[tostring(POSSESS)] == true and x[tostring(EQUIP)] == true end
+function shared.skill(key) for _, s in ipairs(SKILLS) do if s.key == key then if not live(s) then return false elseif s.free then return access(s, EQUIP) end end end; local x = has[key]; return x ~= nil and x[tostring(POSSESS)] == true and x[tostring(EQUIP)] == true end
 local function change(to) return function(args)
     local s = byId[sdk.to_int64(args[3]) & 0xFFFFFFFF]; if not s then return end
     if s.sold then local x = has[s.key] or {}; has[s.key] = x; x[tostring(sdk.to_int64(args[2]) & 0xFFFFFFFF)] = to; json.dump_file(FILE, has) end
@@ -125,7 +127,10 @@ local function offer(ui)                                 -- Customize
     if ui:get_field("playerID") ~= V then return end
     local all = ui:get_field("SellSkillData"); if not all or all:call("get_Count") <= VERGIL then return end
     local mine, his = all:call("get_Item", V):get_field("CategoryList"), all:call("get_Item", VERGIL):get_field("CategoryList"); local neros = all:call("get_Item", 0):get_field("CategoryList")
-    for _, s in ipairs(SKILLS) do if s.sold then
+    for _, s in ipairs(SKILLS) do if s.sold and not live(s) then      -- the shop keeps its lists: what an earlier visit put there goes
+        local to = page(mine, s.page); local goods = to and to:get_field("PriceList"); local at = each(goods, function(p, k) if p:get_field("SkillID") == s.id then return k end end); if at then goods:call("RemoveAt", at) end
+        if to and s.page == EDGE then mine:call("RemoveAt", each(mine, function(c, k) if c:get_field("Category") == EDGE then return k end end)) end
+    elseif s.sold then
         local to = page(mine, s.page)
         if not to then
             local like = page(his, s.page); to = sdk.create_instance("app.SkillPriceCategory"):add_ref(); to:call(".ctor")
@@ -145,7 +150,7 @@ local function count(c, total, his) c:set_field("TotalNum", c:get_field("TotalNu
 local function fill(ui)                                  -- the pause menu's list, made anew each time out of copies
     if ui:get_field("playerID") ~= V then return end
     local pages = ui:get_field("categoryData"); local cane, abilities = page(pages, CANE), page(pages, ABILITIES)
-    if cane and abilities then
+    if cane and abilities and shared.on("gambit") then
         local from = cane:get_field("DataList")
         each(from, function(s, i) if guid(s:get_field("CommandID")) == GAMBIT then 
             local to = abilities:get_field("DataList"); to:call("Insert", each(to, function(x, k) if guid(x:get_field("NameID")) == KICK_JUMP then return k end end) or to:call("get_Count"), s)
@@ -153,11 +158,11 @@ local function fill(ui)                                  -- the pause menu's lis
     end
     local all = ui:get_field("SkillData"); if not all or all:call("get_Count") <= VERGIL then return end
     local his, neros = all:call("get_Item", VERGIL):get_field("CategoryList"), all:call("get_Item", 0):get_field("CategoryList")
-    if not page(pages, EDGE) then                        -- the game makes the page itself, as for Vergil; then ours go in
+    if shared.on("blade") and not page(pages, EDGE) then                        -- the game makes the page itself, as for Vergil; then ours go in
         pretend = true; local ok, e = pcall(ui.call, ui, "registerCategoryData", page(his, EDGE)); pretend = false; if not ok then error(e) end
         local c = page(pages, EDGE); if c then c:get_field("DataList"):call("Clear"); c:set_field("TotalNum", 0); c:set_field("PossessNum", 0) end
     end
-    for _, s in ipairs(SKILLS) do
+    for _, s in ipairs(SKILLS) do if live(s) then
         local to = page(pages, s.page)
         local from = to and each(s.nero and neros or his, function(c) return each(c:get_field("DataList"), function(x) if guid(x:get_field("NameID")) == s.name then return x end end) end)
         if from then
@@ -165,12 +170,12 @@ local function fill(ui)                                  -- the pause menu's lis
             if got then local x = copy("app.SkillInfo", from, 0x50); x:set_field("SkillID", s.id); local l = to:get_field("DataList")
                 local at = place(s, l); if at then l:call("Insert", at, x) else l:call("Add", x) end end
         end
-    end
+    end end
 end
 
 -- 3) names and texts: the entries have the ids of Vergil's, and what the game has written for them is replaced
-local words = { [GAMBIT] = function(say) return (say(LIKE):gsub("ACT_BtnL", "ACT_BtnD")) end,
-    [NIGHT_B] = "During Promotion:\r\nWhile on the ground, press <ICON ACT_BtnR><ICON ACT_BtnR>,\r\nthen <ICON ACT_BtnR> once his eye flashes" }
+local words = { [GAMBIT] = function(say) if not shared.on("gambit") then return say(GAMBIT) end return (say(LIKE):gsub("ACT_BtnL", "ACT_BtnD")) end,
+    [NIGHT_B] = function(say) if not shared.on("nightmare") then return say(NIGHT_B) end return "During Promotion:\r\nWhile on the ground, press <ICON ACT_BtnR><ICON ACT_BtnR>,\r\nthen <ICON ACT_BtnR> once his eye flashes" end }
 for _, s in ipairs(SKILLS) do
     local t = TEXTS[s.key]; words[s.name] = s[1]; words[t[1]] = s[2]
     words[t[2]] = s[3] or function(say) return (say(t[2]):gsub("ACT_Btn[LU]", "ACT_BtnR")) end                -- his buttons for blades and Force Edge: V's for the cane

@@ -3,7 +3,7 @@ import sys
 from lupa import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
-shared = {}
+shared = {on=function(k) return not (OFF and OFF[k]) end}
 LOG, HOOKS, CALLS = {}, {}, {}
 b = function(k) return "<"..k..">k__BackingField" end
 function obj(kind, m, f, a) return { f=f or {}, get_address=function() return a or 1 end, get_field=function(s,k) local x=s.f[k]; assert(x~=nil, kind.." has no field "..k); return x end, set_field=function(s,k,x) assert(s.f[k]~=nil, kind.." has no field "..k); s.f[k]=x end,
@@ -47,4 +47,5 @@ expect('enemy step: no events from the order on, its sound', [ev('LAY.mode'), ev
 L.execute('LEG="BaseMove.Jump.JumpUp.EnemyStepUp"; LAY.f=0.0; FRAME(); LAY.f=1.0; FRAME()'); expect('until past frame 1', ev('LAY.mode'), 3); L.execute('LAY.f=2.0; FRAME()'); expect('then as ever', [ev('LAY.mode'), ev('#SE')], [0, 1])
 L.execute('order(); order(); for i=1,8 do LAY.f=0.5; FRAME() end'); expect('twice, never past it: given back all the same', ev('LAY.mode'), 0)
 L.execute('reading=nil; order(); m1=LAY.mode; reading={}; order(obj("Dante", {}, {}, 6))'); expect('no book, another: as ever', [ev('m1'), ev('LAY.mode')], [0, 0])
+expect('poems switched off: not in the air', run('OFF={ poems=true }'), ''); L.execute('OFF=nil')
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

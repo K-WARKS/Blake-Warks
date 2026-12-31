@@ -2,7 +2,7 @@
 import os, sys
 from lupa.lua54 import LuaRuntime
 L = LuaRuntime(); code = open(sys.argv[1], encoding='utf8').read()
-if 'CANE COMBO' not in code: code = 'state, save, getV, shared = {}, function() end, function() return V end, {tinted={}}\nMENU = (function()\n' + code + '\nend)()'
+if 'CANE COMBO' not in code: code = 'state, save, getV, shared = {}, function() end, function() return V end, {on=function(k) return not (OFF and OFF[k]) end, tinted={}}\n;(function()\n' + code + '\nend)()'
 L.execute('''
 LOG, CB, HOOK = {}, {}, {}
 function obj(m) return setmetatable({m=m, f={}}, {__index={call=function(s,n,...) n=n:match("^[%w_]+"); local x=s.m[n]; if x==nil then error("no method "..n) end

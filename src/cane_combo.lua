@@ -145,9 +145,3 @@ sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"),
     end)
 end, function(r) return r end)
 re.on_script_reset(function() pcall(putBack) end)
-
-return function()                                        -- the menu
-    if not imgui.tree_node("Cane combo") then return end
-    local c, x = imgui.checkbox("Cane attack hits like Vergil's scabbard, in the air V's own goes through (three bars of DT, or powered up by his taunt; else it bounces off)", tune.enabled); if c then tune.enabled = x; save() end
-    imgui.tree_pop()
-end

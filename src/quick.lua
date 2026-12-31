@@ -21,7 +21,7 @@ local function sooner(moves, keys, layer, track)
     for _, k in ipairs(keys) do t:set_field(k .. "Reserve", f < m[1]); t:set_field(k .. "Start", f >= m[1]) end
 end
 re.on_pre_application_entry("UpdateBehavior", function()
-    local ok, v = pcall(getV); if not ok or not v then return end
+    local ok, v = pcall(getV); if not ok or not v or not shared.on("familiars") then return end
     guarded("V", function() sooner(SOONER.V, V_KEYS, v:call("get_cachedMotion"):call("getLayer", 0), function() return v:call("get_playerTrack") end) end)
     guarded("Shadow", function()
         local s = v:call("get_shadow"); local c = s and s:call("get_cachedServantController"); local l = c and c:call("get_cachedMotion"):call("getLayer", 0)

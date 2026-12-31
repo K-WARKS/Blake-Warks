@@ -69,11 +69,11 @@ sdk.hook(sdk.find_type_definition("app.PadInput"):get_method("checkButton"), fun
         local pi, bit = sdk.to_managed_object(args[2]), sdk.to_int64(args[3]) & 0xFFFFFFFF
         local on, dn, up = pi:get_field(PB), pi:get_field(PBD), pi:get_field(PBU); local raw = bit ~= 0 and on & bit ~= 0
         if raw and not p.down then                       -- a new press: Recall decides now, also pressed in the same frame; from the tattoos it is the game's summon
-            p.ours, p.frames, p.done = not home[flag] and (recalling or recallBit ~= 0 and on & recallBit ~= 0), 0, false
+            local live = shared.on("familiars"); p.ours, p.frames, p.done = live and not home[flag] and (recalling or recallBit ~= 0 and on & recallBit ~= 0), 0, false
             if shared.pressed then shared.pressed(flag, p.ours) end      -- CHECK
             -- Now and then the game sees a button held, but never that it was pressed: no order comes of it (K: Shadow's; log of v0.25.0, 12:39:21: no trigger in the very frame). If it did look a moment ago, it is a press all the same.
             local mask, gap = pi:get_field("<isInteractionKeyMask>k__BackingField"), os.clock() - (p.seen or -9.0)
-            if dn & bit == 0 or mask then
+            if live and (dn & bit == 0 or mask) then
                 local mend = dn & bit == 0 and not mask and gap < 0.1
                 L("CHECK %s's button: held, pressed %s, kept for something to interact with %s, last look %.3f s ago%s", WHO[flag].name, tostring(dn & bit ~= 0), tostring(mask), gap, mend and ": counted as pressed" or "")
                 if mend then st.pad, st.on, st.dn, st.up = pi, on, dn, up; pi:set_field(PBD, dn | bit) end
@@ -206,7 +206,3 @@ re.on_application_entry("UpdateBehavior", function()
         end
     end)
 end)
-
-shared.recallMenu = function()
-    imgui.text("Recall Familiar: hold it, then tap Shadow or Griffon to call it back, hold to send it into the tattoos.")
-end

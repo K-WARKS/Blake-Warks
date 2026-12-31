@@ -890,13 +890,13 @@ re.on_application_entry("UpdateBehavior", function()
         or try(function() return v:call("get_GameObject"):call("get_UpdateSelf") end) == false then return end
     time = time + math.min(try(function() return v:call("get_deltaSec") end) or 0.0, 0.05)
     for i = #running, 1, -1 do if time > running[i][2] then local r = table.remove(running, i); try(r[1].call, r[1], r[3] or "finishAll") end end
-    if not tune.enabled then if blade then remove() end; return end
+    if not tune.enabled then if not blade then return end; if not blade.going and not blade.leave then blade.leave = true; shared.mirage = false end end      -- switched off: he puts it away as ever, after the swing
     guarded("load", load, LOOKS[state.canes.colour] or LOOKS[1]); guarded("colliders", colliders, v); guarded("bank", shared.ready, v)
     local pad = v:call("get_padInput"); local now = pad and pad:get_field("<buttonOnFlags>k__BackingField") or 0; local new = now & ~pressed; pressed = now
     guarded("own moves", ownMoves, v, pad, v:call("get_devilTriggerGauge"))
     for name in pairs(doomed) do doomed[name] = nil; guarded("kill " .. name, kill, v, name) end
     local dt = v:call("get_devilTriggerGauge")
-    if new & CHANGE ~= 0 and not shared.aboard(v) then
+    if tune.enabled and new & CHANGE ~= 0 and not shared.aboard(v) then
         if blade and not blade.going then blade.leave = not blade.leave; shared.mirage = not blade.leave      -- the cane is ready at once, also in the middle of a swing
         elseif dt < DRAW then guarded("refuse", refuse, dt)
         else if blade then remove() end; guarded("draw", draw, v) end
@@ -975,18 +975,13 @@ shared.edge = { look = function()                            -- for src/menu_bla
         if on and blade.aura then try(blade.aura.call, blade.aura, "finishAll"); blade.aura = nil elseif not on and not blade.aura then blade.aura = guarded("aura", effect, AURA) or nil end
     end }
 
-return function()                                        -- the menu
-    if not imgui.tree_node("Vorpal Blade") then return end
-    local changed = false
-    local c, x = imgui.checkbox("Vorpal Blade on (Change Weapon draws it with three bars of DT)", tune.enabled); if c then tune.enabled = x; changed = true end
-    imgui.text("Its colour is that of the summoned canes, from the next draw on.")
-    c, x = imgui.checkbox("Glint on the blade when a pause is over (V's own; Nightmare and Proto Angelo keep theirs)", tune.signal); if c then tune.signal = x; changed = true end
-    if changed then save() end
-    imgui.text("For testing:")
+shared.kills = function()                                -- for testing
     for _, name in ipairs({ "griffon", "shadow" }) do
         local label = name:gsub("^.", string.upper)
         if imgui.button("Kill " .. label) then doomed[name] = true end
         imgui.same_line(); imgui.text(label .. " is " .. (STATUS[statusOf(name)] or "not there"))
     end
-    imgui.tree_pop()
+end
+return function()                                        -- its options in the menu
+    local c, x = imgui.checkbox("Glint on the blade when a pause is over", tune.signal); if c then tune.signal = x; save() end
 end

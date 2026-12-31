@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-31: v0.78.0-alpha on K's PC, copied over the v0.74.0 he installed with Fluffy (that blanked the game's own sound files; `tools/live.py` names none of ours), **not played yet** (Next, 1); needs a full restart (v0.77.0's sounds; and the older scripts did not give back what they had written into the game's tables). The last full zip is `Unlimited-Blake-Works-0.74.0-alpha.zip` in the `Unlimited Blake Works` folder beside the scratch folder, **and its Queen is mute**: if K installs anything with Fluffy, v0.74.0 comes back. Left over in his game and unused: `pl0200_ubw_ride.motbank`, some `ubw_*` of old colours, `em5802_sfx` with its list (the game's own); they go with a clean install.
+_State of 2026-12-31: v0.78.0-alpha on K's PC, copied over the v0.74.0 he installed with Fluffy (that blanked the game's own sound files; `tools/live.py` names none of ours), played and accepted (Next, 0). The last full zip is `Unlimited-Blake-Works-0.74.0-alpha.zip` in the `Unlimited Blake Works` folder beside the scratch folder, **and its Queen is mute**: if K installs anything with Fluffy, v0.74.0 comes back. Left over in his game and unused: `pl0200_ubw_ride.motbank`, some `ubw_*` of old colours, `em5802_sfx` with its list (the game's own); they go with a clean install.
 **Demon capture is built; now the finishing touches for the first version** (Next). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -19,12 +19,13 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 The way to the first version. K decides the order; this one puts what can still break things first.
-0. **From v0.78.0, for K to try:** the menu, and each feature off and on again, above all Expanded Poems (the two passages), Gambit's input and the shop.
-1. **From v0.77.0:** *the cries of the Queen's prey:* each is heard to its end, the first bite after that brings the next (`voices` in `src/ride.lua`; every recording is an event of its own, its length in `LASTS`, which the build checks). In the one loudness K left it at (-18 dB).
+0. **v0.78.0, K (2026-12-31):** the menu and each feature off and on: all good; the shop with features off not tried by him.
+1. **The cries of the Queen's prey (v0.77.0):** "they seem to" play to their end (K); the log has no line for them.
 2. **Done and accepted:** Combo A (v0.74.0); the flash at a pause, with a tick box of its own for V (`tune.signal`); Over Load's and Load's waves, and the sound at stages 2 and 3 (v0.75.0). Over Load's range is Vergil's. The Queen's chewing, the Proto Angelo's side steps, V's voice in him (filter F) (v0.76.0).
    **Not to be done (K's rule: only if quick, cheap and easy):** V's gestures of summoning and ordering on the Proto Angelo. The joints have the same names, but Shadow's summon and all orders are made with the right hand, which holds his greatsword: mirrored, refitted (1.4 times as tall) and tuned one by one. His own way of ordering the Scudos (0/11 to 13, sword up) would cost little, if K wants something.
 3. **Clean-up, the very last step (K):** `src/spawn.lua` and the CHECK lines of `ride.lua` and `ride_angelo.lua` out, the test buttons that kill Griffon and Shadow.
-4. **V's lines for each captured demon,** as he takes it, and for attacks: a writing jam with K once everything else is done (K). Nothing else from the game fits, so ElevenLabs. Kept in mind from the first round: Behemoth "Behold now Behemoth, which I made with thee", Proto Angelo "The mind-forg'd manacles I hear"; more needed.
+4. **V's lines for each captured demon: the writing jam runs (2026-12-31).** K: at least two for each capture, and lines for the big moves; English literature of V's kind, sadistic, or seductive and violent; chess welcome.
+   *What the game has him say there now* (tracks of the finishes; request = MurmurHash of the name in UTF-16): Behemoth "Resist all you want" as he gets on (`em0400_todome` 1000, 92), "What a pitiful sight" at the end (1040, 3); Queen nothing as he gets on (taken out in `chariot.py`), one of six at the execution (`em0103_todome` 1000, 65: "Rest in peace", "The end is now", "Pardon me" ...), our two as she devours; Proto Angelo "Keep struggling" at 9 of `em0600_todome` 1000, so at the capture **and** at the execution. His own attacks have the Angelo's voice, orders V's.
    ElevenLabs: his voice there is called "DMC5 - V"; plan Starter, on 30 Dec 759 of 40000 credits left, new ones on 2 January. Generate only texts he has chosen. Lines go in by `build/add_lines.py`; new bank and event list = full restart.
 5. *(moved up to 2)*
 6. *(the script menu: built, see 0)*

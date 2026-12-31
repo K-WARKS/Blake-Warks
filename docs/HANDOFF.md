@@ -1,6 +1,6 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-31: v0.79.0-alpha on K's PC, copied over the v0.74.0 he installed with Fluffy (that blanked the game's own sound files; `tools/live.py` names none of ours), played and accepted (Next, 0; v0.79.0's lines not played yet). The last full zip is `Unlimited-Blake-Works-0.74.0-alpha.zip` in the `Unlimited Blake Works` folder beside the scratch folder, **and its Queen is mute**: if K installs anything with Fluffy, v0.74.0 comes back. Left over in his game and unused: `pl0200_ubw_ride.motbank`, some `ubw_*` of old colours, `em5802_sfx` with its list (the game's own); they go with a clean install.
+_State of 2026-12-31: v0.80.0-alpha on K's PC, copied over the v0.74.0 he installed with Fluffy (that blanked the game's own sound files; `tools/live.py` names none of ours), played and accepted (Next, 0; v0.79.0's lines and v0.80.0's F8 not played yet). The last full zip is `Unlimited-Blake-Works-0.74.0-alpha.zip` in the `Unlimited Blake Works` folder beside the scratch folder, **and its Queen is mute**: if K installs anything with Fluffy, v0.74.0 comes back. Left over in his game and unused: `pl0200_ubw_ride.motbank`, some `ubw_*` of old colours, `em5802_sfx` with its list (the game's own); they go with a clean install.
 **Demon capture is built; now the finishing touches for the first version** (Next). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
@@ -35,7 +35,8 @@ The way to the first version. K decides the order; this one puts what can still 
    ElevenLabs: his voice there is called "DMC5 - V"; plan Starter, on 30 Dec 759 of 40000 credits left, new ones on 2 January. Generate only texts he has chosen. Lines go in by `build/add_lines.py`; new bank and event list = full restart.
 5. *(moved up to 2)*
 6. *(the script menu: built, see 0)*
-7. **Clips of K's own** for the skills: Capture (now Promotion's), Rook Lift and Nightmare Combo C (now with Combo A's), the formations, Mirage Edge, Gambit's page (`build/build_menu.py`, page 22; the game's are `.mov` in `streaming/ui/gui/ui2000/movie/shop_v`).
+7. **Clips of K's own** for the skills: **K records them now (2026-12-31).** F8 (or *For testing*, "Hide the HUD") takes the HUD off outside the pause menu (`src/spawn.lua`; it goes with that file). Twenty: *Cane* Rochade, Affogato, Alekhine, Damocles; *Vorpal Blade* Combo A, Combo B, Pawn Splitter, En Passant, En Passant 2, Blitz, Load, Over Load, Windmill, High Strung, Aerial Combo, Swallow's Tail; *Nightmare* Rook Lift, Combo C; *Abilities* Capture, Gambit.
+   Any video will do: Power Chord's `tools/build_clip.py` (commit 6b2a2f2 there) makes the game's format of it (H.264 in MP4 as `.mov.1` under `streaming/`, 320 x 180, 29.97, no sound) and that repo's `docs/NATIVE_NOTES.md` says what a clip and its picture (BC1) are; the pages: `build/build_menu.py`. Capcom's are 3 to 5 s, up to 11, V from behind, in the Void.
 8. **The two old faults** (Open): neither seen for many versions. Ask K whether they hold the version up; then their log lines go, too.
 9. **The full zip** (v0.74.0 is one) and a run of it on a clean install, README and page.
 - *When he likes, not needed for it:* V's Controls screen onto the module shared with Dante (`docs/CONTROLS.md`); lines still PCM (The Tyger, the easter egg, single lines), which K converts in Wwise.

@@ -43,16 +43,26 @@ local function everybody()
     all = all - 1; local v = getV(); if not v then return end; local p = v:call("get_position")
     each(function(e) local q = e:call("get_position"); if (q.x - p.x) ^ 2 + (q.z - p.z) ^ 2 < NEAR * NEAR then weaken(e) end end)
 end
-local function pressed()                                 -- from the game's own keyboard: REFramework's is_key_down gets nothing here (F6 in v0.44.0, F7 before)
-    local s = sdk.get_native_singleton("via.hid.Keyboard"); local dev = s and sdk.call_native_func(s, KEYS, "get_MergedDevice"); return dev ~= nil and dev:call("isTrigger", KEY) == true
+local function pressed(key)                              -- from the game's own keyboard: REFramework's is_key_down gets nothing here (F6 in v0.44.0, F7 before)
+    local s = sdk.get_native_singleton("via.hid.Keyboard"); local dev = s and sdk.call_native_func(s, KEYS, "get_MergedDevice"); return dev ~= nil and dev:call("isTrigger", key) == true
 end
+-- THE HUD OFF, for K's recordings (F8): his own from Power Chord (its tools/hide_hud.lua, commit 53fa78f there). In the pause menu everything is there; after a start or Reset Scripts it is on
+-- 1) What the game draws flat over the picture (texts, lock-on, health bars, our boxes on a demon) is left out. 2) Glass and frames are models, drawn another way: every part of the HUD (app.HudBase) asks once a frame whether it may be seen, the game says no in cutscenes, here it says no, too, and the part closes by its own animation
+local HUDKEY, hidden, paused, broken = 119, false, false, false
+local function off() return hidden and not paused end
+sdk.hook(sdk.find_type_definition("app.HudBase"):get_method("checkDrawParameter"), function(args) thread.get_hook_storage().hud = args[2] end, function(r)
+    if off() then local ok, e = pcall(function() local me = sdk.to_managed_object(thread.get_hook_storage().hud); me:call("set_IsDrawOK", false); me:set_field("dispTimer", 0.0) end); if not ok and not broken then broken = true; L("hud: %s", tostring(e)) end end; return r
+end)
+re.on_pre_gui_draw_element(function() return not off() end)
+re.on_frame(function() if hidden then local ok, p = pcall(function() return sdk.get_managed_singleton("app.GameManager"):call("get_isPause") end); paused = ok and p == true end end)
 local dead = false
 re.on_pre_application_entry("UpdateBehavior", function()
-    if not dead then local ok, x = pcall(pressed); if not ok then dead = true; L("no keyboard: %s", tostring(x)) elseif x then all = 5; said = "weakened all near"; L("CHECK %s", WHICH) end end
+    if not dead then local ok, x = pcall(pressed, HUDKEY); if ok and x then hidden = not hidden end; ok, x = pcall(pressed, KEY); if not ok then dead = true; L("no keyboard: %s", tostring(x)) elseif x then all = 5; said = "weakened all near"; L("CHECK %s", WHICH) end end
     if job then local ok, e = pcall(work); if not ok then L("error: %s", tostring(e)); said, job = "error, see the log", nil end end
     if all > 0 then local ok, e = pcall(everybody); if not ok then L("error: %s", tostring(e)); said, all = "error, see the log", 0 end end
 end)
 return function()
+    local h, on = imgui.checkbox("Hide the HUD (F8)", hidden); if h then hidden = on end
     for _, k in ipairs(KINDS) do
         if imgui.button("Weakened " .. k.name) and not job then
             local ok, e = pcall(function() prefabs():call("requestLoad", k.id, false) end); if ok then job, said = { f = 0, k = k }, "loading" else L("error: %s", tostring(e)); said = "error, see the log" end

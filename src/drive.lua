@@ -13,6 +13,7 @@ local ROLL, PITCH = { -20.0, 20.0 }, 15.0                -- Vergil's 20 and -20,
 local OVER = { drive = 38, press = 45, from = 55, till = 75, start = 45, loop = 46, release = 47, ends = { [45] = 80.0, [46] = 79.0 }, levels = { 120.0, 240.0 }, roll = -90.0 }      -- Vergil's 90, mirrored
 local HAND = "L_WeaponHand"                             -- where the waves leave: his weapon hand (the track's PassJointName), V's left
 local CHARGING, CHARGED = 1535384810, 407841494     -- Vergil's sounds of the charge: when it begins and when it ends, let go or not (OverDriveCharge.start and .end)
+local STAGE = 4001776391                                -- his has no sound at 2 and 3, only the glow changes (all of OverDriveCharge, the states and the motions looked through). K missed one there: Round Trip's, as it is loaded, the same blade's "ready"
 local FLIES = 0                                          -- its effect, in its container 1
 local CREATE = "createShell(via.Prefab, via.vec3, via.Quaternion, app.GameModel, System.Int32, System.Int32, app.ShellManager.DelayParameter)"
 
@@ -156,7 +157,7 @@ re.on_application_entry("UpdateBehavior", function()
         elseif id == OVER.loop then
             if not od.sound and od.level == 0 then od.sound = true; guarded("sound", edge.sound, CHARGING) end
             od.time = od.time + dt * 60.0; local level = 1; for _, t in ipairs(OVER.levels) do if od.time >= t then level = level + 1 end end
-            if level ~= od.level then od.level = level; guarded("glow", glowing, level) end
+            if level ~= od.level then od.level = level; guarded("glow", glowing, level); if level > 1 and state.mirage.stages then guarded("sound", edge.sound, STAGE) end end
         end
     end
     if not shared.mirage or shared.aboard(v) or not shared.skill("drive") then step, asked = 0, false; return end

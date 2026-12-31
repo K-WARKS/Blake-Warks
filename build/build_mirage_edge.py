@@ -7,6 +7,7 @@ Prefab: Vergil's weapon without its WeaponForceEdge component, which needs Vergi
 made like those of the canes (build_sword_colours.py). Colour 0 keeps Vergil's blue. The blade's own material is coloured by the script."""
 import colorsys, json, math, os, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import taper
 from build_sword_colours import BLUES, COLOURS, colours, dim, groups, layers, murmur, native, paths, recolour, regroup, swap, write
 # Nero's Aerial Combo and Roulette Spin (K): his own collider file beside Vergil's, his hits at 69 % of the damage, also without killing. The sets of his Combo A on the ground (30 to 37) are the Scudo's four swings now (SWUNG). He has the sword in the left hand already, so nothing is mirrored. His two
 # effects there, the arc of a slash and the whirl, only in V's colours; and for the last blow of Combo A the distorted sweep of his High Roller, Streak and short swings (K).
@@ -270,6 +271,15 @@ if __name__ == '__main__':
         path = 'VFX/EffectEditer/EFD_Player/' + name + '.efx'; d = recolour(read(path, '.1769672'), None, leave=('上昇dis',))[0]         # its distortion has no colour to change
         write(out, path.replace(name.split('/')[0], 'UBW_colou4', 1), '.1769672', dim(d, LIGHT))
     folder = 'VFX/EffectEditer/EFD_Player/%s.efx'; 
+    taper.maps(src, out)                                     # and in Vergil's own blue, whose effects are his files otherwise: the two waves with their ends run out (build/taper.py)
+    for own, prefab, around in thrown[1:]:
+        d = read(around, '.16')
+        for sub in paths(d, '.pfb'):
+            s = read(sub, '.16') if sub.startswith(EPV) else ''; mine = [fx for fx in (paths(s, '.efx') if s else ()) if fx.endswith(('_003_10.efx', '_003_11.efx'))]
+            if not mine: continue
+            for fx in mine: new = fx.replace('EFD_wp08_001', 'UBW_colour_0'); write(out, new, '.1769672', taper.tapered(read(fx, '.1769672'))); s = swap(s, fx, new)
+            write(out, sub.replace(EPV, EPV.replace('EPV_wp08_001', 'EPV_UBW_mir0')), '.16', s); d = swap(d, sub, sub.replace(EPV, EPV.replace('EPV_wp08_001', 'EPV_UBW_mir0')))
+        to = around.replace(EPV, EPV.replace('EPV_wp08_001', 'EPV_UBW_mir0')); write(out, to, '.16', d); write(out, SHELLS['prefab'] % own % 0, '.16', swap(prefab, around, to))
     for i, end in enumerate(ENDS): write(out, folder % WAVE % (i + 1), '.1769672', wave(read(folder % DODGE, '.1769672'), end))
     for path in SLASH:                                       # Vergil's own blue
         d = read(path, '.1769672'); d = mirrored(d) if path == FLURRY else d; d = apart(d, plain(d)); write(out, path.replace('EFD_pl0800', 'UBW_colou0'), '.1769672', lighter(d) if path == SLASH[0] else d)
@@ -300,7 +310,7 @@ if __name__ == '__main__':
                 s = read(sub, '.16')
                 for fx in paths(s, '.efx'):
                     was = read(fx, '.1769672'); rest = plain(was) if fx.endswith('_004_02.efx') else ()
-                    if fx.endswith(('_003_10.efx', '_003_11.efx')): was, rest = lamps(was, LIGHTS.get(key, OF_V)), list(WAVE_LAMPS)    # in one piece, tinted whole (K's pick of v0.14.1: taken apart, its back was cut off)
+                    if fx.endswith(('_003_10.efx', '_003_11.efx')): was, rest = lamps(taper.tapered(was), LIGHTS.get(key, OF_V)), list(WAVE_LAMPS)    # in one piece, tinted whole (K's pick of v0.14.1: taken apart, its back was cut off)
                     inner, x = INNER in paths(was, '.efx'), None
                     if inner:                                         # what it plays at the hit is a file of its own: sparks, flash, light. The tint reaches it (K, v0.14.1), so for the custom colour it is grey, as the rest: violet in the file and the tint on it made the sparks' white core violet (K)
                         mine = INNER.replace('EFD_wp08_001', 'UBW_colour_' + key); write(out, mine, '.1769672', recolour(read(INNER, '.1769672'), hue)[0]); was = swap(was, INNER, mine)

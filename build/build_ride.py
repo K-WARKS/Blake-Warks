@@ -74,9 +74,15 @@ GAITS, HER, NUMBER = 'Animation/Enemy/em0103/motlist/em0103_UBW_Ride.motlist', '
 
 # His strafe is the Scudo's walk to the sides, whose steps (thud, clank, rattle; his own have the thud alone) are in the Scudo's bank: K heard at once that his own didn't fit. So those two sounds go into his, under numbers of their own, and the motion's own tracks set them off
 BANKS, LISTED, STEPS_ASIDE, LIKE = 'Sound/Wwise/em060%d_sfx.bnk', 'Sound/Resource/snd_eventlist/el_enemy/snd_em060%d_sfx.wel', (40151757, 3898768289), 3425561341      # SND_MOT_EM0600_MT_SIDE_WALK_R, _L; his own _L, after which the entries are made
+THUD, LOWER = 2589103804, -500.0                         # of the Scudo's three sounds in a step the one that isn't metal; the others five semitones down (K, v0.75.0: "lowered in pitch to match his other walks"): above 700 Hz his own steps have their middle at 2640 Hz, the Scudo's at 3370, so lowered at 2630 (kit stepmix.py)
 def aside(banks, lists):
     his, scudos = Bank(banks[1]), Bank(banks[0]); n, = struct.unpack_from('<I', lists[0], 0x200); wants = [struct.unpack_from('<2I', lists[0], 0x204 + 62 * i) for i in range(n)]; wants = [(r, e) for r, e in wants if r in STEPS_ASIDE]; assert len(wants) == 6
-    new = his.graft(scudos, [e for r, e in wants], 'blake_warks_scudo'); return his.build(), wel_add(lists[1], [(r, new[e]) for r, e in wants], LIKE)
+    metal = sorted({e for r, e in wants} - {THUD}); assert len(metal) == 2; new = his.graft(scudos, metal, 'blake_warks_scudo')
+    for t in {his_target(his, e) for e in new.values()}: his.pitch(t, LOWER)
+    n, = struct.unpack_from('<I', lists[1], 0x200); own = next(e for r, e in (struct.unpack_from('<2I', lists[1], 0x204 + 62 * i) for i in range(n)) if r == LIKE); new[THUD] = own      # the thud is his own
+    return his.build(), wel_add(lists[1], [(r, new[e]) for r, e in wants], LIKE)
+def his_target(bank, event):
+    a = struct.unpack_from('<I', bank.rec(event)[2], 1)[0]; return struct.unpack_from('<I', bank.rec(a)[2], 2)[0]
 
 # The cries of whom the Queen eats, in her own voice bank. From the demon itself they reached the ear 10 to 12 dB under her chewing (eight times over, from just before the camera; kit levels.py): K wasn't sure he heard anything. So each gets the gain its recordings need to be as loud as the next one's, on a mixer of its own, and all that in three loudnesses.
 # Per demon: its bank and the requests as it is seized, bitten, thrown. Those who share a voice in the game share it here

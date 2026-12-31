@@ -195,7 +195,7 @@ local LOOKS = { { 5, "UBW_colou5", { 0.133, 0.036, 0.514 }, { 0.42, 0.3, 1.0 } }
 local CUSTOM = 4
 
 local tune = state.mirage or {}; state.mirage = tune
-for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last", "bright", "blend", "x", "y", "z", "gleam", "tempo" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
+for _, k in ipairs({ "version", "come", "shine", "go", "comeSound", "goSound", "line", "glow", "red", "trail", "reach", "wave", "puddle", "flash", "flashes", "airSounds", "airLine", "spinLine", "spinLift", "last", "bright", "blend", "x", "y", "z", "gleam", "tempo", "stages" }) do tune[k] = nil end        -- of older versions: K's picks are fixed now
 if type(tune.enabled) ~= "boolean" then tune.enabled = true end
 local INTO = 6.0                                         -- frames into the first swing
 
@@ -306,7 +306,7 @@ local function full(v) return v:call("get_devilTriggerGauge") >= v:call("get_max
 -- The flash that says "the pause is over, press now", as at Nightmare's eye and on the Proto Angelo's sword (K, 2026-12-30): at the hilt, where a pause leads somewhere else: Combo B, and Roulette Spin if he may. It is the Proto Angelo's glint without what fills the screen, and its sound,
 -- which the sword's bank has now (build/build_gleam.py). Its layers hang on L_WeaponHand by themselves, V's joint for the blade, on his back too.
 NERO.GLEAM = { id = 965, path = "VFX/EffectEditer/EFD_Player/UBW_Gleam/efd_03_ubw_gleam.efx", sound = 3796313100 }
-if type(tune.signal) ~= "boolean" then tune.signal = true end; if type(tune.stages) ~= "boolean" then tune.stages = true end      -- stages: src/drive.lua
+if type(tune.signal) ~= "boolean" then tune.signal = true end
 function NERO.gleam(v, id, from, f)
     local at = id == 14 and PAUSE or id == NERO.second and NERO.pause; if not at or f < at or from >= at or not tune.signal then return end
     if id == 14 then if not shared.skill("comboB") then return end elseif not shared.skill("roulette") or NERO.spun or not full(v) then return end
@@ -981,7 +981,6 @@ return function()                                        -- the menu
     local c, x = imgui.checkbox("Vorpal Blade on (Change Weapon draws it with three bars of DT)", tune.enabled); if c then tune.enabled = x; changed = true end
     imgui.text("Its colour is that of the summoned canes, from the next draw on.")
     c, x = imgui.checkbox("Glint on the blade when a pause is over (V's own; Nightmare and Proto Angelo keep theirs)", tune.signal); if c then tune.signal = x; changed = true end
-    c, x = imgui.checkbox("Over Load: a sound as each stage of the charge is reached", tune.stages); if c then tune.stages = x; changed = true end
     if changed then save() end
     imgui.text("For testing:")
     for _, name in ipairs({ "griffon", "shadow" }) do

@@ -62,7 +62,9 @@ class Bank:
         need = set()
         def down(i):
             if i in need or i not in other.objs: return
-            need.add(i); [down(k) for k in other.objs[i]['kids']]; p = other.objs[i].get('parent')
+            need.add(i)
+            if other.objs[i]['type'] == 4: [(need.add(k), down(other.objs[k]['target'])) for k in other.objs[i]['actions']]; return      # an action may set off another event (the Fury's cries do): that one needs its own actions, or the whole bank is refused and everything in it is silent (the Queen, v0.74.0)
+            [down(k) for k in other.objs[i]['kids']]; p = other.objs[i].get('parent')
             while p in other.objs and p not in need: need.add(p); p = other.objs[p].get('parent')      # the parents alone, not their other children
         acts = [a for e in events for a in other.objs[e]['actions']]; [down(other.objs[a]['target']) for a in acts]
         bodies = b''.join(bytes(b) for t, i, b in other.recs if i in need); need |= {i for t, i, b in other.recs if t not in (2, 3, 4, 5, 6, 7, 9) and struct.pack('<I', i) in bodies}      # attenuations, effects
@@ -83,18 +85,33 @@ class Bank:
 
     def volume(self, oid, more=0.0):
         """What a sound, container or mixer adds in dB by its own Volume; `more` is put on top."""
+        return self.prop(oid, 0, more)
+
+    def pitch(self, oid, more=0.0):
+        """The same for its Pitch, in cents."""
+        return self.prop(oid, 2, more)
+
+    def prop(self, oid, what, more=0.0):
         r = self.rec(oid); b = r[2]; o = 0
         if r[0] == 2: o = 14 + ((4 + struct.unpack_from('<I', b, 14)[0]) if struct.unpack_from('<I', b, 0)[0] & 0xF == 2 else 0)
         n = b[o + 1]; o += 2 + ((1 + 7 * n) if n else 0) + 10; c = b[o]; ids = list(b[o + 1:o + 1 + c]); at = o + 1 + c      # effects, bus, parent, flags; then so many properties, their numbers, their values
-        now, = struct.unpack_from('<f', b, at + 4 * ids.index(0)) if 0 in ids else (0.0,)
-        if more and 0 in ids: struct.pack_into('<f', b, at + 4 * ids.index(0), now + more)
-        elif more: r[2] = b[:o] + bytes([c + 1, 0]) + bytes(ids) + struct.pack('<f', more) + b[at:]
+        now, = struct.unpack_from('<f', b, at + 4 * ids.index(what)) if what in ids else (0.0,)
+        if more and what in ids: struct.pack_into('<f', b, at + 4 * ids.index(what), now + more)
+        elif more: k = sum(x < what for x in ids); r[2] = b[:o] + bytes([c + 1]) + bytes(ids[:k]) + bytes([what]) + bytes(ids[k:]) + b[at:at + 4 * k] + struct.pack('<f', more) + b[at + 4 * k:]      # in the order of their numbers, as the game's are
         return now
 
     def empty_event(self, event_id):
         self.rec(event_id)[2] = bytearray(b'\x00')
 
+    def whole(self):
+        """Nothing may be missing that an object names: one such reference and Wwise takes none of the bank"""
+        for t, i, b in self.recs:
+            if t == 4: k = struct.unpack_from('<%dI' % b[0], b, 1); assert not set(k) - self.ids, ('an event without its action', i, k)
+            if t == 3 and struct.unpack_from('<H', b)[0] == 0x0403 and struct.unpack_from('<I', b, len(b) - 4)[0] == self.number: assert struct.unpack_from('<I', b, 2)[0] in self.ids, ('plays what is not here', i)
+        assert len({r[1] for r in self.recs}) == len(self.recs), 'a number twice'
+
     def build(self):
+        self.whole()
         hb = struct.pack('<I', len(self.recs)) + b''.join(struct.pack('<BII', t, len(b) + 4, i) + bytes(b) for t, i, b in self.recs)
         data = bytearray(); didx = bytearray()
         for wid in sorted(self.media):

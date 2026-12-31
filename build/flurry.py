@@ -6,6 +6,7 @@ import arms
 from mot import qmul, qinv, qrot, slerp, world, local
 
 PARTS = ((105, 46), (106, 34), (107, 31), (108, 96)); AT = (0, 46, 80, 111); SEAM = 4
+AFTER = {107: 10}                                        # there the blade rolls by 130 degrees about its own length: all the way into the wind-up, not in three frames
 def ease(x): x = np.clip(x, 0, 1); return x * x * x * (x * (6 * x - 15) + 10)
 
 def take(BM, ids, gids, sids):
@@ -14,7 +15,7 @@ def take(BM, ids, gids, sids):
         n = last + SEAM + 1; Q = BM.swing(dict(src=src, start=0, back=BM.NEVER, last=n - 1, slow=64 if src == 108 else last), ids, sids, BM.SCUDO_SCALE); Q = BM.planted(Q, ids, np.minimum(np.arange(float(n)), sids[src].frames), sids[src])
         if P is None: P = Q; continue
         end = len(P['Hip'][0]) - 1; new = {}                 # P goes on for SEAM frames after `at`; Q stands still for as long before its own first one
-        g = np.arange(at + n); a = np.minimum(g, end); b = np.clip(g - at, 0, n - 1); w = ease((g - (at - SEAM)) / (2 * SEAM))
+        g = np.arange(at + n); a = np.minimum(g, end); b = np.clip(g - at, 0, n - 1); w = ease((g - (at - SEAM)) / (SEAM + AFTER.get(src, SEAM)))
         for k in P: new[k] = BM.mix((P[k][0][a], P[k][1][a]), (Q[k][0][b], Q[k][1][b]), w)
         step = lambda z: np.diff(z, axis=0, prepend=z[:1]); new['root'] = np.cumsum(step(P['root'][0][a]) * (1 - w)[:, None] + step(Q['root'][0][b]) * w[:, None], axis=0), np.tile([0., 0, 0, 1], (len(g), 1)); P = new
     n = len(P['Hip'][0]); W = world(bones, P); rep = lambda x: tuple(v.repeat(n, 0) for v in x)

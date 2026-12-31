@@ -53,12 +53,12 @@ local SWINGS = {
 -- the motion, with the numbers of src/cane_combo.lua. The blade stays on the back, or goes there from the hand, on the way that the motion's joint makes.
 SWINGS[13] = { cane = 1, next = 14, till = 83, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
 SWINGS[14] = { cane = 2, next = 15, till = 53, hand = 999, back = 8, trail = {}, hits = {}, sounds = {} }
--- When he holds and when he strikes is in the motions (GROUND, time); the blows fall 27, 22 and 44 frames apart. go: from when on the next one comes, which begins in the pose this one is held in until `till`.
+-- When he holds and when he strikes is in the motions (GROUND, time); the blows fall 27, 22 and 44 frames apart. go: from when on the next one comes, which begins in the pose this one is in then. He sways on in it (build/settle.py), so a later press goes over more softly, from where he is straight into the wind-up.
 -- nero: the hits are sets of his collider file, with damage of their own (build/build_mirage_edge.py, SWUNG)
-SWINGS[15] = { nero = 1, black = true, next = 16, go = 25, till = 49, pace = { { 0, 1.0 } }, hand = 1, back = 74, all = 50, stop = 89, trail = { { 9, 19 } }, hits = { { 13, 17, 32 }, { 14, 17, 33 } }, sounds = { { 8, SND.low }, { 57, SND.back } } }
-SWINGS[16] = { nero = 1, black = true, next = 17, go = 26, till = 49, pace = { { 0, 1.0 } }, hand = 0, back = 74, all = 50, stop = 89, trail = { { 12, 21 } }, hits = { { 15, 19, 34 }, { 16, 19, 35 } }, sounds = { { 11, SND.low2 }, { 57, SND.back } } }
-SWINGS[17] = { nero = 1, black = true, next = 44, go = 23, till = 47, pace = { { 0, 1.0 } }, hand = 0, back = 69, all = 48, stop = 84, trail = { { 8, 16 } }, hits = { { 11, 15, 30 }, { 12, 15, 31 } }, sounds = { { 6, SND.low }, { 52, SND.back } } }
-SWINGS[44] = { nero = 1, black = true, next = 13, voice = { 24, 1415886990 }, pace = { { 0, 1.0 } }, hand = 0, back = 92, all = 87, stop = 107, trail = { { 30, 39 } }, hits = { { 32, 37, 36 }, { 33, 37, 37 } }, sounds = { { 23, SND.high }, { 75, SND.back } }, fx = { { 32, "sweep" } } }
+SWINGS[15] = { nero = 1, black = true, next = 16, go = 25, till = 49, pace = { { 0, 1.0 } }, hand = 1, back = 81, all = 50, stop = 110, trail = { { 9, 19 } }, hits = { { 13, 17, 32 }, { 14, 17, 33 } }, sounds = { { 8, SND.low }, { 61, SND.back } } }
+SWINGS[16] = { nero = 1, black = true, next = 17, go = 26, till = 49, pace = { { 0, 1.0 } }, hand = 0, back = 81, all = 50, stop = 110, trail = { { 12, 21 } }, hits = { { 15, 19, 34 }, { 16, 19, 35 } }, sounds = { { 11, SND.low2 }, { 61, SND.back } } }
+SWINGS[17] = { nero = 1, black = true, next = 44, go = 23, till = 47, pace = { { 0, 1.0 } }, hand = 0, back = 77, all = 48, stop = 104, trail = { { 8, 16 } }, hits = { { 11, 15, 30 }, { 12, 15, 31 } }, sounds = { { 6, SND.low }, { 57, SND.back } } }
+SWINGS[44] = { nero = 1, black = true, next = 13, voice = { 24, 1415886990 }, pace = { { 0, 1.0 } }, hand = 0, back = 101, all = 87, stop = 130, trail = { { 30, 39 } }, hits = { { 32, 37, 36 }, { 33, 37, 37 } }, sounds = { { 23, SND.high }, { 81, SND.back } }, fx = { { 32, "sweep" } } }
 -- The second hit of the cane ends with the free hand at the hilt; 15 and 10 begin there, and the blade is on the back until the hand has it (hand).
 local PAUSE = 34                                         -- frames of the second hit of the cane, from which on it is Combo B: 27 after the strike, as in Mirage Edge's own pause; Nero's are 24 and 28 after it, the Yamato's 32 (K: felt too long)
 -- Stinger. pace: speeds of the motion, each from a frame on (Vergil's). The dash is in the first motion from frame 10 on.
@@ -517,7 +517,7 @@ local function next(v, was, b, id, f)                    -- the motion to put in
     if v:call("get_isLockOn") and v:call("get_padInput"):call("isFrontInput", 45.0) then return helper(v) and RUSH or SPOT, 4.0 end
     if shared.weakenedNear(v) then return end
     local s = SWINGS[was]; local new = s and s.next and at + 1.0 <= (s.till or 999) and s.next or FIRST
-    if new > ONTO and s.go then return new, 3.0 end
+    if new > ONTO and s.go then return new, 3.0 + math.min(5.0, math.max(0.0, at - s.go)) end
     if new == ONTO then                                  -- out of the cane: the blade is drawn while he is on his way into the swing
         if at + 1.0 >= PAUSE and shared.skill("comboB") then return PAUSED, 7.0 end; return new, 3.0
     end

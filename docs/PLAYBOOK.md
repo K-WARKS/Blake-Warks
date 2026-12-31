@@ -60,6 +60,6 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - Taste is K's: two or three variants, his pick, the rest out.
 
 ## What this doesn't cover, for Geryon
-- A horse. Four legs at four paces (walk, canter, gallop, turning at speed) have never been done here: the demons walk and run in one pace each. Hooves that slide will be the first thing to be seen.
+- A horse. Capcom made his gaits for steering (straight, bent left, bent right, same pace), but starting, stopping and changing gait under a stick have never been done here. Hooves that slide will be the first thing to be seen: his way is taken from the motion's own frames.
 - A rider *and* a mount that both attack: on the captured demons V only hangs on.
 - Anybody who isn't already standing in the arena: the three demons are the game's own, there and alive.

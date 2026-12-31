@@ -419,17 +419,29 @@ local WAYS = {                                           -- every so many frames
     fling = { 3.0, { -0.13, 2.48, 2.19, -21 }, { 0.04, 2.35, 2.13, -16 }, { 0.11, 2.31, 2.34, -13 }, { 0.13, 2.99, 2.6, -13 }, { -0.01, 4.33, 2.11, -27 }, { -0.1, 5.25, 1.27, -47 }, { -0.11, 5.64, 0.22, -62 }, { -0.08, 5.91, 0.01, -65 }, { -0.04, 5.88, 0.82, -69 }, { 0.0, 5.07, 2.39, -47 }, { -0.03, 2.81, 3.69, 7 }, { -0.13, 0.9, 4.6, 40 } },
 }
 local LETS_GO, RIOTS = 32.0, { ["app.Em0200"] = true, ["app.Em0201"] = true, ["app.Em0202"] = true, up = 0.45, off = 0.4 }      -- frame of the throw; the lizards, who hang low: up to her mouth, and off it (metres; K: at 0.25 they were in her head)
--- What is to be heard of it (K, 2026-12-30: it "sounds empty without pain vocalizations from the victim"): the demon's own cries, from its own list. As she seizes it, at her bites, as she throws it; one at every bite (K: they were not as frequent as the damage), and the one before it breaks off some frames ahead of it (`hush`): stopTriggered is worked off at the end of the frame and takes away a trigger of the same frame that hasn't begun, so stopped and called at once none was heard (v0.66.0). Those that share a voice in the game share it here
+-- What is to be heard of it (K, 2026-12-30: it "sounds empty without pain vocalizations from the victim"): the demon's own cries, from its own list. As she seizes it, at her bites, as she throws it. Each is heard to its end, and the first bite after that brings the next (K, v0.76.0: "they cut each other off"; until then there was one at every bite, and the one before broke off for it). Those that share a voice in the game share it here
 local voices = {}; do
--- They come out of her own voice bank, in events of ours (build/build_ride.py, `cries`): from the demon itself, with the game's volumes, they lay 10 to 12 dB under her chewing (v0.67.0: K wasn't sure that he heard anything). There each is as loud as the next, in three loudnesses. Name, then the game's requests: seized, bitten, thrown
+-- They come out of her own voice bank, in events of ours (build/build_ride.py, `cries`): from the demon itself, with the game's volumes, they lay 10 to 12 dB under her chewing. There each is as loud as the next, and every recording has an event of its own, so it is known here which one plays and for how long. Name, then the game's requests: seized, bitten, thrown
 local EMPUSA, RIOT, ANGELO, FURY = { "empusa", 2196449577, 2196449577, 2196449577 }, { "riot", 876628192, 876628192, 1067511102 }, { "angelo", 3377757620, 1742110750, 3377757620 }, { "fury", 535159938, 2993015624, 535159938 }      -- SND_MOT_EM0100_VO_DAMAGE; EM0200_VO_DAMAGE, _STUN_SCREAM; EM0601_VO_DAMAGE_BIG, _S; EM0800_VO_DAMAGE_M, _S
 local CRIES = { ["app.Em0000"] = { "caina", 2368310708, 1566398829, 1566398829 }, ["app.Em0001"] = { "antenora", 2893348911, 3320238467, 2893348911 }, ["app.Em0100"] = EMPUSA, ["app.Em0101"] = EMPUSA, ["app.Em0102"] = EMPUSA, ["app.Em0200"] = RIOT, ["app.Em0201"] = RIOT, ["app.Em0202"] = { "riot2", 876628192, 876628192, 1067511102 },      -- EM0000_VO_SNATCHED, _DMG; EM0001_VO_DAM_TRANS_A, _S
     ["app.Em0600"] = ANGELO, ["app.Em0601"] = ANGELO, ["app.Em0700"] = { "bat", 1503551775, 3795802251, 3827741914 }, ["app.Em0800"] = FURY, ["app.Em0801"] = FURY }      -- EM0700_VO_DMG_M, _S, _L
-tune.cries = tune.cries or 2
-function voices.cry(p, when)
-    local c = CRIES[p.name]; if not c then return end; p.cried = shared.number(("blake_warks_cry_%s_%.0f_%.0f"):format(c[1], c[when + 1], tune.cries)); comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", p.cried)
+tune.cries = nil
+-- how long each recording is to be heard, in seconds; the build compares them with the recordings
+local LASTS = {
+    caina = { [2368310708] = { 0.42, 0.45, 0.43, 0.44 }, [1566398829] = { 0.88, 0.53, 0.44, 0.49, 0.52, 0.46, 1.11, 0.48, 0.94 } },
+    antenora = { [2893348911] = { 1.19, 0.98 }, [3320238467] = { 0.67, 0.72, 0.81, 0.64 } },
+    empusa = { [2196449577] = { 0.57, 0.69, 0.57, 0.83 } },
+    riot = { [876628192] = { 2.12, 1.84, 2.08, 1.97, 1.89 }, [1067511102] = { 3.38 } },
+    riot2 = { [876628192] = { 1.51, 1.56, 1.81, 1.49 }, [1067511102] = { 3.25 } },
+    angelo = { [3377757620] = { 1.73, 1.50, 1.68, 1.71, 1.53 }, [1742110750] = { 0.81, 0.96, 0.79, 0.67, 0.88, 0.72, 0.75 } },
+    bat = { [1503551775] = { 1.68, 1.36, 1.56 }, [3795802251] = { 1.41, 1.30, 0.91, 1.18, 1.44 }, [3827741914] = { 3.44, 2.97, 3.39, 2.15 } },
+    fury = { [535159938] = { 1.23, 0.96, 0.81, 0.98, 1.33, 0.72, 0.97, 1.59 }, [2993015624] = { 0.62, 0.47, 0.62, 0.48, 0.72, 0.62, 0.92, 0.85, 0.65, 0.47, 0.61, 0.69 } },
+}      -- end of LASTS
+function voices.cry(p, when)                             -- none while the last one is still to be heard; true: it is said
+    local c = CRIES[p.name]; if not c then return true end; if p.t < (p.quiet or 0.0) then return false end
+    local r = c[when + 1]; local l = LASTS[c[1]][r]; local i = math.random(#l); if #l > 1 and p.cried == r and i == p.which then i = i % #l + 1 end; p.cried, p.which, p.quiet = r, i, p.t + l[i] * 60.0
+    comp(ride.e, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", shared.number(("blake_warks_cry_%s_%.0f_%d"):format(c[1], r, i))); return true
 end
-function voices.hush(p) if p.cried then comp(ride.e, "via.wwise.WwiseContainer"):call("stopTriggered(System.UInt32, System.Single)", p.cried, 0.05); p.cried = nil end end
 end
 -- V, as she has seized one (K's pick of what the game has him say): "So hungry for death." and "Now, consume them!", in turn, and not each time (build/add_lines.py gives both an event of their own)
 voices.lines, voices.every = { 443471624, 2811154155 }, 12.0      -- seconds
@@ -458,8 +470,7 @@ end
 function hold(dt)                                        -- after the motions, every frame
     local p, act = ride.prey, WAYS[ride.act]; if not act then letgo("DamageCaughtRelease"); return end; p.t = p.t + dt
     local f = layer(ride.e):call("get_Frame"); if ride.act == "fling" and f >= LETS_GO then letgo("DamageSlam"); return end
-    if p.cried and (ride.act == "bite" and f % 20.0 >= 16.0 or ride.act == "lift" and f >= 54.0 or ride.act == "fling" and f >= 3.0 and not p.wailed) then guarded("hush", voices.hush, p) end
-    if ride.act == "fling" and f >= 9.0 and not p.wailed then p.wailed = true; guarded("cry", voices.cry, p, 3) end      -- as he goes up
+    if ride.act == "fling" and f >= 9.0 and not p.wailed then p.wailed = guarded("cry", voices.cry, p, 3) ~= false end      -- as he goes up
     if ride.act == "bite" then local now = hpOf(p.e); if now < (p.left or now) then local v = getV(); if v then v:call("addDevilTriggerGauge", meal(), 1, false) end end; p.left = now end
     local n = node(p.e); p.last = (p.last or 0.0) + dt
     if p.last > 3.0 and (not n:find("DamageCaught", 1, true) or n:find("Release", 1, true)) then
@@ -483,7 +494,9 @@ function hold(dt)                                        -- after the motions, e
 end
 local function watch()                                   -- CHECK: what becomes of it; and nobody stays in the state of being held
     local x = thrown; x.t = x.t + 1.0; if not x.dead and hpOf(x.p.e) <= 0.0 then x.dead = true; if ride and ride.k.rouse then L("CHECK her bite has killed %s", x.p.name); guarded("rouse", ride.k.rouse, ride.e) end end; local n = node(x.p.e); if x.t == 4.0 or x.t == 45.0 then L("CHECK %s, %.0f frames later: %s, health %.0f", x.p.name, x.t, n, hpOf(x.p.e)) end
-    if x.t == 20.0 and n:find("DamageCaught", 1, true) and not n:find("Release", 1, true) then order(x.p, "DamageCaughtRelease") end; if x.t > 45.0 then thrown = nil end
+    if x.t == 20.0 and n:find("DamageCaught", 1, true) and not n:find("Release", 1, true) then order(x.p, "DamageCaughtRelease") end
+    x.p.t = x.p.t + 1.0; if x.p.wailed == false and ride and ride.k == QUEEN then x.p.wailed = guarded("cry", voices.cry, x.p, 3) ~= false end      -- his last cry at the bite was still to be heard as he flew up: now, if it isn't too late
+    if x.t > 45.0 then thrown = nil end
 end
 local function chew()
     local wc = comp(ride.e, "via.wwise.WwiseContainer")
@@ -1061,6 +1074,5 @@ end, function(r) return r end)
 return function()
     if not imgui.tree_node("Capture") then return end
     if shared.rideHints then shared.rideHints() end
-    local c, x = imgui.combo("Queen's prey cries", tune.cries, { "Softer", "As loud as her chewing", "Louder" }); if c then tune.cries = x; save() end
     imgui.tree_pop()
 end

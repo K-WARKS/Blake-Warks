@@ -2,7 +2,7 @@
 usage: python3 build/build_ride.py <folder with the extracted natives/> <out folder>
 Needs Collision/CharacterCollider/Enemy/em0400_Behemoth.rcol, em0103_empusa_soldier.rcol, em0601_proto_angelo.rcol, the Behemoth's em0400_Todome.motlist V's pl0200_basic.motlist, the Queen's em0103_Move.motlist, the banks em0600_sfx and em0601_sfx with their event lists, the finishes em0600_Todome.motlist (Angelos) and pl0300_Todome.motlist (Vergil).
 42 (both tongues): as thick as they look; 46 (backwards): as wide as its body with the legs, which push everyone aside out of the way of a thinner one; 48 (the rampage): both, the body from hip to head; 49 (a stamp, once a ball around its right foot): the ground that breaks where the pounce lands."""
-import math, struct, sys
+import math, os, struct, sys
 import numpy as np
 from build_motions import motlist, motion_bank
 from chariot import chariot
@@ -84,11 +84,16 @@ def aside(banks, lists):
 def his_target(bank, event):
     a = struct.unpack_from('<I', bank.rec(event)[2], 1)[0]; return struct.unpack_from('<I', bank.rec(a)[2], 2)[0]
 
-# The cries of whom the Queen eats, in her own voice bank. From the demon itself they reached the ear 10 to 12 dB under her chewing (eight times over, from just before the camera; kit levels.py): K wasn't sure he heard anything. So each gets the gain its recordings need to be as loud as the next one's, on a mixer of its own, and all that in three loudnesses.
+# The cries of whom the Queen eats, in her own voice bank. From the demon itself they reached the ear 10 to 12 dB under her chewing (eight times over, from just before the camera; kit levels.py): K wasn't sure he heard anything. So each gets the gain its recordings need to be as loud as the next one's, on a mixer of its own.
 # Per demon: its bank and the requests as it is seized, bitten, thrown. Those who share a voice in the game share it here
 CRY, VOICE, LIKE_HER = {'caina': ('em0000', 2368310708, 1566398829, 1566398829), 'antenora': ('em0001', 2893348911, 3320238467, 2893348911), 'empusa': ('em0100', 2196449577, 2196449577, 2196449577), 'riot': ('em0200', 876628192, 876628192, 1067511102),
     'riot2': ('em0202', 876628192, 876628192, 1067511102), 'angelo': ('em0600', 3377757620, 1742110750, 3377757620), 'bat': ('em0700', 1503551775, 3795802251, 3827741914), 'fury': ('em0800', 535159938, 2993015624, 535159938)}, ('Sound/Wwise/%s_v.bnk', 'Sound/Resource/snd_eventlist/el_enemy/snd_%s_v.wel'), 3261118227      # her chewing: its entry is the pattern
-LOUD = (-24.0, -18.0, -12.0)                             # dB with every volume on the way counted in; the camera is 14 m off, which takes 4.5: as loud as her own roars, as her chewing (-23 at the ear), well over it
+LOUD = -18.0                                             # dB with every volume on the way counted in; the camera is 14 m off, which takes 4.5: as loud as her own roars, as her chewing (-23 at the ear). K's, of three (v0.76.0; 6 dB less and more were the others)
+def sounds(wem): rate, ch, x = decode(wem); x = np.abs(x.reshape(len(x), -1)).max(1); return float(np.flatnonzero(x > x.max() * .02)[-1] / rate)      # until when there is anything to hear
+def lengths():
+    import re
+    t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'ride.lua'), encoding='utf8').read(); t = t[t.index('local LASTS = {'):t.index('-- end of LASTS')]; return {(who, int(r)): [float(x) for x in l.split(', ')] for who, row in re.findall(r'^    (\w+) = \{ (.*) \},$', t, re.M) for r, l in re.findall(r'\[(\d+)\] = \{ ([\d., ]+) \}', row)}
+LENGTHS = lengths()
 def loudness(wem): rate, ch, x = decode(wem); e = (x[:len(x) // 480 * 480].reshape(-1, 480) ** 2).mean(1); return 10 * np.log10(e[e > e.max() / 30].mean())
 def cries(src, hers, listed):
     her, new = Bank(hers), []
@@ -104,11 +109,13 @@ def cries(src, hers, listed):
             def above(i): p = its.objs[i].get('parent'); return its.volume(p) + above(p) if p in its.objs else 0.0
             for a in its.objs[events[r]]['actions']:
                 if its.objs[a]['atype'] == 0x0403: t = its.objs[a]['target']; down(t, above(t))
-            was = float(np.mean(list(level.values())))
-            for k, loud in enumerate(LOUD, 1):
-                tag = 'blake_warks_cry_%s_%d_%d' % (who, r, k); got = her.graft(its, [events[r]], tag); tops = {fnv1_32('%s_%d' % (tag, i)) for t, i, b in its.recs if t == 7} & her.ids; tops = [x for x in tops if struct.unpack_from('<I', her.rec(x)[2], 2 + (1 + 7 * her.rec(x)[2][1] if her.rec(x)[2][1] else 0) + 5)[0] == 0]
-                assert len(tops) == 1, (who, tops); her.volume(tops[0], loud - was); new.append((fnv1_32(tag), got[events[r]]))
-            print('%s %d: %d recordings, %.1f dB, %+.1f to %+.1f' % (who, r, len(level), was, LOUD[0] - was, LOUD[-1] - was))
+            was = float(np.mean(list(level.values()))); tag = 'blake_warks_cry_%s_%d' % (who, r); got = her.graft(its, [events[r]], tag); mine = {fnv1_32('%s_%d' % (tag, i)): i for t, i, b in its.recs} ; tops = [x for x, i in mine.items() if x in her.ids and its.rec(i)[0] == 7 and its.objs[i].get('parent') not in its.objs]
+            assert len(tops) == 1, (who, tops); her.volume(tops[0], LOUD - was)
+            play = next(a for a in its.objs[events[r]]['actions'] if its.objs[a]['atype'] == 0x0403); one = {its.objs[i]['src']: x for x, i in mine.items() if x in her.ids and its.rec(i)[0] == 2 and its.objs[i]['src'] in level}; last = []      # each recording by an event of its own: the script takes its pick and knows how long it is
+            for k, w in enumerate(sorted(one), 1):
+                name = '%s_%d' % (tag, k); her.add_play_event(fnv1_32(name + '_event'), fnv1_32(name + '_play'), one[w], fnv1_32('%s_%d' % (tag, play))); new.append((fnv1_32(name), fnv1_32(name + '_event'))); last.append(sounds(its.media[w]))
+            said = LENGTHS[who, r]; assert len(said) == len(last) and all(abs(a - b) < .02 for a, b in zip(said, last)), ('src/ride.lua, CRIES', who, r, [round(x, 2) for x in last])
+            print('%s %d: %d recordings, %.1f dB, %+.1f; %s s' % (who, r, len(level), was, LOUD - was, ' '.join('%.2f' % x for x in last)))
     return her.build(), wel_add(listed, new, LIKE_HER)
 
 if __name__ == '__main__':

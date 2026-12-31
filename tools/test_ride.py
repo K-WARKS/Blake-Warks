@@ -3,7 +3,7 @@ import sys, math
 from lupa.lua54 import LuaRuntime
 L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
 L.execute('''
-LOG, HOOK, CB, STORE = {}, {}, {}, {}; state, shared = {}, { skill=function(k) assert(k=='capture'); return not UNABLE end, ready=function() return nil end, lockTarget=function() return nil end, refuse=function() REFUSED=(REFUSED or 0)+1 end }; function save() end
+SAID={}; comp=function(x) return { call=function(_,k,id) SAID[#SAID+1]=id end } end; LOG, HOOK, CB, STORE = {}, {}, {}, {}; state, shared = {}, { skill=function(k) assert(k=='capture'); return not UNABLE end, ready=function() return nil end, lockTarget=function() return nil end, refuse=function() REFUSED=(REFUSED or 0)+1 end }; function save() end
 function P(x,y,z) return { x=x, y=y, z=z } end; Vector3f={ new=P }; Quaternion={ new=function(w,x,y,z) return { w=w, x=x, y=y, z=z } end }
 function obj(kind, m, f, a) local o; o={ add_ref=function(s) return s end, get_address=function() return a or 1 end, get_type_definition=function() return { get_full_name=function() return kind end } end,
   get_field=function(s,k) local x=f and f[k]; assert(x~=nil, kind..": "..k); return x end, set_field=function(s,k,x) assert(f[k]~=nil,k); f[k]=x end,
@@ -137,4 +137,5 @@ OTHER=obj("Info", {}, { EnemyID=4 }, 501); PARAM=obj("Param", {}, { Dedicateds=o
 expect('the ride no longer by lot or for the last one only', (ev('MEM[0x1d]'), ev('MEM[0x3c]')), (0, 0)); expect('the ride with the book held, else the plain finisher', (ev('HELD==D'), ev('ALONE')), (True, 0)); L.execute('UNABLE=true; finish()'); expect('switched off: as the game had it', (ev('MEM[0x1d]'), ev('MEM[0x3c]'), ev('ALONE==D')), (1, 1, True))
 L.execute('''UNABLE=nil; NODE="x"; frame(); K="<buttonOnFlags>k__BackingField"; function late(a, b) PADF[K]=0; run("preUpdateBehavior"); PADF[K]=a; run("preUpdateBehavior"); PADF[K]=b; run("preUpdateBehavior"); local h=HOOK["app.player.pl0200.Pl0200CheckmateParameter:checkDedicated"]; h[1]{ 0, PARAM, V, E }; local r=h[2](D); PADF[K]=0; return r==D end''')
 L.execute('DT=3000; late(0x3000, 0); A=DT; late(0x1000, 0); B=DT'); expect('the ride costs a bar, the finisher nothing', (ev('A'), ev('B')), (2000, 2000)); expect('the book let go before the catch: still the ride; never held: the finisher; held only later: the ride', (ev('late(0x3000, 0)'), ev('late(0x1000, 0)'), ev('late(0x1000, 0x2000)')), (True, False, True))
+said = set(ev('SAID').values()); expect('V at Pounce and Rampage, nothing else: the game\'s own orders', (said <= {3027391565, 4115616020, 1799503268}, 1799503268 in said, len(said) > 1), (True, True, True))
 expect('errors', [x for x in ev('LOG').values() if 'error' in x], [])

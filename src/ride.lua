@@ -136,6 +136,7 @@ local SEAT = {
 local function L(fmt, ...) log.info(string.format("[UBW ride] " .. fmt, ...)) end
 local failed = {}
 local function guarded(what, f, ...) local ok, e = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; L("%s error: %s", what, tostring(e)) end return ok and e end
+local voices = {}                                        -- what is said and cried, see voices.cry
 local function b(k) return "<" .. k .. ">k__BackingField" end
 local function node(v) local f = v:get_field(b("cachedMotionFSM2")); return f and tostring(f:call("getCurrentNodeName", 0)) or "" end
 local function layer(c) return c:call("get_cachedMotion"):call("getLayer", 0) end
@@ -235,7 +236,7 @@ local function begin(v)
     ride = { e = e:add_ref(), it = e:get_address(), k = k, act = k.joint and "rise" or "idle", f = 0.0, t = 0.0, press = nil, turns = {}, hc = e:call("get_cachedHitController"):get_address(), jaw = e:call("get_GameObject"):call("get_Transform"):call("getJointByName", k.joint or "JoeU"),
              root = v:call("get_GameObject"):call("get_Transform"):call("getJointByName", "root"), his = 0.0, old = 0, w = k.joint and 1.0 or 0.0, quiet = 0.0, deaf = 0 }
     if not ride.jaw or not ride.root then error("no jaw or no root") end
-    if k.joint then ride.old = v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; ride.deaf = ride.old & BOOK; mount = nil; shared.riding, shared.ridden = true, ride; L("CHECK on its back")
+    if k.joint then ride.old = v:call("get_padInput"):get_field(b("buttonOnFlags")) or 0; ride.deaf = ride.old & BOOK; mount = nil; shared.riding, shared.ridden = true, ride; L("CHECK on its back"); if k.takes then guarded("speaks", voices.speak, voices.taken[name]) end
         guarded("tame", function()
             local r = e:call("get_cachedRequestSetCollider")
             for _, h in ipairs(k.tame) do local u = r:call("getRequestSetUserData(System.UInt32)", h[1]); if u then u = u:add_ref(); write(u, "DamageTypeBlown", h[2]); if h[3] then write(u, "DmgReactionValue", h[3]) end end end; for id, x in pairs(k.worth or {}) do local u = r:call("getRequestSetUserData(System.UInt32)", id); if u then write(u:add_ref(), "DamageValue", x) end end; join(r, k.file)
@@ -283,7 +284,7 @@ local function set(name, lerp)
         if not ride.k.rouse and a.hits and (was.safe and not was.hits or (ride.warded or 0.0) < (ride.since or 0.0)) then ride.armed = false end      -- the button still held from before an attack or a counter: no guard after it until it is pressed again (K)
         local kind = name == "tongues" and name or (name == "sweepL" or name == "sweepR") and "sweep"
         if kind and ride.lashes then for _, u in ipairs(ride.lashes) do u:set_field("DamageValue", WORTH[kind]); u:set_field("HitDisableTime", REST[kind]); u:set_field("DamageTypeBlown", kind == "tongues" and -1 or 4); u:set_field("HitBackDir", kind == "tongues" and RAGES.draws or 0) end end
-        ride.act, ride.f, ride.rung, ride.since = name, fit and at - (a.from or 0.0) or 0.0, 0, ride.t; ride.from = y; if not a.flies then ride.air = nil end
+        ride.act, ride.f, ride.rung, ride.since = name, fit and at - (a.from or 0.0) or 0.0, 0, ride.t; ride.from = y; if not a.flies then ride.air = nil end; guarded("speaks", voices.move, name)
     end
     if a.soft then lerp = math.max(lerp or 10.0, a.soft) end; if a.blend or ride.was then lerp = math.max(lerp or 10.0, a.blend or ride.was) end; ride.was = a.blend      -- her weakened pose is far from all others
     ride.lerp = lerp or 10.0; l:call("changeMotion", a[1], a[2], at or name == "idle" and not ride.k.joint and ride.his or 0.0, lerp or 10.0, 2, 1); ride.last = -1.0      -- the thrashing goes with V's own loop
@@ -420,7 +421,7 @@ local WAYS = {                                           -- every so many frames
 }
 local LETS_GO, RIOTS = 32.0, { ["app.Em0200"] = true, ["app.Em0201"] = true, ["app.Em0202"] = true, up = 0.45, off = 0.4 }      -- frame of the throw; the lizards, who hang low: up to her mouth, and off it (metres; K: at 0.25 they were in her head)
 -- What is to be heard of it (K, 2026-12-30: it "sounds empty without pain vocalizations from the victim"): the demon's own cries, from its own list. As she seizes it, at her bites, as she throws it. Each is heard to its end, and the first bite after that brings the next (K, v0.76.0: "they cut each other off"; until then there was one at every bite, and the one before broke off for it). Those that share a voice in the game share it here
-local voices = {}; do
+do
 -- They come out of her own voice bank, in events of ours (build/build_ride.py, `cries`): from the demon itself, with the game's volumes, they lay 10 to 12 dB under her chewing. There each is as loud as the next, and every recording has an event of its own, so it is known here which one plays and for how long. Name, then the game's requests: seized, bitten, thrown
 local EMPUSA, RIOT, ANGELO, FURY = { "empusa", 2196449577, 2196449577, 2196449577 }, { "riot", 876628192, 876628192, 1067511102 }, { "angelo", 3377757620, 1742110750, 3377757620 }, { "fury", 535159938, 2993015624, 535159938 }      -- SND_MOT_EM0100_VO_DAMAGE; EM0200_VO_DAMAGE, _STUN_SCREAM; EM0601_VO_DAMAGE_BIG, _S; EM0800_VO_DAMAGE_M, _S
 local CRIES = { ["app.Em0000"] = { "caina", 2368310708, 1566398829, 1566398829 }, ["app.Em0001"] = { "antenora", 2893348911, 3320238467, 2893348911 }, ["app.Em0100"] = EMPUSA, ["app.Em0101"] = EMPUSA, ["app.Em0102"] = EMPUSA, ["app.Em0200"] = RIOT, ["app.Em0201"] = RIOT, ["app.Em0202"] = { "riot2", 876628192, 876628192, 1067511102 },      -- EM0000_VO_SNATCHED, _DMG; EM0001_VO_DAM_TRANS_A, _S
@@ -444,8 +445,14 @@ function voices.cry(p, when)                             -- none while the last 
 end
 end
 -- V, as she has seized one (K's pick of what the game has him say): "So hungry for death." and "Now, consume them!", in turn, and not each time (build/add_lines.py gives both an event of their own)
-voices.lines, voices.every = { 443471624, 2811154155 }, 12.0      -- seconds
-function voices.says(v) local now = os.clock(); if now - (voices.at or -99.0) < voices.every then return end; voices.at, voices.n = now, (voices.n or 0) % 2 + 1; comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", voices.lines[voices.n]) end
+voices.lines = { 443471624, 2811154155 }
+function voices.says(v) if math.random(2) == 1 then return end; voices.n = (voices.n or 0) % 2 + 1; comp(v, "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", voices.lines[voices.n]) end
+-- V, at a move of the demon's: the game's own orders to his familiars, asked for as the game asks, and the bank throws its dice (how often he says nothing: src/ride_voice.lua). There is no cooldown in the game (K: as with Nightmare)
+-- Settled (K, 2026-12-31): Pounce "Crush him", "Demolish" (Shadow's) or "Slam it down" (Nightmare's leap); Inverse Impale Shadow's "Pierce", "Pin him to the wall". STAND-INS until his new lines are recorded (HANDOFF, Next, 4): the rest
+voices.moves = { ["app.Em0400"] = { pounce = { 3027391565, 4115616020 }, rampage = { 1799503268 } }, ["app.Em0103"] = { claws = { 1153793146 }, charge = { 428266469 } } }
+voices.taken = { ["app.Em0103"] = 3083489563, ["app.Em0601"] = "blake_warks_line_inside_776915667_request" }      -- as he gets on her; as he is in him, after the game's "Keep struggling" outside: out of the armour
+function voices.speak(id) comp(getV(), "via.wwise.WwiseContainer"):call("trigger(System.UInt32)", type(id) == "string" and shared.number(id) or id) end
+function voices.move(name) local m = voices.moves[ride.k.name]; m = m and m[name]; if m then voices.speak(m[math.random(#m)]) end end
 local GOTO = "setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
 local function order(p, state, blend) p.e:call(GOTO, sdk.create_managed_string((p.other and "Damage." or "Damages.") .. state), 0, 0.0, blend or 0.0, 1, 0, true, true, false, 0) end
 local function hpOf(e) return e:call("get_cachedHitController"):call("get_hitPoint") or -1.0 end
@@ -753,7 +760,7 @@ local function mounting(v)                               -- before the motions
         end
         local y = warp and dir + 180.0 or yawOf(quat(v:call("get_rotation"))); m.on, m.f, m.p, m.y, m.d = true, warp and 41.0 or 30.0, p, y, wrap(dir + 180.0 - y)
         l:call("changeMotion", OURS, MOUNTS, m.f, warp and 0.0 or 8.0, 2, 1); l:call("set_Speed", 1.0); le:call("changeMotion", m.k.bow[1], m.k.bow[2], 45.0, 12.0, 2, 1); shown(v, true)
-        L("CHECK gets on at %s, from %.1f m, %.0f degrees off her nose", n, math.sqrt((p[1] - d[1]) ^ 2 + (p[3] - d[3]) ^ 2), wrap(dir - yawOf(quat(m.e:call("get_rotation")))))
+        L("CHECK gets on at %s, from %.1f m, %.0f degrees off her nose", n, math.sqrt((p[1] - d[1]) ^ 2 + (p[3] - d[3]) ^ 2), wrap(dir - yawOf(quat(m.e:call("get_rotation"))))); if voices.taken[m.k.name] then guarded("speaks", voices.speak, voices.taken[m.k.name]) end
     end
     if not plays(l, OURS, MOUNTS) then l:call("changeMotion", OURS, MOUNTS, m.last or m.f, 0.0, 2, 1) end; m.last = l:call("get_Frame")
     le:call("set_Speed", 1.3); if m.last >= 112.0 then begin(v) end

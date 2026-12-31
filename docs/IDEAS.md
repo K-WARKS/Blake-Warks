@@ -307,7 +307,7 @@ On V's own model (kit `swingfilm.py`, 2026-12-30): low, wide stances, unlike Ver
 *Built in v0.69.0 as the new Combo A:* `docs/MIRAGE_EDGE.md`. Not taken: the fifth swing, the shield's bash ("probably not then, if it's a body slam").
 
 ## Geryon Rider: V on the Elder Geryon Knight's horse (K's idea, 2026-12-31; looked into, nothing built)
-**Verdict: it can be done, and the motions are there. A big feature of its own: after the release.**
+**Verdict: it can be done, and the motions are there. A big feature of its own.** K (2026-12-31): before the release, if the test in the game goes well.
 - *Who is who:* the horse is `em5500` (Geryon), the knight `em5501` ("angelo_gabriello"; the same one is in mission 11), two characters. The knight's lists **on the horse** are apart from those on foot: `em5500/em5501/motlist/em5501_rideattack` (about 100), `ridebasic`, `ridemove`, `ridedamage`, `ridespecial`. The horse has the same ids in `em5500_attack`, `_move`, `_basic`. V's own finish on it: `em5500_todome` 1000.
 - *Body:* the knight's joints have V's names; limbs 2.3 to 2.7 times as long. His joint angles on V's lengths, all distances through 2.4, and V sits right (`ger_view.py`, `gerlib.py` in the kit: pictures with the game's models; files: `outger.tar`). The horse through 2.4: 2.3 m to the horns, 3.4 m long.
 - *Saddle:* the rider's root is 0 to 3.82 m up in the idle, 0 in others: always hang it on the horse's `Stomach` where it is in the idle pose (the game: `Em5501.JointRide`). Checked by picture: 12, 40, 43 (cleave, slash), 9 (thrust up), 20 (leap), 45 (back kick), 50 (lance charge), 90 (shock wave from the ground), 33.

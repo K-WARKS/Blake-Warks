@@ -1,0 +1,65 @@
+# Playbook: a move that feels right in the player's hands
+
+Every line here was paid for: K felt the fault, the cause was measured, and the fix is in the mod. In the order in which a move is made. How to make and look at a motion as such: `ANIMATION.md`; the reasons and the long stories: `HANDOFF.md`, Lessons, and the move's own doc. **New lessons about feel go in here.**
+
+## 1. Before anything is built
+- List *all* motions of the character and its relatives, not a few (`motls.py`; same joints = its motions fit). "It has none" was wrong twice.
+- Read its state machine (`bhvt.py`) and the motion's whole sheet (`sheet.py`, `trk.py`): windows, hits, effects, sounds, camera, jump data, inertia. A name is not a look. Write down what isn't taken over, and why.
+- How do the game's own characters do this kind of thing? Grep the docs, then measure. Don't ask K for a number that the game has.
+- The frames of a chain on paper: wind-up, windows, how long the enemy is in the air (S 58 frames, M 76). Then suggest it.
+- Look at it on the models (`ger_view.py`, `films.py`, `tools/model`), from three sides.
+
+## 2. The body
+- A bigger body's motion: its angles on V's lengths, a scale from the *legs* (`legs.py`), lower toe on the ground frame by frame, and its own time: a body n times smaller moves about root n times as fast.
+- A limb stays on the part that carries it (chest space). Arms within what bare arms can do (`armrange.py`). The sword 6 to 9 cm from the wrist (`grips.py`). What goes into the body: `audit.py`.
+- Who hangs on something is tied to a *joint* of it, not to its root, and leans about half as far as it does; legs still, the upper body with a fifth of the shaking.
+
+## 3. The blow
+- **A combo is its pauses.** Nearly still (under 10 m/s), through the enemy at 110 to 160 m/s for 4 to 6 frames, then held 8 to 30. Check with `shape.py`. The time from blow to blow says nothing.
+- Hold the pose until the last moment the next one may come, else he is pulled back: a bounce.
+- **A held pose is never still:** momentum runs out the way of the blow, then a sway, feet planted (`settle.py`).
+- Cut out of a longer combo, a motion ends at full speed: find where it comes to rest, take the pace off towards it (`ways.py`, `calm.py`: tip up to 0.30 and joints up to 0.09 were good to K).
+- Home into V's own idle: hips first, arms last, over about 24 frames, the cane's arm on its way before he is all out of the pose.
+- A big body needs a wind-up. Shorten it by pace (Proto Angelo 1.3), not by cutting it; then check launchers and follow-ups again, since the enemy falls no faster.
+
+## 4. The links
+- Blend 14 to 20 frames for a big body, 3 to 8 for V. Largest step at the first and the last possible press: `jump.py`, `links.py`, `snaps.py`.
+- A follow-up begins where his pose is, not at its frame 0 (`fits`). One that hits 4 frames after its start needs the pose it was made for.
+- The game blends out of *one* motion only: never two changes within a few frames; the stick waits until a blend is mostly over (`smooth`).
+- Two held poses: blend inside the file. The game's own blend starts and stops dead.
+- Every attack after itself, too.
+
+## 5. The stick and the buttons
+- A press is remembered for 45 ticks on the big ones; one for the attack that is already running counts only in the last part before it may begin again.
+- Hand control back as the motion comes to rest: attack first, then jump, then walk, then on into the run without passing through the stand.
+- Attacks turn to the locked-on target until just before the hit, without lock-on to the stick; "back" as an input never turns. The game's own turning off (`Enemy.updateRotateY`).
+- An attack made for a distance has its way built in: scale it in the stride (feet stay right) by where the target is; no edge, no wall.
+- Camera as on foot: same distance, not centring itself, no soft lock. The stick is a way in the world.
+- Directions for attacks only with lock-on.
+
+## 6. Moving about
+- A loop never passes through the stand. Look at the pace over a whole round (it may vary by some 20 %), not only at the seam (`loopfit.py`, `steps.py`); feet that slide: `slip.py`.
+- Speeds K has accepted: Proto Angelo to the sides 2.9 m/s, Queen to the sides 6.3 and back 5.6.
+- Start, loop and end are three motions: let go of the stick and it runs out.
+
+## 7. The hit
+- What is seen must hit, and nothing else: joints beside shapes, for *every* attack at once (`rc2.py`, `emtab.py`). Small demons are lower than a big one swings.
+- An attack of several blows staggers and draws in (`HitBackDir` 6); only the last one throws (`lashreach.py`).
+- The last blow of a combo: hit stop, shake "medium", rumble 4. The other blows without.
+- Damage from `tools/dps.py`, against V's and Nightmare's combos.
+
+## 8. Sound and effects
+- A swing is heard before it lands: whooshes 24 to 28 frames, cries 17 to 56 (`snd_env.py`).
+- Loudness as heard at the camera (`levels.py`, `atten.py`), beside what sounds with it.
+- An effect of a boss brings blur, light and glow of its size: look at its layers first (`efxa.py`). Colour from the picture up, not by a tint alone.
+
+## 9. Before K gets it
+- Stand-ins press at random for minutes, at the ends of loops, with the stick pushed.
+- Count in time, not in frames (K plays at about 115 a second).
+- One step at a time, a short list of what to look at. The same fault twice: the idea is wrong, not the number. His clip, frame by frame.
+- Taste is K's: two or three variants, his pick, the rest out.
+
+## What this doesn't cover, for Geryon
+- A horse. Four legs at four paces (walk, canter, gallop, turning at speed) have never been done here: the demons walk and run in one pace each. Hooves that slide will be the first thing to be seen.
+- A rider *and* a mount that both attack: on the captured demons V only hangs on.
+- Anybody who isn't already standing in the arena: the three demons are the game's own, there and alive.

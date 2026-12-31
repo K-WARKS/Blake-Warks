@@ -18,6 +18,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
   Off is the game as it was, and what is under way ends as it began: ask `shared.on` where something of ours *begins*. Skills of a feature that is off are not listed and `shared.skill` says no; they stay bought. With the poems off the script reads the game's two passages in turn, for the bank's own event is empty. Test: `tools/test_features.py`, and "switched off" in each module's own.
 
 ## Next
+**Geryon Rider (K, 2026-12-31): if it works it comes before the release, there's no hurry.** First the bare test: the horse in the Void, small, moving, without the boss's brain (IDEAS, *Geryon Rider*). It decides. Then grill-me, then build after `docs/PLAYBOOK.md`.
 The way to the first version. K decides the order; this one puts what can still break things first.
 0. **v0.78.0, K (2026-12-31):** the menu and each feature off and on: all good; the shop with features off not tried by him.
 1. **The cries of the Queen's prey (v0.77.0):** "they seem to" play to their end (K); the log has no line for them.
@@ -50,6 +51,7 @@ The way to the first version. K decides the order; this one puts what can still 
 - Ideas of K's: Mirage Edge unlocked by beating a boss; flames for full DT Stinger; a line of his own for Roulette; a weapon carousel in V's HUD (only for show, V has no weapon system).
 
 ## Lessons
+*How a move gets to feel right, in order: `docs/PLAYBOOK.md`. Here: everything, unsorted.*
 - **What a script writes into the game's own data stays there after a reset of the scripts,** and the next start takes it for the game's. Keep the old value with each write and give it back when it is switched off *and* in `re.on_script_reset` (`lend` in `nightmare.lua`, `lower` in `arrive.lua`).
 - **A held pose is never still.** Speed of the blade alone says nothing about it: measure hips, trunk, head and the free hand as well (kit `nerohold.py`). What moves on goes the way of the blow, never towards the next wind-up; and a late press blends for as long as the wind-up takes, from where he is.
 - **Hold a pose until the last moment the next swing may come,** and end the hold where the blade still goes on its way (kit `rebound.py`, `late.py`). If he moves on earlier and the next one begins in the pose, he is pulled back for it: a bounce.

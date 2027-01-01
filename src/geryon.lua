@@ -49,7 +49,10 @@ local function moving(x, bank, layers, root)             -- and motions; setLaye
     for i = 1, layers do local l = m:call("getLayer", i - 1); if not l then l = sdk.create_instance("via.motion.TreeLayer"):add_ref(); m:call("setLayer", i - 1, l) end; x.layers[i] = l end
     m:call("set_RootMotion", root)                       -- 2: the engine takes the way out of the motion, at our scale and through every blend (measured, v0.81.0); 0: no way, no height
 end
-local function cloth(x, chain) soft("cloth", function() component(x.go, "via.motion.Chain"):call("set_ChainAsset", holder(chain)) end) end
+local function cloth(x, chain)                            -- timing 4 (Last): as the gallery has it, after a script's last word on the joints
+    soft("cloth", function() local c = component(x.go, "via.motion.Chain"); L("CHECK cloth %s: timing was %s", chain, tostring(c:call("get_UpdateTiming"))); c:call("set_UpdateTiming", 4); c:call("set_ChainAsset", holder(chain)); x.cloth = c end)
+end
+local function settle(x) if x.cloth then soft("settle", x.cloth.call, x.cloth, "restart") end end
 local function turned(a) return Quaternion.new(math.cos(a / 2), 0.0, math.sin(a / 2), 0.0) end
 local function wrap(a) return (a + math.pi) % (2 * math.pi) - math.pi end
 local function change(l, m, blend, at, loop, speed) l:call("changeMotion", m[1], m[2], at or 0.0, blend, 2, 1); l:call("set_WrapMode", loop and 2 or 1); l:call("set_Speed", speed or o.pace) end
@@ -72,7 +75,8 @@ local function mount()                                   -- the knight's own roo
     local function more(key, f) local b = soft(key, function() local b = body("UBW_Knight_" .. key, key); x.all[#x.all + 1] = b; f(b); return b end); x[key] = b or nil end
     more("mantle", function(b) component(b.go, "via.motion.Motion"); b.tr:call("set_Parent", x.tr); b.tr:call("set_SameJointsConstraint", true); cloth(b, "mantleCloth"); marked(b, 1) end)
     more("lance", function(b) moving(b, "lanceMoves", 1, 0); child(b, x.tr, "R_WeaponHand", { 0.0, 0.0, 0.0 }, 1.0); marked(b, 0) end)
-    more("reins", function(b) component(b.go, "via.motion.Motion"); b.tr:call("set_Parent", him.tr); b.tr:call("set_SameJointsConstraint", true); cloth(b, "reinCloth") end)
+    -- The reins are the knight's child, as in the game: he has their far ends as joints in his left hand, and their cloth looks for its shapes two parents up, so on the horse's neck (chain file, 0x5c). On the horse himself it found none, and the ends hung on themselves (K, v0.84.0: "flopping around wildly")
+    more("reins", function(b) component(b.go, "via.motion.Motion"); b.tr:call("set_Parent", x.tr); b.tr:call("set_SameJointsConstraint", true); cloth(b, "reinCloth") end)
     if o.rider == 3 then more("face", function() end); more("hair", function() end) end
 end
 local function rider()                                   -- made, looked at, shown
@@ -80,7 +84,7 @@ local function rider()                                   -- made, looked at, sho
     local x = man; x.age = x.age + 1; if x.ready or x.age < AGAIN then return end
     local full = x.motion:call("hasMotion(System.UInt32, System.UInt32)", 20, 40); for _, b in ipairs(x.all) do full = full and b.mesh:call("get_MaterialNum") > 0 end
     if not full then if him.seats >= TRIES then L("CHECK the rider doesn't load") end; unseat(); return end
-    x.ready = true; for _, b in ipairs(x.all) do b.mesh:call("set_DrawDefault", true) end; L("CHECK rider %d made at try %d, %d parts", x.kind, him.seats, #x.all); him.seats = 0; sit(SIT, 0.0, true)
+    x.ready = true; for _, b in ipairs(x.all) do b.mesh:call("set_DrawDefault", true); settle(b) end; L("CHECK rider %d made at try %d, %d parts", x.kind, him.seats, #x.all); him.seats = 0; sit(SIT, 0.0, true)
 end
 local function play(m, blend, gait, loop)                -- the horse: one motion; gait: its bent sister goes along in layer 2, as strong as the turn
     local h = him; h.now, h.gait, h.looping = m, gait, loop; change(h.layers[1], m, blend, 0.0, loop); h.side = nil
@@ -167,13 +171,12 @@ local function head()                                    -- V's head on the knig
     local y, z = -(NECK + o.down), 0.0025 - o.back; local at = vec(p.x + 2 * (q.x * q.y - q.w * q.z) * y + 2 * (q.x * q.z + q.w * q.y) * z, p.y + (1 - 2 * (q.x * q.x + q.z * q.z)) * y + 2 * (q.y * q.z - q.w * q.x) * z, p.z + 2 * (q.y * q.z + q.w * q.x) * y + (1 - 2 * (q.x * q.x + q.y * q.y)) * z)
     for _, b in ipairs({ x.face, x.hair }) do b.tr:call("set_Position", at); b.tr:call("set_Rotation", q) end
 end
-local function reins()                                   -- their far ends to the knight's free hand; the rest is the game's cloth, which knows the horse's neck
-    local x = man; local hand = x.reins and x.tr:call("getJointByName", "L_WeaponHand"); if not hand then return end
-    for _, n in ipairs({ "L_Rein_07_const", "R_Rein_07_const" }) do local j = x.reins.tr:call("getJointByName", n); if j then j:call("set_Position", hand:call("get_Position")) end end
+local function reins()                                   -- their near ends to the bit in the horse's mouth, as the game does it (app.GalleryAngeloRide.lateUpdate)
+    for _, n in ipairs({ "L_Rein_00_const", "R_Rein_00_const" }) do local bit, j = him.tr:call("getJointByName", n), man.reins.tr:call("getJointByName", n); if bit and j then j:call("set_Position", bit:call("get_Position")); j:call("set_Rotation", bit:call("get_Rotation")) end end
 end
 re.on_application_entry("LateUpdateBehavior", function()
     local x = man; if not x or not x.ready or not him or not valid(x.go) then return end
-    soft("reins", reins); if x.kind == 3 and x.face and x.hair then soft("head", head) end
+    if x.reins then soft("reins", reins) end; if x.kind == 3 and x.face and x.hair then soft("head", head) end
 end)
 re.on_script_reset(function() pcall(drop) end)
 return function()

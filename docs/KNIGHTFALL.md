@@ -16,7 +16,8 @@ V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on 
 Why V has it (a thought of ours, K hasn't said): in the game his hair goes white when Nightmare is out, because the black *is* Nightmare. White hair in Knightfall then says what the horse is made of, and why the two can't be out together.
 
 ## K's verdicts on the look
-Size 0.46 (by their height): head misaligned. 0.65 (by the faces): body and horse too big. **0.50 (head with hair against helmet with horns, from the front): v0.84.0, waiting for him.** The attacks at pace 1.5: "quick and floaty", "weak, empty". Gaits and fire fine. The weapon is the knight's own.
+Size 0.46 (by their height): head misaligned. 0.65 (by the faces): body and horse too big. **0.50 (head with hair against helmet with horns, from the front): accepted.** The attacks at pace 1.5: "quick and floaty", "weak, empty". Gaits and fire fine. The weapon is the knight's own.
+**v0.84.0 (2027-01-01): size, head, lightning and mantle accepted ("looks sick").** The reins "flopping around wildly" and too large: v0.84.1, waiting for him.
 
 ## Next, in this order
 1. K's run of v0.84.0: size, head, lightning on the weapon, aura on the mantle, reins (now the game's own cloth with its shapes on the horse's neck).

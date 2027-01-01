@@ -2,7 +2,7 @@
 -- Horse and knight are objects of our own, by the recipe of the gallery's em5500_viewer.scn: no demons, no thinking. V is there all the same, unseen, in the game's own empty state (Event.IdleMode: no action, no way out of it): he stands where the horse is, so walls, ground, falling, lock-on, camera and the demons' aim are the game's,
 -- and the blows are his own attacks (build/build_knightfall.py): his unseen hands are put to the knight's weapon and the horse's neck, where those hits hang.
 local tune = state.knightfall or {}; state.knightfall = tune
-for k, x in pairs({ call = true, file = true, pace = 1.25, sway = 1.0, into = 3, his = true, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
+for k, x in pairs({ call = true, file = true, pace = 1.25, sway = 1.0, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, land = 5.0, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
 local HORSE, KNIGHT, HEAD, CHAINS = "Character/Enemy/em5500/em5500", "Character/Enemy/em5501/em5501", "Character/Player/pl0200_V/", "Prefab/Menu/Gallery/Viewer/Chain/"
 local PREFAB = "Prefab/Character/Player/UBW_Knightfall.pfb"      -- all of them as the gallery has them (build/build_knightfall_prefab.py): cloth, constraints, helper joints, stirrups, the variables of the blend trees, V's face and hair
 local PARTS = { knight = "em5501_angelo_gabriello", lance = "wpem5501_00", mantle = "em5501_01", reins = "em5500_00", stirrups = "em5501_10", face = "UBW_V_face", hair = "UBW_V_hair" }
@@ -135,7 +135,8 @@ end
 local function whole()                                   -- has all of it come?
     if ride.file then local h, m = ride.horse, ride.man       -- out of the prefab: its motions have their first layer once it has woken up; the horse gets the one for bending on top
         for _, x in ipairs({ h, m, m.lance }) do local l = x.layers[1] or x.motion:call("getLayer", 0); if not l then return false end; x.layers[1] = l
-            if l:call("get_Resource") then L("CHECK a layer had a motion of its own"); l:call("clearMotionResource") end end      -- it would play that one for ever, whatever changeMotion says (v0.89.0)
+            if l:call("get_Resource") then l:call("clearMotionResource") end      -- it would play that one for ever, whatever changeMotion says (v0.89.0)
+        end
         if not h.layers[2] then h.motion:call("setLayerCount", 2); local two = sdk.create_instance("via.motion.TreeLayer"):add_ref(); h.motion:call("setLayer", 1, two); two:call("set_BlendMode", 0); two:call("set_BlendRate", 0.0); h.layers[2] = two end
     end
     local full = ride.horse.mesh:call("get_MaterialNum") > 0 and ride.horse.motion:call("hasMotion(System.UInt32, System.UInt32)", 1, 1010) and ride.man.motion:call("hasMotion(System.UInt32, System.UInt32)", 20, 40)
@@ -147,8 +148,7 @@ local function burn()
 end
 
 -- His motions ask for their sounds and effects themselves (the prefab has the boss's containers on horse, knight and weapon). What is added at a gallop and in the rush: the boss's own bow wave (Em5501.updateRushWindPressureEffect: the knight's 2-0, and 2-1 when it ends) and the players' sprint together (K); at each hoof that comes down Stinger's dust, smaller at a canter. 300 is ours: build_knightfall_effects.py
--- Into the gallop (K: "no specific VFX or SFX for entering"): to choose from, INTO: his own smoke when he warps, the Behemoth's feet when it sets out to charge, both, the sprint's beginning; and the boss's kick-off and his snort as he sets out to rush (h:45, h:50), and the gust with which Dante and Nero break into their sprint (DashEffectController; snd_pl_cmn_action, on the horse: from V, who isn't to be seen, nothing was heard, v0.90.1)
-local INTO = { { 30 }, { 31 }, { 30, 31 }, { 32 } }
+-- Into the gallop (K's picks, v0.90.3): his own smoke as when he warps (30) and the sprint's beginning, three times a man's size (32); the boss's kick-off and his snort as he sets out to rush (h:45, h:50), and the gust with which Dante and Nero break into their sprint (DashEffectController; snd_pl_cmn_action, on the horse: from V, who isn't to be seen, nothing was heard, v0.90.1)
 local KICKOFF, SNORT, GUST = 0x404FDC98, 0x612AC762, 0xC36DFAD9      -- SND_MOT_EM5500_MT_FT_RUSHSTART, .._VO_RUSH_START
 local HOOVES = { [22] = { 28, { 4, 10 }, { 6, 11 }, { 23, 12 }, { 25, 13 } }, [51] = { 63, { 3, 10 }, { 9, 11 }, { 26, 12 }, { 28, 13 }, { 31, 10 }, { 36, 11 }, { 56, 12 }, { 59, 13 } },
     [1010] = { 144, { 5, 20 }, { 21, 23 }, { 29, 21 }, { 29, 22 }, { 42, 20 }, { 56, 23 }, { 64, 22 }, { 71, 21 }, { 77, 20 }, { 92, 23 }, { 100, 22 }, { 102, 21 }, { 115, 20 }, { 127, 23 }, { 135, 22 }, { 137, 21 } } }      -- by motion: its round; at which frame which hoof comes down (kit ger_hooves.py)
@@ -157,9 +157,9 @@ local function calm() if not ride.wind then return end; for _, c in ipairs(ride.
 local function wind(v)
     local h, m = ride.horse, ride.man; if not ride.file then return end; local on = h.kind == "loop" and h.gait == "gallop" or h.kind == "act" and h.act == "rush"
     if not on then calm() elseif not ride.wind then
-        ride.wind = {}; effect(m, 2, 0, true); effect(h, 300, 2, true); effect(h, 300, 3, true); if tune.his then effect(h, 300, 5, true) end
+        ride.wind = {}; effect(m, 2, 0, true); effect(h, 300, 2, true); effect(h, 300, 3, true); effect(h, 300, 5, true)
         if h.kind == "loop" then
-            for _, id in ipairs(INTO[tune.into] or {}) do effect(h, 300, id) end
+            effect(h, 300, 30); effect(h, 300, 32)
             soft("gust", function() local c = h.go:call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")); for _, id in ipairs({ KICKOFF, SNORT, GUST }) do c:call("trigger(System.UInt32)", id) end end)
         end
     end
@@ -324,7 +324,9 @@ local function bend(w)                                   -- layer 2: the bent si
 end
 local function speeds(v)                                 -- all of them at V's own time: it stands still in the pause menu and nearly in a hit stop
     local h, m = ride.horse, ride.man; local rate = ride.still and 0.0 or soft("rate", function() return v:call("get_cachedWorkRate"):call("get_Rate") end) or 1.0; ride.rate = rate; if not ride.still then ride.low = math.min(ride.low or 1.0, rate) end
-    local f = frame(h); local a = h.kind == "act" and ACTS[h.act]; local s = (a and a.tied and tune.blows or tune.pace) * rate * (a and pace(a.speed, f) or h.kind == "start" and 1.2 or 1.0); if a and a.flies then s = ride.air and (f < FLIGHT[2] - 2.0 and (FLIGHT[2] - FLIGHT[1]) / ride.air.lasts * rate or 0.0) or h.landed and f < FLIGHT[2] and 2.5 * rate or s; if h.act == "stab" and ride.air and ride.air.left then s = math.max(0.3, (DOWNS - f) / math.max(1.0, ride.air.left)) * rate end end; h.layers[1]:call("set_Speed", s); h.layers[2]:call("set_Speed", s)
+    local f = frame(h); local a = h.kind == "act" and ACTS[h.act]
+    if h.act == "leap" and h.landed == true and f >= FLIGHT[2] then h.landed = 1; if tune.land > 0.0 then soft("landing", function() v:call("get_cachedWorkRate"):call("setHitStop(System.Single, System.Single, System.Boolean)", 0.1, tune.land, true) end) end end      -- K: "a slight bit of hitstop" as the hooves come down; the game's own, on V: horse and knight go by his time
+    local s = (a and a.tied and tune.blows or tune.pace) * rate * (a and pace(a.speed, f) or h.kind == "start" and 1.2 or 1.0); if a and a.flies then s = ride.air and (f < FLIGHT[2] - 2.0 and (FLIGHT[2] - FLIGHT[1]) / ride.air.lasts * rate or 0.0) or h.landed and f < FLIGHT[2] and 2.5 * rate or s; if h.act == "stab" and ride.air and ride.air.left then s = math.max(0.3, (DOWNS - f) / math.max(1.0, ride.air.left)) * rate end end; h.layers[1]:call("set_Speed", s); h.layers[2]:call("set_Speed", s)
     local t = s; if m.kind == "blow" then t = tune.blows * rate * pace(BLOWS[m.blow][m.part].speed, frame(m)) elseif m.kind == "sit" then t = tune.pace * rate end; m.layers[1]:call("set_Speed", t); if m.lance then m.lance.layers[1]:call("set_Speed", m.kind == "sit" and rate or t) end
 end
 
@@ -517,9 +519,7 @@ return function()
     local c, x = imgui.checkbox("Call: hold the book's button, press Nightmare's (the same button ends it)", tune.call); if c then tune.call = x; save() end
     c, x = imgui.checkbox("Out of Capcom's own setup (prefab); off: put together by the script, as before", tune.file); if c then tune.file = x; broken = nil; save() end
     if imgui.button(ride and "End" or "Ride") then local v = getV(); if ride then back(v, "asked") elseif v then call(v) end end; imgui.same_line(); imgui.text(said)
-    c, x = imgui.combo("Breaking into the gallop", tune.into, { "his own smoke (as when he warps)", "the Behemoth's kick-off", "both", "the sprint's beginning, big" }); if c then tune.into = x; save() end
-    c, x = imgui.checkbox("Gallop: the boss's own dust with Stinger's", tune.his); if c then tune.his = x; if ride and ride.on then calm() end; save() end
-    for _, s in ipairs({ { "sway", "Rider: how much he gives", 0.0, 2.0 }, { "pace", "Horse: pace", 0.8, 2.0 }, { "turns", "Horse: how tight he turns", 0.8, 3.0 }, { "blows", "Attacks: pace", 0.6, 1.8 }, { "high", "Leap: metres up", 0.5, 5.0 }, { "far", "Leap: length", 0.7, 2.0 }, { "reins", "Reins: length", 1.0, 2.2 }, { "away", "Camera: distance", 1.0, 3.0 }, { "up", "Camera: height", 0.0, 2.5 } }) do
+    for _, s in ipairs({ { "sway", "Rider: how much he gives", 0.0, 2.0 }, { "pace", "Horse: pace", 0.8, 2.0 }, { "turns", "Horse: how tight he turns", 0.8, 3.0 }, { "blows", "Attacks: pace", 0.6, 1.8 }, { "high", "Leap: metres up", 0.5, 5.0 }, { "far", "Leap: length", 0.7, 2.0 }, { "land", "Leap: hit stop at the landing (ticks)", 0.0, 15.0 }, { "reins", "Reins: length", 1.0, 2.2 }, { "away", "Camera: distance", 1.0, 3.0 }, { "up", "Camera: height", 0.0, 2.5 } }) do
         c, x = imgui.slider_float(s[2], tune[s[1]], s[3], s[4], "%.2f"); if c then tune[s[1]] = x; if ride and ride.cam then ride.cam.free, ride.cam.lift = tune.away, tune.up end; save() end
     end
     imgui.tree_pop()

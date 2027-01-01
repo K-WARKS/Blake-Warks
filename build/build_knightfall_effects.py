@@ -2,7 +2,7 @@
 - the red petals, one layer in eight of his effects (K: "pointless", "just add to the sparkly feel"): out of everything at a gallop, blue in the rest (without them he missed the sparks);
 - his dust is made for a camera far off: it is gone within 3 metres of it and whole from 6 on, and ours is about 5 behind the horse. So K saw "tiny little puffs". Near limits of NEAR in all of his ground effects;
 - a list of ours (the horse's number 300): 2 and 3 the players' sprint as long as he gallops (wind, and the blur of the picture); 5 the boss's own dust with it; 10 to 13 Stinger's dust at each hoof as it comes down (right and left in front, right and left behind), 20 to 23 the same at a canter, smaller (K: it "has a sense of direction and force"; its stones were "huge and distracting" at their size and not to be seen at a fifth of it). Which of its 13 kinds (stone, water, blood, ice ..) is played the game decides by the ground, some have no stones;
-- how he breaks into the gallop, to choose from: 30 his own smoke, out of which he comes when he warps, 31 what the Behemoth's feet do to the ground when it sets out to charge (its rocks as gravel, the picture doesn't shake), 32 the sprint's beginning by itself, three times a man's size (v0.90.2: nobody saw it);
+- how he breaks into the gallop (K's picks): 30 his own smoke, out of which he comes when he warps, 32 the sprint's beginning by itself, three times a man's size;
 - the trails of the two slashes, tilted with the sword arm, which the script swings outward (OUT): the list places them where the boss's own slash goes (ger_trail.py: 18 and 7 degrees off his blade's plane).
 usage: python3 build/build_knightfall_effects.py <folder with the extracted natives/> <out folder> <rszdmc5.json>      (after it build_knightfall_prefab.py, whose containers name these lists)"""
 import json, math, struct, sys
@@ -47,8 +47,6 @@ STONES = (('小石メッシュ_グループ', (0.25, 0.05), (0.12, 0.05)), ('小
 def gravel(d):
     e = Effect(clean(d)); [e.put(nm, 'stone', 25, old, new) for nm, old, new in STONES]; e.spawn(STONES[0][0], 3, 3, 3); e.spawn(STONES[1][0], 4, 2, 2); return bytes(e.d)
 def dust(d): return bytes(Effect(clean(d)).off('炎', 'GPU').d)
-def stamp(d):
-    e = Effect(d).close().off('カメラシェイク'); e.put('メッシュ　破片　小', 'stone', 25, (0.6, 0.5), (0.24, 0.16)); e.put('メッシュ　破片　col', 'stone', 25, (1.0, 0.5), (0.3, 0.2)); return bytes(e.d)
 def smoke(d): return bytes(Effect(d).close().d)
 START, ON = {'glow': (1.0, 0.0), '開始煙0': (1.0, 0.6), '開始煙1': (0.5, 0.4), '開始ブラー': (0.8, 0.5)}, ('ループ煙2', 'ループ煙3', 'ループ煙4')      # the sprint's layers: how it begins (up, ahead), and how it goes on
 def sooner(e, by):                                       # the game asks for it while he still gathers speed
@@ -74,7 +72,7 @@ def build(src, out, R):
     game = lambda p, v='.16': open(native(src, p, v), 'rb').read(); E0, E1, MOVE = 'Enemy/EFD_em5500/efd_03_em5500_', 'Enemy/EFD_em5501_00/efd_03_em5501_00_', 'Common/EFD_Move/efd_03_move_'
     def efx(name, path, change): write(out, MADE + name + '.efx', VERSION, change(game(EFD + path + '.efx', VERSION))); return MADE + name + '.efx'
     wave, ends = efx('wave', E1 + '202_00', bare), efx('wave_end', E1 + '202_01', bare); SPRINT = 'Player/EFD_plcommon/efd_03_plcom_000_0'
-    on, off, begins = efx('wind', SPRINT + '4', wind), efx('blur', SPRINT + '5', blur), efx('start', SPRINT + '4', start); grit, his = efx('dust', MOVE + '003_01', gravel), efx('run_dust', E0 + '102_04', dust); warp, charge = efx('warp', E0 + '103_00', smoke), efx('charge', 'Enemy/EFD_em0400/efd_03_em0400_000_00', stamp)
+    on, off, begins = efx('wind', SPRINT + '4', wind), efx('blur', SPRINT + '5', blur), efx('start', SPRINT + '4', start); grit, his = efx('dust', MOVE + '003_01', gravel), efx('run_dust', E0 + '102_04', dust); warp = efx('warp', E0 + '103_00', smoke)
     def listed(path): gos, ver = tree(game(path), R); e = gos[0][2][-1].f; return gos, ver, e, {struct.unpack('<i', x.f['ID'])[0]: x for x in e['Elements']}
     def put(x, path, **more): x = x.copy(); x.f['v0'] = [path + '\0']; x.f.update(more); return x
     def save(name, gos, ver): write(out, OURS + name + '.pfb', '.16', pack(gos, ver, R))
@@ -82,8 +80,8 @@ def build(src, out, R):
     own = {p: efx('ground_' + p[-6:-4], p[len(EFD):-4], run if p.endswith('102_04.efx') else blue) for p in dict.fromkeys(file(x) for x in e['Elements'])}; e['Elements'] = [put(x, own[file(x)]) for x in e['Elements']]; save('_ground', gos, ver)
     _, _, _, man = listed(MAN); feet = [(0, 2, 'R_MiddleF2'), (1, 1, 'L_MiddleF2'), (2, 2, 'R_Toe'), (3, 1, 'L_Toe')]; at = lambda i, k, j, z: put(ground[k], grit, ID=N(i), Scale=size(z), JointName=j + '\0')
     own300 = [put(man[0], on, ID=N(2), Scale=size(3.2)), put(man[1], off, ID=N(3), Scale=size(SPAN)), put(ground[5], his, ID=N(5), Scale=size(1.4))] + [at(n + i, k, j, z) for n, z in ((10, 2.6), (20, 1.7)) for i, k, j in feet]
-    _, _, _, body = listed(HORSE + 'basic_prg_00.pfb'); _, _, _, beast = listed(EPV + 'EPV_em0400/epvs_em0400_attack_mot_00.pfb')
-    e['Elements'] = own300 + [put(body[3], warp, ID=N(30), JointName='Stomach\0', Scale=size(1.3)), put(beast[0], charge, ID=N(31), Scale=size(0.9)), put(beast[24], charge, ID=N(31), Scale=size(0.9)), put(man[0], begins, ID=N(32), Scale=size(6.0))]
+    _, _, _, body = listed(HORSE + 'basic_prg_00.pfb')
+    e['Elements'] = own300 + [put(body[3], warp, ID=N(30), JointName='Stomach\0', Scale=size(1.3)), put(man[0], begins, ID=N(32), Scale=size(6.0))]
     save('_gallop', gos, ver)
     gos, ver, e, rush = listed(KNIGHT + 'attack_prg_00.pfb'); e['Elements'] = [put(x, {0: wave, 1: ends}[i]) if i < 2 else x for i, x in rush.items()]; save('_rush', gos, ver)
     gos, ver, e, blades = listed(KNIGHT + 'attack_mot_00.pfb'); [tilted(blades[i].f, at) for i, (_, at) in SLASHES.items()]; save('_blades', gos, ver)

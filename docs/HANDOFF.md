@@ -1,7 +1,9 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2027-01-01: **v0.88.0-alpha on K's PC** (script and `pl0200_UBW_Knightfall.rcol`), copied over the v0.74.0 he installed with Fluffy (that blanked the game's own sound files; `tools/live.py` names none of ours). Everything but Knightfall is played and accepted (Next, 0; v0.79.0's lines and v0.80.0's F8 not played yet). The last full zip is `Unlimited-Blake-Works-0.74.0-alpha.zip` in the `Unlimited Blake Works` folder beside the scratch folder, **and its Queen is mute**: if K installs anything with Fluffy, v0.74.0 comes back. Left over in his game and unused: `pl0200_ubw_ride.motbank`, some `ubw_*` of old colours, `em5802_sfx` with its list (the game's own); they go with a clean install.
-**Under way: Knightfall, V's transformation on horseback. After this file read `docs/KNIGHTFALL.md` whole, from "Now: start here", and `docs/PLAYBOOK.md`.** Otherwise only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2027-01-01: **v0.90.4-alpha on K's PC** (script and Knightfall's natives), copied over the v0.74.0 he installed with Fluffy (that blanked the game's own sound files; `tools/live.py` names none of ours). Everything but Knightfall is played and accepted (Next, 0; v0.79.0's lines and v0.80.0's F8 not played yet). The last full zip is `Unlimited-Blake-Works-0.74.0-alpha.zip` in the `Unlimited Blake Works` folder beside the scratch folder, **and its Queen is mute**: if K installs anything with Fluffy, v0.74.0 comes back. Left over in his game and unused: `pl0200_ubw_ride.motbank`, some `ubw_*` of old colours, `em5802_sfx` with its list (the game's own), and in `vfx/effectediter/efd_player/ubw_knightfall` the effects `_hoof`, `_kick`, `_land`, `_plume`, `_ring`, `_run`, `_stab`, `_stones`, `_charge`; they go with a clean install.
+**Under way: Knightfall, V's transformation on horseback.** Riding itself is accepted (K's run of v0.90.3); **next are the moves as finished motions, the launcher first.** After this file read `docs/KNIGHTFALL.md` whole, from "Now: start here", and `docs/PLAYBOOK.md`. Otherwise only the doc your task needs. History: `docs/STATUS.md` (grep it).
+
+**K's last feedback (v0.90.3):** dust, stones and sparks good; into the gallop his own warp smoke and the sprint's beginning, the Behemoth's out (done in v0.90.4); "Leap could use a slight bit of hitstop or something like it when landing" (in v0.90.4, **not played yet, ask him**); landing and breaking into the gallop "look fine right now but do lack some kind of animation"; the reins stay as they are. Earlier: the moves "look horrible", and there is no wheel and no skid yet.
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -19,7 +21,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 **Before the release also: `docs/MODDING.md`** (what keeps a mod healthy on other machines; its *To do*: first the check of the REFramework build, UBW has only run on nightlies since 2026-12).
-**"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, *Now: start here*.** Design settled, look of horse and knight accepted (v0.84.0), playable since v0.85.0. v0.88.0 works as designed and looks bad (K): first the flickering and sliding, then the prefab out of the gallery's scene, then the moves as finished motions in a list of our own, then the skewer.
+**"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, *Now: start here*, has the order in full.** In short: 1. K's word on v0.90.4 (the landing's hit stop: his number as the default, slider out). 2. One round of questions (grill-me) on the launcher, and on which of the boss's three starts marks the burst into the gallop. 3. The launcher as one finished motion in our own motlist, K looks. 4. The combo's end with the boss's stamp, the rearing wheel, the two skids, dive, end of the charge. 5. The skewer, then numbers, price, shop.
 The way to the first version. K decides the order; this one puts what can still break things first.
 0. **v0.78.0, K (2026-12-31):** the menu and each feature off and on: all good; the shop with features off not tried by him.
 1. **The cries of the Queen's prey (v0.77.0):** "they seem to" play to their end (K); the log has no line for them.
@@ -53,6 +55,9 @@ The way to the first version. K decides the order; this one puts what can still 
 
 ## Lessons
 *How a move gets to feel right, in order: `docs/PLAYBOOK.md`. Here: everything, unsorted.*
+- **When two fixes have made a thing worse, put back the last version K called good,** file for file, and leave it. The reins took three versions because each fix rested on a rule of mine that nobody had checked ("on the wrong side": he holds both in one hand).
+- **Before a test list goes to K, look up each line of it in the code.** He was asked to judge a wheel that wasn't built.
+- **An effect that was made isn't an effect that is seen.** The log said "made" for bursts that lived a third of a second behind the camera, and for smoke that fades within three metres of it (`FadeByDepth`). Work out where the camera is before K is asked.
 - **What a script writes into the game's own data stays there after a reset of the scripts,** and the next start takes it for the game's. Keep the old value with each write and give it back when it is switched off *and* in `re.on_script_reset` (`lend` in `nightmare.lua`, `lower` in `arrive.lua`).
 - **A held pose is never still.** Speed of the blade alone says nothing about it: measure hips, trunk, head and the free hand as well (kit `nerohold.py`). What moves on goes the way of the blow, never towards the next wind-up; and a late press blends for as long as the wind-up takes, from where he is.
 - **Hold a pose until the last moment the next swing may come,** and end the hold where the blade still goes on its way (kit `rebound.py`, `late.py`). If he moves on earlier and the next one begins in the pose, he is pulled back for it: a bounce.

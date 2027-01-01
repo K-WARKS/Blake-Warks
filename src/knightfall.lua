@@ -2,7 +2,7 @@
 -- Horse and knight are objects of our own, by the recipe of the gallery's em5500_viewer.scn: no demons, no thinking. V is there all the same, unseen, in the game's own empty state (Event.IdleMode: no action, no way out of it): he stands where the horse is, so walls, ground, falling, lock-on, camera and the demons' aim are the game's,
 -- and the blows are his own attacks (build/build_knightfall.py): his unseen hands are put to the knight's weapon and the horse's neck, where those hits hang.
 local tune = state.knightfall or {}; state.knightfall = tune
-for k, x in pairs({ call = true, file = true, pace = 1.25, sway = 1.0, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, land = 5.0, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
+for k, x in pairs({ call = true, file = true, pace = 1.25, sway = 1.0, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
 local HORSE, KNIGHT, HEAD, CHAINS = "Character/Enemy/em5500/em5500", "Character/Enemy/em5501/em5501", "Character/Player/pl0200_V/", "Prefab/Menu/Gallery/Viewer/Chain/"
 local PREFAB = "Prefab/Character/Player/UBW_Knightfall.pfb"      -- all of them as the gallery has them (build/build_knightfall_prefab.py): cloth, constraints, helper joints, stirrups, the variables of the blend trees, V's face and hair
 local PARTS = { knight = "em5501_angelo_gabriello", lance = "wpem5501_00", mantle = "em5501_01", reins = "em5500_00", stirrups = "em5501_10", face = "UBW_V_face", hair = "UBW_V_hair" }
@@ -46,6 +46,7 @@ local ACTS = {
     skid = { { 20, 57, 187 }, { 20, 54, 187 }, speed = { { 0, 1.0 }, { 52, 1.1 }, { 133, 1.1 } }, free = 38, turned = 136 } }      -- the boss's end of it, about turn: with the stick held back; else he runs on through (BLOWS.thrust)
 -- The leap is made to clear a man, by a horse of twice the size: at ours his belly rises by half a metre (K: "tiny and wimpy"). But from 24 to 54 no hoof is on the ground, so there nothing slides, whatever he does: he goes up and on by our sums, as fast as he ran, and the motion is stretched over that time
 local FLIGHT, SLOWEST, FASTEST, DIVE, DOWNS = { 24.0, 54.0 }, 0.09, 0.205, 0.34, 48.0      -- its frames; metres a tick at least, out of the stand, at most out of the gallop (the length K found good, v0.88.0), and at most in a dive; at which of its frames the lance meets the ground: that is when he lands
+local STOP, ON = 5.0, { 14.0, 7.0 }                      -- the hit stop as the hooves come down, ticks (K: "default was good"); a leap out of the gallop goes on in it right after (K: "the leap shouldn't interrupt your gallop at all"): blend, and the frame of the gallop at which both front hooves stand, as they do there (kit leapgallop.py)
 local LANE, NEAR, WIDE = 1.6, 10.0, 0.7                  -- riding past: so far to his left of a target he goes, for the sword is on his right; from how far he minds it, and how far off the stick (radians)
 local SHUN = 9.0                                         -- ticks he goes on as he was when the stick turns away from the one he is locked on to: time for the back input (K: "the horse just turns around")
 local READY, REACH = 80, 5.3                             -- out of the gallop the lance comes down from this frame on; metres before anybody at which he thrusts. He charges as long as the button is held (K)
@@ -155,14 +156,15 @@ local HOOVES = { [22] = { 28, { 4, 10 }, { 6, 11 }, { 23, 12 }, { 25, 13 } }, [5
 local function effect(x, set, id, keep) local c = soft("effect", function() return x.fx:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", set, id, -1) end); if c and keep then ride.wind[#ride.wind + 1] = c:add_ref() end; return c end
 local function calm() if not ride.wind then return end; for _, c in ipairs(ride.wind) do soft("wind", c.call, c, "finishAll") end; ride.wind = nil; effect(ride.man, 2, 1) end
 local function wind(v)
-    local h, m = ride.horse, ride.man; if not ride.file then return end; local on = h.kind == "loop" and h.gait == "gallop" or h.kind == "act" and h.act == "rush"
+    local h, m = ride.horse, ride.man; if not ride.file then return end; local on = h.kind == "loop" and h.gait == "gallop" or h.kind == "act" and (h.act == "rush" or h.act == "leap" and h.gallops)
     if not on then calm() elseif not ride.wind then
-        ride.wind = {}; effect(m, 2, 0, true); effect(h, 300, 2, true); effect(h, 300, 3, true); effect(h, 300, 5, true)
+        ride.wind = {}; effect(m, 2, 0, true); effect(h, 300, 2, true); effect(h, 300, 3, true)
         if h.kind == "loop" then
             effect(h, 300, 30); effect(h, 300, 32)
             soft("gust", function() local c = h.go:call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")); for _, id in ipairs({ KICKOFF, SNORT, GUST }) do c:call("trigger(System.UInt32)", id) end end)
         end
     end
+    local dust = on and h.act ~= "leap"; if dust and not ride.dust then local c = effect(h, 300, 5); ride.dust = { c and c:add_ref() } elseif not dust and ride.dust then local c = ride.dust[1]; if c then soft("dust", c.call, c, "finishAll") end; ride.dust = nil end
     local t = h.kind ~= "stop" and HOOVES[h.now[2]]; if not t or not plays(h.layers[1], h.now) then h.hoof = nil; return end; local f = frame(h) % t[1]; local was = h.hoof or f; h.hoof = f
     for i = 2, #t do local k = t[i][1]; if was <= f and was < k and k <= f or was > f and (was < k or k <= f) then effect(h, 300, t[i][2]) end end
 end
@@ -205,7 +207,7 @@ local function blow(name, part, blend, at)
     if part == 1 then L("CHECK %s, he at %s %s; slowest since the last blow %.2f", name, ride.horse.kind, ride.horse.act or ride.horse.gait or "", ride.low or 1.0); ride.low = nil end
 end
 local function perform(name, blend, from, his)           -- what both do together; his: what the knight does first instead, { motion, from frame }
-    local h, m, a = ride.horse, ride.man, ACTS[name]; local at = from or a.from or 0.0; if name ~= "stab" then ride.air, h.landed = nil, nil end; h.owed, h.later, h.turns = nil, nil, 0.0; h.kind, h.act, h.t, h.raised = "act", name, 0.0, his and his[1]; play(h, a[1], blend, at, a.loops); L("CHECK %s, out of %s", name, h.gait or "the stand")
+    local h, m, a = ride.horse, ride.man, ACTS[name]; local at = from or a.from or 0.0; if name ~= "stab" then ride.air, h.landed = nil, nil end; h.gallops = name == "leap" and (h.kind == "loop" and h.gait == "gallop" or h.kind == "act" and h.act == "rush"); h.owed, h.later, h.turns = nil, nil, 0.0; h.kind, h.act, h.t, h.raised = "act", name, 0.0, his and his[1]; play(h, a[1], blend, at, a.loops); L("CHECK %s, out of %s", name, h.gait or "the stand")
     if a[2] then m.kind, m.blow = "act", nil; local k, f = his and his[1] or a[2], his and his[2] or at; play(m, k, blend, f, a.loops and not his); weapon(k, f, blend) end
 end
 local function aimed(v)                                  -- the one he is locked on to, as a way in the world, and how far; else the stick
@@ -232,6 +234,7 @@ local function wish(dt)                                  -- the gait the stick a
 end
 local function asks(v, dt, h, m, a, f, free)             -- a button pressed: true if the horse goes along
     local p = ride.press; if not p then return end; p[2] = p[2] - dt; if p[2] <= 0.0 then ride.press = nil; return end
+    if h.lands and h.kind == "loop" and h.calm > 0.0 then free = false end      -- just down and into the gallop: that blend first
     if h.act == "leap" and not h.landed and p[1] ~= "leap" then ride.press = nil; perform("stab", 8.0, f); if ride.air then ride.air.up = math.min(ride.air.up, 10.0 * ride.air.g) end; return true      -- in the leap V Attack is the lance down, whatever the stick says and however late (K: "super inconsistent": with the stick at the target it waited for the ground, to charge)
     elseif p[1] == "leap" then if free then ride.press = nil; if m.kind == "act" then sit(10.0) end; perform("leap", 10.0, h.act == "raise" and 20.0 or nil); return true end
     elseif p[1] == "charge" then
@@ -250,7 +253,9 @@ local function decide(v, dt)                             -- what he does next
     if a then
         h.t = h.t + dt
         if h.later and f >= h.later then launcher(); return end
-        if h.act == "charge" then if over then perform("rush", 4.0); h.held = ride.holds end
+        if h.gallops and h.landed == 1 and want ~= "gallop" then h.gallops = nil end
+        if h.gallops and h.landed == 1 then if ride.age >= h.touched + 2 and ride.rate > 0.5 then going("gallop", ON[1], ON[2]); h.lands = true end      -- two frames on his time shows the hit stop
+        elseif h.act == "charge" then if over then perform("rush", 4.0); h.held = ride.holds end
         elseif h.act == "raise" or h.act == "lift" then      -- up there as long as a blow goes on; down with the pierce, or by himself
             local k = m.kind == "blow" and frame(m) or 999.0; if m.blow == "crash" and m.kind == "blow" then if k >= FALLS and (h.act == "raise" or f >= 84.0) then perform("stamp", 5.0) end elseif f >= 92.0 and k >= (m.blow == "back" and 50.0 or 54.0) then perform("down", 6.0) end
         elseif h.act == "stamp" or h.act == "down" or h.act == "rest" then
@@ -270,7 +275,7 @@ local function decide(v, dt)                             -- what he does next
     elseif h.kind == "start" then
         if over then if not want then halt() elseif want == h.gait then going(want, 4.0, h.out) else going(want, 16.0) end
         elseif not want then if f > 20.0 then halt(18.0) end elseif h.gait == "walk" and want ~= "walk" and f < 40.0 then depart("canter", rel, 12.0) end
-    elseif h.kind == "loop" then h.calm = math.max(0.0, (h.calm or 0.0) - dt)
+    elseif h.kind == "loop" then h.calm = math.max(0.0, (h.calm or 0.0) - dt); if h.calm <= 0.0 then h.lands = nil end
         if h.calm > 0.0 or m.kind == "blow" and frame(m) < (BLOWS[m.blow].holds or 0.0) then return end; h.turns = want and h.gait ~= "walk" and math.abs(rel) > 2.2 and (h.turns or 0.0) + dt or 0.0; if h.turns >= 3.0 then reel(rel) elseif not want then halt() elseif h.gait == "gallop" and want == "walk" then going("canter"); h.calm = 30.0 elseif want ~= h.gait then going(want) end      -- out of the gallop not straight into the walk
     elseif h.kind == "stop" then
         if want and f > 6.0 then if f < 30.0 and math.abs(rel) < 1.2 then going(want == "gallop" and "canter" or want, 14.0) else depart(want == "walk" and "walk" or "canter", rel, 14.0) end elseif over then stand(6.0) end
@@ -325,7 +330,7 @@ end
 local function speeds(v)                                 -- all of them at V's own time: it stands still in the pause menu and nearly in a hit stop
     local h, m = ride.horse, ride.man; local rate = ride.still and 0.0 or soft("rate", function() return v:call("get_cachedWorkRate"):call("get_Rate") end) or 1.0; ride.rate = rate; if not ride.still then ride.low = math.min(ride.low or 1.0, rate) end
     local f = frame(h); local a = h.kind == "act" and ACTS[h.act]
-    if h.act == "leap" and h.landed == true and f >= FLIGHT[2] then h.landed = 1; if tune.land > 0.0 then soft("landing", function() v:call("get_cachedWorkRate"):call("setHitStop(System.Single, System.Single, System.Boolean)", 0.1, tune.land, true) end) end end      -- K: "a slight bit of hitstop" as the hooves come down; the game's own, on V: horse and knight go by his time
+    if h.act == "leap" and h.landed == true and f >= FLIGHT[2] then h.landed, h.touched = 1, ride.age; soft("landing", function() v:call("get_cachedWorkRate"):call("setHitStop(System.Single, System.Single, System.Boolean)", 0.1, STOP, true) end) end      -- K: "a slight bit of hitstop" as the hooves come down; the game's own, on V: horse and knight go by his time
     local s = (a and a.tied and tune.blows or tune.pace) * rate * (a and pace(a.speed, f) or h.kind == "start" and 1.2 or 1.0); if a and a.flies then s = ride.air and (f < FLIGHT[2] - 2.0 and (FLIGHT[2] - FLIGHT[1]) / ride.air.lasts * rate or 0.0) or h.landed and f < FLIGHT[2] and 2.5 * rate or s; if h.act == "stab" and ride.air and ride.air.left then s = math.max(0.3, (DOWNS - f) / math.max(1.0, ride.air.left)) * rate end end; h.layers[1]:call("set_Speed", s); h.layers[2]:call("set_Speed", s)
     local t = s; if m.kind == "blow" then t = tune.blows * rate * pace(BLOWS[m.blow][m.part].speed, frame(m)) elseif m.kind == "sit" then t = tune.pace * rate end; m.layers[1]:call("set_Speed", t); if m.lance then m.lance.layers[1]:call("set_Speed", m.kind == "sit" and rate or t) end
 end
@@ -359,11 +364,14 @@ local function back(v, why)                              -- V again; asked: out 
         if why == "asked" and not shared.hits(p.x, p.y + CHEST, p.z, p.x, p.y + SADDLE + 1.8, p.z) then v:call("set_position", vec(p.x, p.y + SADDLE, p.z)) end; act(v, BACK_TO)
     end)
 end
+local function white()                                   -- V's hair, as when Nightmare is out (K): the black is what the horse is made of. The value with which the game turns it (TransParam), on this head's own mesh
+    local n = 0; for _, x in ipairs({ ride.man.hair, ride.man.face }) do for i = 0, x.mesh:call("get_MaterialNum") - 1 do for k = 0, x.mesh:call("getMaterialVariableNum", i) - 1 do if tostring(x.mesh:call("getMaterialVariableName", i, k)) == "TransParam" then x.mesh:call("setMaterialFloat", i, k, 1.0); n = n + 1 end end end end; if n == 0 then error("no TransParam") end
+end
 local function begin(v)                                  -- all of it is there: V goes, they come
     local p, q = v:call("get_position"), v:call("get_rotation"); ride.on, ride.x, ride.y, ride.z, ride.a, ride.age = true, p.x, p.y, p.z, 2 * math.atan(q.y, q.w), 0.0
     ride.cam = { name = "Knightfall", free = tune.away, lift = tune.up }; shared.riding, shared.ridden = true, { k = ride.cam }; if node(v, 2):sub(1, 10) == "DTRecovery" then act(v, "None", 2) end; act(v, AWAY); v:call("set_drawSelf", false); status(v)
     local h = ride.horse; h.tr:call("set_Position", vec(ride.x, ride.y, ride.z)); h.tr:call("set_Rotation", quat(ride.a)); stand(0.0); sit(0.0); weapon(SIT, 0.0, 0.0); if ride.man.lance then ride.man.lance.now = REST; change(ride.man.lance.layers[1], REST, 0.0, 0.0, true) end
-    if ride.file then h.go:call("set_DrawSelf", true) else h.mesh:call("set_DrawDefault", true) end; settle(h); for _, c in ipairs(ride.man.all) do if not ride.file then c.mesh:call("set_DrawDefault", true) end; settle(c) end; if not ride.file then soft("fire", burn) end; soft("hits", hits, v); L("CHECK he rides, try %d", ride.tries)
+    if ride.file then h.go:call("set_DrawSelf", true) else h.mesh:call("set_DrawDefault", true) end; settle(h); for _, c in ipairs(ride.man.all) do if not ride.file then c.mesh:call("set_DrawDefault", true) end; settle(c) end; if not ride.file then soft("fire", burn) end; soft("white hair", white); soft("hits", hits, v); L("CHECK he rides, try %d", ride.tries)
 end
 local function asleep(on) if not ride.file and ride.horse and valid(ride.horse.go) then ride.horse.go:call("set_UpdateSelf", not on) end end      -- the game's pause switches the folders of its characters off, ours are in none. Off as they are: all below him go with him, his fire, too (a speed of 0 on the effects is written over by their manager, v0.88.1)
 local function gone(v) if not v then return true end; local ok, go = pcall(v.call, v, "get_GameObject"); return not ok or not go or not valid(go) end
@@ -519,7 +527,7 @@ return function()
     local c, x = imgui.checkbox("Call: hold the book's button, press Nightmare's (the same button ends it)", tune.call); if c then tune.call = x; save() end
     c, x = imgui.checkbox("Out of Capcom's own setup (prefab); off: put together by the script, as before", tune.file); if c then tune.file = x; broken = nil; save() end
     if imgui.button(ride and "End" or "Ride") then local v = getV(); if ride then back(v, "asked") elseif v then call(v) end end; imgui.same_line(); imgui.text(said)
-    for _, s in ipairs({ { "sway", "Rider: how much he gives", 0.0, 2.0 }, { "pace", "Horse: pace", 0.8, 2.0 }, { "turns", "Horse: how tight he turns", 0.8, 3.0 }, { "blows", "Attacks: pace", 0.6, 1.8 }, { "high", "Leap: metres up", 0.5, 5.0 }, { "far", "Leap: length", 0.7, 2.0 }, { "land", "Leap: hit stop at the landing (ticks)", 0.0, 15.0 }, { "reins", "Reins: length", 1.0, 2.2 }, { "away", "Camera: distance", 1.0, 3.0 }, { "up", "Camera: height", 0.0, 2.5 } }) do
+    for _, s in ipairs({ { "sway", "Rider: how much he gives", 0.0, 2.0 }, { "pace", "Horse: pace", 0.8, 2.0 }, { "turns", "Horse: how tight he turns", 0.8, 3.0 }, { "blows", "Attacks: pace", 0.6, 1.8 }, { "high", "Leap: metres up", 0.5, 5.0 }, { "far", "Leap: length", 0.7, 2.0 }, { "reins", "Reins: length", 1.0, 2.2 }, { "away", "Camera: distance", 1.0, 3.0 }, { "up", "Camera: height", 0.0, 2.5 } }) do
         c, x = imgui.slider_float(s[2], tune[s[1]], s[3], s[4], "%.2f"); if c then tune[s[1]] = x; if ride and ride.cam then ride.cam.free, ride.cam.lift = tune.away, tune.up end; save() end
     end
     imgui.tree_pop()

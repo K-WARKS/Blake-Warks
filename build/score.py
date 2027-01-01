@@ -1,0 +1,47 @@
+"""A move as one finished motion out of parts of others: each part runs at a pace of its own from one of its frames to another, and the blends are inside. One sample a tick (1/60 s), so that the finished motion plays at speed 1.
+A part: { m: motion, a, b: from and to which of its frames, pace: number or [(from frame, pace), ..] (eased from one to the next over `soft` of its frames), blend: ticks into it, loop: length of its round, hold: ticks it stays at b }.
+play(parts) gives { frames (the source's frame by tick), which (the part by tick), start (tick at which each begins), P (the pose by joint: places, rotations; `root` is left out), way (the root's own step a tick: aside, ahead; seen from where it looks), turn (radians a tick), up }"""
+import numpy as np
+from mot import local, slerp, qrot, qmul, qinv
+
+def ease(x): x = np.clip(x, 0, 1); return x * x * (3 - 2 * x)
+def paced(pace, soft=6.0):
+    if not isinstance(pace, (list, tuple)): return lambda f: float(pace)
+    def at(f):
+        x = pace[0][1]
+        for (k, p), (_, was) in zip(pace[1:], pace): x = was + (p - was) * float(ease((f - k + soft / 2) / soft)) if f > k - soft / 2 else x
+        return x
+    return at
+def yaw(q): return 2 * np.arctan2(q[:, 1], q[:, 3])
+def wrap(a): return (a + np.pi) % (2 * np.pi) - np.pi
+def run(p, more=0):                                      # its frames tick by tick until b, and `more` ticks beyond it
+    at, n, f, out = paced(p.get('pace', 1.0)), p['m'].frames, float(p['a']), []
+    while f < p['b'] - 1e-6: out.append(f); f += at(f)
+    k = len(out) + int(p.get('hold', 0)); out += [float(p['b'])] * int(p.get('hold', 0)); f = max(f, p['b']) if not p.get('hold') else float(p['b'])
+    for _ in range(more): out.append(f); f += at(f) if not p.get('hold') else 0.0
+    return np.array(out), k
+def sampled(p, f):                                       # pose, and the root's steps
+    m, L = p['m'], p.get('loop'); g = np.mod(f, L) if L else np.minimum(f, m.frames); P = dict(local(m, g)); t, q = P.pop('root'); e = np.minimum(g + (paced(p.get('pace', 1.0))(g[-1]) if len(g) else 0) * 0 + 1e-2, m.frames); pace = paced(p.get('pace', 1.0))
+    on = np.array([pace(x) for x in f]); on[np.r_[False, np.diff(f) == 0]] = 0.0; h = 0.5; lo, hi = np.maximum(g - h, 0), np.minimum(g + h, m.frames); A, B = local(m, lo)['root'], local(m, hi)['root']; w = np.maximum(hi - lo, 1e-6)
+    d = (B[0] - A[0]) / w[:, None] * on[:, None]; d = qrot(np.stack([0 * on, -np.sin(yaw(q) / 2), 0 * on, np.cos(yaw(q) / 2)], 1), d)
+    return P, np.stack([d[:, 0], d[:, 2]], 1), wrap(yaw(B[1]) - yaw(A[1])) / w * on, t[:, 1]
+def play(parts):
+    R = None; start = []; out_f, out_w = [], []
+    for i, p in enumerate(parts):
+        nxt = parts[i + 1].get('blend', 0) if i + 1 < len(parts) else 0; f, n = run(p, int(nxt)); P, way, turn, up = sampled(p, f); begin = len(out_f); start.append(begin); b = int(p.get('blend', 0)) if R else 0
+        if R:
+            Q, wy, tn, u, have = R; k = min(b, have - begin, len(f)); x = ease((np.arange(k) + 1.0) / (b + 1.0))
+            for j in P:
+                if j not in Q: continue
+                a, c = Q[j][0][begin:begin + k], Q[j][1][begin:begin + k]; P[j][0][:k] = a * (1 - x)[:, None] + P[j][0][:k] * x[:, None]; P[j][1][:k] = slerp(c, P[j][1][:k], x)
+            way[:k] = wy[begin:begin + k] * (1 - x)[:, None] + way[:k] * x[:, None]; turn[:k] = tn[begin:begin + k] * (1 - x) + turn[:k] * x; up[:k] = u[begin:begin + k] * (1 - x) + up[:k] * x
+            J = {j: (np.concatenate([Q[j][0][:begin], P[j][0]]), np.concatenate([Q[j][1][:begin], P[j][1]])) for j in P if j in Q}
+            R = (J, np.concatenate([wy[:begin], way]), np.concatenate([tn[:begin], turn]), np.concatenate([u[:begin], up]), begin + len(f))
+        else: R = (P, way, turn, up, len(f))
+        out_f += list(f[:n]); out_w += [i] * n
+    n = len(out_f); J, way, turn, up, _ = R
+    return dict(n=n, frames=np.array(out_f), which=np.array(out_w), start=start, P={j: (t[:n], q[:n]) for j, (t, q) in J.items()}, way=way[:n], turn=turn[:n], up=up[:n])
+def walked(T, speed=None, turned=None):                  # the root in the world: out of its own steps, or `speed`: metres a tick by tick, straight ahead; turned: radians added by tick
+    n = T['n']; a = np.cumsum(np.r_[0.0, T['turn'][:-1]]) + (0.0 if turned is None else turned); d = T['way'] if speed is None else np.stack([0 * speed, speed], 1)
+    dx = d[:, 0] * np.cos(a) + d[:, 1] * np.sin(a); dz = -d[:, 0] * np.sin(a) + d[:, 1] * np.cos(a); t = np.stack([np.cumsum(np.r_[0.0, dx[:-1]]), T['up'], np.cumsum(np.r_[0.0, dz[:-1]])], 1)
+    return t, np.stack([0 * a, np.sin(a / 2), 0 * a, np.cos(a / 2)], 1)

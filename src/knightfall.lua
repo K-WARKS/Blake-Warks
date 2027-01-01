@@ -11,13 +11,13 @@ local FILES = { horse = { R, HORSE .. ".mesh" }, horseSkin = { M, HORSE .. ".mdf
     face = { R, HEAD .. "pl0200_01_head/pl0200_01.mesh" }, faceSkin = { M, HEAD .. "pl0200_01_head/pl0200_01.mdf2" }, hair = { R, HEAD .. "pl0200_03_hair/pl0200_03.mesh" }, hairSkin = { M, HEAD .. "pl0200_03_hair/pl0200_03.mdf2" }, lance = { R, "Character/Enemy/wpem5501_00/wpem5501_00.mesh" }, lanceSkin = { M, "Character/Enemy/wpem5501_00/wpem5501_00.mdf2" }, lanceMoves = { "via.motion.MotionBankResource", "Animation/Enemy/em5500/em5501_Weapon/em5501_geryon_weapon.motbank" },
     reins = { R, HORSE .. "_00.mesh" }, reinsSkin = { M, HORSE .. "_00.mdf2" } }
 local FULL = "setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)"
-local AWAY, BACK_TO = "Event.IdleMode", "BaseMove.Fall"  -- V's state while he rides, and the one he comes back in
+local AWAY, BACK_TO, STILL = "Event.IdleMode", "BaseMove.Fall", { 20, 0 }      -- V's state while he rides, and the one he comes back in; what he plays meanwhile: that state has no motion of its own, so his last one went on, and called out of a walk it carried him and the horse away (recorded, v0.88.1)
 local CANE, LOCK, BOOK, JUMP, NIGHT = 0x1000, 0x10, 0x2000, 4, 0x10000      -- PadInput's flags: V Attack, lock-on, the book, jump, Nightmare
 local SIZE, DOWN, BACK = 0.50, 0.045, 0.015              -- K's (v0.84.0): V's head with his hair as big as the knight's with helmet and horns; it sits that much deeper and further back in the collar
 local SEAT = { 0.0, 0.6055, 0.0 }                        -- the rider's root on the horse's Stomach (idle against idle; the game: Em5501.JointRide)
 local PIVOT, NECK = 1.3 * SIZE, 1.7467                   -- he turns about a point this far behind his root, between the hind hooves; V's joint Head in his mesh
 local WAIT, AGAIN, TRIES = 45, 20, 30                    -- frames for the files to load, the first time; for the objects; how often it is tried
-local TILT, FAST, STEADY, GALLOP, BUFFER, CENTRE = 0.25, 0.85, 4.0, 60.0, 30.0, 6.0        -- the stick: from where it counts, from where it is all the way; ticks it has to stay there; ticks at full tilt until he gallops (K: "after a second"); ticks a press is remembered; ticks it has to be back in its centre until it counts as let go
+local TILT, FAST, STEADY, GALLOP, BUFFER, CENTRE = 0.25, 0.85, 4.0, 60.0, 30.0, 4.0        -- the stick: from where it counts, from where it is all the way; ticks it has to stay there; ticks at full tilt until he gallops (K: "after a second"); ticks a press is remembered; ticks it has to be back in its centre until it counts as let go (K's thumb passes through in 1 to 2)
 local NOSE, CHEST = 1.55, 1.0                            -- metres before his root at which a wall stops him; height of the ray
 local OUT = 30.0                                         -- degrees his sword arm is swung outward in the slashes (K, v0.86.0)
 local SADDLE = 1.8                                       -- metres up from which V comes down again
@@ -43,7 +43,7 @@ local ACTS = {
     rush = { { 20, 51, 63 }, { 20, 51, 62 }, loops = true, free = 999, aims = { 999, 1.0 } },
     skid = { { 20, 57, 187 }, { 20, 54, 187 }, speed = { { 0, 1.0 }, { 52, 1.1 }, { 133, 1.1 } }, free = 38, turned = 136 } }      -- the boss's end of it, about turn: with the stick held back; else he runs on through (BLOWS.thrust)
 -- The leap is made to clear a man, by a horse of twice the size: at ours his belly rises by half a metre (K: "tiny and wimpy"). But from 24 to 54 no hoof is on the ground, so there nothing slides, whatever he does: he goes up and on by our sums, as fast as he ran, and the motion is stretched over that time
-local FLIGHT, SLOWEST, DIVE, DOWNS = { 24.0, 54.0 }, 0.09, 0.34, 48.0      -- its frames; metres a tick at least, out of the stand, and at most in a dive; at which of its frames the lance meets the ground: that is when he lands
+local FLIGHT, SLOWEST, FASTEST, DIVE, DOWNS = { 24.0, 54.0 }, 0.09, 0.205, 0.34, 48.0      -- its frames; metres a tick at least, out of the stand, at most out of the gallop (the length K found good, v0.88.0), and at most in a dive; at which of its frames the lance meets the ground: that is when he lands
 local LANE, NEAR, WIDE = 1.6, 10.0, 0.7                  -- riding past: so far to his left of a target he goes, for the sword is on his right; from how far he minds it, and how far off the stick (radians)
 local SHUN = 9.0                                         -- ticks he goes on as he was when the stick turns away from the one he is locked on to: time for the back input (K: "the horse just turns around")
 local READY, REACH = 80, 5.3                             -- out of the gallop the lance comes down from this frame on; metres before anybody at which he thrusts. He charges as long as the button is held (K)
@@ -68,7 +68,7 @@ local RCOL, GROUP, SHAPES = "Collision/CharacterCollider/Player/pl0200_UBW_Knigh
 -- In each frame: the ground goes without "he takes off" (NoAutoFall), none of V's own moves or orders (DisableActionCancel: Player.doCharacterUpdateCommon then leaves out updateCancel); nobody is pushed by him (PressOff)
 local NOFALL, NOACT, NOPRESS, FLY = 0x1000000000, 0x200000, 0x20, 0x2      -- Fly: no gravity of the game's, in our own flight
 local held, ride, old, said, fire, warm, told, night = {}, nil, 0, "", nil, false, 0, {}
-local failed, counted = {}, false
+local failed = {}
 local function L(fmt, ...) log.info(string.format("[UBW knightfall] " .. fmt, ...)) end
 local function soft(what, f, ...) local ok, x = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; L("%s error: %s", what, tostring(x)) end; return ok and x end
 local function b(k) return "<" .. k .. ">k__BackingField" end
@@ -84,13 +84,13 @@ local function drop(r) if r and r.man then for i = #r.man.all, 1, -1 do pcall(de
 local function vec(x, y, z) return Vector3f.new(x, y, z) end
 local function component(go, name) local c = go:call("createComponent(System.Type)", sdk.typeof(name)); if not c then error("no " .. name) end; return c:add_ref() end
 local function body(name, mesh)                          -- an object with a mesh, not shown yet
-    local go = sdk.find_type_definition("via.GameObject"):get_method("create(System.String)"):call(nil, sdk.create_managed_string(name)); if not go then error("no object") end; go = go:add_ref(); soft("pause", function() sdk.get_managed_singleton("app.GameManager"):call("addPauseGameObject", go) end)      -- the game's own pause stops it with all others
+    local go = sdk.find_type_definition("via.GameObject"):get_method("create(System.String)"):call(nil, sdk.create_managed_string(name)); if not go then error("no object") end; go = go:add_ref()
     local m = component(go, "via.render.Mesh"); m:call("set_DrawDefault", false); m:call("setMesh", holder(mesh)); m:call("set_Material", holder(mesh .. "Skin")); return { go = go, mesh = m, tr = go:call("get_Transform"):add_ref() }
 end
 local function moving(x, bank, layers, root)             -- and motions; setLayerCount makes empty places only
     local m = component(x.go, "via.motion.Motion"); x.motion, x.layers = m, {}; m:call("set_MotionBankAsset", holder(bank)); m:call("setLayerCount", layers)
     for i = 1, layers do local l = m:call("getLayer", i - 1); if not l then l = sdk.create_instance("via.motion.TreeLayer"):add_ref(); m:call("setLayer", i - 1, l) end; x.layers[i] = l end
-    m:call("set_RootMotion", root)                       -- 2: the engine takes the way out of the motion, at our scale and through every blend (measured, v0.81.0); 0: no way, no height
+    m:call("set_RootMotion", root); x.root = root        -- 2: the engine takes the way out of the motion, at our scale and through every blend (measured, v0.81.0); 0: no way, no height
 end
 local function cloth(x, chain)                            -- timing 4 (Last): as the gallery has it, after a script's last word on the joints
     soft("cloth", function() local c = component(x.go, "via.motion.Chain"); c:call("set_UpdateTiming", 4); c:call("set_ChainAsset", holder(chain)); x.cloth = c end)
@@ -103,6 +103,7 @@ local function pace(speeds, f) local x = 1.0; for _, s in ipairs(speeds or {}) d
 local function change(l, m, blend, at, loop) l:call("changeMotion", m[1], m[2], at or 0.0, blend, 2, 1); l:call("set_WrapMode", loop and 2 or 1) end
 -- A motion just changed: the engine names the new one at once, but its frame is the *old* one's until the motions have run (K's run of v0.85.0: a third of the hits fell in the first frame of a blow, and a start turned him all at once)
 local function frame(x) if x.set == ride.age then return x.at end; return x.layers[1]:call("get_Frame") end
+local function still(v) local l = v:call("get_cachedMotion"):call("getLayer", 0); if l:call("get_MotionBankID") ~= STILL[1] or l:call("get_MotionID") ~= STILL[2] then change(l, STILL, 0.0, 0.0, true) end end
 local function plays(l, m) return l:call("get_MotionBankID") == m[1] and l:call("get_MotionID") == m[2] end
 local function child(x, parent, name, p, s) x.tr:call("set_Parent", parent); x.tr:call("set_ParentJoint", name); x.tr:call("set_LocalPosition", vec(p[1], p[2], p[3])); x.tr:call("set_LocalRotation", Quaternion.new(1.0, 0.0, 0.0, 0.0)); x.tr:call("set_LocalScale", vec(s, s, s)) end
 -- His fire, the lightning on the weapon and the mantle's are one container on the horse; the last two go to the objects below him with these numbers (without them: to the ground under him, K, v0.83.0)
@@ -263,7 +264,7 @@ local function turning(v, d, dt)                         -- how far he turns in 
 end
 local function flight(v, dt, at)                         -- up and down by our own gravity, until there is ground under him; gives his way in this frame, or nothing if the motion carries him
     local h = ride.horse; local a = h.kind == "act" and ACTS[h.act]; if not a or not a.flies or h.landed then ride.air = nil; return end; local x = ride.air
-    if not x then if frame(h) < FLIGHT[1] then return end; local t = 50.0 * math.sqrt(math.max(0.3, tune.high) / 2.5); x = { lasts = t, up = 4.0 * tune.high / t, g = 8.0 * tune.high / (t * t), y = at.y, from = at.y, goes = math.max(ride.pace or 0.0, SLOWEST) * tune.far }; ride.air = x end
+    if not x then if frame(h) < FLIGHT[1] then return end; local t = 50.0 * math.sqrt(math.max(0.3, tune.high) / 2.5); x = { lasts = t, up = 4.0 * tune.high / t, g = 8.0 * tune.high / (t * t), y = at.y, from = at.y, goes = math.max(math.min(ride.pace or 0.0, FASTEST), SLOWEST) * tune.far }; ride.air = x end
     local g = x.g; if h.act == "stab" then                -- a dive: up no longer than ten ticks more (asks), down twice as fast as up, and onto the one he is locked on to, two metres short of it, where the lance is
         local top = x.y + math.max(x.up, 0.0) ^ 2 / (2.0 * g) - x.from; local down = math.min(x.up, 0.0); if x.up < 0.0 then g = 2.0 * g end
         local way, far = aimed(v); if far and math.abs(wrap(way - ride.a)) < 0.7 then local left = math.max(x.up, 0.0) / x.g + (down + math.sqrt(down * down + 4.0 * x.g * math.max(0.02, top))) / (2.0 * x.g); x.goes = math.max(0.0, math.min(DIVE, (far - 2.0) / math.max(1.0, left))) end; x.left = math.max(0.0, x.up) / x.g + (down + math.sqrt(down * down + 4.0 * x.g * math.max(0.02, top))) / (2.0 * x.g)
@@ -337,7 +338,7 @@ local function listen(v, on, new, dt)
     ride.shun = away and (ride.shun or 0.0) + dt or 0.0; if away and ride.shun < SHUN then local k = ride.horse.kind; if k == "loop" or k == "start" then ride.way = ride.a else ride.far, ride.way = 0.0, nil end end
     -- thrown to the other side it passes through its centre, and he braked for that (K's run of v0.88.0: not one wheel at a gallop): while he moves, the way and how far it was pushed hold for a moment
     local s, k = ride.lean or { far = 0.0, old = 0.0, rest = 99.0 }, ride.horse.kind; ride.lean = s
-    if ride.way then if s.rest > 0.0 then s.old = 0.0 end; s.way, s.rest = ride.way, 0.0 else s.rest = s.rest + dt end; if ride.far >= s.far then s.far, s.old = ride.far, 0.0 elseif ride.way or s.rest >= CENTRE then s.old = s.old + dt; if s.old >= CENTRE then s.far, s.old = ride.far, 0.0 end end
+    if ride.way then if s.rest > 0.0 then s.old = 0.0 end; s.way, s.rest = ride.way, 0.0 else s.rest = s.rest + dt end; if ride.far >= s.far then s.far, s.old = ride.far, 0.0 elseif ride.way or s.rest >= CENTRE then s.old = s.old + dt; if s.old >= 1.5 * CENTRE then s.far, s.old = ride.far, 0.0 end end
     if k ~= "stand" and k ~= "stop" and s.rest < CENTRE and s.way then ride.way, ride.far = ride.way or s.way, math.max(ride.far, s.far) end
 end
 local function back(v, why)                              -- V again; asked: out of the saddle, else where he is. The empty state has no way out of its own, so he is taken out of it unless the game has already done so
@@ -353,32 +354,24 @@ local function begin(v)                                  -- all of it is there: 
     local h = ride.horse; h.tr:call("set_Position", vec(ride.x, ride.y, ride.z)); h.tr:call("set_Rotation", quat(ride.a)); stand(0.0); sit(0.0); weapon(SIT, 0.0, 0.0); if ride.man.lance then ride.man.lance.now = REST; change(ride.man.lance.layers[1], REST, 0.0, 0.0, true) end
     h.mesh:call("set_DrawDefault", true); settle(h); for _, c in ipairs(ride.man.all) do c.mesh:call("set_DrawDefault", true); settle(c) end; soft("fire", burn); soft("hits", hits, v); L("CHECK he rides, try %d", ride.tries)
 end
-local function effects(on)                               -- The gallery's fire isn't in the folder of effects that the game stops in its pause: by hand. Some of it hangs on him, mane and hooves don't: those his effect manager knows
-    if on then for _, x in ipairs(ride.stopped or {}) do pcall(x[1].call, x[1], "set_PlaySpeed", x[2]) end; ride.stopped = nil; return end
-    local done, seen = {}, {}; local function stop(e) local k = e:get_address(); if not seen[k] then seen[k] = true; done[#done + 1] = { e:add_ref(), e:call("get_PlaySpeed") }; e:call("set_PlaySpeed", 0.0) end end
-    local function each(list, f) for i = 0, (list and list:call("get_Count") or 0) - 1 do local x = list:call("get_Item", i); if x then f(x) end end end
-    soft("made effects", function() each(ride.fires:get_field("CreatedEffectDataList"), function(x) each(x:get_field("list"), function(c) each(c:call("getAllPlayers"), stop) end) end) end); local n = #done
-    local ours = {}; for _, c in ipairs(ride.man.all) do ours[c.tr:get_address()] = true end; ours[ride.horse.tr:get_address()] = true
-    soft("hung effects", function()
-        local list = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene"):call("findComponents(System.Type)", sdk.typeof("via.effect.EffectPlayer"))
-        for _, e in pairs(list and list:get_elements() or {}) do local t = e:call("get_GameObject"):call("get_Transform"); for _ = 1, 6 do if not t then break end; if ours[t:get_address()] then stop(e); break end; t = t:call("get_Parent") end end
-    end); ride.stopped = done; if not counted then counted = true; L("CHECK effects stopped: %d his manager knows, %d more hang on him", n, #done - n) end
-end
+local function asleep(on) if ride.horse and valid(ride.horse.go) then ride.horse.go:call("set_UpdateSelf", not on) end end      -- the game's pause switches the folders of its characters off, ours are in none. Off as they are: all below him go with him, his fire, too (a speed of 0 on the effects is written over by their manager, v0.88.1)
 local function gone(v) if not v then return true end; local ok, go = pcall(v.call, v, "get_GameObject"); return not ok or not go or not valid(go) end
 local function dead(v) return (v:call("get_cachedHitController"):call("get_hitPoint") or 1.0) <= 0.0 end
 local function event(v) return (v:get_field(b("systemStatus")):read_qword(0x10) & 0x10) ~= 0 end      -- SystemStatus.Event
 local function riding(v, on, new)
     local h = ride.horse; if not valid(h.go) then ride.horse = nil; back(v, "gone"); return end; soft("recorder", rec.take, 0, v); ride.age = ride.age + 1; if not ride.armed then soft("hits", hits, v) end
     ride.dying = dead(v) and (ride.dying or 0) + 1 or 0; local why = ride.dying > 5 and "dead" or event(v) and "event" or ride.age > 5 and node(v) ~= AWAY and "state"; if why then back(v, why); return end      -- state: caught, or whatever else the game has done with him
-    local still = sdk.get_managed_singleton("app.GameManager"):call("get_isPause") == true; if still ~= (ride.still or false) then if still then soft("recorder", rec.effects, "before") end; soft("effects", effects, not still); if still then soft("recorder", rec.effects, "after"); ride.paused = 0.0 end end; ride.still = still; status(v); if ride.still then ride.paused = ride.paused + 1; if ride.paused == 60 then soft("recorder", rec.effects, "later") end; speeds(v); return end
+    local paused = sdk.get_managed_singleton("app.GameManager"):call("get_isPause") == true; if paused ~= (ride.still or false) then soft("pause", asleep, paused); ride.paused = 0 end; ride.still = paused; status(v); soft("still", still, v); if ride.still then ride.paused = ride.paused + 1; if ride.paused == 60 then soft("recorder", rec.effects, "in the pause") end; speeds(v); return end
     if night.new then night.new = false; back(v, "asked"); return end
     local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); listen(v, on, new, dt); decide(v, dt); knight(); outward(dt)
     -- where the engine has moved him with his motion, and what the ground and the walls have made of V, who was put there in the last frame
     local p, q, at = h.tr:call("get_Position"), h.tr:call("get_Rotation"), v:call("get_position"); local mx, mz = p.x - ride.x, p.z - ride.z; if mx * mx + mz * mz > 4.0 then mx, mz = 0.0, 0.0 end
-    ride.a = 2 * math.atan(q.y, q.w); local fx, fz, fy = flight(v, dt, at); if fx then mx, mz = fx, fz end; local d = math.sqrt(mx * mx + mz * mz); ride.blocked = false; if h.kind ~= "act" and dt > 0.0 then ride.pace = (ride.pace or 0.0) + (d / dt - (ride.pace or 0.0)) * 0.2 end
+    ride.a = 2 * math.atan(q.y, q.w); local fx, fz, fy = flight(v, dt, at); local ex, ez = mx, mz; if fx then mx, mz = fx, fz end; local d = math.sqrt(mx * mx + mz * mz); ride.blocked = false      -- ex: the engine's last step, with the motion
     local way = h.kind == "loop" and GAITS[h.gait].way or h.act == "rush" and GAITS.gallop.way; if way and not fx then way = way * SIZE * tune.pace; ride.go = (ride.go or ride.pace or way) + (way - (ride.go or ride.pace or way)) * math.min(1.0, 0.12 * dt); d = ride.go * (ride.rate or 1.0) * dt; mx, mz = math.sin(ride.a) * d, math.cos(ride.a) * d      -- one speed
-    else ride.go = nil end
-    if h.act == "raise" and frame(h) < 40.0 and dt > 0.0 then local to, far = aimed(v); ride.pace = (ride.pace or 0.0) * (far and 0.985 or 0.92) ^ dt; local go = math.max(ride.pace, CREEP); if far then go = math.min(go, math.max(0.0, far - STOPS) / 4.0) else go = ride.pace end; d = go * (ride.rate or 1.0) * dt; to = far and to or ride.a; mx, mz = math.sin(to) * d, math.cos(to) * d end      -- his speed is spent on the way to the target
+    else ride.go = nil end; if h.kind ~= "act" and dt > 0.0 then ride.pace = (ride.pace or 0.0) + (d / dt - (ride.pace or 0.0)) * 0.2 end; local own = fx or ride.go
+    if h.act == "raise" and frame(h) < 40.0 and dt > 0.0 then local to, far = aimed(v); ride.pace = (ride.pace or 0.0) * (far and 0.985 or 0.92) ^ dt; local go = math.max(ride.pace, CREEP); if far then go = math.min(go, math.max(0.0, far - STOPS) / 4.0) else go = ride.pace end; d = go * (ride.rate or 1.0) * dt; to = far and to or ride.a; mx, mz, own = math.sin(to) * d, math.cos(to) * d, true end      -- his speed is spent on the way to the target
+    -- Only one of us moves him. Where his way is ours the engine takes none out of the motion (0), else it adds its own after ours: recorded in v0.88.1, 4.9 m backwards for a frame each time the gallop was set back to its beginning, for two in a turn (the bent layer a frame later)
+    if own then mx, mz = mx + ex, mz + ez; d = math.sqrt(mx * mx + mz * mz) end; local root = own and 0 or 2; if h.root ~= root then h.root = root; h.motion:call("set_RootMotion", root) end
     if d > 1e-4 and shared.hits(at.x, at.y + CHEST, at.z, at.x + mx / d * NOSE, at.y + CHEST, at.z + mz / d * NOSE) then mx, mz = 0.0, 0.0; ride.blocked = true end
     local x, z = at.x + mx, at.z + mz; local by, w = turning(v, d, dt); if by ~= 0.0 then local px, pz = x - PIVOT * math.sin(ride.a), z - PIVOT * math.cos(ride.a); ride.a = ride.a + by; x, z = px + PIVOT * math.sin(ride.a), pz + PIVOT * math.cos(ride.a) end; bend(w)
     ride.x, ride.z = x, z; ride.y = fy or ride.y + (at.y - ride.y) * math.min(1.0, 0.4 * dt); v:call("set_position", vec(x, fy or at.y, z)); v:call("set_rotation", quat(ride.a)); h.tr:call("set_Position", vec(x, ride.y, z)); h.tr:call("set_Rotation", quat(ride.a)); speeds(v)

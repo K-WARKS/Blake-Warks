@@ -2,8 +2,10 @@
 -- Horse and knight are objects of our own, by the recipe of the gallery's em5500_viewer.scn: no demons, no thinking. V is there all the same, unseen, in the game's own empty state (Event.IdleMode: no action, no way out of it): he stands where the horse is, so walls, ground, falling, lock-on, camera and the demons' aim are the game's,
 -- and the blows are his own attacks (build/build_knightfall.py): his unseen hands are put to the knight's weapon and the horse's neck, where those hits hang.
 local tune = state.knightfall or {}; state.knightfall = tune
-for k, x in pairs({ call = true, pace = 1.25, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
+for k, x in pairs({ call = true, file = true, pace = 1.25, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
 local HORSE, KNIGHT, HEAD, CHAINS = "Character/Enemy/em5500/em5500", "Character/Enemy/em5501/em5501", "Character/Player/pl0200_V/", "Prefab/Menu/Gallery/Viewer/Chain/"
+local PREFAB = "Prefab/Character/Player/UBW_Knightfall.pfb"      -- all of them as the gallery has them (build/build_knightfall_prefab.py): cloth, constraints, helper joints, stirrups, the variables of the blend trees, V's face and hair
+local PARTS = { knight = "em5501_angelo_gabriello", lance = "wpem5501_00", mantle = "em5501_01", reins = "em5500_00", stirrups = "em5501_10", face = "UBW_V_face", hair = "UBW_V_hair" }
 local FIRE = "VFX/EffectProvider/EPV_UI/EPV_Menu/EPV_Gallary/Viewer/Enemy/epv_em5500_gallery.pfb"                        -- "always on: mane, hooves"; starts by itself
 local R = "via.render.MeshResource"; local M = "via.render.MeshMaterialResource"
 local FILES = { horse = { R, HORSE .. ".mesh" }, horseSkin = { M, HORSE .. ".mdf2" }, horseMoves = { "via.motion.MotionBankResource", "Animation/Enemy/em5500/em5500_geryon.motbank" }, helpers = { "via.motion.JointConstraintsResource", HORSE .. "_subjoint.jcns" }, tail = { "via.motion.ChainResource", CHAINS .. "em5500_Viewer.chain" },
@@ -16,7 +18,7 @@ local CANE, LOCK, BOOK, JUMP, NIGHT = 0x1000, 0x10, 0x2000, 4, 0x10000      -- P
 local SIZE, DOWN, BACK = 0.50, 0.045, 0.015              -- K's (v0.84.0): V's head with his hair as big as the knight's with helmet and horns; it sits that much deeper and further back in the collar
 local SEAT = { 0.0, 0.6055, 0.0 }                        -- the rider's root on the horse's Stomach (idle against idle; the game: Em5501.JointRide)
 local PIVOT, NECK = 1.3 * SIZE, 1.7467                   -- he turns about a point this far behind his root, between the hind hooves; V's joint Head in his mesh
-local WAIT, AGAIN, TRIES = 45, 20, 30                    -- frames for the files to load, the first time; for the objects; how often it is tried
+local WAIT, AGAIN, TRIES, SLOW = 45, 20, 30, 600         -- frames for the files to load, the first time; for the objects; how often it is tried; frames after which the prefab is given up and he is put together by hand
 local TILT, FAST, STEADY, GALLOP, BUFFER, CENTRE = 0.25, 0.85, 4.0, 60.0, 30.0, 4.0        -- the stick: from where it counts, from where it is all the way; ticks it has to stay there; ticks at full tilt until he gallops (K: "after a second"); ticks a press is remembered; ticks it has to be back in its centre until it counts as let go (K's thumb passes through in 1 to 2)
 local NOSE, CHEST = 1.55, 1.0                            -- metres before his root at which a wall stops him; height of the ray
 local OUT = 30.0                                         -- degrees his sword arm is swung outward in the slashes (K, v0.86.0)
@@ -68,7 +70,7 @@ local RCOL, GROUP, SHAPES = "Collision/CharacterCollider/Player/pl0200_UBW_Knigh
 -- In each frame: the ground goes without "he takes off" (NoAutoFall), none of V's own moves or orders (DisableActionCancel: Player.doCharacterUpdateCommon then leaves out updateCancel); nobody is pushed by him (PressOff)
 local NOFALL, NOACT, NOPRESS, FLY = 0x1000000000, 0x200000, 0x20, 0x2      -- Fly: no gravity of the game's, in our own flight
 local held, ride, old, said, fire, warm, told, night = {}, nil, 0, "", nil, false, 0, {}
-local failed = {}
+local failed = {}; local mould, broken                  -- the prefab, and whether it can't be had
 local function L(fmt, ...) log.info(string.format("[UBW knightfall] " .. fmt, ...)) end
 local function soft(what, f, ...) local ok, x = pcall(f, ...); if not ok and not failed[what] then failed[what] = true; L("%s error: %s", what, tostring(x)) end; return ok and x end
 local function b(k) return "<" .. k .. ">k__BackingField" end
@@ -121,7 +123,20 @@ local function make()                                    -- both, unseen
     more("reins", function(c) component(c.go, "via.motion.Motion"); c.tr:call("set_Parent", m.tr) end)      -- hung by us (rope), not by the game's cloth
     more("face", function() end); more("hair", function() end)
 end
+local function cast(v)                                   -- the same out of the prefab, into V's own folder: what the game's pause switches off, or an end of the mission takes away, takes him along
+    local d = v:call("get_GameObject"):call("get_Folder"); local p = v:call("get_position"); local go = mould:call("instantiate(via.vec3, via.Folder)", vec(p.x, p.y, p.z), d); if not go then error("nothing came of the prefab") end; go = go:add_ref(); go:call("set_DrawSelf", false)
+    local function part(g) local function has(t) local c = g:call("getComponent(System.Type)", sdk.typeof(t)); return c and c:add_ref() end
+        local x = { go = g, tr = g:call("get_Transform"):add_ref(), mesh = has("via.render.Mesh"), motion = has("via.motion.Motion"), cloth = has("via.motion.Chain"), layers = {} }; if x.motion then x.root = x.motion:call("get_RootMotion") end; return x end
+    local x, found = part(go), {}; local function look(t) local c = t:call("get_Child"); while c do local g = c:call("get_GameObject"); found[tostring(g:call("get_Name"))] = g:add_ref(); look(c); c = c:call("get_Next") end end; look(x.tr)
+    ride.horse, ride.file = x, true
+    local m = found[PARTS.knight] and part(found[PARTS.knight]); if not m then error("no knight in the prefab") end; m.all = { m }; ride.man = m; for k, n in pairs(PARTS) do if k ~= "knight" then if not found[n] then error("not in the prefab: " .. n) end; m[k] = part(found[n]); m.all[#m.all + 1] = m[k] end end
+    L("CHECK out of the prefab, in %s", d and tostring(d:call("get_Path")) or "no folder")
+end
 local function whole()                                   -- has all of it come?
+    if ride.file then local h, m = ride.horse, ride.man       -- out of the prefab: its motions have their first layer once it has woken up; the horse gets the one for bending on top
+        for _, x in ipairs({ h, m, m.lance }) do x.layers[1] = x.layers[1] or x.motion:call("getLayer", 0); if not x.layers[1] then return false end end
+        if not h.layers[2] then h.motion:call("setLayerCount", 2); local two = sdk.create_instance("via.motion.TreeLayer"):add_ref(); h.motion:call("setLayer", 1, two); two:call("set_BlendMode", 0); two:call("set_BlendRate", 0.0); h.layers[2] = two end
+    end
     local full = ride.horse.mesh:call("get_MaterialNum") > 0 and ride.horse.motion:call("hasMotion(System.UInt32, System.UInt32)", 1, 1010) and ride.man.motion:call("hasMotion(System.UInt32, System.UInt32)", 20, 40)
     for _, c in ipairs(ride.man.all) do full = full and c.mesh:call("get_MaterialNum") > 0 end; return full
 end
@@ -289,36 +304,6 @@ local function speeds(v)                                 -- all of them at V's o
     local t = s; if m.kind == "blow" then t = tune.blows * rate * pace(BLOWS[m.blow][m.part].speed, frame(m)) elseif m.kind == "sit" then t = tune.pace * rate end; m.layers[1]:call("set_Speed", t); if m.lance then m.lance.layers[1]:call("set_Speed", m.kind == "sit" and rate or t) end
 end
 
--- THE RECORDER (out again once K's run of v0.88.1 has been read). Where all of them are four times a frame: 0 before our script, 1 as it has put them, 2 after the motions, 3 as they are drawn; with the stick, what horse and V play, his hip, his hooves, the camera. One line a frame, reframework/data/ubw_knightfall_run.csv. And at the pause every effect of the scene: before we touch ours, right after it, a second later (ubw_knightfall_fx.txt)
-local rec = { n = 0, files = {}, HEAD = "n,t,dt,rate,still,kind,gait,act,knight,m1,f1,m2,f2,w2,sx,sy,smag,far,way,a,hx0,hy0,hz0,vx0,vy0,vz0,hx1,hy1,hz1,vx1,vy1,vz1,hx2,hy2,hz2,vx2,vy2,vz2,hx3,hy3,hz3,vx3,vy3,vz3,yaw3,cx,cy,cz,hipx,hipy,hipz,ltx,lty,ltz,rtx,rty,rtz,lhx,lhy,lhz,rhx,rhy,rhz,vm,vf,node" }
-function rec.put(name, line)                             -- kept together and written now and then
-    local f = rec.files[name]; if not f then local ok, x = pcall(function() return io.open(name, "w") end); f = { at = ok and x or nil, lines = {}, k = 0 }; rec.files[name] = f; L("CHECK recorder: %s %s", name, f.at and "open" or "in pieces") end
-    f.lines[#f.lines + 1] = line; if #f.lines >= 200 then rec.out() end
-end
-function rec.out() for _, f in pairs(rec.files) do if #f.lines > 0 then if f.at then f.at:write(table.concat(f.lines, "\n"), "\n"); f.at:flush() else f.k = f.k + 1; json.dump_file(_ .. "." .. f.k .. ".json", f.lines) end; f.lines = {} end end end
-function rec.take(k, v) if not ride or not ride.on or not ride.horse then return end; local p, q = ride.horse.tr:call("get_Position"), v:call("get_position"); rec[k] = string.format("%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", p.x, p.y, p.z, q.x, q.y, q.z) end
-function rec.line(v)
-    if not ride or not ride.on or not ride.horse or rec.n > 150000 then return end; rec.take(3, v); if rec.n == 0 then rec.put("ubw_knightfall_run.csv", rec.HEAD) end; rec.n = rec.n + 1
-    local h, m, pad = ride.horse, ride.man, v:call("get_padInput"); local l, two, q, s = h.layers[1], h.layers[2], h.tr:call("get_Rotation"), pad:get_field(b("axisRaw_L")); local c = sdk.get_primary_camera():call("get_GameObject"):call("get_Transform"):call("get_Position")
-    local o = v:call("get_cachedMotion"):call("getLayer", 0); local x = {}; for _, n in ipairs({ "Hip", "L_Toe", "R_Toe", "L_Hand", "R_Hand" }) do local j = h.tr:call("getJointByName", n); local p = j and j:call("get_Position"); x[#x + 1] = p and string.format("%.4f,%.4f,%.4f", p.x, p.y, p.z) or ",," end
-    rec.put("ubw_knightfall_run.csv", table.concat({ rec.n, string.format("%.4f", os.clock()), string.format("%.4f", (v:call("get_deltaSec") or 0.0) * 60.0), string.format("%.3f", ride.rate or -1.0), ride.still and 1 or 0, h.kind or "", h.gait or "", h.act or "", (m.blow or m.kind or ""),
-        string.format("%d/%d,%.3f,%d/%d,%.3f,%.3f", l:call("get_MotionBankID") or -1, l:call("get_MotionID") or -1, l:call("get_Frame") or -1.0, two:call("get_MotionBankID") or -1, two:call("get_MotionID") or -1, two:call("get_Frame") or -1.0, h.w or 0.0),
-        string.format("%.3f,%.3f,%.3f,%.3f,%s,%.4f", s and s.x or 0.0, s and s.y or 0.0, pad:get_field(b("axisMagnitudeL")) or 0.0, ride.far or 0.0, ride.way and string.format("%.4f", ride.way) or "", ride.a),
-        rec[0] or ",,,,,", rec[1] or ",,,,,", rec[2] or ",,,,,", rec[3], string.format("%.4f,%.4f,%.4f,%.4f", 2 * math.atan(q.y, q.w), c.x, c.y, c.z), table.concat(x, ","), string.format("%d/%d,%.3f,%s", o:call("get_MotionBankID") or -1, o:call("get_MotionID") or -1, o:call("get_Frame") or -1.0, node(v)) }, ","))
-    rec[0], rec[1], rec[2] = nil, nil, nil
-end
-function rec.effects(when)
-    local function ask(x, m) local ok, r = pcall(x.call, x, m); if not ok or r == nil then return "?" end; return r end
-    local function name(x) return x and tostring(ask(x, "get_Name")) or "-" end
-    local list = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene"):call("findComponents(System.Type)", sdk.typeof("via.effect.EffectPlayer")); local n = 0
-    for _, e in pairs(list and list:get_elements() or {}) do soft("effect", function()
-        local go = e:call("get_GameObject"); local t, up = go:call("get_Transform"), {}; t = t and t:call("get_Parent"); for _ = 1, 4 do if not t then break end; up[#up + 1] = name(t:call("get_GameObject")); t = t:call("get_Parent") end
-        local ok, d = pcall(go.call, go, "get_Folder"); d = ok and d or nil; n = n + 1
-        rec.put("ubw_knightfall_fx.txt", table.concat({ when, name(go), "under " .. table.concat(up, " < "), "folder " .. (d and tostring(ask(d, "get_Path")) or "-"), "folder updates " .. (d and tostring(ask(d, "get_Update")) or "-"), "object updates " .. tostring(ask(go, "get_Update")), "speed " .. tostring(ask(e, "get_PlaySpeed")), "paused " .. tostring(ask(e, "get_Paused")), "state " .. tostring(ask(e, "get_State")), "emitters " .. tostring(ask(e, "get_EmitterInstanceNum")), "jobs " .. tostring(ask(e, "get_JobCount")), tostring(ask(e, "get_ResourcePath")) }, " | "))
-    end) end; L("CHECK effects %s: %d in the scene", when, n); rec.out()
-end
-re.on_pre_application_entry("BeginRendering", function() if ride and ride.on then soft("recorder", function() local v = getV(); if v then rec.line(v) end end) end end)
-
 -- V
 local function flag(x, field, bits) local t = x:get_field(b(field)); if t then t:write_qword(0x10, t:read_qword(0x10) | bits) end end
 local function status(v) flag(v, "playerStatusTmp", NOFALL | NOACT); flag(v, "tempStatus", ride.air and NOPRESS | FLY or NOPRESS) end
@@ -342,7 +327,7 @@ local function listen(v, on, new, dt)
     if k ~= "stand" and k ~= "stop" and s.rest < CENTRE and s.way then ride.way, ride.far = ride.way or s.way, math.max(ride.far, s.far) end
 end
 local function back(v, why)                              -- V again; asked: out of the saddle, else where he is. The empty state has no way out of its own, so he is taken out of it unless the game has already done so
-    L("CHECK over (%s), V at %s", why, v and node(v) or "-"); soft("recorder", rec.out); local r = ride; ride = nil; said = ""; if r.on then shared.riding, shared.ridden = false, nil end; drop(r); if not v or not r.on then return end
+    L("CHECK over (%s), V at %s", why, v and node(v) or "-"); local r = ride; ride = nil; said = ""; if r.on then shared.riding, shared.ridden = false, nil end; drop(r); if not v or not r.on then return end
     soft("back", function()
         v:call("set_drawSelf", true); if node(v) ~= AWAY then return end; local p = v:call("get_position")
         if why == "asked" and not shared.hits(p.x, p.y + CHEST, p.z, p.x, p.y + SADDLE + 1.8, p.z) then v:call("set_position", vec(p.x, p.y + SADDLE, p.z)) end; act(v, BACK_TO)
@@ -352,16 +337,16 @@ local function begin(v)                                  -- all of it is there: 
     local p, q = v:call("get_position"), v:call("get_rotation"); ride.on, ride.x, ride.y, ride.z, ride.a, ride.age = true, p.x, p.y, p.z, 2 * math.atan(q.y, q.w), 0.0
     ride.cam = { name = "Knightfall", free = tune.away, lift = tune.up }; shared.riding, shared.ridden = true, { k = ride.cam }; if node(v, 2):sub(1, 10) == "DTRecovery" then act(v, "None", 2) end; act(v, AWAY); v:call("set_drawSelf", false); status(v)
     local h = ride.horse; h.tr:call("set_Position", vec(ride.x, ride.y, ride.z)); h.tr:call("set_Rotation", quat(ride.a)); stand(0.0); sit(0.0); weapon(SIT, 0.0, 0.0); if ride.man.lance then ride.man.lance.now = REST; change(ride.man.lance.layers[1], REST, 0.0, 0.0, true) end
-    h.mesh:call("set_DrawDefault", true); settle(h); for _, c in ipairs(ride.man.all) do c.mesh:call("set_DrawDefault", true); settle(c) end; soft("fire", burn); soft("hits", hits, v); L("CHECK he rides, try %d", ride.tries)
+    if ride.file then h.go:call("set_DrawSelf", true) else h.mesh:call("set_DrawDefault", true) end; settle(h); for _, c in ipairs(ride.man.all) do if not ride.file then c.mesh:call("set_DrawDefault", true) end; settle(c) end; if not ride.file then soft("fire", burn) end; soft("hits", hits, v); L("CHECK he rides, try %d", ride.tries)
 end
-local function asleep(on) if ride.horse and valid(ride.horse.go) then ride.horse.go:call("set_UpdateSelf", not on) end end      -- the game's pause switches the folders of its characters off, ours are in none. Off as they are: all below him go with him, his fire, too (a speed of 0 on the effects is written over by their manager, v0.88.1)
+local function asleep(on) if not ride.file and ride.horse and valid(ride.horse.go) then ride.horse.go:call("set_UpdateSelf", not on) end end      -- the game's pause switches the folders of its characters off, ours are in none. Off as they are: all below him go with him, his fire, too (a speed of 0 on the effects is written over by their manager, v0.88.1)
 local function gone(v) if not v then return true end; local ok, go = pcall(v.call, v, "get_GameObject"); return not ok or not go or not valid(go) end
 local function dead(v) return (v:call("get_cachedHitController"):call("get_hitPoint") or 1.0) <= 0.0 end
 local function event(v) return (v:get_field(b("systemStatus")):read_qword(0x10) & 0x10) ~= 0 end      -- SystemStatus.Event
 local function riding(v, on, new)
-    local h = ride.horse; if not valid(h.go) then ride.horse = nil; back(v, "gone"); return end; soft("recorder", rec.take, 0, v); ride.age = ride.age + 1; if not ride.armed then soft("hits", hits, v) end
+    local h = ride.horse; if not valid(h.go) then ride.horse = nil; back(v, "gone"); return end; ride.age = ride.age + 1; if not ride.armed then soft("hits", hits, v) end
     ride.dying = dead(v) and (ride.dying or 0) + 1 or 0; local why = ride.dying > 5 and "dead" or event(v) and "event" or ride.age > 5 and node(v) ~= AWAY and "state"; if why then back(v, why); return end      -- state: caught, or whatever else the game has done with him
-    local paused = sdk.get_managed_singleton("app.GameManager"):call("get_isPause") == true; if paused ~= (ride.still or false) then soft("pause", asleep, paused); ride.paused = 0 end; ride.still = paused; status(v); soft("still", still, v); if ride.still then ride.paused = ride.paused + 1; if ride.paused == 60 then soft("recorder", rec.effects, "in the pause") end; speeds(v); return end
+    local paused = sdk.get_managed_singleton("app.GameManager"):call("get_isPause") == true; if paused ~= (ride.still or false) then soft("pause", asleep, paused) end; ride.still = paused; status(v); soft("still", still, v); if ride.still then speeds(v); return end
     if night.new then night.new = false; back(v, "asked"); return end
     local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); listen(v, on, new, dt); decide(v, dt); knight(); outward(dt)
     -- where the engine has moved him with his motion, and what the ground and the walls have made of V, who was put there in the last frame
@@ -376,10 +361,16 @@ local function riding(v, on, new)
     local x, z = at.x + mx, at.z + mz; local by, w = turning(v, d, dt); if by ~= 0.0 then local px, pz = x - PIVOT * math.sin(ride.a), z - PIVOT * math.cos(ride.a); ride.a = ride.a + by; x, z = px + PIVOT * math.sin(ride.a), pz + PIVOT * math.cos(ride.a) end; bend(w)
     ride.x, ride.z = x, z; ride.y = fy or ride.y + (at.y - ride.y) * math.min(1.0, 0.4 * dt); v:call("set_position", vec(x, fy or at.y, z)); v:call("set_rotation", quat(ride.a)); h.tr:call("set_Position", vec(x, ride.y, z)); h.tr:call("set_Rotation", quat(ride.a)); speeds(v)
     local c = h.kind == "loop" and GAITS[h.gait].cycle; if c and frame(h) >= c + 1.0 and plays(h.layers[1], h.now) then h.layers[1]:call("set_Frame", frame(h) - c) end
-    soft("swings", swings, v, ride.man, HITS); soft("swings", swings, v, h, RAM); soft("recorder", rec.take, 1, v)
+    soft("swings", swings, v, ride.man, HITS); soft("swings", swings, v, h, RAM)
 end
 local function loading(v)
-    ride.f = ride.f + 1; if ride.f == 1 and not warm then for i in pairs(FILES) do soft(i, holder, i) end end; if ride.f < (warm and 1 or WAIT) then return end
+    ride.f = ride.f + 1
+    if tune.file and not broken and not ride.tried then
+        if not mould then mould = sdk.create_instance("via.Prefab"):add_ref(); mould:call(".ctor"); mould:call("set_Path", PREFAB); mould:call("set_Standby", true) end
+        if not ride.horse then if mould:call("get_Ready") then ride.age, ride.tries = 0, 1; if soft("prefab", function() cast(v); return true end) then return end elseif ride.f < SLOW then return end; broken, ride.tried = true, true; drop(ride); ride.horse, ride.man, ride.file, ride.f = nil, nil, nil, 1; L("CHECK the prefab can't be had: put together by hand")
+        else ride.age = ride.age + 1; if whole() then begin(v); return elseif ride.age < 120 then return end; broken, ride.tried = true, true; drop(ride); ride.horse, ride.man, ride.file, ride.f = nil, nil, nil, 1; L("CHECK the prefab stays empty: put together by hand") end
+    end
+    if ride.f == 1 and not warm then for i in pairs(FILES) do soft(i, holder, i) end end; if ride.f < (warm and 1 or WAIT) then return end
     if not ride.horse then ride.tries = ride.tries + 1; ride.age = 0; make(); return end
     ride.age = ride.age + 1; if ride.age < AGAIN then return end; if whole() then warm = true; begin(v); return end
     if ride.tries >= TRIES then L("CHECK he doesn't load"); said = "he doesn't load, see the log"; drop(ride); ride = nil; return end; drop(ride); ride.horse, ride.man = nil, nil
@@ -447,6 +438,9 @@ local function rope()
         end
     end
 end
+local function pin()                                      -- The game's cloth on the reins. The gallery's component puts the near ends to the bit; the far ends are put to the hand as the boss does it (Em5501.doLateUpdate): without that they whirled (K, v0.85.0)
+    for _, s in ipairs({ "L", "R" }) do local j, to = ride.man.reins.tr:call("getJointByName", s .. "_Rein_07_end"), ride.man.tr:call("getJointByName", s .. "_Rein_07_const"); if j and to then j:call("set_Position", to:call("get_Position")); j:call("set_Rotation", to:call("get_Rotation")) end end
+end
 local function hands(v)                                   -- V's unseen hands: the right one on the knight's weapon, the left one on the horse's neck
     local t = v:call("get_GameObject"):call("get_Transform"); for _, x in ipairs({ { "R_WeaponHand", ride.man.tr, "R_WeaponHand" }, { "L_WeaponHand", ride.horse.tr, "Neck1" } }) do local j, to = t:call("getJointByName", x[1]), x[2]:call("getJointByName", x[3]); if j and to then j:call("set_Position", to:call("get_Position")); j:call("set_Rotation", to:call("get_Rotation")) end end
 end
@@ -455,10 +449,10 @@ local function late()
 end
 -- The flags are wiped within UpdateBehavior, and whether V takes off is asked after it, of the new ones alone (Player.checkTakeoffEnabled): so a second time (K's run of v0.86.0: every leap ended the ride)
 re.on_pre_application_entry("UpdateMotion", function() if ride and ride.on then soft("flags", function() local v = getV(); if v then status(v) end end) end end)
-re.on_application_entry("UpdateMotion", function() if ride and ride.on then late(); soft("recorder", function() local v = getV(); if v then rec.take(2, v) end end) end end)
+re.on_application_entry("UpdateMotion", function() if ride and ride.on then late() end end)
 re.on_application_entry("LateUpdateBehavior", function()
     if not ride or not ride.on or not ride.man or not valid(ride.man.go) then return end
-    late(); if ride.man.reins then soft("rope", rope) end; if ride.man.face and ride.man.hair then soft("head", head) end
+    late(); if ride.man.reins then soft("rope", ride.file and pin or rope) end; if ride.man.face and ride.man.hair then soft("head", head) end
 end)
 -- V can be hurt, but nobody throws him off (as on the captured demons); and like Nightmare's, his blows never kill
 sdk.hook(sdk.find_type_definition("app.HitController"):get_method("damageProc"), function(args)
@@ -476,6 +470,7 @@ re.on_script_reset(function() if ride then local ok, v = pcall(getV); pcall(back
 return function()
     if not imgui.tree_node("Knightfall (test)") then return end
     local c, x = imgui.checkbox("Call: hold the book's button, press Nightmare's (the same button ends it)", tune.call); if c then tune.call = x; save() end
+    c, x = imgui.checkbox("Out of Capcom's own setup (prefab); off: put together by the script, as before", tune.file); if c then tune.file = x; broken = nil; save() end
     if imgui.button(ride and "End" or "Ride") then local v = getV(); if ride then back(v, "asked") elseif v then call(v) end end; imgui.same_line(); imgui.text(said)
     for _, s in ipairs({ { "pace", "Horse: pace", 0.8, 2.0 }, { "turns", "Horse: how tight he turns", 0.8, 3.0 }, { "blows", "Attacks: pace", 0.6, 1.8 }, { "high", "Leap: metres up", 0.5, 5.0 }, { "far", "Leap: length", 0.7, 2.0 }, { "reins", "Reins: length", 1.0, 2.2 }, { "away", "Camera: distance", 1.0, 3.0 }, { "up", "Camera: height", 0.0, 2.5 } }) do
         c, x = imgui.slider_float(s[2], tune[s[1]], s[3], s[4], "%.2f"); if c then tune[s[1]] = x; if ride and ride.cam then ride.cam.free, ride.cam.lift = tune.away, tune.up end; save() end

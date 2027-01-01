@@ -62,7 +62,6 @@ def prefab(d, boss, R):
         g[2] = [c for c in g[2] if c.name != 'via.effect.script.ObjectEffectManager']; m = has(called(his, name), 'via.effect.script.ObjectEffectManager').copy(); g[2] += [has(called(his, name), x).copy() for x in t] + [m]
         if path: m.f['DataContainer'].f['v1'] = path + '\0'
     sounds = has(horse, 'app.WwiseContainerApp').f['v1']; sounds.append(MEN + '\0')      # the gust of the players' sprint
-    reins = called(gos, 'em5500_00'); reins[2] = [has(called(his, 'em5500_00'), c.name).copy() if c.name == 'via.motion.Motion' else c for c in reins[2]]      # the gallery's have no motion: a straight line over his neck, that falls to either side. The boss's has them hang right and left, and the cloth goes out from there
     for what, path in MORE:
         g = [plain[0].copy(), gos.index(knight), [c.copy() for c in plain[2]], None]; gos.append(g); g[0].f['v0'] = what + '\0'
         g[2][0].f.update(v2=vec(1 / SIZE, 1 / SIZE, 1 / SIZE), v4=b'\0'); g[2][1].f.update(v20=path + '.mesh\0', v21=path + '.mdf2\0')

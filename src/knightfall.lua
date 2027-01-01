@@ -17,7 +17,7 @@ local SIZE, DOWN, BACK = 0.50, 0.045, 0.015              -- K's (v0.84.0): V's h
 local SEAT = { 0.0, 0.6055, 0.0 }                        -- the rider's root on the horse's Stomach (idle against idle; the game: Em5501.JointRide)
 local PIVOT, NECK = 1.3 * SIZE, 1.7467                   -- he turns about a point this far behind his root, between the hind hooves; V's joint Head in his mesh
 local WAIT, AGAIN, TRIES = 45, 20, 30                    -- frames for the files to load, the first time; for the objects; how often it is tried
-local TILT, FAST, STEADY, GALLOP, BUFFER = 0.25, 0.85, 4.0, 60.0, 30.0        -- the stick: from where it counts, from where it is all the way; ticks it has to stay there; ticks at full tilt until he gallops (K: "after a second"); ticks a press is remembered
+local TILT, FAST, STEADY, GALLOP, BUFFER, CENTRE = 0.25, 0.85, 4.0, 60.0, 30.0, 6.0        -- the stick: from where it counts, from where it is all the way; ticks it has to stay there; ticks at full tilt until he gallops (K: "after a second"); ticks a press is remembered; ticks it has to be back in its centre until it counts as let go
 local NOSE, CHEST = 1.55, 1.0                            -- metres before his root at which a wall stops him; height of the ray
 local OUT = 30.0                                         -- degrees his sword arm is swung outward in the slashes (K, v0.86.0)
 local SADDLE = 1.8                                       -- metres up from which V comes down again
@@ -288,6 +288,36 @@ local function speeds(v)                                 -- all of them at V's o
     local t = s; if m.kind == "blow" then t = tune.blows * rate * pace(BLOWS[m.blow][m.part].speed, frame(m)) elseif m.kind == "sit" then t = tune.pace * rate end; m.layers[1]:call("set_Speed", t); if m.lance then m.lance.layers[1]:call("set_Speed", m.kind == "sit" and rate or t) end
 end
 
+-- THE RECORDER (out again once K's run of v0.88.1 has been read). Where all of them are four times a frame: 0 before our script, 1 as it has put them, 2 after the motions, 3 as they are drawn; with the stick, what horse and V play, his hip, his hooves, the camera. One line a frame, reframework/data/ubw_knightfall_run.csv. And at the pause every effect of the scene: before we touch ours, right after it, a second later (ubw_knightfall_fx.txt)
+local rec = { n = 0, files = {}, HEAD = "n,t,dt,rate,still,kind,gait,act,knight,m1,f1,m2,f2,w2,sx,sy,smag,far,way,a,hx0,hy0,hz0,vx0,vy0,vz0,hx1,hy1,hz1,vx1,vy1,vz1,hx2,hy2,hz2,vx2,vy2,vz2,hx3,hy3,hz3,vx3,vy3,vz3,yaw3,cx,cy,cz,hipx,hipy,hipz,ltx,lty,ltz,rtx,rty,rtz,lhx,lhy,lhz,rhx,rhy,rhz,vm,vf,node" }
+function rec.put(name, line)                             -- kept together and written now and then
+    local f = rec.files[name]; if not f then local ok, x = pcall(function() return io.open(name, "w") end); f = { at = ok and x or nil, lines = {}, k = 0 }; rec.files[name] = f; L("CHECK recorder: %s %s", name, f.at and "open" or "in pieces") end
+    f.lines[#f.lines + 1] = line; if #f.lines >= 200 then rec.out() end
+end
+function rec.out() for _, f in pairs(rec.files) do if #f.lines > 0 then if f.at then f.at:write(table.concat(f.lines, "\n"), "\n"); f.at:flush() else f.k = f.k + 1; json.dump_file(_ .. "." .. f.k .. ".json", f.lines) end; f.lines = {} end end end
+function rec.take(k, v) if not ride or not ride.on or not ride.horse then return end; local p, q = ride.horse.tr:call("get_Position"), v:call("get_position"); rec[k] = string.format("%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", p.x, p.y, p.z, q.x, q.y, q.z) end
+function rec.line(v)
+    if not ride or not ride.on or not ride.horse or rec.n > 150000 then return end; rec.take(3, v); if rec.n == 0 then rec.put("ubw_knightfall_run.csv", rec.HEAD) end; rec.n = rec.n + 1
+    local h, m, pad = ride.horse, ride.man, v:call("get_padInput"); local l, two, q, s = h.layers[1], h.layers[2], h.tr:call("get_Rotation"), pad:get_field(b("axisRaw_L")); local c = sdk.get_primary_camera():call("get_GameObject"):call("get_Transform"):call("get_Position")
+    local o = v:call("get_cachedMotion"):call("getLayer", 0); local x = {}; for _, n in ipairs({ "Hip", "L_Toe", "R_Toe", "L_Hand", "R_Hand" }) do local j = h.tr:call("getJointByName", n); local p = j and j:call("get_Position"); x[#x + 1] = p and string.format("%.4f,%.4f,%.4f", p.x, p.y, p.z) or ",," end
+    rec.put("ubw_knightfall_run.csv", table.concat({ rec.n, string.format("%.4f", os.clock()), string.format("%.4f", (v:call("get_deltaSec") or 0.0) * 60.0), string.format("%.3f", ride.rate or -1.0), ride.still and 1 or 0, h.kind or "", h.gait or "", h.act or "", (m.blow or m.kind or ""),
+        string.format("%d/%d,%.3f,%d/%d,%.3f,%.3f", l:call("get_MotionBankID") or -1, l:call("get_MotionID") or -1, l:call("get_Frame") or -1.0, two:call("get_MotionBankID") or -1, two:call("get_MotionID") or -1, two:call("get_Frame") or -1.0, h.w or 0.0),
+        string.format("%.3f,%.3f,%.3f,%.3f,%s,%.4f", s and s.x or 0.0, s and s.y or 0.0, pad:get_field(b("axisMagnitudeL")) or 0.0, ride.far or 0.0, ride.way and string.format("%.4f", ride.way) or "", ride.a),
+        rec[0] or ",,,,,", rec[1] or ",,,,,", rec[2] or ",,,,,", rec[3], string.format("%.4f,%.4f,%.4f,%.4f", 2 * math.atan(q.y, q.w), c.x, c.y, c.z), table.concat(x, ","), string.format("%d/%d,%.3f,%s", o:call("get_MotionBankID") or -1, o:call("get_MotionID") or -1, o:call("get_Frame") or -1.0, node(v)) }, ","))
+    rec[0], rec[1], rec[2] = nil, nil, nil
+end
+function rec.effects(when)
+    local function ask(x, m) local ok, r = pcall(x.call, x, m); if not ok or r == nil then return "?" end; return r end
+    local function name(x) return x and tostring(ask(x, "get_Name")) or "-" end
+    local list = sdk.call_native_func(sdk.get_native_singleton("via.SceneManager"), sdk.find_type_definition("via.SceneManager"), "get_CurrentScene"):call("findComponents(System.Type)", sdk.typeof("via.effect.EffectPlayer")); local n = 0
+    for _, e in pairs(list and list:get_elements() or {}) do soft("effect", function()
+        local go = e:call("get_GameObject"); local t, up = go:call("get_Transform"), {}; t = t and t:call("get_Parent"); for _ = 1, 4 do if not t then break end; up[#up + 1] = name(t:call("get_GameObject")); t = t:call("get_Parent") end
+        local ok, d = pcall(go.call, go, "get_Folder"); d = ok and d or nil; n = n + 1
+        rec.put("ubw_knightfall_fx.txt", table.concat({ when, name(go), "under " .. table.concat(up, " < "), "folder " .. (d and tostring(ask(d, "get_Path")) or "-"), "folder updates " .. (d and tostring(ask(d, "get_Update")) or "-"), "object updates " .. tostring(ask(go, "get_Update")), "speed " .. tostring(ask(e, "get_PlaySpeed")), "paused " .. tostring(ask(e, "get_Paused")), "state " .. tostring(ask(e, "get_State")), "emitters " .. tostring(ask(e, "get_EmitterInstanceNum")), "jobs " .. tostring(ask(e, "get_JobCount")), tostring(ask(e, "get_ResourcePath")) }, " | "))
+    end) end; L("CHECK effects %s: %d in the scene", when, n); rec.out()
+end
+re.on_pre_application_entry("BeginRendering", function() if ride and ride.on then soft("recorder", function() local v = getV(); if v then rec.line(v) end end) end end)
+
 -- V
 local function flag(x, field, bits) local t = x:get_field(b(field)); if t then t:write_qword(0x10, t:read_qword(0x10) | bits) end end
 local function status(v) flag(v, "playerStatusTmp", NOFALL | NOACT); flag(v, "tempStatus", ride.air and NOPRESS | FLY or NOPRESS) end
@@ -305,9 +335,13 @@ local function listen(v, on, new, dt)
         ride.press = { what, BUFFER }
     end
     ride.shun = away and (ride.shun or 0.0) + dt or 0.0; if away and ride.shun < SHUN then local k = ride.horse.kind; if k == "loop" or k == "start" then ride.way = ride.a else ride.far, ride.way = 0.0, nil end end
+    -- thrown to the other side it passes through its centre, and he braked for that (K's run of v0.88.0: not one wheel at a gallop): while he moves, the way and how far it was pushed hold for a moment
+    local s, k = ride.lean or { far = 0.0, old = 0.0, rest = 99.0 }, ride.horse.kind; ride.lean = s
+    if ride.way then if s.rest > 0.0 then s.old = 0.0 end; s.way, s.rest = ride.way, 0.0 else s.rest = s.rest + dt end; if ride.far >= s.far then s.far, s.old = ride.far, 0.0 elseif ride.way or s.rest >= CENTRE then s.old = s.old + dt; if s.old >= CENTRE then s.far, s.old = ride.far, 0.0 end end
+    if k ~= "stand" and k ~= "stop" and s.rest < CENTRE and s.way then ride.way, ride.far = ride.way or s.way, math.max(ride.far, s.far) end
 end
 local function back(v, why)                              -- V again; asked: out of the saddle, else where he is. The empty state has no way out of its own, so he is taken out of it unless the game has already done so
-    L("CHECK over (%s), V at %s", why, v and node(v) or "-"); local r = ride; ride = nil; said = ""; if r.on then shared.riding, shared.ridden = false, nil end; drop(r); if not v or not r.on then return end
+    L("CHECK over (%s), V at %s", why, v and node(v) or "-"); soft("recorder", rec.out); local r = ride; ride = nil; said = ""; if r.on then shared.riding, shared.ridden = false, nil end; drop(r); if not v or not r.on then return end
     soft("back", function()
         v:call("set_drawSelf", true); if node(v) ~= AWAY then return end; local p = v:call("get_position")
         if why == "asked" and not shared.hits(p.x, p.y + CHEST, p.z, p.x, p.y + SADDLE + 1.8, p.z) then v:call("set_position", vec(p.x, p.y + SADDLE, p.z)) end; act(v, BACK_TO)
@@ -334,9 +368,9 @@ local function gone(v) if not v then return true end; local ok, go = pcall(v.cal
 local function dead(v) return (v:call("get_cachedHitController"):call("get_hitPoint") or 1.0) <= 0.0 end
 local function event(v) return (v:get_field(b("systemStatus")):read_qword(0x10) & 0x10) ~= 0 end      -- SystemStatus.Event
 local function riding(v, on, new)
-    local h = ride.horse; if not valid(h.go) then ride.horse = nil; back(v, "gone"); return end; ride.age = ride.age + 1; if not ride.armed then soft("hits", hits, v) end
+    local h = ride.horse; if not valid(h.go) then ride.horse = nil; back(v, "gone"); return end; soft("recorder", rec.take, 0, v); ride.age = ride.age + 1; if not ride.armed then soft("hits", hits, v) end
     ride.dying = dead(v) and (ride.dying or 0) + 1 or 0; local why = ride.dying > 5 and "dead" or event(v) and "event" or ride.age > 5 and node(v) ~= AWAY and "state"; if why then back(v, why); return end      -- state: caught, or whatever else the game has done with him
-    local still = sdk.get_managed_singleton("app.GameManager"):call("get_isPause") == true; if still ~= (ride.still or false) then soft("effects", effects, not still) end; ride.still = still; status(v); if ride.still then speeds(v); return end
+    local still = sdk.get_managed_singleton("app.GameManager"):call("get_isPause") == true; if still ~= (ride.still or false) then if still then soft("recorder", rec.effects, "before") end; soft("effects", effects, not still); if still then soft("recorder", rec.effects, "after"); ride.paused = 0.0 end end; ride.still = still; status(v); if ride.still then ride.paused = ride.paused + 1; if ride.paused == 60 then soft("recorder", rec.effects, "later") end; speeds(v); return end
     if night.new then night.new = false; back(v, "asked"); return end
     local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); listen(v, on, new, dt); decide(v, dt); knight(); outward(dt)
     -- where the engine has moved him with his motion, and what the ground and the walls have made of V, who was put there in the last frame
@@ -349,7 +383,7 @@ local function riding(v, on, new)
     local x, z = at.x + mx, at.z + mz; local by, w = turning(v, d, dt); if by ~= 0.0 then local px, pz = x - PIVOT * math.sin(ride.a), z - PIVOT * math.cos(ride.a); ride.a = ride.a + by; x, z = px + PIVOT * math.sin(ride.a), pz + PIVOT * math.cos(ride.a) end; bend(w)
     ride.x, ride.z = x, z; ride.y = fy or ride.y + (at.y - ride.y) * math.min(1.0, 0.4 * dt); v:call("set_position", vec(x, fy or at.y, z)); v:call("set_rotation", quat(ride.a)); h.tr:call("set_Position", vec(x, ride.y, z)); h.tr:call("set_Rotation", quat(ride.a)); speeds(v)
     local c = h.kind == "loop" and GAITS[h.gait].cycle; if c and frame(h) >= c + 1.0 and plays(h.layers[1], h.now) then h.layers[1]:call("set_Frame", frame(h) - c) end
-    soft("swings", swings, v, ride.man, HITS); soft("swings", swings, v, h, RAM)
+    soft("swings", swings, v, ride.man, HITS); soft("swings", swings, v, h, RAM); soft("recorder", rec.take, 1, v)
 end
 local function loading(v)
     ride.f = ride.f + 1; if ride.f == 1 and not warm then for i in pairs(FILES) do soft(i, holder, i) end end; if ride.f < (warm and 1 or WAIT) then return end
@@ -428,7 +462,7 @@ local function late()
 end
 -- The flags are wiped within UpdateBehavior, and whether V takes off is asked after it, of the new ones alone (Player.checkTakeoffEnabled): so a second time (K's run of v0.86.0: every leap ended the ride)
 re.on_pre_application_entry("UpdateMotion", function() if ride and ride.on then soft("flags", function() local v = getV(); if v then status(v) end end) end end)
-re.on_application_entry("UpdateMotion", function() if ride and ride.on then late() end end)
+re.on_application_entry("UpdateMotion", function() if ride and ride.on then late(); soft("recorder", function() local v = getV(); if v then rec.take(2, v) end end) end end)
 re.on_application_entry("LateUpdateBehavior", function()
     if not ride or not ride.on or not ride.man or not valid(ride.man.go) then return end
     late(); if ride.man.reins then soft("rope", rope) end; if ride.man.face and ride.man.hair then soft("head", head) end

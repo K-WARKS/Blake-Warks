@@ -1,6 +1,6 @@
 -- Unlimited Blake Works: V reads William Blake from his book. Poem chosen on the press, a bookmark per
 -- poem, pages keep turning while the button is held. Holding his cane attack summons Vergil's sword formations as canes.
--- v0.85.0-alpha
+-- v0.86.0-alpha
 --
 -- Controls (V's DT Recovery button, LB by default):
 --   tap or hold           read the next stanza of Auguries of Innocence
@@ -399,7 +399,7 @@ function shared.his(on)
     local ok, out = pcall(function() local n = getV():call("get_nightmare"); return n ~= nil and n:call("get_cachedServantController"):get_field("<status>k__BackingField") == 1 end); return ok and out == true
 end
 sdk.hook(PI:get_method("checkButton"), function(args)      -- which bit of the pad his button is
-    if (sdk.to_int64(args[4]) & 0xFFFFFFFF) == 0x10000 then shared.night = sdk.to_int64(args[3]) & 0xFFFFFFFF end
+    if (sdk.to_int64(args[4]) & 0xFFFFFFFF) == 0x10000 and sdk.to_int64(args[3]) & 0xFFFFFFFF ~= 0 then shared.night = sdk.to_int64(args[3]) & 0xFFFFFFFF end
 end, function(r) return r end)
 --@@MENU@@
 local canesMenu = --@@CANES@@

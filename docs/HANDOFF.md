@@ -18,7 +18,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
   Off is the game as it was, and what is under way ends as it began: ask `shared.on` where something of ours *begins*. Skills of a feature that is off are not listed and `shared.skill` says no; they stay bought. With the poems off the script reads the game's two passages in turn, for the bank's own event is empty. Test: `tools/test_features.py`, and "switched off" in each module's own.
 
 ## Next
-**"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, read it whole.** The design is settled, the look accepted (v0.84.0). **v0.85.0, the first playable version, is on his PC and waits for his run.**
+**"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, read it whole.** The design is settled, the look accepted (v0.84.0). **Playable since v0.85.0; v0.86.0 (faults of his first run, bigger leap) waits for him, and the design of the attacks is being settled with him in rounds of questions (grill-me).**
 The way to the first version. K decides the order; this one puts what can still break things first.
 0. **v0.78.0, K (2026-12-31):** the menu and each feature off and on: all good; the shop with features off not tried by him.
 1. **The cries of the Queen's prey (v0.77.0):** "they seem to" play to their end (K); the log has no line for them.
@@ -162,6 +162,9 @@ The way to the first version. K decides the order; this one puts what can still 
 - Before changing a motion's way, check that the motion is what moves him: held to something (`ConstraintParent`), only the other one's motion counts.
 - A blend into a motion eats the way its first frames make (High Time lost 0.4 to 0.7 m of height). See how the game blends there: kit `trans.py <motfsm2> <state>`.
 - Mirroring a move also means mirroring its slash marks, knock directions and effect offsets.
+- **Right after `changeMotion` the layer names the new motion, but `get_Frame` is the old one's** until the motions have run: a window, a turn or an end asked for in the same frame comes at once. Keep the frame it was begun at until the next one (`frame` in `src/knightfall.lua`); the stand-in there does as the engine does.
+- **The pad's button is not the game's flag:** `PadInput.checkButton(button of the pad, flag)`; `buttonOnFlags` has flags (`0x10000` Nightmare), `padButton` the pad's (`shared.night`).
+- **A motion for a big body looks small on a small one: enlarge it where nothing touches the ground.** In the air height, way and time are free; on the ground they are bound to the hooves.
 - **A chain that flops and hangs loose has lost its shapes:** it looks for their joints an exact number of parents up (byte 0x5c of the file). Copy the *hierarchy* of the game's scene, not only its components (Geryon's reins are the knight's child: v0.84.0). IDEAS, *Geryon Rider*.
 - **A puppet of ours as V's body:** V unseen in `Event.IdleMode` carries the terrain, lock-on and hits, and his joints can be put anywhere for the shapes to hang on (`src/knightfall.lua`). `WorkRate.get_Rate` is the time scale of his object: hit stop and slow motion for whatever we move ourselves.
 - **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.

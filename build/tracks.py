@@ -12,7 +12,7 @@ def name(c, t): o, = struct.unpack_from('<Q', t, 64); return c['names'][o:c['nam
 def texts(c, i, K):                                      # what the keys under a property say
     cs, cm = struct.unpack_from('<QH', c['P'][i], 72); kind = c['P'][i][20]
     return {x for j in range(cs, cs + cm) for x in texts(c, j, K)} if kind in CT else {text(c, struct.unpack_from('<Q', k, 16)[0]) for k in K[cs:cs + cm]} if kind in (12, 13) else set()
-def retimed(c, when, ends=None, out=()):                 # every key at its new time; ends: (first, last) of the new times for what lasts from key to key; out: tracks that say one of these are left out
+def retimed(c, when, ends=None, out=(), only=()):                 # every key at its new time; ends: (first, last) of the new times for what lasts from key to key; out: tracks that say one of these are left out; only: all others are
     his = when; K, c = c['K'], dict(c, T=[bytearray(x) for x in c['T']], P=[bytearray(x) for x in c['P']]); new = []
     def prop(i, lasts):
         p = c['P'][i]; kind = p[20]; cs, cm = struct.unpack_from('<QH', p, 72)
@@ -26,7 +26,7 @@ def retimed(c, when, ends=None, out=()):                 # every key at its new 
         for t, k in keys: k = bytearray(k); struct.pack_into('<f', k, 0, t); new.append(k)
         return r if keys else None
     for t in c['T'][1:]:
-        pc, = struct.unpack_from('<i', t, 4); pi, = struct.unpack_from('<Q', t, 88); when = (lambda f: None) if out and any(texts(c, i, K) & set(out) for i in range(pi, pi + pc)) else his; r = [x for x in (prop(i, 'Range' in name(c, t)) for i in range(pi, pi + pc)) if x]; struct.pack_into('<2f', t, 8, -1.0, max(z for _, z in r) if r else -1.0)
+        pc, = struct.unpack_from('<i', t, 4); pi, = struct.unpack_from('<Q', t, 88); said = set().union(*(texts(c, i, K) for i in range(pi, pi + pc))); when = (lambda f: None) if said & set(out) or only and not said & set(only) else his; r = [x for x in (prop(i, 'Range' in name(c, t)) for i in range(pi, pi + pc)) if x]; struct.pack_into('<2f', t, 8, -1.0, max(z for _, z in r) if r else -1.0)
     c['K'] = new; return c
 def both(a, b):                                          # one clip out of two of a kind
     a = dict(a); P, K, N, X, T = len(a['P']), len(a['K']), len(a['names']), len(a['texts']) // 2, len(a['T']); assert a['kind'] == b['kind'] and a['use'] == b['use']; moved = lambda x, o, by, f='<Q': struct.pack_into(f, x, o, struct.unpack_from(f, x, o)[0] + by)
@@ -44,9 +44,9 @@ def both(a, b):                                          # one clip out of two o
     a.update(T=[root] + a['T'][1:] + Ts, P=a['P'] + Ps, K=a['K'] + Ks, names=a['names'] + b['names'], texts=a['texts'] + b['texts'], F=a['F'] + b['F']); return a
 def joined(parts, without=()):
     out = {}
-    for m, when, ends in parts:
+    for m, when, ends, *only in parts:                   # only: of this one no more than the tracks that say one of these, whatever `without` has
         for k in range(m.nclip):
-            c = retimed(read(m, k), when, ends, without)
+            c = retimed(read(m, k), when, ends, () if only else without, *only)
             if c['K']: out[c['kind']] = both(out[c['kind']], c) if c['kind'] in out else c
     return out
 def put(buf, clips):

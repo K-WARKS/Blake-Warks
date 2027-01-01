@@ -1,5 +1,5 @@
 """A move as one finished motion out of parts of others: each part runs at a pace of its own from one of its frames to another, and the blends are inside. One sample a tick (1/60 s), so that the finished motion plays at speed 1.
-A part: { m: motion, a, b: from and to which of its frames, pace: number or [(from frame, pace), ..] (eased from one to the next over `soft` of its frames), blend: ticks into it, loop: length of its round, hold: ticks it stays at b, turns, goes: how much of the root's turn and way is kept, mirror: left for right, mix: (another motion, how much of it), fix: what is done to its pose first }.
+A part: { m: motion, a, b: from and to which of its frames, pace: number or [(from frame, pace), ..] (eased from one to the next over `soft` of its frames), blend: ticks into it, loop: length of its round, hold: ticks it stays at b, turns, goes: how much of the root's turn and way is kept, mirror: left for right, mix: (another motion, how much of it), fix: what is done to its pose first, late: { joint: ticks its blend comes after the body's } (neck and head, tail: what hangs on a body follows it; all at once is a robot), path: [(tick, frame), ..] instead of a, b and pace: which frame when, back as well as on, without a corner anywhere; drag: as late, but all along the path, own: { joint: a path of its own } }.
 play(parts) gives { frames (the source's frame by tick), which (the part by tick), start (tick at which each begins), P (the pose by joint: places, rotations; `root` is left out), way (the root's own step a tick: aside, ahead; seen from where it looks), turn (radians a tick), up }"""
 import numpy as np
 from mot import local, slerp, qrot, qmul, qinv
@@ -14,7 +14,11 @@ def paced(pace, soft=6.0):
     return at
 def yaw(q): return 2 * np.arctan2(q[:, 1], q[:, 3])
 def wrap(a): return (a + np.pi) % (2 * np.pi) - np.pi
+def eased(keys, x):                                      # a curve through keys that never goes past one (Fritsch and Carlson's slopes), and on past the last at the speed it has there
+    t, y = np.array(keys, float).T; h, d = np.diff(t), np.diff(y) / np.diff(t); m = np.r_[d[0], [0.0 if a * b <= 0 else (u + v) * 3 / ((2 * v + u) / a + (v + 2 * u) / b) for a, b, u, v in zip(d, d[1:], h, h[1:])], d[-1]]
+    x = np.asarray(x, float); i = np.clip(np.searchsorted(t, x, 'right') - 1, 0, len(h) - 1); u = (x - t[i]) / h[i]; z = y[i] * (1 + 2 * u) * (1 - u) ** 2 + h[i] * m[i] * u * (1 - u) ** 2 + y[i + 1] * u * u * (3 - 2 * u) + h[i] * m[i + 1] * u * u * (u - 1); return np.where(x > t[-1], y[-1] + m[-1] * (x - t[-1]), np.where(x < t[0], y[0], z))
 def run(p, more=0):                                      # its frames tick by tick until b, and `more` ticks beyond it
+    if p.get('path'): n = int(round(p['path'][-1][0])); return np.clip(eased(p['path'], np.arange(n + more)), 0, p['m'].frames), n
     at, n, f, out = paced(p.get('pace', 1.0)), p['m'].frames, float(p['a']), []
     while f < p['b'] - 1e-6: out.append(f); f += at(f)
     k = len(out) + int(p.get('hold', 0)); out += [float(p['b'])] * int(p.get('hold', 0)); f = max(f, p['b']) if not p.get('hold') else float(p['b'])
@@ -23,8 +27,11 @@ def run(p, more=0):                                      # its frames tick by ti
 def other(n): return {'L': 'R', 'R': 'L'}[n[0]] + n[1:] if n[:2] in ('L_', 'R_') else n
 def mirrored(P): return {n: ((P[other(n)][0] * [-1, 1, 1], P[other(n)][1] * [1, -1, -1, 1]) if other(n) in P and 'Lid' not in n and 'eye' not in n else P[n]) for n in P}      # as 102 is to 103, to a hundredth of a degree
 def sampled(p, f):                                       # pose, and the root's steps
-    m, L = p['m'], p.get('loop'); g = np.mod(f, L) if L else np.minimum(f, m.frames); P = dict(local(m, g)); P = p['fix'](P) if 'fix' in p else P; t, q = P.pop('root'); pace = paced(p.get('pace', 1.0))
-    on = np.array([pace(x) for x in f]); on[np.r_[False, np.diff(f) == 0]] = 0.0; h = 0.5; lo, hi = np.maximum(g - h, 0), np.minimum(g + h, m.frames); A, B = local(m, lo)['root'], local(m, hi)['root']; w = np.maximum(hi - lo, 1e-6)
+    m, L = p['m'], p.get('loop'); g = np.mod(f, L) if L else np.minimum(f, m.frames); P = dict(local(m, g))
+    for lag in set(p.get('drag', {}).values()): D = local(m, np.clip(eased(p['path'], np.arange(len(f)) - lag), 0, m.frames)); P.update({j: D[j] for j, k in p['drag'].items() if k == lag and j in D})
+    for j, path in p.get('own', {}).items(): D = local(m, np.clip(eased(path, np.arange(len(f))), 0, m.frames)); P[j] = D[j]
+    P = p['fix'](P) if 'fix' in p else P; t, q = P.pop('root'); pace = paced(p.get('pace', 1.0))
+    on = np.array([pace(x) for x in f]) if not p.get('path') else np.gradient(f) if len(f) > 1 else np.ones(1); on[np.r_[False, np.diff(f) == 0]] = 0.0; h = 0.5; lo, hi = np.maximum(g - h, 0), np.minimum(g + h, m.frames); A, B = local(m, lo)['root'], local(m, hi)['root']; w = np.maximum(hi - lo, 1e-6)
     d = (B[0] - A[0]) / w[:, None] * on[:, None]; d = qrot(np.stack([0 * on, -np.sin(yaw(q) / 2), 0 * on, np.cos(yaw(q) / 2)], 1), d)
     way, turn = np.stack([d[:, 0], d[:, 2]], 1) * p.get('goes', 1.0), wrap(yaw(B[1]) - yaw(A[1])) / w * on * p.get('turns', 1.0)
     if p.get('mix'): o, w = p['mix']; Q = local(o, g); P = {j: (t * (1 - w) + Q[j][0] * w, slerp(q, Q[j][1], np.full(len(g), w))) if j in Q else (t, q) for j, (t, q) in P.items()}      # as a blend tree does it
@@ -33,13 +40,14 @@ def sampled(p, f):                                       # pose, and the root's 
 def play(parts):
     R = None; start = []; out_f, out_w = [], []
     for i, p in enumerate(parts):
-        nxt = parts[i + 1].get('blend', 0) if i + 1 < len(parts) else 0; f, n = run(p, int(nxt)); P, way, turn, up = sampled(p, f); begin = len(out_f); start.append(begin); b = int(p.get('blend', 0)) if R else 0
+        nxt = parts[i + 1].get('blend', 0) if i + 1 < len(parts) else 0; nxt += max(parts[i + 1].get('late', {}).values(), default=0) if i + 1 < len(parts) else 0; f, n = run(p, int(nxt)); P, way, turn, up = sampled(p, f); begin = len(out_f); start.append(begin); b = int(p.get('blend', 0)) if R else 0
         if R:
-            Q, wy, tn, u, have = R; k = min(b, have - begin, len(f)); x = ease((np.arange(k) + 1.0) / (b + 1.0))
+            Q, wy, tn, u, have = R; k = min(b, have - begin, len(f)); x = ease((np.arange(k) + 1.0) / (b + 1.0)); late = p.get('late', {}); body = x
             for j in P:
                 if j not in Q: continue
+                n_ = min(b + late.get(j, 0), have - begin, len(f)); k, x = (n_, ease((np.arange(n_) + 1.0 - late[j]) / (b + 1.0))) if late.get(j) else (len(body), body)
                 a, c = Q[j][0][begin:begin + k], Q[j][1][begin:begin + k]; P[j][0][:k] = a * (1 - x)[:, None] + P[j][0][:k] * x[:, None]; P[j][1][:k] = slerp(c, P[j][1][:k], x)
-            way[:k] = wy[begin:begin + k] * (1 - x)[:, None] + way[:k] * x[:, None]; turn[:k] = tn[begin:begin + k] * (1 - x) + turn[:k] * x; up[:k] = u[begin:begin + k] * (1 - x) + up[:k] * x
+            k, x = len(body), body; way[:k] = wy[begin:begin + k] * (1 - x)[:, None] + way[:k] * x[:, None]; turn[:k] = tn[begin:begin + k] * (1 - x) + turn[:k] * x; up[:k] = u[begin:begin + k] * (1 - x) + up[:k] * x
             J = {j: (np.concatenate([Q[j][0][:begin], P[j][0]]), np.concatenate([Q[j][1][:begin], P[j][1]])) for j in P if j in Q}
             R = (J, np.concatenate([wy[:begin], way]), np.concatenate([tn[:begin], turn]), np.concatenate([u[:begin], up]), begin + len(f))
         else: R = (P, way, turn, up, len(f))

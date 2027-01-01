@@ -20,7 +20,7 @@ local function free(a, c)                                                       
 end
 local tall = nil                                         -- { w, by, up }: the game's own free camera, only further off and higher, for one V is in; and by how much
 local function further(c, pos, pog)
-    local dt = math.min((c:call("get_deltaSec") or 0.0) * 60.0, 4.0); local r = shared.ridden; local on = r ~= nil and not r.ending and r.k.free ~= nil; if on and not tall then tall = { w = 0.0, by = r.k.free, up = r.k.lift } end; if not tall then return end
+    local dt = math.min((c:call("get_deltaSec") or 0.0) * 60.0, 4.0); local r = shared.ridden; local on = r ~= nil and not r.ending and r.k.free ~= nil; if on then tall = tall or { w = 0.0 }; tall.by, tall.up = r.k.free, r.k.lift end; if not tall then return end
     tall.w = math.max(0.0, math.min(1.0, tall.w + (on and dt or -dt) / 40.0)); if tall.w <= 0.0 and not on then tall = nil; return end
     local w = tall.w * tall.w * (3.0 - 2.0 * tall.w); local top = { pog[1], pog[2] + tall.up * w, pog[3] }; local k = 1.0 + (tall.by - 1.0) * w; local at = {}; for i = 1, 3 do at[i] = top[i] + (pos[i] - pog[i]) * k end
     local n = math.sqrt((at[1] - top[1]) ^ 2 + (at[2] - top[2]) ^ 2 + (at[3] - top[3]) ^ 2); if n > NEAR then local go = free(top, at); if go < 1.0 then go = math.max(0.0, go - NEAR / n); for i = 1, 3 do at[i] = to(top[i], at[i], go) end end end

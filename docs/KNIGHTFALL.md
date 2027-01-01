@@ -1,6 +1,6 @@
 # Knightfall (working name): V's transformation, Geryon and his knight
 
-V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on Geryon's back. K's idea (2026-12-31), design settled with him in one round (2027-01-01). Findings in the files (motions, size, root motion, reins, fire, seams): `IDEAS.md`, *Geryon Rider*. How a move gets to feel right: `PLAYBOOK.md`. Now there: only the look, `src/geryon.lua`, under *For testing*.
+V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on Geryon's back. K's idea (2026-12-31), design settled with him in one round (2027-01-01). Findings in the files (motions, size, root motion, reins, fire, seams): `IDEAS.md`, *Geryon Rider*. How a move gets to feel right: `PLAYBOOK.md`. Now there: the first playable version, `src/knightfall.lua` (its head explains it), under *For testing*; hits: `build/build_knightfall.py`; test: `tools/test_knightfall.py`.
 
 ## Settled with K
 1. **Call:** book button held + Nightmare's button ("exactly my thoughts").
@@ -19,8 +19,17 @@ Why V has it (a thought of ours, K hasn't said): in the game his hair goes white
 Size 0.46 (by their height): head misaligned. 0.65 (by the faces): body and horse too big. **0.50 (head with hair against helmet with horns, from the front): accepted.** The attacks at pace 1.5: "quick and floaty", "weak, empty". Gaits and fire fine. The weapon is the knight's own.
 **v0.84.0 (2027-01-01): size, head, lightning and mantle accepted ("looks sick").** The reins "flopping around wildly" and too large: v0.84.1, waiting for him.
 
+## The first playable version (v0.85.0, waiting for K's run)
+*In it:* call and end with the buttons, V gone and back, stick, leap, four attacks that hit, camera, walls, pause, death. *Not yet:* price and drain, beginning and end (he falls out of the saddle, that is all), white hair, voice, the boss's sounds and effects for the attacks, orders to the familiars while he rides, slopes (the horse stays level), Dante's and Nero's DT numbers.
+- **How it stands:** horse and knight are objects of ours without any thinking. V stays as the body: unseen, in `Event.IdleMode` (the game's empty state: no action, no way out of its own, so *we* must take him out), put where the horse's motion goes each frame. So walls, ground, lock-on, camera and the demons' aim are the game's. `DisableActionCancel` in each frame: `Player.doCharacterUpdateCommon` then leaves out `updateCancel`, so none of his moves or orders.
+- **His blows are V's own attacks:** his unseen hands are put to the knight's weapon and the horse's neck, and the boss's shapes hang there at our size, thicker by half. V's fourth group of colliders, after Mirage Edge's two.
+- **Inputs (mine, K hasn't seen them):** V Attack slash, again the back slash, and so on; lock-on + away from the target cleave; lock-on + towards it the lance charge (as long as it is held, or until he is near the target); jump the leap; V Attack early in the leap: leap and stab.
+- **What the boss has for it** (kit `ger_seams.py`, `trk.py`): `1095` and `41` are one-piece slashes (hits at 20 to 28 and 13 to 25), made to be quick; 40 + 43 and 12 + 14 have long wind-ups. Canter starts with a turn of 90 and 180 degrees are there (move 1014 to 1017, done by frame 60). Out of a start the loop goes on at 0, 108 or 124; out of a leap at 39. The leaps have no height in the root. The jump attack turns by 59 degrees after the landing, the charge's end by 180 from frame 40 to 140.
+- **Pace:** a slash hits after 20 ticks, front and back about 45 apart; gallop about 12 m/s, about turn at a gallop 1.5 s (`turns` 1.3: a little tighter than the bent gaits are made for).
+- **Damage:** slashes 110 each (about 150 a second tapped; Nightmare's Combo A 165), cleave 250, lance 60 for the horse and 250, leap and stab 300. Never kills, as Nightmare. Not in `tools/dps.py` yet.
+
 ## Next, in this order
-1. K's run of v0.84.0: size, head, lightning on the weapon, aura on the mantle, reins (now the game's own cloth with its shapes on the horse's neck).
-2. Read, before building: Dante's and Nero's DT (4); the boss's own numbers and ways: `app.Em5500Parameter` (MoveParam, RushParam, RushSpeedParam, AfterImageParam, QSSpeedRate ..), `IsHitStopNormalOnly`, his state machines and the sheets of the four attacks (`sheet.py`, `trk.py`): hits, effects, sounds, camera, hit stop.
-3. **The playable version:** V away, the stick, the camera (`ride_camera.lua`), jump, the four attacks with hits credited to V (as in `ride.lua`). Walls and ground: nothing yet, he goes through everything.
-4. Timing, hit stop, effects, sounds of the four, with K, until they feel right. Then beginning and end, white hair, voice, DT, a line in *Features*, the shop, the rest of the moves, Quicksilver.
+1. K's run of v0.85.0. In the log: each attack, each hit (with frame), how slow the hit stop made him.
+2. Dante's and Nero's DT (4), read out of the game before it is built.
+3. Timing, hit stop, effects, sounds of the four, with K, until they feel right: the boss's tracks have them all by frame (`trk.py` on `em5501_rideattack`, `em5500_attack`; his effects are containers 0, 3 and 4, his sounds `SND_MOT_EM5500/EM5501_*`).
+4. Then beginning and end, price, white hair, voice, DT, a line in *Features*, the shop, the rest of the moves, Quicksilver.

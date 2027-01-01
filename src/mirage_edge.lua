@@ -428,6 +428,7 @@ local function colliders(v)                              -- the group's index, o
     if not group.ready and there(1, 408) and there(2, 65) then group.ready = true end
     return group.ready and group.index or nil
 end
+shared.colliders = colliders                             -- for Knightfall, whose file comes after these two
 local function strike(v, ids, nero)
     local index = colliders(v); if not index then error("the colliders are not ready") end
     local hc = v:call("get_cachedHitController"); local own = hc:get_field("ColliderAssetIndex")

@@ -1,0 +1,133 @@
+"""Stand-in for Knightfall (src/knightfall.lua): files that load late, V away and back, the stick, leap and attacks with their hits, walls, pause, death.   usage: python3 tools/test_knightfall.py src/knightfall.lua"""
+import sys, math, random
+from lupa.lua54 import LuaRuntime
+L = LuaRuntime(unpack_returned_tuples=True); src = open(sys.argv[1], encoding='utf8').read()
+L.execute(r'''
+SHORT={}; FRAMES=0; LOG, CB, LATE, MADE, GONE, HAVE, ALL = {}, {}, 0, 0, 0, true, {}; log={ info=function(s) LOG[#LOG+1]=s end }
+FULL='setActionFullName(System.String, System.UInt32, System.Single, System.Single, via.motion.InterpolationMode, via.motion.InterpolationCurve, System.Boolean, System.Boolean, System.Boolean, app.GameModel.ActionPriority)'; DT=0.52
+Vector3f={ new=function(x,y,z) return {x=x,y=y,z=z} end }; Quaternion={ new=function(w,x,y,z) return {w=w,x=x,y=y,z=z} end }
+-- frames, way, turn (degrees) of each motion, from the files
+-- turn: [3] degrees, by frame [4] to [5]; [6] the way goes aside
+H={ ["0/1"]={269,0}, ["1/1004"]={160,6,90,0,120}, ["1/1005"]={160,6,-90,0,120}, ["1/1014"]={95,9.6,90,5,60}, ["1/1016"]={95,9.6,-90,5,60}, ["1/1015"]={95,8.5,180,5,60}, ["1/1017"]={95,9,-180,5,60}, ["1/1000"]={169,8.8}, ["1/1001"]={169,8.8}, ["1/1002"]={169,8.8}, ["1/1003"]={86,3.9}, ["1/1006"]={83,3.1}, ["1/1010"]={144,27.82}, ["1/1011"]={144,27.82}, ["1/1012"]={144,27.82}, ["1/1013"]={95,9.7}, ["1/1018"]={87,8.5},
+  ["20/0"]={86,12.1}, ["20/22"]={63,20}, ["20/23"]={63,20}, ["20/24"]={63,20}, ["1/300"]={97,21.5}, ["20/20"]={98,17.2,59,40,98}, ["20/45"]={139,3.1}, ["20/90"]={105,-1}, ["20/94"]={63,-.2}, ["20/92"]={58,-.8}, ["20/50"]={133,22.4}, ["20/51"]={63,20}, ["20/57"]={187,15,-180,40,140} }
+K={ ["0/0"]={190}, ["20/1095"]={85}, ["20/20"]={98}, ["20/45"]={139}, ["20/90"]={105}, ["20/94"]={63}, ["20/92"]={133}, ["20/50"]={133}, ["20/51"]={62}, ["20/54"]={187}, ["20/40"]={70}, ["20/43"]={98}, ["20/41"]={77}, ["20/12"]={70}, ["20/14"]={120}, ["20/9"]={125} }
+W={ ["20/9999"]={30} }; for _, i in ipairs{0,1,2,6,12,13,14,15,20,21,40,41,42,43,50,51,54,80,81,82,92} do W["20/"..i]={99} end
+local function obj(t) t.add_ref=function(s) return s end; t.get_address=function(s) return tostring(s) end; t.call=function(s, m, ...) local f=s[m]; if not f then error("no such call: "..tostring(m), 2) end; return f(s, ...) end; t.set_field=function(s,k,x) s[k]=x end; return t end
+local function layer() return obj{ rate=1, f=0, wrap=0, log={}, changeMotion=function(s,b,i,at,blend) local k=b.."/"..i; assert(s.list[k], "no motion "..k); s.next={b,i,at,k}; s.log[#s.log+1]=k; if s.list~=W and blend>0 then if s.when and FRAMES-s.when<8 then SHORT[#SHORT+1]=(s.was or '?')..' > '..k..' after '..(FRAMES-s.when) end; s.when=FRAMES; s.was=k end end, set_Speed=function(s,x) s.rate=x end, set_WrapMode=function(s,x) s.wrap=x end, set_Frame=function(s,x) s.f=x; SYNC=(SYNC or 0)+1 end,
+    set_BlendRate=function(s,x) assert(x>=0 and x<=1); s.w=x end, set_BlendMode=function(s,x) s.m=x end, get_Frame=function(s) return s.f end, get_MotionBankID=function(s) return s.b end, get_MotionID=function(s) return s.i end } end
+local function transform(go) return obj{ p={x=0,y=0,z=0}, q={w=1,x=0,y=0,z=0}, set_Position=function(s,p) s.p=p end, get_Position=function(s) return s.p end, set_Rotation=function(s,q) s.q=q end, get_Rotation=function(s) return s.q end, set_LocalScale=function(s,x) s.k=x.x end, set_Parent=function(s,x) assert(x) s.up=x end, set_ParentJoint=function(s,n) s.at=n end,
+    set_LocalPosition=function() end, set_LocalRotation=function() end, set_SameJointsConstraint=function(s,x) s.same=x end, get_AxisZ=function() return {x=0,y=0,z=1} end, getJointByName=function(s,n) return obj{ get_Position=function() if n=="L_Rein_00_const" or n=="R_Rein_00_const" then return {x=5,y=4,z=9} end; if n=="L_WeaponHand" then return {x=5,y=3,z=7} end; return {x=s.p.x,y=s.p.y+(n=="Head" and 3 or .08),z=s.p.z} end, get_Rotation=function() return {w=1,x=0,y=0,z=0} end, set_LocalScale=function(_,x) s.small=x.x end, set_Position=function(_,p) s.J=s.J or {}; s.J[n]=p end, set_Rotation=function(_,q) s.Q=s.Q or {}; s.Q[n]=q end } end } end
+local function component(go, t)
+    if t=="via.render.Mesh" then return obj{ draw=true, set_DrawDefault=function(s,x) s.draw=x end, setMesh=function(s,h) assert(h.kind=="via.render.MeshResource"); s.ok=LATE<=0 end, set_Material=function(s,h) assert(h.kind=="via.render.MeshMaterialResource") end, get_MaterialNum=function(s) return s.ok and 2 or 0 end } end
+    if t=="via.motion.Motion" then return obj{ mode=0, slots={}, set_MotionBankAsset=function(s,h) assert(h.kind=="via.motion.MotionBankResource") end, setLayerCount=function(s,n) s.n=n end, getLayer=function(s,i) return s.slots[i] end, setLayer=function(s,i,x) assert(i<s.n); x.list=go.name=="UBW_Geryon" and H or go.name=="UBW_Knight_lance" and W or K; s.slots[i]=x end, set_RootMotion=function(s,m) s.mode=m end, ["hasMotion(System.UInt32, System.UInt32)"]=function() return LATE<=0 end } end
+    if t=="via.motion.Chain" then return obj{ timing=1, get_UpdateTiming=function(s) return s.timing end, set_UpdateTiming=function(s,x) s.timing=x end, restart=function(s) s.again=true end, set_ChainAsset=function(s,h) assert(h.kind=="via.motion.ChainResource") end } end
+    if t=="via.motion.JointConstraints" then return obj{ slots={}, setLayerCount=function() end, getLayer=function() end, setLayer=function() end } end
+    if t=="via.relib.effect.behavior.ReLibEPVStandardChild" then return obj{} end
+    if t=="via.effect.script.ObjectEffectManager" then FIRST=NOW.UBW_Knight_lance and 1 or 0; return obj{} end
+end
+local function object(name) local go; go=obj{ name=name, ok=true, c={}, get_Valid=function(s) return s.ok end, get_Transform=function(s) return s.t end, ["createComponent(System.Type)"]=function(s,t) local c=component(s,t); s.c[t]=c; return c end }; go.t=transform(go); return go end
+V=object("V"); V.t.p={x=10,y=2,z=20}; HAVE=true
+PAD={ on=0, far=0.0, s={x=0,y=0} }; STATE, TREE2, RATE, PAUSED, HP, FLOOR, WALLX, GROUND, NIGHT, FLAGS, REQ, LOCKED, EVENT, DREW, SAVED, NOACT = "BaseMove.Wait", "None", 1.0, false, 1000, 2, nil, true, 2, {}, {}, nil, 0, true, 0, 0
+local function bits(name) return { read_qword=function() return name=="systemStatus" and EVENT or FLAGS[name] or 0 end, write_qword=function(_,_,x) FLAGS[name]=x end } end
+local FIELDS={ buttonOnFlags=function() return PAD.on end, axisMagnitudeL=function() return PAD.far end, axisRaw_L=function() return PAD.s end }
+local pad={ get_field=function(_,k) return FIELDS[k:match("<(.-)>")]() end }
+SETS={}; for _, id in ipairs{407,413,125,139,483,132} do SETS[id]=obj{ id=id } end
+GROUPS=1; local rsc=obj{ getRequestSetGroupsCount=function() return GROUPS end, setRequestSetGroupsCount=function(_,n) GROUPS=n end, setRequestSetGroups=function(_,i,g) assert(i==3 and i==GROUPS-1, "group "..i); OURS=g end, ["getRequestSetUserData(System.UInt32, System.UInt32)"]=function(_,g,id) assert(g==3); return READY~=false and SETS[id] or nil end }
+local hc=obj{ ColliderAssetIndex=0, requestCollider=function(s,id) assert(s.ColliderAssetIndex==3, "wrong group"); REQ[#REQ+1]=id end, get_hitPoint=function() return HP end }; hc.get_field=function(s,k) return s[k] end; hc.get_address=function() return "HC" end; VHC=hc
+ME=obj{ get_GameObject=function() return V end, get_padInput=function() return pad end, get_position=function() return V.t.p end, get_rotation=function() return V.t.q end, set_rotation=function(_,q) V.t.q=q end, set_drawSelf=function(_,x) DREW=x end, get_cachedHitController=function() return hc end, get_cachedRequestSetCollider=function() return rsc end,
+    set_position=function(_,p) V.t.p={ x=(WALLX and p.x>WALLX) and WALLX or p.x, y=p.y, z=p.z } end, get_cachedWorkRate=function() return obj{ get_Rate=function() return RATE end } end, get_nightmare=function() return obj{ get_cachedServantController=function() return { get_field=function() return NIGHT end } end } end, isGround=function() return GROUND end, get_deltaSec=function() return DT/60 end }
+ME[FULL]=function(_,name,tree) if tree==2 then TREE2=name else STATE=name; WENT=(WENT or "").." "..name end end
+ME.get_field=function(_,k) k=k:match("<(.-)>"); if k=="cachedMotionFSM2" then return { call=function(_,_,t) return t==2 and TREE2 or STATE end } end; return bits(k) end
+getV=function() return HAVE and ME or nil end; NOW={}; save=function() SAVED=SAVED+1 end; state={}
+shared={ night=0x8000, aboard=function() return shared.riding end, hits=function(ax,ay,az,cx,cy,cz) return WALLX~=nil and math.max(ax,cx)>WALLX+0.3 end, colliders=function() if GROUPS<3 then GROUPS=3; return nil end; return 1 end, lockTarget=function() if LOCKED then return {}, LOCKED end end }
+sdk={ typeof=function(t) return t end, create_managed_string=function(s) return s end, create_resource=function(k,p) if p:find("Knightfall") and NOFILE then return nil end; return { add_ref=function(s) return s end, create_holder=function(_,h) assert(h==k.."Holder"); return obj{ kind=k } end } end,
+    create_instance=function(n) if n=="via.motion.TreeLayer" then return layer() end; if n=="via.physics.RequestSetCollider.RequestSetGroup" then return obj{ set_Resource=function() end } end; if n=="via.Prefab" then return obj{ [".ctor"]=function() end, set_Path=function(s,p) s.path=p end, set_Standby=function() end } end; assert(n=="via.motion.JointConstraintsLayer"); return obj{ set_JointConstraintsAsset=function() end } end,
+    PreHookResult={ SKIP_ORIGINAL="skip" }, hook=function(m,f) HOOK=HOOK or {}; HOOK[m]=f end, to_int64=function(x) return x end, to_managed_object=function(x) return x end, get_primary_camera=function() return obj{ get_GameObject=function() return obj{ get_Transform=function() return obj{ get_AxisZ=function() return {x=0,y=0,z=-1} end } end } end } end, get_managed_singleton=function() return obj{ get_isPause=function() return PAUSED end } end,
+    find_type_definition=function(n) return { get_method=function(_,m) if n~="via.GameObject" then return m end; return { call=function(_,_,x) if m=="create(System.String)" then MADE=MADE+1; LATE=LATE-1; local g=object(x); NOW[x]=g; return g end; assert(m=="destroy(via.GameObject)"); x.ok=false; GONE=GONE+1 end } end } end }
+re={ on_pre_application_entry=function(n,f) assert(n=="UpdateBehavior"); CB.update=f end, on_application_entry=function(n,f) CB[n=="UpdateMotion" and "motion" or "late"]=f end, on_script_reset=function(f) CB.reset=f end }
+imgui={ tree_node=function() return true end, tree_pop=function() end, same_line=function() end, text=function(s) SAID=s end, button=function(s) SEEN[s]=true; if PRESS==s then PRESS=nil; return true end; return false end, slider_float=function(_,x) return false,x end, checkbox=function(_,x) return false,x end, combo=function(_,x) if PICK then x=PICK; PICK=nil; return true,x end; return false,x end }
+local function run(l, dt) if l.next then l.b,l.i,l.f,l.key=l.next[1],l.next[2],l.next[3],l.next[4]; l.next=nil; return 0 end; if not l.key then return 0 end; local n=l.list[l.key][1]; local a=l.f; l.f=l.f+dt*l.rate; local d=l.f-a; if l.f>=n then if l.wrap==2 then l.f=l.f-n else d=n-a; l.f=n end end; return d/n end
+function frame(dt)                                       -- the game after our script: the motions go on, the way goes onto the horse
+    DT=dt or DT; FLAGS={}; FRAMES=FRAMES+1; CB.update(); if shared.riding and not PAUSED then assert((FLAGS.playerStatusTmp or 0)&0x1000200000==0x1000200000 and (FLAGS.tempStatus or 0)&0x20~=0, "flags missing"); NOACT=NOACT+1 end
+    for _, n in ipairs{ "UBW_Geryon", "UBW_Knight", "UBW_Knight_lance" } do local g=NOW[n]; local m=g and g.ok and g.c["via.motion.Motion"]; if m then for i=0,1 do local l=m.slots[i]; if l then local f0=l.f; local r=run(l,DT)
+        if i==0 and m.mode==2 and l.key then local w=H[l.key]; local a=2*math.atan(g.t.q.y,g.t.q.w); local d=w[2]*r*g.t.k; g.t.p={x=g.t.p.x+d*math.sin(a),y=g.t.p.y+.01,z=g.t.p.z+d*math.cos(a)}
+            if w[3] and r>0 then local function t(f) return math.max(0,math.min(1,(f-w[4])/(w[5]-w[4]))) end; a=a+math.rad(w[3])*(t(l.f)-t(f0)); g.t.q={w=math.cos(a/2),x=0,y=math.sin(a/2),z=0} end end end end end end
+    CB.motion(); CB.late()
+end
+function press(s) PRESS=s; SEEN={}; MENU(); assert(not PRESS, "no button "..s) end''')
+L.execute('MENU=(function()\n' + src + '\nend)()'); G = L.globals(); G.SEEN = L.table(); ev = L.eval
+def expect(what, got, want=True): print('ok  ' if got == want else 'FAIL', what, '' if got == want else (got, want)); assert got == want, (what, got, want)
+def log(s): return [x for x in ev('LOG').values() if s in x]
+def clean(): expect('no errors', [x for x in ev('LOG').values() if 'rror' in x or 'no such' in x or 'no motion' in x][:3], [])
+def run(n, dt=0.52): [G.frame(dt) for _ in range(n)]
+def stick(deg=None, far=1.0): G.PAD.far = far if deg is not None else 0.0; a = math.radians(deg or 0); G.PAD.s = L.table(x=-math.sin(a) * far, y=math.cos(a) * far)      # deg: a way in the world, 0 = +Z, 90 = +X (the camera looks along +Z; its right is -X)
+def button(bit, n=3, hold=0): G.PAD.on = hold | bit; run(n); G.PAD.on = hold
+def yaw(): q = ev('V.t.q'); return math.degrees(2 * math.atan2(q.y, q.w)) % 360
+def near(a, b, by): return abs((a - b + 180) % 360 - 180) < by
+def seq(who='UBW_Geryon', k=0): return list(ev('NOW.%s.c["via.motion.Motion"].slots[%d].log' % (who, k)).values())
+def place(): p = ev('V.t.p'); return p.x, p.z
+def until(what, f, most=4000):
+    for i in range(most):
+        if f(): return i
+        G.frame(.52)
+    raise AssertionError('never: ' + what)
+def since(f, who='UBW_Geryon'): n = len(seq(who)); f(); return seq(who)[n:]
+CANE, LOCK, BOOK, JUMP, NIGHT = 0x1000, 0x10, 0x2000, 4, 0x8000
+G.LATE = 5; run(5); button(NIGHT); run(300); expect("Nightmare's button alone is Nightmare's", ev('MADE'), 0); G.NIGHT = 1; button(NIGHT, hold=BOOK); run(300); expect('not while he is out', ev('MADE'), 0); G.NIGHT = 2
+G.TREE2 = 'DTRecovery.Loop'; button(NIGHT, hold=BOOK); run(20); expect('V stays until all of it is there', (ev('STATE'), ev('DREW'), ev('MADE')), ('BaseMove.Wait', True, 0)); run(500); G.PAD.on = 0; run(3)
+expect('he rides: V unseen, in the empty state, the book closed, the other modules quiet', (ev('STATE'), ev('DREW'), ev('TREE2'), ev('shared.riding'), ev('shared.ridden.k.free'), ev('shared.ridden.k.name')), ('Event.IdleMode', False, 'None', True, 1.7, 'Knightfall'))
+expect('horse, knight and his five parts to be seen', all(ev('NOW.%s.c["via.render.Mesh"].draw' % n) for n in ('UBW_Geryon', 'UBW_Knight', 'UBW_Knight_mantle', 'UBW_Knight_lance', 'UBW_Knight_reins', 'UBW_Knight_face', 'UBW_Knight_hair')))
+expect("the helmet shrunk, V's head where it was", (ev('NOW.UBW_Knight.t.small') < .01, round(ev('NOW.UBW_Knight_face.t.p.y + 1.7467 + .045 - NOW.UBW_Knight.t.p.y'), 3)), (True, 3.0)); J = ev('NOW.UBW_Knight_reins.t.J')
+expect('the reins at the bit, hung as the game hangs them: horse, knight, reins', (sorted(J.keys()), ev('NOW.UBW_Knight_reins.t.up == NOW.UBW_Knight.t and NOW.UBW_Knight.t.up == NOW.UBW_Geryon.t'), ev('NOW.UBW_Knight_reins.c["via.motion.Chain"].timing'), ev('NOW.UBW_Knight_reins.c["via.motion.Chain"].again')), (['L_Rein_00_const', 'R_Rein_00_const'], True, 4, True))
+mark = lambda n: ev('NOW.UBW_Knight_%s.c["via.relib.effect.behavior.ReLibEPVStandardChild"].RelationChildId' % n); expect('weapon and mantle marked for their effects, before the fire is lit', (mark('lance'), mark('mantle'), ev('FIRST') > 0), (0, 1, True))
+expect("V's unseen hands on weapon and horse", sorted(ev('V.t.J').keys()), ['L_WeaponHand', 'R_WeaponHand']); expect("the hits are V's fourth group, with our numbers", (ev('GROUPS'), ev('SETS[407].DamageValue'), ev('SETS[125].HitStopTime')), (4, 110.0, 8.0)); clean()
+# the stick
+x0 = place(); expect('half the stick: walk', since(lambda: (stick(0, .6), run(700), stick(), run(700))), ['1/1003', '1/1000', '1/1006', '0/1']); expect('straight on', near(yaw(), 0, 3) and place()[1] > x0[1] + 3)
+expect('a quick push goes straight into the canter, and after a second he gallops', since(lambda: (stick(0, .4), run(3), stick(0, 1), run(700))), ['1/1013', '20/22'])
+v = place(); run(100); w = place(); expect('at a gallop more than 10 m/s', 10 < math.dist(v, w) / (52 / 60) < 14)
+expect('letting go passes through the walk: no change but the stop', since(lambda: (stick(0, .5), run(3), stick(), run(700))), ['1/1018', '0/1'])
+for deg, m in ((90, '1/1014'), (180, '1/1014'), (0, '1/1015'), (-60, '1/1016'), (-100, '1/1013')):
+    a = yaw(); got = since(lambda: (stick(deg, 1), run(260)))[0]; rel = (deg - a + 180) % 360 - 180; expect('from %.0f to %d out of the stand: %s' % (a, deg, got), (got in (m, '1/1017') if m == '1/1015' else got == m, near(yaw(), deg, 4)), (True, True)); stick(); run(900); expect('  and stands', seq()[-1], '0/1')
+stick(0, 1); run(700); t0 = ev('FRAMES'); stick(180, 1); until('turned', lambda: near(yaw(), 180, 10)); t = (ev('FRAMES') - t0) * .52 / 60; print('    about turn at a gallop in %.1f s' % t); expect('he turns round at a gallop, in under 3 s', t < 3.0); clean()
+expect('half the stick at a gallop: the canter first, then the walk', since(lambda: (stick(180, .5), run(300))), ['1/1010', '1/1000']); stick(); run(900)
+# the leap
+expect('leap out of the stand, and to a halt', since(lambda: (button(JUMP), run(900))), ['1/300', '1/1018', '0/1']); stick(180, 1); run(500)
+expect('out of the gallop, and on in the canter', since(lambda: (button(JUMP), run(180)))[:2], ['1/300', '1/1010']); run(300)
+# blows
+def strikes(f): G.REQ = L.table(); f(); r = list(ev('REQ').values()); return [x for i, x in enumerate(r) if not i or r[i - 1] != x]
+k = len(seq('UBW_Knight')); expect('V Attack at a gallop: a slash, he runs on', (strikes(lambda: expect('  horse', since(lambda: (button(CANE), run(300))), [])), seq('UBW_Knight')[k:]), ([407], ['20/1095', '0/0'])); expect("the weapon with the boss's own sword", seq('UBW_Knight_lance')[-2:], ['20/43', '20/9999'])
+def taps(n, every): [(button(CANE), run(every)) for _ in range(n)]; run(300)
+expect('tapped: front, back, front, back', strikes(lambda: taps(8, 42))[:4], [407, 413, 407, 413]); stick(); run(900)
+k = len(seq('UBW_Knight')); t0 = ev('FRAMES'); G.REQ = L.table(); button(CANE); until('hit', lambda: len(ev('REQ')) > 0); t = (ev('FRAMES') - t0) * .52; print('    first slash hits after %.0f ticks' % t); expect('a slash hits within half a second', t < 30); run(300)
+G.LOCKED = L.table(x=place()[0], y=2, z=place()[1] - 30); G.PAD.on = LOCK; stick(0, 1); expect('lock-on, away from the target: the cleave', strikes(lambda: (button(CANE, hold=LOCK), stick(), run(400))), [125]); G.PAD.on = 0; stick(); run(900)
+def toTarget(): p, q = place(), ev('LOCKED'); return math.degrees(math.atan2(q.x - p[0], q.z - p[1]))
+def charge(): G.PAD.on = LOCK; stick(toTarget(), 1); button(CANE, 200, hold=LOCK); G.PAD.on = LOCK; stick(); run(900)
+p = place(); G.LOCKED = L.table(x=p[0] + 8, y=2, z=p[1] - 22); stick(toTarget(), 1); run(40); stick(); run(600)
+got = strikes(lambda: expect('lock-on, towards it: the charge', since(charge)[:3], ['20/50', '20/51', '20/57'])); expect('the horse hits, then the lance', got, [483, 132]); expect('and he has turned about', near(yaw(), toTarget(), 40) or near(yaw(), toTarget() + 180, 40)); G.LOCKED = None
+stick(0, 1); run(900); k = len(seq('UBW_Knight')); got = since(lambda: (setattr(G.PAD, 'on', LOCK), button(CANE, 200, hold=LOCK), stick(), run(700)))[:2]; expect('out of the gallop the horse runs on, only the lance comes down', (got, seq('UBW_Knight')[k:][:3]), (['20/51', '20/57'], ['20/50', '20/51', '20/54'])); G.PAD.on = 0; run(600)
+stick(0, 1); run(600); G.REQ = L.table(); k = len(seq('UBW_Knight')); got = since(lambda: (button(JUMP), run(25), button(CANE), run(260)))[:3]; expect('V Attack in the leap: leap and stab', (got, seq('UBW_Knight')[k:][:2], list(ev('REQ').values())[0]), (['1/300', '20/20', '1/1010'], ['20/20', '0/0'], 139)); clean()
+# walls, pause, slow motion
+stick(90, 1); run(200); G.WALLX = place()[0] + 15; run(900); expect('a wall stops him, nose and all', G.WALLX - 2.2 < place()[0] <= G.WALLX); G.WALLX = None; stick(); run(700)
+stick(0, 1); run(300); G.PAUSED = True; run(2); a = (place(), ev('NOW.UBW_Geryon.c["via.motion.Motion"].slots[0].f')); button(CANE); button(JUMP); stick(); run(200); b = (place(), ev('NOW.UBW_Geryon.c["via.motion.Motion"].slots[0].f')); expect('the pause menu: nothing moves', a == b); n = len(seq()); G.PAUSED = False; run(3); expect('and its buttons do nothing after it', len(seq()) - n <= 1); run(600)
+stick(0, 1); run(700); a = place(); run(50); x = math.dist(a, place()); G.RATE = .2; run(2); a = place(); run(50); expect('in a hit stop he nearly stands', math.dist(a, place()) < x * .25); G.RATE = 1.0
+# hurt, and hits on others
+class_ = lambda s: L.execute(s); class_('DI={ set_field=function(s,k,x) s[k]=x end, get_field=function(s,k) return s[k] end, call=function(s) return { get_address=function() return "HC" end } end, Damage=100, DamageReaction=5 }; FOE={ call=function() return DYING end, get_field=function() return nil end }')
+L.execute('HOOK.damageProc({nil,"HC",DI})'); expect('V is hurt but not thrown off', (ev('DI.Damage'), ev('DI.DamageReaction'), ev('HOOK.setDamageReaction({nil,ME:get_address()})')), (100, 0.0, 'skip'))
+L.execute('DI.DamageReaction=5; DYING=false; HOOK.damageProc({nil,FOE,DI})'); a = (ev('DI.Damage'), ev('DI.DamageReaction')); L.execute('DYING=true; HOOK.damageProc({nil,FOE,DI})'); expect('his blows never kill', (a, ev('DI.Damage')), ((100, 5), 0.0)); clean()
+# the end
+gone = lambda: (ev('MADE'), ev('DREW'), bool(ev('shared.riding')), ev('shared.ridden')); y = ev('V.t.p.y'); button(NIGHT); run(5); expect('the same button: V falls out of the saddle', (ev('STATE'), round(ev('V.t.p.y') - y, 3), gone()), ('BaseMove.Fall', 1.8, (ev('GONE'), True, False, None)))
+def again(): G.STATE = 'BaseMove.Wait'; button(NIGHT, hold=BOOK); G.PAD.on = 0; until('he rides', lambda: ev('shared.riding')); run(20)
+t0 = ev('FRAMES'); again(); print('    the second time he is there after %.1f s' % ((ev('FRAMES') - t0) * .52 / 60)); expect('called again, the group is not put in twice', ev('GROUPS'), 4); G.EVENT = 0x10; run(3); expect('a scene of the game: V out of the empty state', (ev('STATE'), gone()), ('BaseMove.Fall', (ev('GONE'), True, False, None))); G.EVENT = 0
+again(); G.STATE = 'Damage.CatchBase.Catch'; run(3); expect('caught: the game keeps him', (ev('STATE'), gone()), ('Damage.CatchBase.Catch', (ev('GONE'), True, False, None)))
+again(); G.HP = 0; expect('dead: the blow goes through', ev('HOOK.setDamageReaction({nil,ME:get_address()})'), None); run(10); expect('  and he is not left behind', (ev('STATE') != 'Event.IdleMode', gone()), (True, (ev('GONE'), True, False, None))); G.HP = 1000
+again(); L.execute('NOW.UBW_Geryon.ok=false; GONE=GONE+1'); run(2); expect('the horse is taken away: V is back', (ev('DREW'), bool(ev('shared.riding'))), (True, False))
+again(); G.HAVE = False; run(2); expect('no V: all gone', (bool(ev('shared.riding')), ev('MADE') - ev('GONE')), (False, 0)); G.HAVE = True; again(); G.CB.reset(); expect('a reset of the scripts gives V back', gone(), (ev('GONE'), True, False, None)); clean()
+# at random, for minutes
+again(); random.seed(5); slow = 0
+for i in range(2500):
+    stick(random.choice([None, 0, 45, 90, 135, 180, 225, 270, 315]), random.choice([.4, .7, 1, 1, 1])); G.LOCKED = L.table(x=place()[0] + random.uniform(-25, 25), y=2, z=place()[1] + random.uniform(-25, 25)) if random.random() < .5 else None; G.RATE = random.choice([1, 1, 1, 1, .2]); h = random.choice([0, LOCK]); G.PAD.on = h
+    if random.random() < .7: button(random.choice([CANE, CANE, JUMP]), random.randint(1, 60), hold=h)
+    a = place(); run(random.randint(1, 90), random.choice([.52, .5, 1.0])); assert not log('rror'), log('rror'); assert ev('shared.riding'), log('over')[-1]
+from collections import Counter
+C = Counter(x.rsplit(' after', 1)[0] for x in ev('SHORT').values()); print('    motions that were only there for a moment:', sum(C.values()), C.most_common(12))
+stick(); G.RATE = 1; G.PAD.on = 0; G.LOCKED = None; run(3000); expect('pressed at random for minutes: he comes to a stand, the knight sits', (seq()[-1], seq('UBW_Knight')[-1]), ('0/1', '0/0')); button(NIGHT); run(3); expect('and V is back', gone(), (ev('GONE'), True, False, None)); clean()

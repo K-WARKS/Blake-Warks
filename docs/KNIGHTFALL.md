@@ -9,8 +9,8 @@ V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on 
 1. **Why it looks bad, measured:** the horse's rearing (`90`) runs at up to **3.0 times** the boss's pace in the launcher and 2.7 in the crash, his slashes and pierce change their pace in steps (0.35 to 1.7), and the blends are **4 to 12 frames**. `PLAYBOOK.md` had it all: a big body keeps its wind-up (the Proto Angelo at 1.3), blends of 14 to 20, pauses, and two held poses are joined *inside the file*. In the launcher he is also pushed about a metre along the ground while he gathers (`STOPS`, `CREEP`), hooves standing. It was judged from stills, which show none of this.
 2. **The wheel at a gallop has never been seen:** no `roundL`/`roundR` in the log. A real stick passes through its centre; one frame of that and `decide` (`if not ride.way then want = nil end`) brakes him: stop `1/1018`, then the canter's start about turn `1/1015`. Seen in the stand-in with one frame at the centre. Its stick must do that in every test from now on.
 3. **The flickering, likely, not proven:** since v0.88.0 a loop's way is ours (one speed), set *before* the motions run, and the engine still adds its own step after it; and every 28 frames the gallop is set back with `set_Frame`, which for the engine may be a step of some 5 m backwards, drawn for one frame. v0.87.0 took the way from the engine and didn't flicker. Check: root motion 0 while he loops, or log where he is before `BeginRendering`.
-4. **The sliding on the spot** (first ride, 16 s, before any blow): no cause yet.
-5. **The fire:** fixed wrongly twice, so no third guess. The log: 0 players in `CreatedEffectDataList`, 4 hanging on him set to speed 0, and it all burns on: perhaps `set_PlaySpeed` doesn't stop them at all. First write down every `EffectPlayer` near him (name, parent, folder, speed before and after, `get_Paused`). The game's own way is the scene folder that `PauseManager.setMissionEffectUpdate` switches off (`0x1403654e0`): in the prefab he can be made in the right folder.
+4. **The sliding on the spot** (first ride, 16 s, before any blow): not proven. *Likely:* `Event.IdleMode` is a state without a single action (`v_fsm.txt`), so V's **last motion goes on** and carries him; called out of a walk or run he walks on, and the horse goes where V is (`at`). On the second ride he had just been standing. To log: V's motion and his own way in each frame. *Also:* the horse's idle sways by 15 cm in its root (7 at our size) while the hooves stand, so the stand needs its root motion, too.
+5. **The fire:** fixed wrongly twice, so no third guess. The log: 0 players in `CreatedEffectDataList`, 4 hanging on him set to speed 0, and it all burns on: perhaps `set_PlaySpeed` doesn't stop them at all (it only writes a number, `0x128`; "paused" is a flag of its own, `0x10c` bit 10). First write down every `EffectPlayer` in the scene (name, parent, folder, speed before and after, `get_Paused`), the demons' and V's beside ours: those do stop. The game's own way is the scene folder that `PauseManager.setMissionEffectUpdate` switches off (`0x1403654e0`): in the prefab he can be made in the right folder.
 6. **The crash:** 11 of 12 hit in the log, the launcher 19 of 21. Where the enemy is when the pierce comes down after launcher and back slash hasn't been looked at.
 
 *Tools:* the kit's README from "Added 2027-01-01 (Knightfall, playable" on; `outger.tar`, `outgerv*.tar` and `ger_tools.tar` are in the kit, **`out56.tar` (the men for the pictures) lies one folder above it**. Tests, build of the script, push: `w_scripts/tests.sh`, `mk.py`, `push.sh`.
@@ -20,6 +20,33 @@ V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on 
 2. **The prefab** (below): pause, fire and reins by the game itself.
 3. **The look, in a motlist of our own:** launcher, back slash on the raised horse, crash, wheel and gallop as finished motions, horse and knight to the same frames: the boss's pace where it can be had, blends and pauses inside the file, hooves planted, one way without steps. By `PLAYBOOK.md`, checked with numbers (`shape.py`, `ger_slip.py`, `ger_feet.py`) *and* pictures; one move first, then K looks.
 4. The skewer (below). Then: the small stomp at the leap's landing, the boss's effects and sounds at his present size (`trk.py` on `em5501_rideattack`, `em5500_attack`; containers 0, 3 and 4, `SND_MOT_EM5500/EM5501_*`), Dante's and Nero's DT numbers read out of the game, price and drain like Nightmare's, beginning and end, white hair, voice, `tools/dps.py`, a line in *Features*, the shop, Quicksilver. CHECK lines out at the very end.
+
+## The boss's own attacks, and which of ours are his (2027-01-01, read out of his files)
+K (2027-01-01): **every attack of ours must have all that the boss's version has, and work as it does; otherwise he can't tell whether he is testing a conversion or an invention.** So: `ger_sheet.py` (all hits, sounds, effects, speeds, shells of a motion) is the list to tick off, what is left out is written down with its reason, and each test list for K says for every move **boss's** or **ours**.
+
+*Where it stands:* his thinking (`ai/enemy/em5500/*.bhvt`, kit `outgerai.tar`) orders an attack of the knight **together with** an action of the horse (`Em5500AngeloSetActionWithGeryon`: `ActionNo` 2000 + n = state `Attack<n>`, `GeryonOrder`). Kit `ger_orders.py` prints all pairs; what isn't in it the boss never does.
+
+| The boss | Knight | Horse |
+|---|---|---|
+| Thrust up, on the spot | `130` > `131` > `132` (Attack12) | stands, or steps round on the spot (Stay, Turn0) |
+| Thrust up, riding past | the same, held in `131` (Attack32, 33, 40) | canters to 2.5 m (full size) beside the target and brakes; **the braking sets him off** (`TempGeryonStatus.Em5501AttackStart`) |
+| Pierce | `101` > `108` (Attack11) | steps round on the spot |
+| Cleave, on the spot | `12` > `14`, near `41` (Attack16, 18 to 20) | stands, turns by 90 or 180, sidestep |
+| Cleave, riding past | `12` > `13` > `14` (Attack38, 39, 41) | as the thrust riding past |
+| Stamp (`ElectricBlastFloor`) | `90` `93` `94` `91` `92` (Attack27) | the same numbers; a shell `Em5500_ElectricBlastFloor`, no blow of the lance |
+| Lance charge | `50` `51` `54` (Attack04) | `50` `1051` `57` |
+| Leap and stab | `50` `51` `20` (Attack05) | `50` `1051` `20` `57`; two hits, lance and **ground** (59) |
+
+`101`, `108`, `130` to `132` are **blend trees** (kit `mtree.py`): three motions each, for a target ahead, 45 and 90 degrees to the right, mixed by one number. So his thrust up always goes *to* the target.
+
+*Ours (v0.88.0) against that:*
+- **Launcher: not the boss's.** The knight's `9` is an early one-piece version of the thrust up (its state Attack01 is never ordered), only for a target dead ahead; the horse's `90` is the rearing of *another* attack, the stamp, at up to three times its pace. They never go together in the game. And no blow of the boss throws straight up (`DamageTypeBlown` 4, away; the front slash only staggers): the launching is ours in any case.
+- **Crash: ours.** The end of the pierce (`21`) on the landing of the stamp (`94`), without the stamp's shell.
+- **Front slash:** his motion (`1095`, he draws a *sword* for it: `GeryonWeaponType`), but never ordered. **Back slash:** the near ending of his cleave, without its wind-up `12`.
+- **Dive:** his leap and stab from the middle on; the hit on the ground, effects and the skid after it (`57`) missing. **Charge:** his; its end is ours (the thrust while he gallops on).
+- **All:** no sound, no effect of a blow; hit stop 5 to 9 (his: 20 for the thrusts and the front slash, 25 for the leap, none for the cleaves).
+
+**The steering is there as well:** start, loop and stop of walk and canter (move `0` to `2`, `50` to `52`) and the charge's loop (attack `1051`) are blend trees of straight, right and left, *one* layer, one number (`UV_WalkBlendRate`, `UV_CanterBlendRate`, `UV_RushBlendRate` in `em5500_geryon_action.uvar`; which number moves which tree is taken from the names, not tried; his limits are in `Em5500Parameter.MoveParam`: `CanterMaxBlendRotateDeg` 3, `RushMaxBlendRotateDeg` 0.7, `MassSpring` 24). The gallery's scene has both `.uvar` on its `Motion`s, our `make` hasn't: with the prefab they come along, and `bend`, our second layer, can go.
 
 ## Settled with K
 1. **Call:** book button held + Nightmare's button ("exactly my thoughts").

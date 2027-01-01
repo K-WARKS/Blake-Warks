@@ -5,6 +5,8 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 ## 1. Before anything is built
 - List *all* motions of the character and its relatives, not a few (`motls.py`; same joints = its motions fit). "It has none" was wrong twice.
 - Read its state machine (`bhvt.py`) and the motion's whole sheet (`sheet.py`, `trk.py`): windows, hits, effects, sounds, camera, jump data, inertia. A name is not a look. Write down what isn't taken over, and why.
+- **A boss's attack: read his thinking, too** (`ai/enemy/...bhvt`, kit `aitree.py`, `ger_orders.py`): which states he is really sent into, and what his partner or mount does meanwhile. A motion in his list may be a leftover nobody plays, and entries that `motls.py` shows as None are blend trees (`mtree.py`), often the real attack. Knightfall's launcher was put together out of a leftover and another attack's rearing.
+- **All that the original has comes along** (K): hits, effects, sounds, shells, hit stop, aiming, what the mount does. Tick it off (`ger_sheet.py`, `sheet.py`); what is left out gets a reason. Tell K for every move whether it is the original's or ours.
 - How do the game's own characters do this kind of thing? Grep the docs, then measure. Don't ask K for a number that the game has.
 - The frames of a chain on paper: wind-up, windows, how long the enemy is in the air (S 58 frames, M 76). Then suggest it.
 - Look at it on the models (`ger_view.py`, `films.py`, `tools/model`), from three sides.

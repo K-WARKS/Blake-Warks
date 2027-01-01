@@ -9,7 +9,8 @@ import rszio
 from rszio import Ref
 from build_sword_colours import native, write
 SCENE, BOSS, OURS = 'Scene/Menu/Gallery/Viewer/ModelViewer/Enemy/em5500_viewer.scn', 'Prefab/Character/Enemy/em5500_geryon.pfb', 'Prefab/Character/Player/UBW_Knightfall'
-BANK = 'Animation/Enemy/em5500/UBW_Geryon.motbank'         # his and our own list (build_knightfall_motions.py)
+BANK = 'Animation/Enemy/em5500/UBW_Geryon.motbank'         # his and our own list (build_knightfall_motions.py); knight and weapon likewise
+MEN_BANKS = {'em5501_angelo_gabriello': 'Animation/Enemy/em5500/em5501/UBW_Geryon_knight.motbank', 'wpem5501_00': 'Animation/Enemy/em5500/em5501_Weapon/UBW_Geryon_weapon.motbank'}
 EPV, AUTO = 'VFX/EffectProvider/EPV_Enemy/', 'VFX/EffectProvider/EPV_UI/EPV_Menu/EPV_Gallary/Viewer/Enemy/epve_em5500_gallery_auto_00.pfb'
 SIZE, SEAT = 0.50, (0.0, 0.411, 0.0)                     # as in src/knightfall.lua
 OUT = ('via.physics.CharacterController', 'via.physics.RequestSetCollider', 'app.GalleryPositionErrorCorrector')
@@ -58,6 +59,7 @@ def prefab(d, boss, R):
             if c.name == 'via.motion.Motion': c.f['v14'] = [x for l in c.f['v14'] for x in [empty.copy()] if not x.f.update(v7=l.f['v7'])]
     horse[0].f['v0'] = 'UBW_Geryon\0'; has(horse, 'via.motion.Motion').f['v10'] = BANK + '\0'; has(horse, 'via.Transform').f.update(v0=vec(), v1=vec(0.0, 0.0, 0.0, 1.0), v2=vec(SIZE, SIZE, SIZE))
     has(knight, 'via.Transform').f.update(v0=vec(*SEAT), v1=vec(0.0, 0.0, 0.0, 1.0), v3='Stomach\0'); has(knight, 'via.motion.Motion').f['v5'] = struct.pack('<i', 0)      # always in the saddle, whatever height his motion has
+    for name, path in MEN_BANKS.items(): m = has(called(gos, name), 'via.motion.Motion').f; assert m['v10'].lower().endswith('.motbank\0'), m['v10']; m['v10'] = path + '\0'
     for g, name, t, path in ((horse, 'em5500_geryon', SPEAKS + ('app.WwiseCastRayDistanceTriggerMaterialController',), OURS + '_horse.pfb'), (knight, 'em5501_angelo_gabriello', SPEAKS, OURS + '_knight.pfb'), (arms, 'wpem5501_00', (), None)):
         g[2] = [c for c in g[2] if c.name != 'via.effect.script.ObjectEffectManager']; m = has(called(his, name), 'via.effect.script.ObjectEffectManager').copy(); g[2] += [has(called(his, name), x).copy() for x in t] + [m]
         if path: m.f['DataContainer'].f['v1'] = path + '\0'

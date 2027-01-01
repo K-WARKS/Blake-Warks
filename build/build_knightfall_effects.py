@@ -15,6 +15,10 @@ PETALS, SPAWN, PLACE = 'はなびらGPU', 20, 64          # Spawn: most, number 
 OUT, SPAN = 30.0, 2.0                                    # OUT as in src/knightfall.lua; the horse is half the boss's size, so at 2 an effect of his is as big as in his fight
 SLASHES = {0: (1095, (-0.65, 1.26, -0.05)), 1: (41, (-0.52, 1.14, -0.24))}      # element of his list: motion, his right shoulder at the blow (ger_trail.py)
 
+# The launcher's trail (his own, list 2, 3 to 5: for a target ahead, 45 and 90 degrees to his right): for each of our five thrusts the nearest of his three, turned onto the plane our blade goes through; 10 to 14 with the horse on his feet, 20 to 24 rearing, for the rider stays upright on him (kit aim.py: that plane and his shoulder, seen from the saddle)
+UPWARD = {10: (3, (-0.97, 0.25, -0.05), (-0.47, 1.31, 0.29)), 11: (4, (-0.89, 0.16, -0.42), (-0.53, 1.31, -0.05)), 12: (4, (-0.65, 0.09, -0.75), (-0.33, 1.37, -0.26)), 13: (4, (-0.44, 0.07, -0.89), (-0.26, 1.36, -0.34)), 14: (5, (-0.18, -0.02, -0.98), (-0.15, 1.35, -0.39)),
+          20: (3, (-0.97, 0.21, 0.10), (-0.47, 1.09, 0.44)), 21: (3, (-0.90, 0.37, -0.25), (-0.53, 1.33, 0.18)), 22: (4, (-0.65, 0.52, -0.56), (-0.34, 1.52, 0.07)), 23: (4, (-0.43, 0.59, -0.69), (-0.26, 1.54, -0.01)), 24: (5, (-0.17, 0.57, -0.80), (-0.16, 1.54, -0.07))}
+
 KIND = {'place': 7, 'sprite': 15, 'stone': 17, 'spark': 105, 'growth': 42, 'life': 44, 'shade': 58, 'near': 69}      # an attribute is its kind, its own number, its values; the numbers of a layer lie close together
 NEAR = 1.5, 3.5                                          # metres from the camera: from where on, and from where wholly
 
@@ -62,8 +66,10 @@ def start(d):
     e.spawn(A, 14, 14, 14); e.put(A, 'sprite', 1, (struct.unpack('<i', bytes.fromhex('ffffff80'))[0],), (struct.unpack('<i', bytes.fromhex('ffffffd0'))[0],)); e.put(A, 'sprite', 8, (0.5, 0.1), (0.65, 0.25)); e.put(A, 'life', 2, (0, 0, 11, 13), (2, 4, 18, 26))
     e.spawn(B, 12, 12, 12); e.put(B, 'life', 2, (0, 0, 10, 10), (2, 4, 16, 20)); return bytes(e.d)
 def turn(axis, deg): c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg)); i, j = ((1, 2), (2, 0), (0, 1))[axis]; m = np.eye(3); m[i, i] = m[j, j] = c; m[i, j], m[j, i] = -s, s; return m
-def tilted(f, at):                                       # angles are turned about z first, then x, then y (RotationOrder 2; the other five orders miss his blade by 25 to 84 degrees)
-    x, y, z, _ = struct.unpack('<4f', f['Rotation']); o = np.array(struct.unpack('<4f', f['Offset'])[:3]); assert f['RotationOrder'] == struct.pack('<i', 2); t = turn(2, -OUT); m = t @ turn(1, y) @ turn(0, x) @ turn(2, z); s = np.array(at)
+def onto(a, b):                                          # the shortest turn from one way to another (or to its opposite: a disc has two sides)
+    a, b = np.array(a) / np.linalg.norm(a), np.array(b) / np.linalg.norm(b); b = b if a @ b >= 0 else -b; v = np.cross(a, b); k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + k + k @ k / (1 + a @ b)
+def tilted(f, at, plane=None):                                       # angles are turned about z first, then x, then y (RotationOrder 2; the other five orders miss his blade by 25 to 84 degrees)
+    x, y, z, _ = struct.unpack('<4f', f['Rotation']); o = np.array(struct.unpack('<4f', f['Offset'])[:3]); assert f['RotationOrder'] == struct.pack('<i', 2); his = turn(1, y) @ turn(0, x) @ turn(2, z); t = turn(2, -OUT) if plane is None else onto(his[:, 1], plane); m = t @ his; s = np.array(at)
     a = [math.degrees(v) for v in (math.asin(-m[1, 2]), math.atan2(m[0, 2], m[2, 2]), math.atan2(m[1, 0], m[1, 1]))]; f['Rotation'] = struct.pack('<4f', *a, 0.0); f['Offset'] = struct.pack('<4f', *(s + t @ (o - s)), 0.0)
     assert np.allclose(turn(1, a[1]) @ turn(0, a[0]) @ turn(2, a[2]), m, atol=1e-6)
 def size(x): return struct.pack('<4f', x, x, x, 0.0)
@@ -83,7 +89,9 @@ def build(src, out, R):
     _, _, _, body = listed(HORSE + 'basic_prg_00.pfb')
     e['Elements'] = own300 + [put(body[3], warp, ID=N(30), JointName='Stomach\0', Scale=size(1.3)), put(man[0], begins, ID=N(32), Scale=size(6.0))]
     save('_gallop', gos, ver)
-    gos, ver, e, rush = listed(KNIGHT + 'attack_prg_00.pfb'); e['Elements'] = [put(x, {0: wave, 1: ends}[i]) if i < 2 else x for i, x in rush.items()]; save('_rush', gos, ver)
+    gos, ver, e, rush = listed(KNIGHT + 'attack_prg_00.pfb'); e['Elements'] = [put(x, {0: wave, 1: ends}[i]) if i < 2 else x for i, x in rush.items()]
+    for n, (i, plane, at) in UPWARD.items(): x = rush[i].copy(); x.f['ID'] = N(n); tilted(x.f, at, plane); e['Elements'].append(x)
+    save('_rush', gos, ver)
     gos, ver, e, blades = listed(KNIGHT + 'attack_mot_00.pfb'); [tilted(blades[i].f, at) for i, (_, at) in SLASHES.items()]; save('_blades', gos, ver)
 
 if __name__ == '__main__': build(sys.argv[1], sys.argv[2], json.load(open(sys.argv[3])))

@@ -11,7 +11,7 @@ OURS, SIZE, BLOW = 'Collision/CharacterCollider/Player/pl0200_UBW_Knightfall.rco
 SWORD, LANCE = [(0.8, 1.5), (2.2, 1.5), (3.6, 1.4)], [(1.0, 1.8), (2.79, 1.7), (4.22, 1.55), (5.45, 1.3), (6.45, 1.1)]      # full size: how far along the weapon, how thick
 RIDER, HORSE = 'R_WeaponHand', 'L_WeaponHand'; HOOVES = [(HORSE, 0.4, 1.9), (HORSE, 1.6, 1.7)]
 SETS = {407: ('R_WeaponHand', SWORD), 413: ('R_WeaponHand', [(1.0, 1.6), (2.6, 1.7), (4.2, 1.6)]), 132: ('R_WeaponHand', LANCE), 139: ('R_WeaponHand', [(1.0, 1.4), (2.79, 1.3), (4.22, 1.2), (5.19, 1.0), (2.8, 3.2)]),      # slash, back slash, thrust, the stab out of the leap (the last ball: the ground around it)
-        125: (None, [(RIDER, 2.8, 1.9), (RIDER, 4.4, 1.9), (RIDER, 6.0, 1.7), *HOOVES]), 118: (None, [(RIDER, 2.79, 1.5), (RIDER, 4.22, 1.4), (RIDER, 5.6, 3.2), *HOOVES]),      # the launcher and the crash: lance and horse (kit ger_reach.py: who is in reach)
+        125: ('R_WeaponHand', [(1.0, 1.5), (2.793, 1.3), (4.224, 0.95), (5.193, 0.85), (6.0, 0.8)]), 118: (None, [(RIDER, 2.79, 1.5), (RIDER, 4.22, 1.4), (RIDER, 5.6, 3.2), *HOOVES]),      # the launcher: his own four balls (48) and one at the point (kit aim.py: who is in reach); the crash: lance and horse
         483: ('L_WeaponHand', [(-0.4, 1.6), (0.8, 1.4)])}                                                                     # the horse in the charge
 KEEP = ('AttackID',)
 

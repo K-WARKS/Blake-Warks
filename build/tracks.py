@@ -9,8 +9,11 @@ def read(m, k):
     return dict(kind=kind, use=use, guid=d[h + 24:h + 40], T=cut(H[0], 96, nt), P=cut(H[1], 112, np), K=cut(H[2], 40, nk), names=d[b + H[8]:b + H[9]], texts=d[b + H[9]:b + H[10]], F=cut(td, 16, tn))
 def text(c, i): a = c['texts'][2 * i:]; return a[:next(k for k in range(0, len(a), 2) if a[k:k + 2] == b'\0\0')].decode('utf-16le')
 def name(c, t): o, = struct.unpack_from('<Q', t, 64); return c['names'][o:c['names'].index(b'\0', o)].decode()
-def retimed(c, when, ends=None):                         # every key at its new time; ends: (first, last) of the new times for what lasts from key to key
-    K, c = c['K'], dict(c, T=[bytearray(x) for x in c['T']], P=[bytearray(x) for x in c['P']]); new = []
+def texts(c, i, K):                                      # what the keys under a property say
+    cs, cm = struct.unpack_from('<QH', c['P'][i], 72); kind = c['P'][i][20]
+    return {x for j in range(cs, cs + cm) for x in texts(c, j, K)} if kind in CT else {text(c, struct.unpack_from('<Q', k, 16)[0]) for k in K[cs:cs + cm]} if kind in (12, 13) else set()
+def retimed(c, when, ends=None, out=()):                 # every key at its new time; ends: (first, last) of the new times for what lasts from key to key; out: tracks that say one of these are left out
+    his = when; K, c = c['K'], dict(c, T=[bytearray(x) for x in c['T']], P=[bytearray(x) for x in c['P']]); new = []
     def prop(i, lasts):
         p = c['P'][i]; kind = p[20]; cs, cm = struct.unpack_from('<QH', p, 72)
         if kind in CT:
@@ -23,7 +26,7 @@ def retimed(c, when, ends=None):                         # every key at its new 
         for t, k in keys: k = bytearray(k); struct.pack_into('<f', k, 0, t); new.append(k)
         return r if keys else None
     for t in c['T'][1:]:
-        pc, = struct.unpack_from('<i', t, 4); pi, = struct.unpack_from('<Q', t, 88); r = [x for x in (prop(i, 'Range' in name(c, t)) for i in range(pi, pi + pc)) if x]; struct.pack_into('<2f', t, 8, -1.0, max(z for _, z in r) if r else -1.0)
+        pc, = struct.unpack_from('<i', t, 4); pi, = struct.unpack_from('<Q', t, 88); when = (lambda f: None) if out and any(texts(c, i, K) & set(out) for i in range(pi, pi + pc)) else his; r = [x for x in (prop(i, 'Range' in name(c, t)) for i in range(pi, pi + pc)) if x]; struct.pack_into('<2f', t, 8, -1.0, max(z for _, z in r) if r else -1.0)
     c['K'] = new; return c
 def both(a, b):                                          # one clip out of two of a kind
     a = dict(a); P, K, N, X, T = len(a['P']), len(a['K']), len(a['names']), len(a['texts']) // 2, len(a['T']); assert a['kind'] == b['kind'] and a['use'] == b['use']; moved = lambda x, o, by, f='<Q': struct.pack_into(f, x, o, struct.unpack_from(f, x, o)[0] + by)
@@ -39,11 +42,11 @@ def both(a, b):                                          # one clip out of two o
                 assert kind != 14, 'a text of the other table'
     root = bytearray(a['T'][0]); struct.pack_into('<i', root, 0, struct.unpack_from('<i', root)[0] + len(Ts))
     a.update(T=[root] + a['T'][1:] + Ts, P=a['P'] + Ps, K=a['K'] + Ks, names=a['names'] + b['names'], texts=a['texts'] + b['texts'], F=a['F'] + b['F']); return a
-def joined(parts):
+def joined(parts, without=()):
     out = {}
     for m, when, ends in parts:
         for k in range(m.nclip):
-            c = retimed(read(m, k), when, ends)
+            c = retimed(read(m, k), when, ends, without)
             if c['K']: out[c['kind']] = both(out[c['kind']], c) if c['kind'] in out else c
     return out
 def put(buf, clips):

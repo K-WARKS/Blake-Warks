@@ -12,6 +12,9 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - Look at it on the models (`ger_view.py`, `films.py`, `tools/model`), from three sides.
 
 - **Stills lie about motion.** Before K gets it: how much faster than the original it runs (a big body: 1.3 at most), how long the blends are, whether standing feet slide (`ger_slip.py`, `ger_feet.py`). Knightfall v0.88.0 looked fine in a strip of pictures and "horrible" in the game: 3.0 times the pace, blends of 4 to 12.
+- **A body that steps is held by the foot that stands,** not by the middle of both (`planted(.., steps=True)`): else it sways by half of each step. And the root goes an even way (`steady`): camera and hits go with it, what the body does above it belongs to the hip.
+- **A heavy body rises with the blow, not before it** (K): crouch early and hold it, let the forehand leave the ground as the blade starts.
+- **An attack closes in on the one it is locked on to, as all of the players' do,** while the feet step anyway. A boss's motion may take a step back each time: play the combo five times on one spot and measure the distance.
 - **Put a move together before it is built, as it will play** (`build/score.py`, kit `kf_film.py`), and after that record what the script really plays (`kf_rec.py`, `kf_check.py`: sliding hooves, snaps, speed of the blade): films of the choices got K's answer in one round.
 - **Ride up to a target by the way there, not by metres straight ahead:** the way past it, and how far the braking carries; brake when they are equal.
 - **A stand-in presses like a hand:** the stick goes through its centre, buttons come early and late. Otherwise it proves what never happens.

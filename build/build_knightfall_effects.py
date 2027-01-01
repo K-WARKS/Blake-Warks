@@ -15,9 +15,10 @@ PETALS, SPAWN, PLACE = 'はなびらGPU', 20, 64          # Spawn: most, number 
 OUT, SPAN = 30.0, 2.0                                    # OUT as in src/knightfall.lua; the horse is half the boss's size, so at 2 an effect of his is as big as in his fight
 SLASHES = {0: (1095, (-0.65, 1.26, -0.05)), 1: (41, (-0.52, 1.14, -0.24))}      # element of his list: motion, his right shoulder at the blow (ger_trail.py)
 
-# The launcher's trail (his own, list 2, 3 to 5: for a target ahead, 45 and 90 degrees to his right): for each of our five thrusts the nearest of his three, turned onto the plane our blade goes through; 10 to 14 with the horse on his feet, 20 to 24 rearing, for the rider stays upright on him (kit aim.py: that plane and his shoulder, seen from the saddle)
-UPWARD = {10: (3, (-0.97, 0.25, -0.05), (-0.47, 1.31, 0.29)), 11: (4, (-0.89, 0.16, -0.42), (-0.53, 1.31, -0.05)), 12: (4, (-0.65, 0.09, -0.75), (-0.33, 1.37, -0.26)), 13: (4, (-0.44, 0.07, -0.89), (-0.26, 1.36, -0.34)), 14: (5, (-0.18, -0.02, -0.98), (-0.15, 1.35, -0.39)),
-          20: (3, (-0.97, 0.21, 0.10), (-0.47, 1.09, 0.44)), 21: (3, (-0.90, 0.37, -0.25), (-0.53, 1.33, 0.18)), 22: (4, (-0.65, 0.52, -0.56), (-0.34, 1.52, 0.07)), 23: (4, (-0.43, 0.59, -0.69), (-0.26, 1.54, -0.01)), 24: (5, (-0.17, 0.57, -0.80), (-0.16, 1.54, -0.07))}
+# The launcher's trail (his own, list 2, 3 to 5: for a target ahead, 45 and 90 degrees to his right): for each of our five thrusts (20 to 24) the nearest of his three, turned onto the plane our blade goes through as the horse rises with it (kit aim2.py: that plane and his shoulder, seen from the saddle; on the spot, round on his hind legs and out of the skid they are 10 degrees apart at most)
+UPWARD = {20: (3, (-0.96, 0.26, 0.06), (-0.46, 1.16, 0.41)), 21: (3, (-0.88, 0.34, -0.33), (-0.49, 1.37, 0.11)), 22: (4, (-0.62, 0.42, -0.66), (-0.24, 1.55, -0.01)), 23: (4, (-0.38, 0.46, -0.80), (-0.16, 1.56, -0.05)), 24: (5, (-0.10, 0.40, -0.91), (-0.06, 1.56, -0.07))}
+# And the gash of Vergil's High Time where the lance grinds through the ground (K: "the ground gash would probably be enough"), at a man's size, in the horse's list 300: from the horse's root, in his own units, to the left and ahead, and the way it goes, degrees to the left (kit aim2.py, the last six ticks before the blow). From 40 on: on the spot; from 45 on: out of the skid; 50, 51: round to the left with the first thrust, to the right with the last
+GASH = {40: ((-2.11, 2.23, 30), (-2.50, 2.30, 15), (-2.94, 1.95, -39), (-3.96, 1.37, -55), (-4.70, 0.37, -61)), 45: ((-1.89, 2.58, 3), (-2.46, 2.85, -20), (-3.17, 2.42, -55), (-4.26, 1.72, -66), (-4.64, 0.53, -70)), 50: ((-2.50, 1.78, -5), (-4.98, 0.77, -60))}
 
 KIND = {'place': 7, 'sprite': 15, 'stone': 17, 'spark': 105, 'growth': 42, 'life': 44, 'shade': 58, 'near': 69}      # an attribute is its kind, its own number, its values; the numbers of a layer lie close together
 NEAR = 1.5, 3.5                                          # metres from the camera: from where on, and from where wholly
@@ -88,6 +89,8 @@ def build(src, out, R):
     own300 = [put(man[0], on, ID=N(2), Scale=size(3.2)), put(man[1], off, ID=N(3), Scale=size(SPAN)), put(ground[5], his, ID=N(5), Scale=size(1.4))] + [at(n + i, k, j, z) for n, z in ((10, 2.6), (20, 1.7)) for i, k, j in feet]
     _, _, _, body = listed(HORSE + 'basic_prg_00.pfb')
     e['Elements'] = own300 + [put(body[3], warp, ID=N(30), JointName='Stomach\0', Scale=size(1.3)), put(man[0], begins, ID=N(32), Scale=size(6.0))]
+    cut = 'VFX/EffectEditer/' + 'EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx'      # as it is: no blue in it
+    e['Elements'] += [put(ground[5], cut, ID=N(n + k), Comment='UBW gash\0', RelationType=N(1), Offset=struct.pack('<4f', x, 0.0, z, 0.0), Rotation=struct.pack('<4f', 0.0, a, 0.0, 0.0), Scale=size(SPAN)) for n, five in GASH.items() for k, (x, z, a) in enumerate(five)]
     save('_gallop', gos, ver)
     gos, ver, e, rush = listed(KNIGHT + 'attack_prg_00.pfb'); e['Elements'] = [put(x, {0: wave, 1: ends}[i]) if i < 2 else x for i, x in rush.items()]
     for n, (i, plane, at) in UPWARD.items(): x = rush[i].copy(); x.f['ID'] = N(n); tilted(x.f, at, plane); e['Elements'].append(x)

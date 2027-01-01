@@ -33,7 +33,7 @@ def build(src, out):
             for m in ids.values():
                 if m: m.bones = m.bones or b
         return got, lambda l, i: got[l][i]
-    def add(hits, motions, no, name, line, get, ids, base, pin=None): m, n = moves.finished(name, line, get, ids, base, pin); hits.append({'id': no}); motions.append(m); ends_at[no] = n
+    def add(hits, motions, no, name, line, get, ids, base, pin=None): m, n = moves.finished(name, line, get, ids, base, pin, no); hits.append({'id': no}); motions.append(m); ends_at[no] = n
     horse, get = lists('em5500/motlist/em5500_', attack='Attack', move='Move')
     for no, (name, line, base) in moves.HORSE.items(): add(hits, motions, no, name, line, get, horse['attack' if base == 90 else 'move'], base, moves.PINNED.get(no))
     save = lambda where, name, hits, motions: write(out, AT + where + name + '.motlist', '.85', motion_list(name, hits, motions, 0))

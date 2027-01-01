@@ -13,6 +13,8 @@ V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on 
 5. **The fire:** fixed wrongly twice, so no third guess. The log: 0 players in `CreatedEffectDataList`, 4 hanging on him set to speed 0, and it all burns on: perhaps `set_PlaySpeed` doesn't stop them at all. First write down every `EffectPlayer` near him (name, parent, folder, speed before and after, `get_Paused`). The game's own way is the scene folder that `PauseManager.setMissionEffectUpdate` switches off (`0x1403654e0`): in the prefab he can be made in the right folder.
 6. **The crash:** 11 of 12 hit in the log, the launcher 19 of 21. Where the enemy is when the pierce comes down after launcher and back slash hasn't been looked at.
 
+*Tools:* the kit's README from "Added 2027-01-01 (Knightfall, playable" on; `outger.tar`, `outgerv*.tar` and `ger_tools.tar` are in the kit, **`out56.tar` (the men for the pictures) lies one folder above it**. Tests, build of the script, push: `w_scripts/tests.sh`, `mk.py`, `push.sh`.
+
 *The order (agreed with K: prefab before the skewer; the rest is a proposal, ask him):*
 1. Flickering, sliding, the stick's centre: causes proven, then fixed.
 2. **The prefab** (below): pause, fire and reins by the game itself.

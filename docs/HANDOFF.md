@@ -18,6 +18,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
   Off is the game as it was, and what is under way ends as it began: ask `shared.on` where something of ours *begins*. Skills of a feature that is off are not listed and `shared.skill` says no; they stay bought. With the poems off the script reads the game's two passages in turn, for the bank's own event is empty. Test: `tools/test_features.py`, and "switched off" in each module's own.
 
 ## Next
+**Before the release also: `docs/MODDING.md`** (what keeps a mod healthy on other machines; its *To do*: first the check of the REFramework build, UBW has only run on nightlies since 2026-12).
 **"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, read it whole.** The design is settled, the look accepted (v0.84.0). **Playable since v0.85.0; v0.88.0 (the boss's own launcher, combo on the spot, wheel at speed, dive at any time, charge held, steady gallop) waits for him; then the prefab out of the gallery's scene, then the skewer.**
 The way to the first version. K decides the order; this one puts what can still break things first.
 0. **v0.78.0, K (2026-12-31):** the menu and each feature off and on: all good; the shop with features off not tried by him.

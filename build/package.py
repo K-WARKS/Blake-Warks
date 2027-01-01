@@ -29,7 +29,7 @@ if __name__ == '__main__':
     run('add_lines.py', *(os.path.join(built, f) for f in SOUND), *(os.path.join(mod, folder, f) for f, folder in SOUND.items()))
     run('build_sword_colours.py', game, mod)
     run('build_cane_efx.py', *(os.path.join(game, FORK, 'efd_03_%s.efx.1769672' % n) for n in ('pl0200_400_00', 'shl0200_000_00')), os.path.join(mod, FORK))
-    run('build_motions.py', game, mod); run('build_mirage_edge.py', game, mod, rsz); run('build_menu.py', game, mod); run('build_come_back.py', game, mod, rsz); run('build_ride.py', game, mod); run('build_leap.py', game, mod); run('build_eye.py', game, mod); run('build_gleam.py', game, mod); run('build_knightfall.py', game, mod, rsz); run('build_knightfall_prefab.py', game, mod, rsz)
+    run('build_motions.py', game, mod); run('build_mirage_edge.py', game, mod, rsz); run('build_menu.py', game, mod); run('build_come_back.py', game, mod, rsz); run('build_ride.py', game, mod); run('build_leap.py', game, mod); run('build_eye.py', game, mod); run('build_gleam.py', game, mod); run('build_knightfall.py', game, mod, rsz); run('build_knightfall_motions.py', game, mod); run('build_knightfall_effects.py', game, mod, rsz); run('build_knightfall_prefab.py', game, mod, rsz)
     art = os.path.join(built, 'art')                     # V's pictures in the character select (tools/art; ubw_art.tar in the kit)
     if os.path.isdir(art): shutil.copytree(art, mod, dirs_exist_ok=True)
     else: print('without the pictures: no', art)

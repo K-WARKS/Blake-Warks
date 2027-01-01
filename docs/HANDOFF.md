@@ -18,7 +18,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
   Off is the game as it was, and what is under way ends as it began: ask `shared.on` where something of ours *begins*. Skills of a feature that is off are not listed and `shared.skill` says no; they stay bought. With the poems off the script reads the game's two passages in turn, for the bank's own event is empty. Test: `tools/test_features.py`, and "switched off" in each module's own.
 
 ## Next
-**"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, read it whole.** The design is settled, the look accepted (v0.84.0). **Playable since v0.85.0; v0.86.0 (faults of his first run, bigger leap) waits for him, and the design of the attacks is being settled with him in rounds of questions (grill-me).**
+**"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, read it whole.** The design is settled, the look accepted (v0.84.0). **Playable since v0.85.0; v0.87.0 (leap, pause, reins; launcher, charge, dive, riding past as settled with him) waits for him; the combo on the spot and the skewer are the next round of questions (grill-me).**
 The way to the first version. K decides the order; this one puts what can still break things first.
 0. **v0.78.0, K (2026-12-31):** the menu and each feature off and on: all good; the shop with features off not tried by him.
 1. **The cries of the Queen's prey (v0.77.0):** "they seem to" play to their end (K); the log has no line for them.
@@ -166,6 +166,7 @@ The way to the first version. K decides the order; this one puts what can still 
 - **The pad's button is not the game's flag:** `PadInput.checkButton(button of the pad, flag)`; `buttonOnFlags` has flags (`0x10000` Nightmare), `padButton` the pad's (`shared.night`).
 - **A motion for a big body looks small on a small one: enlarge it where nothing touches the ground.** In the air height, way and time are free; on the ground they are bound to the hooves.
 - **A chain that flops and hangs loose has lost its shapes:** it looks for their joints an exact number of parents up (byte 0x5c of the file). Copy the *hierarchy* of the game's scene, not only its components (Geryon's reins are the knight's child: v0.84.0). IDEAS, *Geryon Rider*.
+- **V's status flags (`playerStatusTmp`, `tempStatus`) are wiped within UpdateBehavior**, and some questions come after that and ask the new ones alone (`Player.checkTakeoffEnabled`): set them before UpdateBehavior *and* before UpdateMotion. **Objects of ours go on in the pause menu** unless `app.GameManager.addPauseGameObject` knows them; their effects by `EffectPlayer.set_PlaySpeed`.
 - **A puppet of ours as V's body:** V unseen in `Event.IdleMode` carries the terrain, lock-on and hits, and his joints can be put anywhere for the shapes to hang on (`src/knightfall.lua`). `WorkRate.get_Rate` is the time scale of his object: hit stop and slow motion for whatever we move ourselves.
 - **Motions in a motion list must be in the order of their ids.** Out of order, some are found and some aren't: bare skeleton, no frames, his state never ends.
 - An effect's own space is that of the move it was made for: V's dodge faces +Z and goes to -X, so its wave has things *before* him that end up *beside* him once it is turned. Read the layers (kit `efxa.py`) before turning one.

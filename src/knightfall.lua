@@ -126,7 +126,7 @@ end
 local function cast(v)                                   -- the same out of the prefab, into V's own folder: what the game's pause switches off, or an end of the mission takes away, takes him along
     local d = v:call("get_GameObject"):call("get_Folder"); local p = v:call("get_position"); local go = mould:call("instantiate(via.vec3, via.Folder)", vec(p.x, p.y, p.z), d); if not go then error("nothing came of the prefab") end; go = go:add_ref(); go:call("set_DrawSelf", false)
     local function part(g) local function has(t) local c = g:call("getComponent(System.Type)", sdk.typeof(t)); return c and c:add_ref() end
-        local x = { go = g, tr = g:call("get_Transform"):add_ref(), mesh = has("via.render.Mesh"), motion = has("via.motion.Motion"), cloth = has("via.motion.Chain"), layers = {} }; if x.motion then x.root = x.motion:call("get_RootMotion") end; return x end
+        local x = { go = g, tr = g:call("get_Transform"):add_ref(), mesh = has("via.render.Mesh"), motion = has("via.motion.Motion"), cloth = has("via.motion.Chain"), fx = has("via.effect.script.ObjectEffectManager"), layers = {} }; if x.motion then x.root = x.motion:call("get_RootMotion") end; return x end
     local x, found = part(go), {}; local function look(t) local c = t:call("get_Child"); while c do local g = c:call("get_GameObject"); found[tostring(g:call("get_Name"))] = g:add_ref(); look(c); c = c:call("get_Next") end end; look(x.tr)
     ride.horse, ride.file = x, true
     local m = found[PARTS.knight] and part(found[PARTS.knight]); if not m then error("no knight in the prefab") end; m.all = { m }; ride.man = m; for k, n in pairs(PARTS) do if k ~= "knight" then if not found[n] then error("not in the prefab: " .. n) end; m[k] = part(found[n]); m.all[#m.all + 1] = m[k] end end
@@ -134,7 +134,8 @@ local function cast(v)                                   -- the same out of the 
 end
 local function whole()                                   -- has all of it come?
     if ride.file then local h, m = ride.horse, ride.man       -- out of the prefab: its motions have their first layer once it has woken up; the horse gets the one for bending on top
-        for _, x in ipairs({ h, m, m.lance }) do x.layers[1] = x.layers[1] or x.motion:call("getLayer", 0); if not x.layers[1] then return false end end
+        for _, x in ipairs({ h, m, m.lance }) do local l = x.layers[1] or x.motion:call("getLayer", 0); if not l then return false end; x.layers[1] = l
+            if l:call("get_Resource") then L("CHECK a layer had a motion of its own"); l:call("clearMotionResource") end end      -- it would play that one for ever, whatever changeMotion says (v0.89.0)
         if not h.layers[2] then h.motion:call("setLayerCount", 2); local two = sdk.create_instance("via.motion.TreeLayer"):add_ref(); h.motion:call("setLayer", 1, two); two:call("set_BlendMode", 0); two:call("set_BlendRate", 0.0); h.layers[2] = two end
     end
     local full = ride.horse.mesh:call("get_MaterialNum") > 0 and ride.horse.motion:call("hasMotion(System.UInt32, System.UInt32)", 1, 1010) and ride.man.motion:call("hasMotion(System.UInt32, System.UInt32)", 20, 40)
@@ -143,6 +144,14 @@ end
 local function burn()
     if not fire then fire = sdk.create_instance("via.Prefab"):add_ref(); fire:call(".ctor"); fire:call("set_Path", FIRE); fire:call("set_Standby", true) end
     ride.fires = component(ride.horse.go, "via.effect.script.ObjectEffectManager"); ride.fires:set_field("DataContainer", fire)
+end
+
+-- His motions ask for their sounds and effects themselves (the prefab has the boss's containers on horse, knight and weapon). What his program adds: the bow wave, as long as he rushes (Em5501.updateRushWindPressureEffect: the knight's 2-0, and 2-1 when it ends); and the kick of both hind hooves with which his own start goes over into it (4-7 in h:50 and h:0), where ours comes out of the canter
+local function effect(x, set, id) return soft("effect", function() return x.fx:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", set, id, -1) end) end
+local function wind()
+    local h, m = ride.horse, ride.man; if not ride.file then return end; local on = h.kind == "loop" and h.gait == "gallop" or h.kind == "act" and h.act == "rush"; if on == (ride.windy or false) then return end; ride.windy = on
+    if on then ride.wind = effect(m, 2, 0); if ride.wind then ride.wind:add_ref() end; if h.kind == "loop" then effect(h, 4, 7) end
+    else if ride.wind then soft("wind", ride.wind.call, ride.wind, "finishAll"); ride.wind = nil end; effect(m, 2, 1) end
 end
 
 -- THE HITS
@@ -348,7 +357,7 @@ local function riding(v, on, new)
     ride.dying = dead(v) and (ride.dying or 0) + 1 or 0; local why = ride.dying > 5 and "dead" or event(v) and "event" or ride.age > 5 and node(v) ~= AWAY and "state"; if why then back(v, why); return end      -- state: caught, or whatever else the game has done with him
     local paused = sdk.get_managed_singleton("app.GameManager"):call("get_isPause") == true; if paused ~= (ride.still or false) then soft("pause", asleep, paused) end; ride.still = paused; status(v); soft("still", still, v); if ride.still then speeds(v); return end
     if night.new then night.new = false; back(v, "asked"); return end
-    local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); listen(v, on, new, dt); decide(v, dt); knight(); outward(dt)
+    local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); listen(v, on, new, dt); decide(v, dt); knight(); outward(dt); wind()
     -- where the engine has moved him with his motion, and what the ground and the walls have made of V, who was put there in the last frame
     local p, q, at = h.tr:call("get_Position"), h.tr:call("get_Rotation"), v:call("get_position"); local mx, mz = p.x - ride.x, p.z - ride.z; if mx * mx + mz * mz > 4.0 then mx, mz = 0.0, 0.0 end
     ride.a = 2 * math.atan(q.y, q.w); local fx, fz, fy = flight(v, dt, at); local ex, ez = mx, mz; if fx then mx, mz = fx, fz end; local d = math.sqrt(mx * mx + mz * mz); ride.blocked = false      -- ex: the engine's last step, with the motion

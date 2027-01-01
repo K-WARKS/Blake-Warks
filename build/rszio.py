@@ -58,14 +58,37 @@ def pfb(d):                                              # a prefab: objects (ob
     return gos, refs, files, do
 
 def make(gos, refs, files, objs, inst, R, ver=(8, 0)):
-    o = bytearray(b'PFB\0' + struct.pack('<3I', len(gos), len(files), len(refs)) + bytes(24)); [o.extend(struct.pack('<3i', *g)) for g in gos]; o += bytes(AL(len(o), 16) - len(o) if ROUND else 0)
+    o = bytearray(b'PFB\0' + struct.pack('<3I', len(gos), len(files), len(refs)) + bytes(24)); [o.extend(struct.pack('<3i', *g)) for g in gos]
     ro = len(o); [o.extend(struct.pack('<4i', *r)) for r in refs]; so = len(o); [o.extend(f.encode('utf-16le') + b'\0\0') for f in files]; do = len(o); struct.pack_into('<3Q', o, 16, ro, so, do)
     return bytes(o + write(do, objs, inst, R, ver))
-ROUND = False
+
+# The same as things that point at each other, to take parts out of one file and put them into another
+LISTS = {('via.motion.Motion', 'v14'), ('via.motion.ConstraintJoints', 'v4'), ('via.physics.RequestSetCollider', 'v4'), ('via.motion.MotionFsm2', 'v1')}      # lists of instance numbers that the layouts only know as data
+class Thing:
+    def __init__(s, name, h, c, f, u): s.name, s.h, s.c, s.f, s.u = name, h, c, f, u
+    def copy(s): return Thing(s.name, s.h, s.c, {k: v.copy() if isinstance(v, Thing) else [y.copy() if isinstance(y, Thing) else y for y in v] if isinstance(v, list) else v for k, v in s.f.items()}, s.u)
+
+def things(objs, inst, R):                               # the objects of a file (game objects and components) as things
+    T = [None] + [Thing(R['%x' % h]['name'], h, c, f, u) for h, c, f, u in inst[1:]]; to = lambda i: T[i] if i else None
+    for t in T[1:]:
+        t.f = {k: [to(struct.unpack('<i', y)[0]) if (t.name, k) in LISTS else to(y) if isinstance(y, Ref) else y for y in v] if isinstance(v, list) else to(v) if isinstance(v, Ref) else v for k, v in t.f.items()}
+    return [T[i] for i in objs]
+
+def flat(obs, R):                                        # and back: what a thing points at stands before it
+    inst, n = [[0, 0, {}, None]], {}
+    def put(t):
+        if id(t) in n: return n[id(t)]
+        f = {}
+        for k, v in t.f.items():
+            num = lambda y: put(y) if y is not None else 0; refs = {e['name'] for e in R['%x' % t.h]['fields'] if e['type'] in REFS} if not t.u else set()
+            f[k] = [struct.pack('<i', num(y)) for y in v] if (t.name, k) in LISTS else [Ref(num(y)) if k in refs else y for y in v] if isinstance(v, list) else Ref(num(v)) if k in refs else v
+        inst.append([t.h, t.c, f, t.u]); n[id(t)] = len(inst) - 1; return n[id(t)]
+    return [put(t) for t in obs], inst
 
 if __name__ == '__main__':
     R = json.load(open(sys.argv[1]))
     for p in sys.argv[2:]:
         d = open(p, 'rb').read(); b = d.find(b'RSZ\0'); objs, inst, ver, end = read(d, b, R); w = write(b, objs, inst, R, ver); same = d[b:b + len(w)] == w
         first = next((i for i, (x, y) in enumerate(zip(d[b:], w)) if x != y), None); print('same' if same else 'DIFFERS at 0x%x' % first, len(w), len(d) - b, p.split('/')[-1], 'userdata', sum(1 for x in inst if x[3]))
+        o2, i2 = flat(things(objs, inst, R), R); print('   as things', 'same' if write(b, o2, i2, R, ver) == w else 'other order')
         if d[:4] == b'PFB\0': gos, refs, files, do = pfb(d); m = make(gos, refs, files, objs, inst, R, ver); print('   prefab', 'same' if m == d else 'differs at %s' % next((hex(i) for i, (x, y) in enumerate(zip(d, m)) if x != y), 'the end'), len(d), len(m), refs[:4])

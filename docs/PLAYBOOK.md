@@ -9,6 +9,9 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - The frames of a chain on paper: wind-up, windows, how long the enemy is in the air (S 58 frames, M 76). Then suggest it.
 - Look at it on the models (`ger_view.py`, `films.py`, `tools/model`), from three sides.
 
+- **Stills lie about motion.** Before K gets it: how much faster than the original it runs (a big body: 1.3 at most), how long the blends are, whether standing feet slide (`ger_slip.py`, `ger_feet.py`). Knightfall v0.88.0 looked fine in a strip of pictures and "horrible" in the game: 3.0 times the pace, blends of 4 to 12.
+- **A stand-in presses like a hand:** the stick goes through its centre, buttons come early and late. Otherwise it proves what never happens.
+
 ## 2. The body
 - A bigger body's motion: its angles on V's lengths, a scale from the *legs* (`legs.py`), lower toe on the ground frame by frame, and its own time: a body n times smaller moves about root n times as fast.
 - A limb stays on the part that carries it (chest space). Arms within what bare arms can do (`armrange.py`). The sword 6 to 9 cm from the wrist (`grips.py`). What goes into the body: `audit.py`.

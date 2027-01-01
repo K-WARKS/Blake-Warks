@@ -1,7 +1,7 @@
 # Handoff: Unlimited Blake Works (repo K-WARKS/Blake-Warks)
 
-_State of 2026-12-31: v0.80.0-alpha on K's PC, copied over the v0.74.0 he installed with Fluffy (that blanked the game's own sound files; `tools/live.py` names none of ours), played and accepted (Next, 0; v0.79.0's lines and v0.80.0's F8 not played yet). The last full zip is `Unlimited-Blake-Works-0.74.0-alpha.zip` in the `Unlimited Blake Works` folder beside the scratch folder, **and its Queen is mute**: if K installs anything with Fluffy, v0.74.0 comes back. Left over in his game and unused: `pl0200_ubw_ride.motbank`, some `ubw_*` of old colours, `em5802_sfx` with its list (the game's own); they go with a clean install.
-**Demon capture is built; now the finishing touches for the first version** (Next). Read this whole, then only the doc your task needs. History: `docs/STATUS.md` (grep it)._
+_State of 2027-01-01: **v0.88.0-alpha on K's PC** (script and `pl0200_UBW_Knightfall.rcol`), copied over the v0.74.0 he installed with Fluffy (that blanked the game's own sound files; `tools/live.py` names none of ours). Everything but Knightfall is played and accepted (Next, 0; v0.79.0's lines and v0.80.0's F8 not played yet). The last full zip is `Unlimited-Blake-Works-0.74.0-alpha.zip` in the `Unlimited Blake Works` folder beside the scratch folder, **and its Queen is mute**: if K installs anything with Fluffy, v0.74.0 comes back. Left over in his game and unused: `pl0200_ubw_ride.motbank`, some `ubw_*` of old colours, `em5802_sfx` with its list (the game's own); they go with a clean install.
+**Under way: Knightfall, V's transformation on horseback. After this file read `docs/KNIGHTFALL.md` whole, from "Now: start here", and `docs/PLAYBOOK.md`.** Otherwise only the doc your task needs. History: `docs/STATUS.md` (grep it)._
 
 ## What it is
 A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Fluffy mod.
@@ -19,7 +19,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
 
 ## Next
 **Before the release also: `docs/MODDING.md`** (what keeps a mod healthy on other machines; its *To do*: first the check of the REFramework build, UBW has only run on nightlies since 2026-12).
-**"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, read it whole.** The design is settled, the look accepted (v0.84.0). **Playable since v0.85.0; v0.88.0 (the boss's own launcher, combo on the spot, wheel at speed, dive at any time, charge held, steady gallop) waits for him; then the prefab out of the gallery's scene, then the skewer.**
+**"Knightfall" comes before the release (K; there's no hurry): `docs/KNIGHTFALL.md`, *Now: start here*.** Design settled, look of horse and knight accepted (v0.84.0), playable since v0.85.0. v0.88.0 works as designed and looks bad (K): first the flickering and sliding, then the prefab out of the gallery's scene, then the moves as finished motions in a list of our own, then the skewer.
 The way to the first version. K decides the order; this one puts what can still break things first.
 0. **v0.78.0, K (2026-12-31):** the menu and each feature off and on: all good; the shop with features off not tried by him.
 1. **The cries of the Queen's prey (v0.77.0):** "they seem to" play to their end (K); the log has no line for them.

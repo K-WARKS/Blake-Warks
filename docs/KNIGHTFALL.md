@@ -2,6 +2,23 @@
 
 V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on Geryon's back. K's idea (2026-12-31), design settled with him in one round (2027-01-01). Findings in the files (motions, size, root motion, reins, fire, seams): `IDEAS.md`, *Geryon Rider*. How a move gets to feel right: `PLAYBOOK.md`. Now there: the first playable version, `src/knightfall.lua` (its head explains it), under *For testing*; hits: `build/build_knightfall.py`; test: `tools/test_knightfall.py`.
 
+## Now: start here (2027-01-01, after K's run of v0.88.0)
+**v0.88.0 is on K's PC. It plays as designed and looks bad; nothing new goes in until it looks right.** K: launcher, combo on the spot and dive "work", but "look horrible"; the last hit of the combo "can easily miss"; while turning at a gallop "a lot of flickering and weird stuff"; on the first ride he "slid on the ground when standing still"; holding the charge works; **in the pause menu the weapon's electricity and the horse's fire go on**.
+
+*What is known about it (log of that run, measured in the stand-in with `ger_slip.py`):*
+1. **Why it looks bad, measured:** the horse's rearing (`90`) runs at up to **3.0 times** the boss's pace in the launcher and 2.7 in the crash, his slashes and pierce change their pace in steps (0.35 to 1.7), and the blends are **4 to 12 frames**. `PLAYBOOK.md` had it all: a big body keeps its wind-up (the Proto Angelo at 1.3), blends of 14 to 20, pauses, and two held poses are joined *inside the file*. In the launcher he is also pushed about a metre along the ground while he gathers (`STOPS`, `CREEP`), hooves standing. It was judged from stills, which show none of this.
+2. **The wheel at a gallop has never been seen:** no `roundL`/`roundR` in the log. A real stick passes through its centre; one frame of that and `decide` (`if not ride.way then want = nil end`) brakes him: stop `1/1018`, then the canter's start about turn `1/1015`. Seen in the stand-in with one frame at the centre. Its stick must do that in every test from now on.
+3. **The flickering, likely, not proven:** since v0.88.0 a loop's way is ours (one speed), set *before* the motions run, and the engine still adds its own step after it; and every 28 frames the gallop is set back with `set_Frame`, which for the engine may be a step of some 5 m backwards, drawn for one frame. v0.87.0 took the way from the engine and didn't flicker. Check: root motion 0 while he loops, or log where he is before `BeginRendering`.
+4. **The sliding on the spot** (first ride, 16 s, before any blow): no cause yet.
+5. **The fire:** fixed wrongly twice, so no third guess. The log: 0 players in `CreatedEffectDataList`, 4 hanging on him set to speed 0, and it all burns on: perhaps `set_PlaySpeed` doesn't stop them at all. First write down every `EffectPlayer` near him (name, parent, folder, speed before and after, `get_Paused`). The game's own way is the scene folder that `PauseManager.setMissionEffectUpdate` switches off (`0x1403654e0`): in the prefab he can be made in the right folder.
+6. **The crash:** 11 of 12 hit in the log, the launcher 19 of 21. Where the enemy is when the pierce comes down after launcher and back slash hasn't been looked at.
+
+*The order (agreed with K: prefab before the skewer; the rest is a proposal, ask him):*
+1. Flickering, sliding, the stick's centre: causes proven, then fixed.
+2. **The prefab** (below): pause, fire and reins by the game itself.
+3. **The look, in a motlist of our own:** launcher, back slash on the raised horse, crash, wheel and gallop as finished motions, horse and knight to the same frames: the boss's pace where it can be had, blends and pauses inside the file, hooves planted, one way without steps. By `PLAYBOOK.md`, checked with numbers (`shape.py`, `ger_slip.py`, `ger_feet.py`) *and* pictures; one move first, then K looks.
+4. The skewer (below). Then: the small stomp at the leap's landing, the boss's effects and sounds at his present size (`trk.py` on `em5501_rideattack`, `em5500_attack`; containers 0, 3 and 4, `SND_MOT_EM5500/EM5501_*`), Dante's and Nero's DT numbers read out of the game, price and drain like Nightmare's, beginning and end, white hair, voice, `tools/dps.py`, a line in *Features*, the shop, Quicksilver. CHECK lines out at the very end.
+
 ## Settled with K
 1. **Call:** book button held + Nightmare's button ("exactly my thoughts").
 2. **Cost: works just like Nightmare** (needs, price, drain: read his numbers, `NIGHTMARE.md`; needs three bars), "an alternative to it focused on mobility and less crowd control".
@@ -17,9 +34,9 @@ Why V has it (a thought of ours, K hasn't said): in the game his hair goes white
 
 ## K's verdicts on the look
 Size 0.46 (by their height): head misaligned. 0.65 (by the faces): body and horse too big. **0.50 (head with hair against helmet with horns, from the front): accepted.** The attacks at pace 1.5: "quick and floaty", "weak, empty". Gaits and fire fine. The weapon is the knight's own.
-**v0.84.0 (2027-01-01): size, head, lightning and mantle accepted ("looks sick").** The reins "flopping around wildly" and too large: v0.84.1, waiting for him.
+**v0.84.0 (2027-01-01): size, head, lightning and mantle accepted ("looks sick").** The reins "flopping around wildly" and too large: v0.84.1.
 
-## The first playable version (v0.85.0, waiting for K's run)
+## The first playable version (v0.85.0)
 *In it:* call and end with the buttons, V gone and back, stick, leap, four attacks that hit, camera, walls, pause, death. *Not yet:* price and drain, beginning and end (he falls out of the saddle, that is all), white hair, voice, the boss's sounds and effects for the attacks, orders to the familiars while he rides, slopes (the horse stays level), Dante's and Nero's DT numbers.
 - **How it stands:** horse and knight are objects of ours without any thinking. V stays as the body: unseen, in `Event.IdleMode` (the game's empty state: no action, no way out of its own, so *we* must take him out), put where the horse's motion goes each frame. So walls, ground, lock-on, camera and the demons' aim are the game's. `DisableActionCancel` in each frame: `Player.doCharacterUpdateCommon` then leaves out `updateCancel`, so none of his moves or orders.
 - **His blows are V's own attacks:** his unseen hands are put to the knight's weapon and the horse's neck, and the boss's shapes hang there at our size, thicker by half. V's fourth group of colliders, after Mirage Edge's two.
@@ -45,7 +62,7 @@ Size 0.46 (by their height): head misaligned. 0.65 (by the faces): body and hors
 - *Skewer:* doable; the Queen's grab in `ride.lua` holds a demon already (`seize`, `hold`, `letgo`), and the boss has a shape of his own for the lance (`collider_spear`).
 - *More in the assets (K's wish):* a prefab of our own out of the gallery's scene (right parents, cloth and constraints from the file, `via.Prefab.instantiate`), and a motlist of our own with the arm outward and the weapon's `_000` at nought. Would replace most of `make`, `outward`, `grip`, maybe `rope`.
 
-## K's run of v0.87.0 (2027-01-01), and v0.88.0 (waiting for him)
+## K's run of v0.87.0 (2027-01-01), and v0.88.0
 - *K:* leap, riding past, reins (now ours) good; dive "super inconsistent"; launcher "super inconsistent and doesn't feel good", "the horse could turn slightly", "check how the boss does it first"; charge works but times out; mane and hooves still burn in the pause menu; long turns at a gallop "instead of reeling and wheeling"; a tiny hitch in every loop of the gallop.
 - *Found:* **(1) launcher:** the cleave (12, 14) is his *moving* sweep (set 21 is called that), past his right side; with the horse on its hind legs the blade is three metres up where it comes forward. Nobody straight before him is in its way at all (kit `ger_reach.py`; the log: 3 hits in some 12). **His launcher at close range is the thrust up, 9 (one piece) or 80 to 82.** **(2) dive:** with lock-on and the stick at the target the press was a charge, and waited for the ground. **(3) the gallop's loop** (`20/22`, 63 frames) loses two fifths of its speed towards the end and starts again with a jerk, the pose jumps 3.6 degrees; frames 1 to 29 are a whole stride without a seam. The charge's loop (51) and the canter's have the same jerk in the speed. **(4) about turn:** the boss ends his gallop with `Rush_End_L/R` (`20/25`, `26`), 180 degrees in 60 frames; the right one joins the gallop at 4 degrees, the left one at 24 (made for another loop). **(5) fire:** of his effects two thirds don't hang on him but under `EffectManager.RootOfNoParentEffects`; `ObjectEffectManager.CreatedEffectDataList` > `list` > `CreatedEffectContainer.getAllPlayers` has them. **(6) the game's cloth on the reins:** the trace read the joints before the cloth had run (they stood in their rest pose), so it says nothing; the settings are the gallery's. Switch and trace are out again; next try is the prefab.
 - *In the void he does gallop:* the log has him in `gallop` all the time; our gaits don't ask the game (11.9 m/s until now, 13.5 with the steady speed; canter 7.3).
@@ -60,9 +77,3 @@ Size 0.46 (by their height): head misaligned. 0.65 (by the faces): body and hors
 
 ## The skewer (K, after the prefab)
 "Actually impale them on the weapon and carry them around for the rest of the charge (until hitting another enemy or a wall)"; thrown forward "a genuinely kino projectile attack". With a Pyrobat or Hellbat locked on: the thrust up takes it, then the charge, and thrown it explodes, "genuine kino suprimo". Holding a demon is there already: `ride.lua`, `seize`, `hold`, `letgo`.
-
-## Next, in this order
-1. His run of v0.88.0. Then the prefab and the motlist, then the skewer.
-2. Dante's and Nero's DT (4), read out of the game before it is built.
-3. Timing, hit stop, effects, sounds of the four, with K, until they feel right: the boss's tracks have them all by frame (`trk.py` on `em5501_rideattack`, `em5500_attack`; his effects are containers 0, 3 and 4, his sounds `SND_MOT_EM5500/EM5501_*`).
-4. Then beginning and end, price, white hair, voice, DT, a line in *Features*, the shop, the rest of the moves, Quicksilver.

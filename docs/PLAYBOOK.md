@@ -41,6 +41,9 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - A loop never passes through the stand. Look at the pace over a whole round (it may vary by some 20 %), not only at the seam (`loopfit.py`, `steps.py`); feet that slide: `slip.py`.
 - Speeds K has accepted: Proto Angelo to the sides 2.9 m/s, Queen to the sides 6.3 and back 5.6.
 - Start, loop and end are three motions: let go of the stick and it runs out.
+- **Which motion follows which isn't in the names:** compare the last pose with the first of all others (`ger_links.py`). Under 1 degree it was made to follow; 15 is a cut that K sees.
+- A motion that begins at a run needs a run. A press during a move waits for its end.
+- Bent gaits (_L, _R) are the tightest turn, to be blended in by how sharp the turn is, not played as they are.
 
 ## 7. The hit
 - What is seen must hit, and nothing else: joints beside shapes, for *every* attack at once (`rc2.py`, `emtab.py`). Small demons are lower than a big one swings.

@@ -1,116 +1,176 @@
--- TEMPORARY: can Geryon be had without his boss? (K, 2026-12-31; docs/IDEAS.md, "Geryon Rider".) An object of our own with his mesh, his motions and his cloth, as the gallery's em5500_viewer.scn has it,
--- there at a scale of 0.287. No enemy: nothing hits it, it hits nothing. Goes, or becomes the real thing.
-local HORSE, CHAINS = "Character/Enemy/em5500/em5500", "Prefab/Menu/Gallery/Viewer/Chain/em5500"
-local FILES = { { "via.render.MeshResource", HORSE .. ".mesh" }, { "via.render.MeshMaterialResource", HORSE .. ".mdf2" }, { "via.render.MeshResource", HORSE .. "_00.mesh" }, { "via.render.MeshMaterialResource", HORSE .. "_00.mdf2" }, { "via.motion.MotionBankResource", "Animation/Enemy/em5500/em5500_geryon.motbank" },
-    { "via.motion.JointConstraintsResource", HORSE .. "_subjoint.jcns", true }, { "via.motion.ChainResource", CHAINS .. "_Viewer.chain", true }, { "via.motion.ChainResource", CHAINS .. "_00_Viewer.chain", true } }      -- true: he stands without it, too
--- What he does: bank, motion, frames, metres on at his full size (a number: evenly; a list: every 7 frames), round V or not, what comes after it. The _L motions are the plain gaits with his body bent to the left
-local ACTS = { { "Stands", 0, 1, 269, 0 }, { "Walks", 1, 1001, 169, 8.8, round = true }, { "Canters", 1, 1011, 144, 27.82, round = true }, { "Gallops", 20, 23, 63, 20.0, round = true },
-    { "Leaps", 1, 300, 97, { 0, 1.52, 3.03, 4.41, 5.78, 7.39, 9.14, 10.63, 12.11, 13.38, 14.98, 16.83, 18.67, 20.3, 21.48 }, once = true },
-    { "Rears up and stamps", 20, 90, 105, { 0, 0.03, 0.18, 0.38, 0.48, 0.44, 0.33, 0.19, 0.03, -0.15, -0.33, -0.5, -0.64, -0.77, -0.93, -1.03 }, once = true, next = 7 }, { "", 20, 92, 58, { 0, -0.08, -0.19, -0.32, -0.46, -0.6, -0.72, -0.81, -0.83, -0.84 }, once = true },
-    { "Kicks backwards", 20, 45, 139, { 0, -0.07, -0.15, -0.2, -0.22, -0.28, -0.49, -0.67, -1.01, -1.34, -1.56, -1.47, -1.39, -1.1, -0.79, -0.37, 0.22, 0.93, 1.62, 2.42, 3.11 }, once = true } }
-local SHOWN = { 1, 2, 3, 4, 5, 6, 8 }                    -- the ones with a button
-local WAIT, AGAIN, TRIES = 45, 20, 30                    -- frames for the files to load; between two tries; tries
-local o = { size = 0.42, pace = 1.5, radius = 8.0, extra = false }
-local held, him, job, said, frames = {}, nil, nil, "", 0
+-- TEMPORARY: the bare test for "Knightfall" (K, 2026-12-31 and 2027-01-01; docs/IDEAS.md, "Geryon Rider"). Geryon as an object of our own with his mesh, motions, cloth and fire, as the gallery's em5500_viewer.scn has him (there at a
+-- scale of 0.287), and in his saddle the knight by the same recipe, with V's head if wanted. No enemies: nothing hits them, they hit nothing. Goes, or becomes the real thing.
+local HORSE, KNIGHT, HEAD, CHAINS = "Character/Enemy/em5500/em5500", "Character/Enemy/em5501/em5501", "Character/Player/pl0200_V/", "Prefab/Menu/Gallery/Viewer/Chain/"
+local FIRE = "VFX/EffectProvider/EPV_UI/EPV_Menu/EPV_Gallary/Viewer/Enemy/epv_em5500_gallery.pfb"                        -- "always on: mane, hooves"; starts by itself
+local R = "via.render.MeshResource"; local M = "via.render.MeshMaterialResource"
+local FILES = { horse = { R, HORSE .. ".mesh" }, horseSkin = { M, HORSE .. ".mdf2" }, horseMoves = { "via.motion.MotionBankResource", "Animation/Enemy/em5500/em5500_geryon.motbank" }, helpers = { "via.motion.JointConstraintsResource", HORSE .. "_subjoint.jcns" }, tail = { "via.motion.ChainResource", CHAINS .. "em5500_Viewer.chain" },
+    knight = { R, KNIGHT .. ".mesh" }, knightSkin = { M, KNIGHT .. ".mdf2" }, knightMoves = { "via.motion.MotionBankResource", "Animation/Enemy/em5500/em5501/em5501_geryon_angelo_gabriello.motbank" }, mantle = { R, KNIGHT .. "_01.mesh" }, mantleSkin = { M, KNIGHT .. "_01.mdf2" }, mantleCloth = { "via.motion.ChainResource", CHAINS .. "em5501_01_Ride_Viewer.chain" },
+    face = { R, HEAD .. "pl0200_01_head/pl0200_01.mesh" }, faceSkin = { M, HEAD .. "pl0200_01_head/pl0200_01.mdf2" }, hair = { R, HEAD .. "pl0200_03_hair/pl0200_03.mesh" }, hairSkin = { M, HEAD .. "pl0200_03_hair/pl0200_03.mdf2" }, blade = { R, "Character/Weapon/wp08_001/wp08_001_00.mesh" }, bladeSkin = { M, "Character/Weapon/wp08_001/wp08_001_Astral.mdf2" } }
+-- Motions: bank, motion, frames. They go together as Capcom cut them (ger_links.py: under 1 degree at the seam), so a gait has its start and its stop, and a leap needs a run
+local STAND = { 0, 1, 269 }
+local GAITS = {                                          -- start, loop, the loop bent to the left and right (same pace; made for the tightest turn), stop; the radius of that turn at full size (ger_feet: where the hooves stand still)
+    walk = { start = { 1, 1003, 86 }, loop = { 1, 1000, 169 }, left = { 1, 1001, 169 }, right = { 1, 1002, 169 }, stop = { 1, 1006, 83 }, tight = 5.7, way = 8.8 },
+    canter = { start = { 1, 1013, 95 }, loop = { 1, 1010, 144 }, left = { 1, 1011, 144 }, right = { 1, 1012, 144 }, stop = { 1, 1018, 87 }, tight = 9.2, way = 27.82 },
+    gallop = { start = { 20, 0, 86 }, loop = { 20, 22, 63 }, left = { 20, 23, 63 }, right = { 20, 24, 63 }, stop = { 1, 1018, 87 }, tight = 15.0, way = 20.0 } }
+local MOVES = {                                          -- his, each with the knight's own beside it; run: only out of a gait; to: the gait whose stop or loop fits after it
+    leap = { { { 1, 300, 97 } }, run = true, to = "canter" }, pounce = { { { 20, 20, 98 }, { 20, 20, 98 } }, run = true, to = "canter" }, kick = { { { 20, 45, 139 }, { 20, 45, 139 } }, to = "walk" },
+    stamp = { { { 20, 90, 105 }, { 20, 90, 105 } }, { { 20, 94, 63 }, { 20, 94, 63 } }, { { 20, 92, 58 }, { 20, 92, 133 } } }, charge = { { { 20, 50, 133 }, { 20, 50, 133 } }, { { 20, 51, 63 }, { 20, 51, 62 } }, { { 20, 57, 187 }, { 20, 54, 187 } } } }
+local BLOWS = { slash = { { 20, 40, 70 }, { 20, 43, 98 } }, back = { { 20, 41, 77 } }, cleave = { { 20, 12, 70 }, { 20, 14, 120 } }, thrust = { { 20, 9, 125 } } }      -- the knight's, at any gait
+local SIT = { 0, 0, 190 }
+local BUTTONS = { { "Stand", "gait" }, { "Walk", "gait", "walk" }, { "Canter", "gait", "canter" }, { "Gallop", "gait", "gallop" }, {}, { "Leap", "move", "leap" }, { "Leap and stab", "move", "pounce" }, { "Stamp", "move", "stamp" }, { "Lance charge", "move", "charge" }, { "Back kick", "move", "kick" }, {},
+    { "Slash", "blow", "slash" }, { "Slash behind", "blow", "back" }, { "Cleave", "blow", "cleave" }, { "Thrust up", "blow", "thrust" } }
+local RIDERS = { "Nobody", "The knight", "The knight with V's head" }
+local WAIT, AGAIN, TRIES, EVERY = 45, 20, 30, 240        -- frames for the files to load; between two tries; tries; between two lines of the log
+local SEAT = { 0.0, 0.6055, 0.0 }                        -- the rider's root on the horse's Stomach (idle against idle; the game: Em5501.JointRide)
+local PIVOT, NECK = 1.3, 1.7467                          -- he turns about a point this far behind his root, between the hind hooves (full size); V's joint Head in his mesh
+local HOOVES = { "L_MiddleF2", "R_MiddleF2", "L_Toe", "R_Toe" }
+local o = { size = 0.46, pace = 1.5, radius = 8.0, rider = 3 }      -- 0.46: the knight as tall as V (Head joint 3.79 and 1.75 m up); pace: about the root of 1 / size
+local held, him, man, job, said, fire = {}, nil, nil, nil, "", nil
 local function L(fmt, ...) log.info(string.format("[UBW geryon] " .. fmt, ...)) end
 local function soft(what, f, ...) local ok, x = pcall(f, ...); if not ok then L("%s: %s", what, tostring(x)) end; return ok and x end
 local function holder(i)
-    local kind, path = FILES[i][1], FILES[i][2]
-    if not held[i] then local r = sdk.create_resource(kind, path); if not r then error("file not found: " .. path) end; held[i] = r:add_ref():create_holder(kind .. "Holder"):add_ref() end
+    if not held[i] then local kind, path = FILES[i][1], FILES[i][2]; local r = sdk.create_resource(kind, path); if not r then error("file not found: " .. path) end; held[i] = r:add_ref():create_holder(kind .. "Holder"):add_ref() end
     return held[i]
 end
 local function valid(go) local ok, x = pcall(go.call, go, "get_Valid"); return ok and x == true end
 local function destroy(go) if go and valid(go) then sdk.find_type_definition("via.GameObject"):get_method("destroy(via.GameObject)"):call(nil, go) end end
-local function drop() local x = him; him = nil; if x then pcall(destroy, x.reins); pcall(destroy, x.go) end end
+local function unseat() local x = man; man = nil; if x then for i = #x.all, 1, -1 do pcall(destroy, x.all[i].go) end end end
+local function drop() unseat(); local x = him; him = nil; if x then pcall(destroy, x.go) end end
+local function vec(x, y, z) return Vector3f.new(x, y, z) end
 local function component(go, name) local c = go:call("createComponent(System.Type)", sdk.typeof(name)); if not c then error("no " .. name) end; return c:add_ref() end
-local function body(name, mesh, skin)
+local function body(name, mesh)                          -- an object with a mesh, not shown yet
     local go = sdk.find_type_definition("via.GameObject"):get_method("create(System.String)"):call(nil, sdk.create_managed_string(name)); if not go then error("no object") end; go = go:add_ref()
-    local m = component(go, "via.render.Mesh"); m:call("set_DrawDefault", false); m:call("setMesh", holder(mesh)); m:call("set_Material", holder(skin)); return go, m
+    local m = component(go, "via.render.Mesh"); m:call("set_DrawDefault", false); m:call("setMesh", holder(mesh)); m:call("set_Material", holder(mesh .. "Skin")); return { go = go, mesh = m, tr = go:call("get_Transform"):add_ref() }
 end
-local function cloth(go, i) local c = component(go, "via.motion.Chain"); c:call("set_ChainAsset", holder(i)); return c end
-local function make()
-    local go, mesh = body("UBW_Geryon", 1, 2); him = { go = go, mesh = mesh, age = 0, tr = go:call("get_Transform"):add_ref() }
-    local m = component(go, "via.motion.Motion"); him.motion = m; m:call("set_MotionBankAsset", holder(5)); m:call("setLayerCount", 1)
-    local l = m:call("getLayer", 0); if not l then l = sdk.create_instance("via.motion.TreeLayer"):add_ref(); m:call("setLayer", 0, l); him.own = true end
-    if o.extra then soft("helper joints", function()
-        local c = component(go, "via.motion.JointConstraints"); c:call("setLayerCount", 1); local x = c:call("getLayer", 0); if not x then x = sdk.create_instance("via.motion.JointConstraintsLayer"):add_ref(); c:call("setLayer", 0, x) end; x:call("set_JointConstraintsAsset", holder(6)); him.helps = true
-    end) end
-    soft("reins", function()                             -- mane, reins and saddle: a mesh of its own on his joints
-        him.reins, him.straps = body("UBW_Geryon_00", 3, 4); component(him.reins, "via.motion.Motion"); local t = him.reins:call("get_Transform"); t:call("set_Parent", him.tr); t:call("set_SameJointsConstraint", true)
+local function moving(x, bank, layers, root)             -- and motions; setLayerCount makes empty places only
+    local m = component(x.go, "via.motion.Motion"); x.motion, x.layers = m, {}; m:call("set_MotionBankAsset", holder(bank)); m:call("setLayerCount", layers)
+    for i = 1, layers do local l = m:call("getLayer", i - 1); if not l then l = sdk.create_instance("via.motion.TreeLayer"):add_ref(); m:call("setLayer", i - 1, l) end; x.layers[i] = l end
+    m:call("set_RootMotion", root)                       -- 2: the engine takes the way out of the motion, at our scale and through every blend (measured, v0.81.0); 0: no way, no height
+end
+local function cloth(x, chain) soft("cloth", function() component(x.go, "via.motion.Chain"):call("set_ChainAsset", holder(chain)) end) end
+local function turned(a) return Quaternion.new(math.cos(a / 2), 0.0, math.sin(a / 2), 0.0) end
+local function wrap(a) return (a + math.pi) % (2 * math.pi) - math.pi end
+local function change(l, m, blend, at, loop, speed) l:call("changeMotion", m[1], m[2], at or 0.0, blend, 2, 1); l:call("set_WrapMode", loop and 2 or 1); l:call("set_Speed", speed or o.pace) end
+local function at_end(l, m) return l:call("get_MotionBankID") == m[1] and l:call("get_MotionID") == m[2] and l:call("get_Frame") >= m[3] - 1.0 end
+local function make(v)
+    local x = body("UBW_Geryon", "horse"); him = x; x.age = 0; moving(x, "horseMoves", 2, 2); x.layers[2]:call("set_BlendMode", 0); x.layers[2]:call("set_BlendRate", 0.0)
+    soft("helper joints", function()
+        local c = component(x.go, "via.motion.JointConstraints"); c:call("setLayerCount", 1); local y = c:call("getLayer", 0); if not y then y = sdk.create_instance("via.motion.JointConstraintsLayer"):add_ref(); c:call("setLayer", 0, y) end; y:call("set_JointConstraintsAsset", holder("helpers"))
     end)
-    if o.extra then soft("cloth", function() cloth(go, 7); if him.reins then cloth(him.reins, 8) end; him.flows = true end) end
+    cloth(x, "tail")
+    local t = v:call("get_GameObject"):call("get_Transform"); local p, z = t:call("get_Position"), t:call("get_AxisZ"); x.x, x.y, x.z, x.a = p.x + z.x * o.radius, p.y, p.z + z.z * o.radius, math.atan(z.x, z.z) + math.pi / 2; x.c = { p.x, p.z }
 end
-local function layer() return him.motion:call("getLayer", 0) end
-local function joint(name) local j = him.tr:call("getJointByName", name); return j and j:call("get_Position") end
-local function play(i, blend)
-    local a, l = ACTS[i], layer(); l:call("changeMotion", a[2], a[3], 0.0, blend or 20.0, 2, 1); l:call("set_WrapMode", a.once and 1 or 2); l:call("set_Speed", o.pace)      -- 1 once, 2 loop
-    him.act, him.frame = i, 0.0
+local function put() local h = him; h.tr:call("set_Position", vec(h.x, h.y, h.z)); h.tr:call("set_Rotation", turned(h.a)); h.tr:call("set_LocalScale", vec(o.size, o.size, o.size)) end
+local function sit(m, blend, loop) if man and man.ready then man.now = m; man.loop = loop; change(man.layers[1], m, blend, 0.0, loop) end end
+local function child(x, parent, name, p, s) x.tr:call("set_Parent", parent); x.tr:call("set_ParentJoint", name); x.tr:call("set_LocalPosition", vec(p[1], p[2], p[3])); x.tr:call("set_LocalRotation", Quaternion.new(1.0, 0.0, 0.0, 0.0)); x.tr:call("set_LocalScale", vec(s, s, s)) end
+local function mount()                                   -- the knight's own root is always in the saddle (root motion 0), whatever height his motion gives it
+    local x = body("UBW_Knight", "knight"); x.all, x.age, x.kind = { x }, 0, o.rider; man = x; moving(x, "knightMoves", 1, 0); child(x, him.tr, "Stomach", SEAT, 1.0)
+    local function more(key, f) local b = soft(key, function() local b = body("UBW_Knight_" .. key, key); x.all[#x.all + 1] = b; f(b); return b end); x[key] = b or nil end
+    more("mantle", function(b) component(b.go, "via.motion.Motion"); b.tr:call("set_Parent", x.tr); b.tr:call("set_SameJointsConstraint", true); cloth(b, "mantleCloth") end)
+    more("blade", function(b) child(b, x.tr, "R_WeaponHand", { 0.0, 0.0, 0.0 }, 1.0 / o.size) end)
+    if o.rider == 3 then more("face", function() end); more("hair", function() end) end
 end
-local function way(a, f)                                 -- metres on at frame f, his full size
-    local w = a[5]; if type(w) == "number" then return w * f / a[4] end
-    local n = math.min(math.floor(f / 7.0), #w - 2); local x, y = n * 7.0, math.min((n + 1) * 7.0, a[4]); local r = math.max(0.0, math.min(1.0, (f - x) / (y - x))); return w[n + 1] + (w[n + 2] - w[n + 1]) * r
+local function rider()                                   -- made, looked at, shown
+    if man and man.kind ~= o.rider then unseat() end
+    if o.rider == 1 or not him.now then return end; if not man then if (him.seats or 0) < TRIES then him.seats = (him.seats or 0) + 1; mount() end; return end
+    local x = man; x.age = x.age + 1; if x.ready or x.age < AGAIN then return end
+    local full = x.motion:call("hasMotion(System.UInt32, System.UInt32)", 20, 40); for _, b in ipairs(x.all) do full = full and b.mesh:call("get_MaterialNum") > 0 end
+    if not full then if him.seats >= TRIES then L("CHECK the rider doesn't load") end; unseat(); return end
+    x.ready = true; for _, b in ipairs(x.all) do b.mesh:call("set_DrawDefault", true) end; L("CHECK rider %d made at try %d, %d parts", x.kind, him.seats, #x.all); him.seats = 0; sit(SIT, 0.0, true)
 end
-local function put()
-    local h = him; h.tr:call("set_Position", Vector3f.new(h.x, h.y, h.z)); h.tr:call("set_Rotation", Quaternion.new(math.cos(h.a / 2), 0.0, math.sin(h.a / 2), 0.0)); h.tr:call("set_LocalScale", Vector3f.new(o.size, o.size, o.size))
+local function play(m, blend, gait, loop)                -- the horse: one motion; gait: its bent sister goes along in layer 2, as strong as the turn
+    local h = him; h.now, h.gait, h.looping = m, gait, loop; change(h.layers[1], m, blend, 0.0, loop); h.side = nil
+    h.stat = { f = 0, way = 0.0, slide = 0.0, n = 0, bend = 0.0 }; h.low = {}
 end
--- How the engine takes the way that is in the motion (RootMotion 0 to 4) is not known for an object without a character: he canters unseen, 24 frames in each. Wanted: he stays where he is put and so does his joint "root"; then the way is ours, at any size and pace
-local function probe()
-    local h, p = him, him.probe; p.t = p.t + 1
-    if p.t == 1 then h.motion:call("set_RootMotion", p.mode); put(); layer():call("changeMotion", 1, 1010, 0.0, 0.0, 2, 1); layer():call("set_Speed", 1.0)
-    elseif p.t == 5 then p.f, p.p = layer():call("get_Frame"), h.tr:call("get_Position"); p.p = { p.p.x, p.p.z }
-    elseif p.t == 29 then
-        local q, r, f = h.tr:call("get_Position"), joint("root"), layer():call("get_Frame"); local toe, head = joint("L_Toe"), joint("Head")
-        local moved, off = math.sqrt((q.x - p.p[1]) ^ 2 + (q.z - p.p[2]) ^ 2), r and math.sqrt((r.x - q.x) ^ 2 + (r.z - q.z) ^ 2) or -1.0
-        L("CHECK root mode %d: %.1f frames, object moved %.2f m, joint root %.2f m off it (the motion: %.2f m at size 1); toe %.2f, head %.2f m up", p.mode, f - p.f, moved, off, 27.82 * (f - p.f) / 144.0, toe and toe.y - h.y or -1.0, head and head.y - h.y or -1.0)
-        if f - p.f > 1.0 and off >= 0.0 and off < 0.05 and (not p.best or moved < p.best[2] - 0.02) then p.best = { p.mode, moved } end
-        p.mode, p.t = p.mode + 1, 0
-        if p.mode > 4 then
-            local b = p.best; L("CHECK taken: %s", b and b[1] or "none fits, 2 as in the gallery"); h.motion:call("set_RootMotion", b and b[1] or 2); h.probe = nil; said = b and "he is here" or "here, but his way is not ours yet"; play(1, 0.0); h.mesh:call("set_DrawDefault", true); if h.straps then h.straps:call("set_DrawDefault", true) end
+local function gait(name, from, blend) if name then play(from and GAITS[name].loop or GAITS[name].start, blend or 14.0, name, from) else play(STAND, blend or 14.0, nil, true) end end
+local function begin(name)
+    local h, m = him, MOVES[name]; if m.run and not h.gait then h.move, h.part = { name = name, parts = { { GAITS.canter.start }, m[1] }, to = m.to }, 0 else h.move, h.part = { name = name, parts = m, to = m.to }, 0 end; L("CHECK move %s, out of %s", name, h.gait or "the stand")
+end
+local function next_part()                               -- of a move, or what comes after it
+    local h = him; h.part = h.part + 1; local p = h.move.parts[h.part]
+    if p then play(p[1], h.part == 1 and 14.0 or 6.0); if p[2] then h.blow = nil; sit(p[2], h.part == 1 and 14.0 or 6.0) end; return end
+    local to = h.move.to; h.move = nil
+    if h.later then local n = h.later; h.later = nil; h.gait = to; begin(n); next_part()
+    elseif h.want then gait(h.want, to ~= nil) elseif to then play(GAITS[to].stop, 14.0) else gait(nil) end
+end
+local function press(kind, name)
+    local h = him; L("CHECK button %s %s, he is at %s/%s%s", kind, tostring(name), h.now[1], h.now[2], h.move and " in " .. h.move.name or "")
+    if kind == "gait" then h.want = name; local v = getV(); local p = v:call("get_GameObject"):call("get_Transform"):call("get_Position"); h.c = { p.x, p.z } elseif kind == "move" then h.later = name else h.blow, h.blown = BLOWS[name], 0 end
+end
+local function horse()                                   -- what he does next
+    local h = him; local l = h.layers[1]
+    if h.move then if at_end(l, h.now) then next_part() end; return end
+    if h.later and (h.looping or at_end(l, h.now)) then local n = h.later; h.later = nil; begin(n); next_part(); return end
+    if h.looping then if h.want ~= h.gait then if not h.gait then gait(h.want) elseif h.want then gait(h.want, true, 20.0) else play(GAITS[h.gait].stop, 14.0) end end
+    elseif at_end(l, h.now) then if h.gait and h.want then gait(h.want, true, h.want == h.gait and 6.0 or 20.0) elseif h.gait then play(GAITS[h.gait].stop, 14.0) elseif h.want then gait(h.want) else gait(nil, nil, 6.0) end end
+end
+local function knight()
+    local x = man; if not x or not x.ready then return end; local l = x.layers[1]
+    if him.blow and not (him.move and him.move.parts[him.part] and him.move.parts[him.part][2]) then
+        if him.blown == 0 or at_end(l, x.now) then him.blown = him.blown + 1; local m = him.blow[him.blown]; if m then sit(m, him.blown == 1 and 10.0 or 4.0) else him.blow = nil; sit(SIT, 10.0, true) end end
+    elseif not x.loop and at_end(l, x.now) and not (him.move and him.move.parts[him.part + 1] and him.move.parts[him.part + 1][2]) then sit(SIT, 10.0, true) end
+end
+local function steer(d)                                  -- round the place where V stood: along the circle, in towards it from outside; he turns about his hind hooves. Gives the curve as part of his tightest turn
+    local h = him; local g = GAITS[h.gait]; local most, r = 1.0 / (g.tight * o.size), o.radius; local ux, uz = h.x - h.c[1], h.z - h.c[2]
+    local off = math.sqrt(ux * ux + uz * uz) - r; local aim = math.atan(uz, -ux) + math.max(-1.2, math.min(1.2, off * 0.25)); local k = math.max(-most, math.min(most, 1.0 / r + wrap(aim - h.a) * 0.5))
+    h.k = (h.k or 0.0) + (k - (h.k or 0.0)) * math.min(1.0, d / (1.5 * o.size)); local b = PIVOT * o.size; local px, pz = h.x - b * math.sin(h.a), h.z - b * math.cos(h.a); h.a = h.a + h.k * d; h.x, h.z = px + b * math.sin(h.a), pz + b * math.cos(h.a); return h.k / most
+end
+local function bend(w)                                   -- layer 2
+    local h = him; local l, two = h.layers[1], h.layers[2]; h.w = h.w or 0.0; local to = 0.0
+    if h.gait and h.looping then
+        local side = w < 0.0 and "right" or "left"; if h.side ~= side and (h.side == nil or h.w < 0.05) then h.side = side; change(two, GAITS[h.gait][side], h.w > 0.05 and 14.0 or 0.0, l:call("get_Frame"), true) end; if h.side == side then to = math.abs(w) end
+        local a, b, n = l:call("get_Frame"), two:call("get_Frame"), h.now[3]; if h.side and l:call("get_MotionID") == h.now[2] and math.abs((a - b + n / 2) % n - n / 2) > 0.6 then two:call("set_Frame", a) end; two:call("set_Speed", o.pace)
+    end
+    h.w = math.max(0.0, math.min(1.0, h.w + math.max(-0.05, math.min(0.05, to - h.w)))); two:call("set_BlendRate", h.w)
+end
+local function hooves(d)                                 -- what a camera can't show: how fast the hooves on the ground move (the joints are where the last picture had them)
+    local h, s = him, him.stat; h.was = h.was or {}
+    for _, n in ipairs(HOOVES) do
+        local j = h.tr:call("getJointByName", n); if j then
+            local p, w = j:call("get_Position"), h.was[n]; local y = p.y - h.y; h.low[n] = math.min(h.low[n] or 9.0, y)
+            if w and s.f > 30 and y < h.low[n] + 0.02 and w[2] < h.low[n] + 0.02 then s.slide, s.n = s.slide + math.sqrt((p.x - w[1]) ^ 2 + (p.z - w[3]) ^ 2), s.n + 1 end; h.was[n] = { p.x, y, p.z }
         end
     end
+    s.f = s.f + 1; if s.f > 30 then s.way = s.way + d; s.bend = s.bend + h.w; local f = h.layers[1]:call("get_Frame"); if s.last then s.frames = (s.frames or 0.0) + (f - s.last) % h.now[3] end; s.last = f end
+    if s.f == EVERY + 30 and h.looping then
+        local g = GAITS[h.gait or ""]; L("CHECK %s: way %.2f m, the motion's %.2f; hooves on the ground slide %.2f cm a frame (%d seen), he goes %.2f; bent %.2f; %.1f m from the middle", h.gait or "stand", s.way, g and g.way * (s.frames or 0.0) / h.now[3] * o.size or 0.0, s.n > 0 and 100 * s.slide / s.n or -1.0, s.n, 100 * s.way / EVERY, s.bend / EVERY, math.sqrt((h.x - h.c[1]) ^ 2 + (h.z - h.c[2]) ^ 2)); s.f = EVERY + 31
+    end
 end
-local function round_v(a) return a and a.round end
-local function start(i)
-    local was = ACTS[him.act]; play(i); local a = ACTS[i]; if a.round and not round_v(was) then him.c = { him.x + o.radius * math.cos(him.a), him.z - o.radius * math.sin(him.a) }; him.r = o.radius end      -- the circle lies to his left
+local function burn()
+    if not fire then fire = sdk.create_instance("via.Prefab"):add_ref(); fire:call(".ctor"); fire:call("set_Path", FIRE); fire:call("set_Standby", true) end
+    local c = component(him.go, "via.effect.script.ObjectEffectManager"); c:set_field("DataContainer", fire); him.fx = c
 end
 local function step()
     local v = getV(); if not v or not valid(v:call("get_GameObject")) then drop(); job = nil; return end
     if job then
-        job.f = job.f + 1; if job.f == 1 then for i, x in ipairs(FILES) do if x[3] then soft(x[2], holder, i) else holder(i) end end end
-        if job.f >= WAIT and not him then make(); job.n = (job.n or 0) + 1; local t = v:call("get_GameObject"):call("get_Transform"); local p, z = t:call("get_Position"), t:call("get_AxisZ"); him.x, him.y, him.z, him.a = p.x + z.x * o.radius, p.y, p.z + z.z * o.radius, math.atan(z.x, z.z) + math.pi / 2; put(); him.a0 = him.a end
+        job.f = job.f + 1; if job.f == 1 then for i in pairs(FILES) do soft(i, holder, i) end end
+        if job.f >= WAIT and not him then make(v); job.n = (job.n or 0) + 1; put() end
         if him then
-            him.age = him.age + 1; put()
-            if him.age >= AGAIN then
-                local n, has, two = him.mesh:call("get_MaterialNum"), him.motion:call("hasMotion(System.UInt32, System.UInt32)", 1, 1010), him.straps and him.straps:call("get_MaterialNum") or -1
-                if n > 0 and has and two ~= 0 then L("CHECK made at try %d: materials %d and %d, layer %s, helper joints %s, cloth %s", job.n, n, two, him.own and "ours" or "its own", tostring(him.helps), tostring(him.flows)); job = nil; him.probe = { mode = 0, t = 0 }; said = "trying his way ..."
-                elseif job.n >= TRIES then L("CHECK given up: materials %d and %d, motions %s", n, two, tostring(has)); said = "he doesn't load, see the log"; drop(); job = nil else drop(); job.f = WAIT - 1 end
-            end
+            him.age = him.age + 1; put(); if him.age < AGAIN then return end
+            if him.mesh:call("get_MaterialNum") > 0 and him.motion:call("hasMotion(System.UInt32, System.UInt32)", 1, 1010) then L("CHECK made at try %d", job.n); job = nil; said = "he is here"; soft("fire", burn); play(STAND, 0.0, nil, true); him.mesh:call("set_DrawDefault", true)
+            elseif job.n >= TRIES then L("CHECK given up"); said = "he doesn't load, see the log"; drop(); job = nil else drop(); job.f = WAIT - 1 end
         end
         return
     end
-    if not him then return end; if not valid(him.go) then him = nil; return end
-    if him.probe then probe(); return end
-    local h = him; local a, l = ACTS[h.act], layer(); local f = l:call("get_Frame"); l:call("set_Speed", o.pace)
-    if l:call("get_MotionBankID") ~= a[2] or l:call("get_MotionID") ~= a[3] then put(); return end      -- not begun yet: its frame is still the one before's
-    local on = f - h.frame; if on < 0.0 and not a.once then on = on + a[4] end; local d = way(a, f) - way(a, h.frame); if f < h.frame and not a.once then d = d + way(a, a[4]) end
-    if on < 0.0 or on > 15.0 then d = 0.0 end; d = d * o.size          -- a jump is no step
-    if on == 0.0 and not a.once and f >= a[4] - 1.0 then h.stuck = (h.stuck or 0) + 1; if h.stuck == 5 then L("CHECK %s: the loop stands at its end, begun again", a[1]); play(h.act, 0.0); h.stuck = 0 end else h.stuck = 0 end; if on ~= 0.0 then h.frame = f end
-    if a.round then h.a = h.a + d / h.r; h.x, h.z = h.c[1] - h.r * math.cos(h.a), h.c[2] + h.r * math.sin(h.a) else h.x, h.z = h.x + d * math.sin(h.a), h.z + d * math.cos(h.a) end
-    put(); frames = frames + 1
-    if frames % 120 == 0 then local r, t = joint("root"), joint("L_Toe"); if r then L("CHECK %s: frame %.0f, root %.2f m off, toe %.2f up", a[1], f, math.sqrt((r.x - h.x) ^ 2 + (r.z - h.z) ^ 2), t and t.y - h.y or -1.0) end end
-    if a.once and f >= a[4] - 1.0 then play(a.next or 1, a.next and 6.0 or 20.0) end
+    if not him then return end; if not valid(him.go) then him = nil; unseat(); return end
+    local h = him; local p, q = h.tr:call("get_Position"), h.tr:call("get_Rotation"); local d = (p.x - h.x) * math.sin(h.a) + (p.z - h.z) * math.cos(h.a); if math.abs(d) > 2.0 then d = 0.0 else h.x, h.z, h.a = p.x, p.z, 2 * math.atan(q.y, q.w) end      -- the engine has moved and turned him
+    soft("hooves", hooves, d); horse(); h.layers[1]:call("set_Speed", o.pace); local w = 0.0; if h.gait and h.looping then w = steer(d) else h.k = 0.0 end; bend(w); put(); soft("rider", rider); knight(); if man and man.ready then man.layers[1]:call("set_Speed", o.pace) end
 end
-re.on_pre_application_entry("UpdateBehavior", function()
-    if not job and not him then return end
-    local ok, e = pcall(step); if not ok then L("error: %s", tostring(e)); said, job = "error, see the log", nil; pcall(drop) end
+local function guarded(f) local ok, e = pcall(f); if not ok then L("error: %s", tostring(e)); said, job = "error, see the log", nil; pcall(drop) end end
+re.on_pre_application_entry("UpdateBehavior", function() if job or him then guarded(step) end end)
+re.on_application_entry("LateUpdateBehavior", function() -- V's head on the knight's neck: his own shrinks away into the collar
+    local x = man; if not x or not x.ready or x.kind ~= 3 then return end
+    guarded(function()
+        if not valid(x.go) then return end; local j = x.tr:call("getJointByName", "Head"); if not j then return end; local p, q = j:call("get_Position"), j:call("get_Rotation"); j:call("set_LocalScale", vec(0.001, 0.001, 0.001)); local up = { x = NECK * 2 * (q.x * q.y - q.w * q.z), y = NECK * (1 - 2 * (q.x * q.x + q.z * q.z)), z = NECK * 2 * (q.y * q.z + q.w * q.x) }
+        for _, b in ipairs({ x.face, x.hair }) do b.tr:call("set_Position", vec(p.x - up.x, p.y - up.y, p.z - up.z)); b.tr:call("set_Rotation", q) end
+    end)
 end)
 re.on_script_reset(function() pcall(drop) end)
 return function()
     if not imgui.tree_node("Geryon (test)") then return end
     if imgui.button(him and "Send him away" or "Put Geryon here") and not job then if him then drop(); said = "" else job, said = { f = 0 }, "loading" end end; imgui.same_line(); imgui.text(said)
-    if him and him.act then for k, i in ipairs(SHOWN) do if k ~= 1 and k ~= 5 then imgui.same_line() end; if imgui.button(ACTS[i][1]) then local ok, e = pcall(start, i); if not ok then L("error: %s", tostring(e)) end end end end
-    local c, x = imgui.slider_float("Size", o.size, 0.25, 1.0, "%.2f"); if c then o.size = x end; c, x = imgui.slider_float("Pace", o.pace, 0.8, 2.2, "%.2f"); if c then o.pace = x end
-    c, x = imgui.slider_float("Circle (metres, for the next one)", o.radius, 4.0, 15.0, "%.1f"); if c then o.radius = x end
-    c, x = imgui.checkbox("Cloth and helper joints (for the next one; try this last)", o.extra); if c then o.extra = x end
+    local c, x = imgui.combo("Rider", o.rider, RIDERS); if c then o.rider = x end
+    if him and him.now then local first = true; for _, b in ipairs(BUTTONS) do if not b[1] then first = true else if not first then imgui.same_line() end; first = false; if imgui.button(b[1]) then soft("button", press, b[2], b[3]) end end end end
+    c, x = imgui.slider_float("Pace", o.pace, 0.8, 2.2, "%.2f"); if c then o.pace = x end; c, x = imgui.slider_float("Circle (metres)", o.radius, 4.0, 15.0, "%.1f"); if c then o.radius = x end
     imgui.tree_pop()
 end

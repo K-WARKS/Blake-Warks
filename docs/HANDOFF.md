@@ -18,7 +18,7 @@ A V overhaul for DMC5 (Steam) by K: REFramework Lua script plus natives, one Flu
   Off is the game as it was, and what is under way ends as it began: ask `shared.on` where something of ours *begins*. Skills of a feature that is off are not listed and `shared.skill` says no; they stay bought. With the poems off the script reads the game's two passages in turn, for the bank's own event is empty. Test: `tools/test_features.py`, and "switched off" in each module's own.
 
 ## Next
-**Geryon Rider (K, 2026-12-31): if it works it comes before the release, there's no hurry.** First the bare test: the horse in the Void, small, moving, without the boss's brain: **v0.81.0, `src/geryon.lua`, waiting for K's run** (log: `[UBW geryon] CHECK`; IDEAS, *Geryon Rider*). It decides. Then grill-me, then build after `docs/PLAYBOOK.md`.
+**"Knightfall", Geryon Rider (K): if it works it comes before the release, there's no hurry.** The horse can be had (v0.81.0). Now **v0.82.0, `src/geryon.lua`, waiting for K's run**: fire, gaits, moves, the knight or the knight with V's head in the saddle (log: `[UBW geryon] CHECK`, hooves measured there). Then grill-me, then build after `docs/PLAYBOOK.md`. All findings: IDEAS, *Geryon Rider*.
 The way to the first version. K decides the order; this one puts what can still break things first.
 0. **v0.78.0, K (2026-12-31):** the menu and each feature off and on: all good; the shop with features off not tried by him.
 1. **The cries of the Queen's prey (v0.77.0):** "they seem to" play to their end (K); the log has no line for them.

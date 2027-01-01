@@ -2,7 +2,7 @@
 -- Horse and knight are objects of our own, by the recipe of the gallery's em5500_viewer.scn: no demons, no thinking. V is there all the same, unseen, in the game's own empty state (Event.IdleMode: no action, no way out of it): he stands where the horse is, so walls, ground, falling, lock-on, camera and the demons' aim are the game's,
 -- and the blows are his own attacks (build/build_knightfall.py): his unseen hands are put to the knight's weapon and the horse's neck, where those hits hang.
 local tune = state.knightfall or {}; state.knightfall = tune
-for k, x in pairs({ call = true, file = true, pace = 1.25, sway = 1.0, wave = 2, dust = 2, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
+for k, x in pairs({ call = true, file = true, pace = 1.25, sway = 1.0, ground = 3, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
 local HORSE, KNIGHT, HEAD, CHAINS = "Character/Enemy/em5500/em5500", "Character/Enemy/em5501/em5501", "Character/Player/pl0200_V/", "Prefab/Menu/Gallery/Viewer/Chain/"
 local PREFAB = "Prefab/Character/Player/UBW_Knightfall.pfb"      -- all of them as the gallery has them (build/build_knightfall_prefab.py): cloth, constraints, helper joints, stirrups, the variables of the blend trees, V's face and hair
 local PARTS = { knight = "em5501_angelo_gabriello", lance = "wpem5501_00", mantle = "em5501_01", reins = "em5500_00", stirrups = "em5501_10", face = "UBW_V_face", hair = "UBW_V_hair" }
@@ -19,7 +19,7 @@ local SIZE, DOWN, BACK = 0.50, 0.045, 0.015              -- K's (v0.84.0): V's h
 local SEAT = { 0.0, 0.411, 0.0 }                         -- the rider's root on the horse's Stomach: where the boss's own prefab has him. Their idles against each other give 0.6055, and there he hovers 0.15 over the horse's back (ger_butt.py)
 local PIVOT, NECK = 1.3 * SIZE, 1.7467                   -- he turns about a point this far behind his root, between the hind hooves; V's joint Head in his mesh
 local WAIT, AGAIN, TRIES, SLOW = 45, 20, 30, 600         -- frames for the files to load, the first time; for the objects; how often it is tried; frames after which the prefab is given up and he is put together by hand
-local TILT, HALF, BRIM, EASE, STEADY, GALLOP, BUFFER, CENTRE = 0.25, 0.5, 0.92, 0.12, 4.0, 90.0, 30.0, 4.0        -- the stick: from where it counts, from where he canters, from where it is all the way (and how far it may slip back from there once he gallops); ticks it has to stay there; ticks at full tilt until he gallops (V's own: as long as he runs before Shadow sprints with him, VDashSwitchAction.ShadowDashTime); ticks a press is remembered; ticks it has to be back in its centre until it counts
+local TILT, HALF, BRIM, EASE, STEADY, GALLOP, BUFFER, CENTRE = 0.25, 0.5, 0.92, 0.12, 4.0, 60.0, 30.0, 4.0        -- the stick: from where it counts, from where he canters, from where it is all the way (and how far it may slip back from there once he gallops); ticks it has to stay there; ticks at full tilt until he gallops (K: a second); ticks a press is remembered; ticks it has to be back in its centre until it counts
 local NOSE, CHEST = 1.55, 1.0                            -- metres before his root at which a wall stops him; height of the ray
 local OUT = 30.0                                         -- degrees his sword arm is swung outward in the slashes (K, v0.86.0)
 local SADDLE = 1.8                                       -- metres up from which V comes down again
@@ -134,7 +134,7 @@ local function cast(v)                                   -- the same out of the 
 end
 local function whole()                                   -- has all of it come?
     if ride.file then local h, m = ride.horse, ride.man       -- out of the prefab: its motions have their first layer once it has woken up; the horse gets the one for bending on top
-        for _, x in ipairs({ h, m, m.lance }) do local l = x.layers[1] or x.motion:call("getLayer", 0); if not l then return false end; x.layers[1] = l
+        for _, x in ipairs({ h, m, m.lance, m.reins }) do local l = x.layers[1] or x.motion:call("getLayer", 0); if not l then return false end; x.layers[1] = l
             if l:call("get_Resource") then L("CHECK a layer had a motion of its own"); l:call("clearMotionResource") end end      -- it would play that one for ever, whatever changeMotion says (v0.89.0)
         if not h.layers[2] then h.motion:call("setLayerCount", 2); local two = sdk.create_instance("via.motion.TreeLayer"):add_ref(); h.motion:call("setLayer", 1, two); two:call("set_BlendMode", 0); two:call("set_BlendRate", 0.0); h.layers[2] = two end
     end
@@ -146,12 +146,19 @@ local function burn()
     ride.fires = component(ride.horse.go, "via.effect.script.ObjectEffectManager"); ride.fires:set_field("DataContainer", fire)
 end
 
--- His motions ask for their sounds and effects themselves (the prefab has the boss's containers on horse, knight and weapon). What is added as long as he rushes: the boss's own bow wave (Em5501.updateRushWindPressureEffect: the knight's 2-0, and 2-1 when it ends), the players' sprint, thicker dust, and where our gallop comes out of the canter the kick of both hind hooves, with which his own start goes over into it (4-7 in h:50 and h:0). 300 is ours: build_knightfall_effects.py
+-- His motions ask for their sounds and effects themselves (the prefab has the boss's containers on horse, knight and weapon). What is added at a gallop and in the rush: the boss's own bow wave (Em5501.updateRushWindPressureEffect: the knight's 2-0, and 2-1 when it ends) and the players' sprint together (K); dust and stones; and where the gallop comes out of the canter a burst and the gust with which Dante and Nero break into their sprint (DashEffectController, on V's own container: snd_pl_cmn_action has it for all of them). 300 is ours: build_knightfall_effects.py
+local GUST = 0xC36DFAD9
+local HOOVES = { [22] = { 28, { 4, 10 }, { 6, 11 }, { 23, 12 }, { 25, 13 } }, [51] = { 63, { 3, 10 }, { 9, 11 }, { 26, 12 }, { 28, 13 }, { 31, 10 }, { 36, 11 }, { 56, 12 }, { 59, 13 } } }      -- by motion of bank 20: its round; at which frame which hoof comes down (his meshes' joints, kit ger_hooves.py)
 local function effect(x, set, id, keep) local c = soft("effect", function() return x.fx:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", set, id, -1) end); if c and keep then ride.wind[#ride.wind + 1] = c:add_ref() end end
-local function calm() if not ride.wind then return end; for _, c in ipairs(ride.wind) do soft("wind", c.call, c, "finishAll") end; ride.wind = nil; if tune.wave ~= 2 then effect(ride.man, 2, 1) end end
-local function wind()
-    local h, m = ride.horse, ride.man; if not ride.file then return end; local on = h.kind == "loop" and h.gait == "gallop" or h.kind == "act" and h.act == "rush"; if on == (ride.wind ~= nil) then return end; if not on then calm(); return end
-    ride.wind = {}; if tune.wave ~= 2 then effect(m, 2, 0, true) end; if tune.wave ~= 1 then effect(h, 300, 2, true); effect(h, 300, 3, true) end; if tune.dust == 2 then effect(h, 300, 0, true) end; if h.kind == "loop" then effect(h, 300, 1) end
+local function calm() if not ride.wind then return end; for _, c in ipairs(ride.wind) do soft("wind", c.call, c, "finishAll") end; ride.wind = nil; effect(ride.man, 2, 1) end
+local function wind(v)
+    local h, m = ride.horse, ride.man; if not ride.file then return end; local on = h.kind == "loop" and h.gait == "gallop" or h.kind == "act" and h.act == "rush"; if not on then calm(); return end
+    if not ride.wind then
+        ride.wind = {}; effect(m, 2, 0, true); effect(h, 300, 2, true); effect(h, 300, 3, true); if tune.ground ~= 1 then effect(h, 300, 0, true) end; h.hoof = nil
+        if h.kind == "loop" then effect(h, 300, 1); soft("gust", function() v:call("get_GameObject"):call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")):call("trigger(System.UInt32)", GUST) end) end
+    end
+    local t = HOOVES[h.now[2]]; if not t or tune.ground == 2 or not plays(h.layers[1], h.now) then return end; local f = frame(h) % t[1]; local was = h.hoof or f; h.hoof = f
+    for i = 2, #t do local k = t[i][1]; if was <= f and was < k and k <= f or was > f and (was < k or k <= f) then effect(h, 300, t[i][2]) end end
 end
 
 -- THE HITS
@@ -344,22 +351,23 @@ local function back(v, why)                              -- V again; asked: out 
         if why == "asked" and not shared.hits(p.x, p.y + CHEST, p.z, p.x, p.y + SADDLE + 1.8, p.z) then v:call("set_position", vec(p.x, p.y + SADDLE, p.z)) end; act(v, BACK_TO)
     end)
 end
+local HANG = { 0, 0, 297 }                                -- the reins' one motion: hanging right and left of him, as in the boss's fight. The gallery's have none and begin as a straight line over his neck, from where the cloth falls to either side (K: both on one); so once more from the start when it is there (riding, age 3)
 local function begin(v)                                  -- all of it is there: V goes, they come
     local p, q = v:call("get_position"), v:call("get_rotation"); ride.on, ride.x, ride.y, ride.z, ride.a, ride.age = true, p.x, p.y, p.z, 2 * math.atan(q.y, q.w), 0.0
     ride.cam = { name = "Knightfall", free = tune.away, lift = tune.up }; shared.riding, shared.ridden = true, { k = ride.cam }; if node(v, 2):sub(1, 10) == "DTRecovery" then act(v, "None", 2) end; act(v, AWAY); v:call("set_drawSelf", false); status(v)
     local h = ride.horse; h.tr:call("set_Position", vec(ride.x, ride.y, ride.z)); h.tr:call("set_Rotation", quat(ride.a)); stand(0.0); sit(0.0); weapon(SIT, 0.0, 0.0); if ride.man.lance then ride.man.lance.now = REST; change(ride.man.lance.layers[1], REST, 0.0, 0.0, true) end
-    if ride.file then h.go:call("set_DrawSelf", true) else h.mesh:call("set_DrawDefault", true) end; settle(h); for _, c in ipairs(ride.man.all) do if not ride.file then c.mesh:call("set_DrawDefault", true) end; settle(c) end; if not ride.file then soft("fire", burn) end; soft("hits", hits, v); L("CHECK he rides, try %d", ride.tries)
+    if ride.file then local r = ride.man.reins; change(r.layers[1], HANG, 0.0, 0.0, true); h.go:call("set_DrawSelf", true) else h.mesh:call("set_DrawDefault", true) end; settle(h); for _, c in ipairs(ride.man.all) do if not ride.file then c.mesh:call("set_DrawDefault", true) end; settle(c) end; if not ride.file then soft("fire", burn) end; soft("hits", hits, v); L("CHECK he rides, try %d", ride.tries)
 end
 local function asleep(on) if not ride.file and ride.horse and valid(ride.horse.go) then ride.horse.go:call("set_UpdateSelf", not on) end end      -- the game's pause switches the folders of its characters off, ours are in none. Off as they are: all below him go with him, his fire, too (a speed of 0 on the effects is written over by their manager, v0.88.1)
 local function gone(v) if not v then return true end; local ok, go = pcall(v.call, v, "get_GameObject"); return not ok or not go or not valid(go) end
 local function dead(v) return (v:call("get_cachedHitController"):call("get_hitPoint") or 1.0) <= 0.0 end
 local function event(v) return (v:get_field(b("systemStatus")):read_qword(0x10) & 0x10) ~= 0 end      -- SystemStatus.Event
 local function riding(v, on, new)
-    local h = ride.horse; if not valid(h.go) then ride.horse = nil; back(v, "gone"); return end; ride.age = ride.age + 1; if not ride.armed then soft("hits", hits, v) end
+    local h = ride.horse; if not valid(h.go) then ride.horse = nil; back(v, "gone"); return end; ride.age = ride.age + 1; if ride.age == 3 and ride.file then settle(ride.man.reins) end; if not ride.armed then soft("hits", hits, v) end
     ride.dying = dead(v) and (ride.dying or 0) + 1 or 0; local why = ride.dying > 5 and "dead" or event(v) and "event" or ride.age > 5 and node(v) ~= AWAY and "state"; if why then back(v, why); return end      -- state: caught, or whatever else the game has done with him
     local paused = sdk.get_managed_singleton("app.GameManager"):call("get_isPause") == true; if paused ~= (ride.still or false) then soft("pause", asleep, paused) end; ride.still = paused; status(v); soft("still", still, v); if ride.still then ride.dt = nil; speeds(v); return end
     if night.new then night.new = false; back(v, "asked"); return end
-    local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); ride.dt = dt; listen(v, on, new, dt); decide(v, dt); knight(); outward(dt); wind()
+    local dt = math.min((v:call("get_deltaSec") or 0.0) * 60.0, 4.0); ride.dt = dt; listen(v, on, new, dt); decide(v, dt); knight(); outward(dt); wind(v)
     -- where the engine has moved him with his motion, and what the ground and the walls have made of V, who was put there in the last frame
     local p, q, at = h.tr:call("get_Position"), h.tr:call("get_Rotation"), v:call("get_position"); local mx, mz = p.x - ride.x, p.z - ride.z; if mx * mx + mz * mz > 4.0 then mx, mz = 0.0, 0.0 end
     ride.a = 2 * math.atan(q.y, q.w); local fx, fz, fy = flight(v, dt, at); local ex, ez = mx, mz; if fx then mx, mz = fx, fz end; local d = math.sqrt(mx * mx + mz * mz); ride.blocked = false      -- ex: the engine's last step, with the motion
@@ -504,7 +512,7 @@ return function()
     local c, x = imgui.checkbox("Call: hold the book's button, press Nightmare's (the same button ends it)", tune.call); if c then tune.call = x; save() end
     c, x = imgui.checkbox("Out of Capcom's own setup (prefab); off: put together by the script, as before", tune.file); if c then tune.file = x; broken = nil; save() end
     if imgui.button(ride and "End" or "Ride") then local v = getV(); if ride then back(v, "asked") elseif v then call(v) end end; imgui.same_line(); imgui.text(said)
-    for _, s in ipairs({ { "wave", "Gallop: wind", { "the boss's own, without the red", "Dante's and Nero's sprint", "both" } }, { "dust", "Gallop: dust", { "the boss's run", "his skid, full size" } } }) do c, x = imgui.combo(s[2], tune[s[1]], s[3]); if c then if ride and ride.on then calm() end; tune[s[1]] = x; save() end end
+    for _, s in ipairs({ { "ground", "Gallop: dust", { "from each hoof, with stones (Stinger's)", "a plume behind him", "both" } } }) do c, x = imgui.combo(s[2], tune[s[1]], s[3]); if c then if ride and ride.on then calm() end; tune[s[1]] = x; save() end end
     for _, s in ipairs({ { "sway", "Rider: how much he gives", 0.0, 2.0 }, { "pace", "Horse: pace", 0.8, 2.0 }, { "turns", "Horse: how tight he turns", 0.8, 3.0 }, { "blows", "Attacks: pace", 0.6, 1.8 }, { "high", "Leap: metres up", 0.5, 5.0 }, { "far", "Leap: length", 0.7, 2.0 }, { "reins", "Reins: length", 1.0, 2.2 }, { "away", "Camera: distance", 1.0, 3.0 }, { "up", "Camera: height", 0.0, 2.5 } }) do
         c, x = imgui.slider_float(s[2], tune[s[1]], s[3], s[4], "%.2f"); if c then tune[s[1]] = x; if ride and ride.cam then ride.cam.free, ride.cam.lift = tune.away, tune.up end; save() end
     end

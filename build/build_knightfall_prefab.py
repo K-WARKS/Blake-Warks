@@ -15,6 +15,7 @@ SIZE, SEAT = 0.50, (0.0, 0.411, 0.0)                     # as in src/knightfall.
 OUT = ('via.physics.CharacterController', 'via.physics.RequestSetCollider', 'app.GalleryPositionErrorCorrector')
 SPEAKS = ('app.WwiseContainerApp', 'via.wwise.WwiseMotionSequence', 'app.WwiseFacialController', 'app.WwiseFacialMotionSequence')      # the last two: voices
 HEAD = 'Character/Player/pl0200_V/'; MORE = (('UBW_V_face', HEAD + 'pl0200_01_head/pl0200_01'), ('UBW_V_hair', HEAD + 'pl0200_03_hair/pl0200_03'))
+MEN = 'Sound/Resource/snd_container/snd_container_pl_cmn.wcc'
 TARGET = 0x40001                                         # in the references of a prefab: ConstraintJoints' object (as in em5500_geryon.pfb)
 vec = lambda *x: struct.pack('<4f', *(x + (0.0,) * (4 - len(x))))
 
@@ -60,6 +61,7 @@ def prefab(d, boss, R):
     for g, name, t, path in ((horse, 'em5500_geryon', SPEAKS + ('app.WwiseCastRayDistanceTriggerMaterialController',), OURS + '_horse.pfb'), (knight, 'em5501_angelo_gabriello', SPEAKS, OURS + '_knight.pfb'), (arms, 'wpem5501_00', (), None)):
         g[2] = [c for c in g[2] if c.name != 'via.effect.script.ObjectEffectManager']; m = has(called(his, name), 'via.effect.script.ObjectEffectManager').copy(); g[2] += [has(called(his, name), x).copy() for x in t] + [m]
         if path: m.f['DataContainer'].f['v1'] = path + '\0'
+    sounds = has(horse, 'app.WwiseContainerApp').f['v1']; sounds.append(MEN + '\0')      # the gust of the players' sprint
     reins = called(gos, 'em5500_00'); reins[2] = [has(called(his, 'em5500_00'), c.name).copy() if c.name == 'via.motion.Motion' else c for c in reins[2]]      # the gallery's have no motion: a straight line over his neck, that falls to either side. The boss's has them hang right and left, and the cloth goes out from there
     for what, path in MORE:
         g = [plain[0].copy(), gos.index(knight), [c.copy() for c in plain[2]], None]; gos.append(g); g[0].f['v0'] = what + '\0'

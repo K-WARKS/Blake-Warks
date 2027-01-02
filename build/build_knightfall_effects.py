@@ -2,13 +2,13 @@
 - the red petals, one layer in eight of his effects (K: "pointless", "just add to the sparkly feel"): out of everything at a gallop, blue in the rest (without them he missed the sparks);
 - his dust is made for a camera far off: it is gone within 3 metres of it and whole from 6 on, and ours is about 5 behind the horse. So K saw "tiny little puffs". Near limits of NEAR in all of his ground effects;
 - a list of ours (the horse's number 300): 2 and 3 the players' sprint as long as he gallops (wind, and the blur of the picture); 5 the boss's own dust with it; 10 to 13 Stinger's dust at each hoof as it comes down (right and left in front, right and left behind), 20 to 23 the same at a canter, smaller (K: it "has a sense of direction and force"; its stones were "huge and distracting" at their size and not to be seen at a fifth of it). Which of its 13 kinds (stone, water, blood, ice ..) is played the game decides by the ground, some have no stones;
-- 60 to 63 the mark of a hoof that slides, 80 to 83 the same twice as broad, 70 to 73 a burning hoofprint: the burnt ground under Cavaliere's wheels (K's idea);
+- 60 to 63 the mark of a hoof that slides, 70 to 73 a burning hoofprint: the burnt ground under Cavaliere's wheels (K's idea);
 - how he breaks into the gallop (K's picks): 30 his own smoke, out of which he comes when he warps, 32 the sprint's beginning by itself, three times a man's size;
 - the trails of the two slashes, tilted with the sword arm, which the script swings outward (OUT): the list places them where the boss's own slash goes (ger_trail.py: 18 and 7 degrees off his blade's plane).
 usage: python3 build/build_knightfall_effects.py <folder with the extracted natives/> <out folder> <rszdmc5.json>      (after it build_knightfall_prefab.py, whose containers name these lists)"""
 import json, math, struct, sys
 import numpy as np
-from build_sword_colours import native, write, layers
+from build_sword_colours import native, write, layers, murmur
 from build_knightfall_prefab import tree, pack, EPV, OURS
 EFD, VERSION, MADE = 'VFX/EffectEditer/EFD_', '.1769672', 'VFX/EffectEditer/EFD_Player/UBW_Knightfall/efd_03_ubw_knightfall_'
 HORSE, KNIGHT, MAN = EPV + 'EPV_em5500/epvs_em5500_', EPV + 'EPV_em5501_00/epvs_em5501_00_', 'VFX/EffectProvider/EPV_Player/EPV_plcommon/epvs_plcommon_dash_00.pfb'
@@ -41,6 +41,14 @@ class Effect:
             o = s.find(nm, 'near')
             if o and struct.unpack_from('<f', s.d, o)[0] > NEAR[0]: struct.pack_into('<2f', s.d, o, *NEAR)
         return s
+def alone(d, *keep):                                     # only these layers, the others taken out of the file. Silenced ones of an endless effect (times 0) never end, and with them the whole effect: thousands piled up in a few minutes (v0.97.0: the picture slower and slower, then the game gone)
+    magic, ver, n, size, *none, groups, tail = struct.unpack_from('<9I', d); L = layers(d); names = [nm for nm, _, _ in L]; said = bytes(d[36:36 + size]).split(b'\0')[n:]; assert none == [0, 0, 0] and d.count(b'efxr') == 1 and len(L) == n, none
+    ends = [a - 4 for _, a, _ in L[1:]] + [len(d) - tail]; stay = [i for i, nm in enumerate(names) if nm == 'Root' or nm in keep]; assert set(keep) <= set(names); o = len(d) - tail; G = []
+    for _ in range(groups):                              # which layers each kind of ground has (hash of its name in two codes, how many, which); in the game's files none is without
+        code, other, k = struct.unpack_from('<3I', d, o); G.append((code, other, [stay.index(i) for i in struct.unpack_from('<%dI' % k, d, o + 12) if i in stay])); o += 12 + 4 * k
+    assert o == len(d); G = [g for g in G if g[2]]; have = {x for g in G for x in g[:2]}; said = [x for x in said if x and murmur(x) in have]; assert len(said) == len(G), (said, len(G))
+    text = b'\0'.join([names[i].encode() for i in stay] + said) + b'\0'; end = b''.join(struct.pack('<%dI' % (3 + len(x)), a, b, len(x), *x) for a, b, x in G)
+    return struct.pack('<9I', magic, ver, len(stay), len(text), 0, 0, 0, len(G), len(end)) + text + b''.join(bytes(d[L[i][1] - 4:ends[i]]) for i in stay) + end
 def bare(d): e = Effect(d); return bytes(e.off(*(nm for nm in e.at if nm == PETALS)).d)
 def clean(d): return bytes(Effect(bare(d)).close().d)
 BLUE = bytes.fromhex('0a1e78ff14106aff')
@@ -62,14 +70,14 @@ def sooner(e, by):                                       # the game asks for it 
 def wind(d): return bytes(sooner(Effect(d).off(*START), 30).d)
 def blur(d): return bytes(sooner(Effect(d), 20).d)
 def start(d):
-    e = sooner(Effect(d).off(*ON), 20); A, B = '開始煙0', '開始煙1'
+    e = sooner(Effect(alone(d, *START)), 20); A, B = '開始煙0', '開始煙1'
     for nm, (y, z) in START.items(): e.put(nm, 'place', 1, (y, z), (0.37, z * 0.45))      # at three times the size of a man's: round his chest, not over his head
     e.put('glow', 'sprite', 1, (struct.unpack('<i', bytes.fromhex('ff8731b3'))[0],), (struct.unpack('<i', bytes.fromhex('3187ffb3'))[0],)); e.put('glow', 'life', 2, (0, 0, 8, 8), (4, 4, 14, 14))
     e.spawn(A, 14, 14, 14); e.put(A, 'sprite', 1, (struct.unpack('<i', bytes.fromhex('ffffff80'))[0],), (struct.unpack('<i', bytes.fromhex('ffffffd0'))[0],)); e.put(A, 'sprite', 8, (0.5, 0.1), (0.65, 0.25)); e.put(A, 'life', 2, (0, 0, 11, 13), (2, 4, 18, 26))
     e.spawn(B, 12, 12, 12); e.put(B, 'life', 2, (0, 0, 10, 10), (2, 4, 16, 20)); return bytes(e.d)
 SCORCH = 'デカール2'                                       # the burnt ground under Cavaliere's wheels as they scrape over it (Dante's 006_63; 006_62, 64 and 66 are his drifts, on joints of the motorcycle): one decal where the hoof is, black with embers in it, painted again and again by the script
 def scorch(d, along, across, keep, gone, roll=0.0):       # half its length and width in metres, whatever the scale; ticks that it stays, and that it takes to go
-    e = Effect(d); e.off(*(nm for nm in e.at if nm not in ('Root', SCORCH))); e.spawn(SCORCH, 1, 1, 1, 0, 0, 1, 1, 0, 0); e.put(SCORCH, 'life', 0, (2, 2, 15, 15, 20, 20), (2, 2, keep, keep, gone, gone + 20)); a, z = e.at[SCORCH]
+    e = Effect(alone(d, SCORCH)); e.spawn(SCORCH, 1, 1, 1, 0, 0, 1, 1, 0, 0); e.put(SCORCH, 'life', 0, (2, 2, 15, 15, 20, 20), (2, 2, keep, keep, gone, gone + 20)); a, z = e.at[SCORCH]
     for field, form, old, new in (('Extent', '<3f', (0.7, 0.3, 0.7), (along, 0.3, across)), ('RandomRollRange', '<f', (180.0,), (roll,)), ('ScaleXY', '<2f', (0.7, 0.0), (0.9, 0.1))):
         o = e.d.index(field.encode() + b'\0', a, z) - struct.calcsize(form); assert np.allclose(struct.unpack_from(form, e.d, o), old), field; struct.pack_into(form, e.d, o, *new)
     return bytes(e.d)
@@ -84,7 +92,9 @@ def size(x): return struct.pack('<4f', x, x, x, 0.0)
 
 def build(src, out, R):
     game = lambda p, v='.16': open(native(src, p, v), 'rb').read(); E0, E1, MOVE = 'Enemy/EFD_em5500/efd_03_em5500_', 'Enemy/EFD_em5501_00/efd_03_em5501_00_', 'Common/EFD_Move/efd_03_move_'
-    def efx(name, path, change): write(out, MADE + name + '.efx', VERSION, change(game(EFD + path + '.efx', VERSION))); return MADE + name + '.efx'
+    def efx(name, path, change):
+        d = change(game(EFD + path + '.efx', VERSION)); t = [struct.unpack_from('<7i', d, a + SPAWN)[1:] for nm, a, _ in layers(d) if nm != 'Root']; on, off = (sum(x[4:] == (0, 0) and (x[:2] == (0, 0)) == still for x in t) for still in (False, True)); assert on or not off, (name, 'would never end: alone()')
+        write(out, MADE + name + '.efx', VERSION, d); return MADE + name + '.efx'
     wave, ends = efx('wave', E1 + '202_00', bare), efx('wave_end', E1 + '202_01', bare); SPRINT = 'Player/EFD_plcommon/efd_03_plcom_000_0'
     on, off, begins = efx('wind', SPRINT + '4', wind), efx('blur', SPRINT + '5', blur), efx('start', SPRINT + '4', start); grit, his = efx('dust', MOVE + '003_01', gravel), efx('run_dust', E0 + '102_04', dust); warp = efx('warp', E0 + '103_00', smoke)
     def listed(path): gos, ver = tree(game(path), R); e = gos[0][2][-1].f; return gos, ver, e, {struct.unpack('<i', x.f['ID'])[0]: x for x in e['Elements']}
@@ -94,7 +104,7 @@ def build(src, out, R):
     own = {p: efx('ground_' + p[-6:-4], p[len(EFD):-4], run if p.endswith('102_04.efx') else blue) for p in dict.fromkeys(file(x) for x in e['Elements'])}; e['Elements'] = [put(x, own[file(x)]) for x in e['Elements']]; save('_ground', gos, ver)
     _, _, _, man = listed(MAN); feet = [(0, 2, 'R_MiddleF2'), (1, 1, 'L_MiddleF2'), (2, 2, 'R_Toe'), (3, 1, 'L_Toe')]; at = lambda i, k, j, z: put(ground[k], grit, ID=N(i), Scale=size(z), JointName=j + '\0')
     own300 = [put(man[0], on, ID=N(2), Scale=size(3.2)), put(man[1], off, ID=N(3), Scale=size(SPAN)), put(ground[5], his, ID=N(5), Scale=size(1.4))] + [at(n + i, k, j, z) for n, z in ((10, 2.6), (20, 1.7)) for i, k, j in feet]
-    burnt = [(n, efx(name, 'Player/EFD_pl0100/efd_03_pl0100_006_63', lambda d, x=x: scorch(d, *x))) for n, name, *x in ((60, 'skidmark', 0.28, 0.13, 150, 90), (70, 'hoofprint', 0.16, 0.16, 90, 60, 180.0), (80, 'skidmark_broad', 0.34, 0.26, 150, 90))]
+    burnt = [(n, efx(name, 'Player/EFD_pl0100/efd_03_pl0100_006_63', lambda d, x=x: scorch(d, *x))) for n, name, *x in ((60, 'skidmark', 0.32, 0.13, 120, 60), (70, 'hoofprint', 0.16, 0.16, 60, 40, 180.0))]
     own300 += [put(ground[k], file_, ID=N(n + i), Scale=size(SPAN), JointName=j + '\0', Offset=size(0.0), Rotation=struct.pack('<4f', 0.0, 90.0, 0.0, 0.0), Comment='UBW burnt\0') for n, file_ in burnt for i, k, j in feet]
     _, _, _, body = listed(HORSE + 'basic_prg_00.pfb')
     e['Elements'] = own300 + [put(body[3], warp, ID=N(30), JointName='Stomach\0', Scale=size(1.3)), put(man[0], begins, ID=N(32), Scale=size(6.0))]

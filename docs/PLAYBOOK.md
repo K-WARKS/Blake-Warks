@@ -75,6 +75,7 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - An effect of a boss brings blur, light and glow of its size: look at its layers first (`efxa.py`). Colour from the picture up, not by a tint alone.
 
 ## 9. Before K gets it
+- **Whatever is asked for again and again has to end:** effects, objects, collisions. Kit `endless.py` over the effects before K gets them (v0.97.0: thousands of prints that never ended, slower and slower, then a crash).
 - Stand-ins press at random for minutes, at the ends of loops, with the stick pushed.
 - Count in time, not in frames (K plays at about 115 a second).
 - One step at a time, a short list of what to look at. The same fault twice: the idea is wrong, not the number. His clip, frame by frame.

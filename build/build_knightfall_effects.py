@@ -2,6 +2,7 @@
 - the red petals, one layer in eight of his effects (K: "pointless", "just add to the sparkly feel"): out of everything at a gallop, blue in the rest (without them he missed the sparks);
 - his dust is made for a camera far off: it is gone within 3 metres of it and whole from 6 on, and ours is about 5 behind the horse. So K saw "tiny little puffs". Near limits of NEAR in all of his ground effects;
 - a list of ours (the horse's number 300): 2 and 3 the players' sprint as long as he gallops (wind, and the blur of the picture); 5 the boss's own dust with it; 10 to 13 Stinger's dust at each hoof as it comes down (right and left in front, right and left behind), 20 to 23 the same at a canter, smaller (K: it "has a sense of direction and force"; its stones were "huge and distracting" at their size and not to be seen at a fifth of it). Which of its 13 kinds (stone, water, blood, ice ..) is played the game decides by the ground, some have no stones;
+- 60 to 63 the mark of a hoof that slides, 80 to 83 the same twice as broad, 70 to 73 a burning hoofprint: the burnt ground under Cavaliere's wheels (K's idea);
 - how he breaks into the gallop (K's picks): 30 his own smoke, out of which he comes when he warps, 32 the sprint's beginning by itself, three times a man's size;
 - the trails of the two slashes, tilted with the sword arm, which the script swings outward (OUT): the list places them where the boss's own slash goes (ger_trail.py: 18 and 7 degrees off his blade's plane).
 usage: python3 build/build_knightfall_effects.py <folder with the extracted natives/> <out folder> <rszdmc5.json>      (after it build_knightfall_prefab.py, whose containers name these lists)"""
@@ -66,6 +67,12 @@ def start(d):
     e.put('glow', 'sprite', 1, (struct.unpack('<i', bytes.fromhex('ff8731b3'))[0],), (struct.unpack('<i', bytes.fromhex('3187ffb3'))[0],)); e.put('glow', 'life', 2, (0, 0, 8, 8), (4, 4, 14, 14))
     e.spawn(A, 14, 14, 14); e.put(A, 'sprite', 1, (struct.unpack('<i', bytes.fromhex('ffffff80'))[0],), (struct.unpack('<i', bytes.fromhex('ffffffd0'))[0],)); e.put(A, 'sprite', 8, (0.5, 0.1), (0.65, 0.25)); e.put(A, 'life', 2, (0, 0, 11, 13), (2, 4, 18, 26))
     e.spawn(B, 12, 12, 12); e.put(B, 'life', 2, (0, 0, 10, 10), (2, 4, 16, 20)); return bytes(e.d)
+SCORCH = 'デカール2'                                       # the burnt ground under Cavaliere's wheels as they scrape over it (Dante's 006_63; 006_62, 64 and 66 are his drifts, on joints of the motorcycle): one decal where the hoof is, black with embers in it, painted again and again by the script
+def scorch(d, along, across, keep, gone, roll=0.0):       # half its length and width in metres, whatever the scale; ticks that it stays, and that it takes to go
+    e = Effect(d); e.off(*(nm for nm in e.at if nm not in ('Root', SCORCH))); e.spawn(SCORCH, 1, 1, 1, 0, 0, 1, 1, 0, 0); e.put(SCORCH, 'life', 0, (2, 2, 15, 15, 20, 20), (2, 2, keep, keep, gone, gone + 20)); a, z = e.at[SCORCH]
+    for field, form, old, new in (('Extent', '<3f', (0.7, 0.3, 0.7), (along, 0.3, across)), ('RandomRollRange', '<f', (180.0,), (roll,)), ('ScaleXY', '<2f', (0.7, 0.0), (0.9, 0.1))):
+        o = e.d.index(field.encode() + b'\0', a, z) - struct.calcsize(form); assert np.allclose(struct.unpack_from(form, e.d, o), old), field; struct.pack_into(form, e.d, o, *new)
+    return bytes(e.d)
 def turn(axis, deg): c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg)); i, j = ((1, 2), (2, 0), (0, 1))[axis]; m = np.eye(3); m[i, i] = m[j, j] = c; m[i, j], m[j, i] = -s, s; return m
 def onto(a, b):                                          # the shortest turn from one way to another (or to its opposite: a disc has two sides)
     a, b = np.array(a) / np.linalg.norm(a), np.array(b) / np.linalg.norm(b); b = b if a @ b >= 0 else -b; v = np.cross(a, b); k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); return np.eye(3) + k + k @ k / (1 + a @ b)
@@ -87,6 +94,8 @@ def build(src, out, R):
     own = {p: efx('ground_' + p[-6:-4], p[len(EFD):-4], run if p.endswith('102_04.efx') else blue) for p in dict.fromkeys(file(x) for x in e['Elements'])}; e['Elements'] = [put(x, own[file(x)]) for x in e['Elements']]; save('_ground', gos, ver)
     _, _, _, man = listed(MAN); feet = [(0, 2, 'R_MiddleF2'), (1, 1, 'L_MiddleF2'), (2, 2, 'R_Toe'), (3, 1, 'L_Toe')]; at = lambda i, k, j, z: put(ground[k], grit, ID=N(i), Scale=size(z), JointName=j + '\0')
     own300 = [put(man[0], on, ID=N(2), Scale=size(3.2)), put(man[1], off, ID=N(3), Scale=size(SPAN)), put(ground[5], his, ID=N(5), Scale=size(1.4))] + [at(n + i, k, j, z) for n, z in ((10, 2.6), (20, 1.7)) for i, k, j in feet]
+    burnt = [(n, efx(name, 'Player/EFD_pl0100/efd_03_pl0100_006_63', lambda d, x=x: scorch(d, *x))) for n, name, *x in ((60, 'skidmark', 0.28, 0.13, 150, 90), (70, 'hoofprint', 0.16, 0.16, 90, 60, 180.0), (80, 'skidmark_broad', 0.34, 0.26, 150, 90))]
+    own300 += [put(ground[k], file_, ID=N(n + i), Scale=size(SPAN), JointName=j + '\0', Offset=size(0.0), Rotation=struct.pack('<4f', 0.0, 90.0, 0.0, 0.0), Comment='UBW burnt\0') for n, file_ in burnt for i, k, j in feet]
     _, _, _, body = listed(HORSE + 'basic_prg_00.pfb')
     e['Elements'] = own300 + [put(body[3], warp, ID=N(30), JointName='Stomach\0', Scale=size(1.3)), put(man[0], begins, ID=N(32), Scale=size(6.0))]
     cut = 'VFX/EffectEditer/' + 'EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx'      # as it is: no blue in it

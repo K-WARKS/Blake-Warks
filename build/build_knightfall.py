@@ -14,6 +14,8 @@ SETS = {407: ('R_WeaponHand', SWORD), 413: ('R_WeaponHand', [(1.0, 1.6), (2.6, 1
         125: ('R_WeaponHand', [(1.0, 1.5), (2.793, 1.3), (4.224, 0.95), (5.193, 0.85), (6.0, 0.8)]), 118: (None, [(RIDER, 2.79, 1.5), (RIDER, 4.22, 1.4), (RIDER, 5.6, 3.2), *HOOVES]),      # the launcher: his own four balls (48) and one at the point (kit aim.py: who is in reach); the crash: lance and horse
         483: ('L_WeaponHand', [(-0.4, 1.6), (0.8, 1.4)]),
         487: (HORSE, [(-1.0, 1.6), (0.8, 1.6)]), 333: (HORSE, [(-2.6, 1.8), (-1.0, 1.7), (0.8, 1.6)])}                                                                     # the horse in the charge; whoever he rides into (chest and neck); in a skid all of him from neck to haunches, for he comes sideways. Not as wide as he passes a target (1.6 m)
+# And what pushes: the boss's own shape for it (em5500_geryon.rcol, 1: a capsule between his legs from 1.5 before his root to 2 behind it, 0.9 thick, and one along his trunk) as balls on V's root, which stands where the horse's does: height, how far ahead, how thick. In the place of Vergil's for Stinger (22, 13 balls, used by nothing of ours)
+PUSH = 22, [(0.9, z, 0.9) for z in (1.5, 0.9, 0.3, -0.3, -0.9, -1.5, -2.0)] + [(2.3, z, 0.9) for z in (1.9, 1.1, 0.3, -0.5, -1.3, -2.0)]
 KEEP = ('AttackID',)
 
 def knightfall(d, R):
@@ -31,6 +33,8 @@ def knightfall(d, R):
         for key, (o, t) in f.items():
             if sid != BLOW and key not in KEEP and t in ('F32', 'S32', 'U32', 'U8', 'Bool', 'S64', 'U64') and model[key][1] == t: w = {'U8': 1, 'Bool': 1, 'S64': 8, 'U64': 8}.get(t, 4); d[o:o + w] = d[model[key][0]:model[key][0] + w]
         struct.pack_into('<f', d, f['DevilTriggerAdd'][0], 0.0); o = f['AttackFlag'][0]; struct.pack_into('<Q', d, o, struct.unpack_from('<Q', d, o)[0] | NODIE_DYING)
+    sid, balls = PUSH; (n, so), (kind, _), g = at[sid]; assert used[g] == [sid] and n == len(balls) and kind == 'app.PressUserData', (sid, used[g], n, kind)
+    for k, (y, z, r) in enumerate(balls): o = so + 0xA0 * k; assert struct.unpack_from('<i', d, o + 72)[0] == 1, k; d[o + 48:o + 56], d[o + 64:o + 68] = joints['root']; struct.pack_into('<4f', d, o + 80, 0.0, y * SIZE, z * SIZE, r * SIZE)
     return bytes(d)
 
 if __name__ == '__main__':

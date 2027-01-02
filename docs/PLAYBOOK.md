@@ -57,7 +57,7 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - Start, loop and end are three motions: let go of the stick and it runs out.
 - **Which motion follows which isn't in the names:** compare the last pose with the first of all others (`ger_links.py`). Under 1 degree it was made to follow; 15 is a cut that K sees.
 - **A gait goes on through every change of direction; its start, with smoke and sounds, belongs to the change from something slower.** Starts out of a stand creep for their first frames: out of a landing or a turn go into the loop, or into a spring, not through them (Knightfall v0.95.0; Elden Ring's horse does the same, `KNIGHTFALL.md`). **Out of the stand too:** all the way on the stick and he must move at once (K: "a full dead second"); into the loop, turned as he goes, if the stand is near enough to one of its frames.
-- **What happens once to K's liking happens everywhere:** each landing from rearing has the same stomp, shake and hit stop; an exception needs a reason.
+- **What happens once to K's liking happens everywhere:** each landing from rearing has the same stomp, shake and hit stop; an exception needs a reason. And what is soft stays soft: the last steps after a skid are steps (K, v0.96.0: "a second pop").
 - **A skid, a brake, a landing ends with its recoil.** Cut before it, it looks clipped.
 - **Into a loop, or out of one, at the place of the stride where the poses meet:** 16 degrees against 25. Wait for it where there is time to.
 - A motion that begins at a run needs a run. A press during a move waits for its end.

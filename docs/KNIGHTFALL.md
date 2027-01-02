@@ -2,17 +2,22 @@
 
 V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on Geryon's back. K's idea (2026-12-31), design settled with him in one round (2027-01-01). Findings in the files (motions, size, root motion, reins, fire, seams): `IDEAS.md`, *Geryon Rider*. How a move gets to feel right: `PLAYBOOK.md`. Now there: the first playable version, `src/knightfall.lua` (its head explains it), under *For testing*; hits: `build/build_knightfall.py`; test: `tools/test_knightfall.py`.
 
-## Now: start here (2027-01-02, after K's run of v0.95.0)
-**v0.96.0 is on K's PC, not played yet: what he said on the gallop that goes on (2. below).** K looks at it before 3. is begun.
+## Now: start here (2027-01-02, after K's run of v0.96.0)
+**v0.97.0 is on K's PC, not played yet: what was left of 2. below.** K on v0.96.0: out of the stand yes, the skid "feels great", no more wheels as he lets go, the landings, the bump and the throw right. New in it:
+- **No second pop after the skid** (K: those last steps are "as soft as its footsteps"): stomp, shake, hit stop, hoof dust and the run dust `4-5` are out of the recoil; his own step sounds instead.
+- **A body (`GO.press`, `GO.weigh`):** he and the demons push each other apart as the game does it, at every gait, in burst, wheel and skid; not in his attacks and not in the air. As heavy as a Behemoth (160): Cainas and Empusas give way, a Riot for the most part, Nightmare and bosses stop him. How it works: HANDOFF, "pushing".
+- **Skid marks** (K: "something from Dante's Cavaliere"): he was right, `efd_03_pl0100_006_62, 64, 66` are "drift smoke + decal", `006_63` the wheel scraping the ground: black, with embers. The decal alone, at each hoof every 0.35 m while it slides (`GO.scorches`, `GO.slips`; `scorch` in the effects' builder). In the menu: one line for each hoof, or broad. K picks.
+- **Burning hoofprints at a gallop:** the same decal, once for each hoof that comes down. In the menu on and off. The embers are in the texture (orange), a tint can't make them violet.
+**Open question to K:** whom he lands on or jumps through with the leap. Proposal: in the air only the bump (487, a stagger on the spot, which even helps the stab), on landing the skid's throw (333) round the front hooves, and that only without V Attack.
 *K on v0.95.0:* start C "way better" (B is out); the rearing start of the charge "absolutely sicko kino"; the wheel isn't too long. Wrong: all the way out of the stand ("a full dead second"), wheels nobody asked for as he lets go, a skid that "lacks a little impact", landings without hit stop and shake, no collision with enemies.
-*What is in it, all out of the boss's own motions (`build/knightfall_moves.py`, 151 to 158; ACTS in the script):*
+*What was in v0.96.0, all out of the boss's own motions (`build/knightfall_moves.py`, 151 to 158; ACTS in the script):*
 - **Out of the stand:** straight into the canter's loop (`1/1010` at 0 is 11 degrees from the stand), turned as he goes, up to 109 degrees to either side; the boss's starts `1013`, `1014`, `1016` rock back and creep for 40 frames. Further round his turned starts, faster. 2.0 m after 0.35 s, 4.5 after 0.7 (stand-in). For `GO.fresh` ticks he still counts as standing (a charge begins with the rearing).
 - **Into the gallop:** `start` (`20/50` from 54), out of a running canter: he gathers himself at a quarter to a third of the speed and shoots off at 1.2 times the gallop's for a moment (`SPEED`). It fits the canter to 16 degrees only in frames 26 to 35 of its stride of 36, to 25 elsewhere: so between 46 and 76 ticks of full stick he waits for that place.
 - **Charge out of the stand:** `20/0` (rears, 50 ticks), the knight's gather beside it from 58 at 1.5.
 - **Wheel:** his skid (`57`, `55`), round on his hind legs (`102`, `103`), down into the spring: 62 ticks, round after 37, from then on anything may be pressed. Let go in it: down and to a stand by the rest of `102` (157, 158).
 - **Let go at a gallop:** the boss's whole skid `57` from 32, with its recoil (`152` to `187`: front hooves up and down again at tick 39), 45 degrees aside, 73 ticks; about 5.5 m. v0.95.0 cut it at 54, before the recoil: that was the "clipped".
 - **Every landing from rearing is the same (K):** stomp on the hooves, `4-8`, hit stop 3 (`lands` in ACTS, `LANDS` in the builder): launcher, wheel, charge, skid, let go of in the wheel. Not: the toss of the head as he starts to gallop (a hitch in each start), the leap (its own, 5 ticks), and when he is already in the hit stop of a blow.
-- **Whom he rides into** (`RAM`, sets 487 and 333, our numbers in `WORTH`): canter and gallop a bump once a second (30 damage, 100 against the super armour, a lean), skid and wheel sideways (60, 150, thrown the shortest way). Away from him, as the boss's own ramming (set 16). Super armour: over the class's limit the game itself takes DamageTypeBlown, else Lean, else nothing. **They don't push each other:** PressOff stays.
+- **Whom he rides into** (`RAM`, sets 487 and 333, our numbers in `WORTH`): canter and gallop a bump once a second (30 damage, 100 against the super armour, a lean), skid and wheel sideways (60, 150, thrown the shortest way). Away from him, as the boss's own ramming (set 16). Super armour: over the class's limit the game itself takes DamageTypeBlown, else Lean, else nothing. Pushing: v0.97.0.
 - **The stick let go of springs back past its centre,** as far as half way, for some frames; the script still held the old tilt and took that for a turn about (K's log: five wheels, each with the stick at the centre 0.66 s later). Now the other way counts only from 0.65 on, or after 8 ticks (`SNAP`, `ride.lean`).
 - **Once he gallops he does until the stick is let go or eased to under 0.62** (`ride.runs`); smoke, kick-off and gust only as he bursts out of something slower. Cause of the many snorts: each wheel put the bow wave out and on again, and the start hung on that.
 - **Out of the launcher's landing:** the stick after 2 ticks, and not by the canter's start, which creeps for its first 40 frames (that was the "settling" K saw), but into the canter's loop, or with the start's spring into the gallop (his landing and `20/50` at 74 are 15 degrees apart).
@@ -26,7 +31,7 @@ V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on 
 
 *Next, in this order:*
 1. **The way down:** done (v0.94.0).
-2. **The gallop that goes on:** v0.95.0, its faults mended in v0.96.0 (above); K's word on that is missing.
+2. **The gallop that goes on:** v0.95.0, its faults mended in v0.96.0 (K: right), the rest in v0.97.0 (above).
 3. **The stamp as the combo's end** (3. below), with its shell `shl5500_000_electric_floor`: **the first of the boss's shells fired by V, so it also answers whether the unified Knightfall's lightning can be done.**
 4. **The unified Knightfall** (below): one round of questions (grill-me), once 3 works. Then what is left of the order below, and the skewer.
 

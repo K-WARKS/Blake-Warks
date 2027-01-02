@@ -2,38 +2,42 @@
 
 V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on Geryon's back. K's idea (2026-12-31), design settled with him in one round (2027-01-01). Findings in the files (motions, size, root motion, reins, fire, seams): `IDEAS.md`, *Geryon Rider*. How a move gets to feel right: `PLAYBOOK.md`. Now there: the first playable version, `src/knightfall.lua` (its head explains it), under *For testing*; hits: `build/build_knightfall.py`; test: `tools/test_knightfall.py`.
 
-## Now: start here (2027-01-01, after K's run of v0.92.0)
-**v0.93.0 is on K's PC: the launcher's third version, not played yet.** Settled: hit stop at the landing 5 ticks, a leap out of the gallop stays a gallop, white hair; of the launcher: the rearing horse, its timing with the lance, hit stop 8, how far he turns, that launcher and crash close in on the target (`closes`: to 2.3 m and 1.8 m), the gash ("looks good"), the weapon's glow, the jump out of it.
+## Now: start here (2027-01-02, after K's run of v0.93.0)
+**v0.93.0 is on K's PC and played. The launcher is accepted but for the way down.** Settled of it: crouch, rear and top pose, timing with the lance, hit stop 8 at the blow, how far he turns, closing in, gash, glow, the jump out of it, the skid ("it feels good"), the lance held ready as he rides up ("kino jousting feel": keep it). In general: hit stop at the landing of the leap 5 ticks, a leap out of the gallop stays a gallop, white hair, the circle at a walk ("fairly tight to me", leave it).
 
-*K on v0.92.0, and what v0.93.0 does about it:*
-- *"Coming down from its highest point is a little too abrupt", "stiff and robotic", into the crouch, too:* poses had been held still and cut together from halfway on. Now whole motions: the crouch is `20/21` from 4 to 50 without a stop; up and down is one motion, `20/90` (the rear before his shock wave, both hind hooves planted throughout) to 82 and **back to its beginning**: backwards it hangs, falls faster and faster, sinks in and stands up. Neck, head and tail come after the body (`LATE`, `drag`), the forelegs after the trunk on the way up. `20/0` is out of it. Kit `stiff.py` compares stiffness with the boss's own motions, `stance.py` finds cuts at which the hind hooves stay where they are.
-- *"I didn't really see a skid, more like a sudden halt":* two causes. **(1)** I had cut his skid (`20/57`) at 43.5: up to 38 all four hooves are in the *air*, he only slides from 40 on. Now `20/55` (to the right, towards the target) from 27 to 57: a last bound (8 ticks at full speed), down on his haunches, sliding; `slid`, `skids`. He turns to the target meanwhile and slides past it sideways (`DRIFT`). **(2)** Out of a canter just begun or ending he didn't skid at all (most of K's launchers: log). Now whenever he is faster than `SLOW`.
-- *Found in his log:* lock-on let go after the press, and he forgot the target and braked at once, 20 m off. The launcher keeps the one it was meant for (`ride.mark`, `target`).
-- *"The horse should be vocalizing any time its head is moving sharply":* **`VO_NEIGH`, which `20/0` asks for, isn't in his bank:** the launcher and the skid had been silent (kit `outgersnd.tar`, his banks; `cries.py` lists head speed and voices of every motion). Now `INANAKI_PRE` as he gathers himself, `INANAKI` as he rises, with the mouth open as he has it there (`MOUTH`). In the script (`VOICE`, `HOOVES`) where a motion has none or we begin behind it: whinny as he rises for the crash and round on his hind legs, the snort of his starts to the sides, as he sets out to charge, as he lands and brakes, breath in gallop and charge, never two at once.
+*K on v0.93.0, and what the files say:*
+- ***"Coming down is still a little abrupt and hollow ... a tiny bit of hitstop when the hooves hit the ground, along with a little camera shake"; "almost feels like it blends into its idle"; "a sound of hooves hitting the ground".*** Cause: the way down is `20/90` played back, and a rise has no impact at its beginning; and on the way back nothing is asked for (`finished()` maps the tracks only up to the turning point), so it is silent. **The boss has the whole thing in `20/94`:** from frame 8 (54 degrees) down, front hooves on the ground at 22 to 24, he goes *through* it (pitch -10, chest from 3.2 to 2.6 m at 28) and comes up again by 40; at 24 his stomp `MT_FT_INANAKI`, cloud `4-4` (left out, too big: `LEFT`) and **`4-8`, "landing, ground shakes": nothing but a small camera shake**. It fits: `20/90` at 70 to `20/94` at 10, hind hooves 1 cm apart, joints 17 degrees (kit `stance.py`). So: `20/90` up to its top, `20/94` from 8 or 10 to about 40, a hit stop of 2 to 4 ticks at the impact (slider), then an end of its own into the stand (`20/92`, or 40 to 62 slowed down), not the script's blend. Fall at 0.8 to 1.0 of his pace, for K found 1.3 abrupt. In `SKID` mirrored.
+- *"No clue how to test it out of a canter":* he did once (log, 10:02:14: 34 ticks at a canter, slid for 29 at 0.12 a tick). Stick pushed halfway.
+- *"The camera leans slightly to the right":* no line of ours leans it. He makes for a place to the left of the target and turns to it as he slides, so lock-on swings the target over to the right, where the lance is. Not measured. K likes it: nobody takes it out by accident.
+- *"A little too much in terms of horse vocalization, mostly due to the gallop entrance sound":* snort and kick-off come at every start of a gallop, and ours starts anew at every change of direction. They belong to the first start only; the cure is the gallop that goes on (next, 2).
 
-## A horse in an action game (K: Torrent of Elden Ring as a reference; read up 2027-01-01)
-*Nobody has published Torrent's frames; what is written about him agrees on this* (parryeverything.com "Gaming's Most Powerful Horse"; PC Gamer "yay or neigh"; themanequest.com; for a horse that looks alive Rockstar's GDC 2021 talk on Red Dead 2):
-- **He obeys at once, and shows that he is a horse only as much as it takes:** a short run-up, a short run-out, a little room to swing his quarters round. What players hate is the circle he needs at low speed.
-- **Quick changes of direction belong to the leap** (the second jump takes his speed anywhere), a dash gives a burst; he has no dodge, so fights are ride-bys: in, hit, away. Held, the heavy attack drags the weapon along the ground.
-- **Red Dead 2:** the body's direction and the way are two things: he drifts, pivoting about the forehand, and leans in. Braking he is gathered, head up; speeding up he is long, head down. Speed and gait are not the same thing. "Don't stop moving": slowing down goes on until the next input, he is never parked between two motions.
+*Next, in this order:*
+1. **The way down** (above). Small, and it ends the launcher.
+2. **The gallop that goes on:** burst (B `20/21` and C `20/50` both in the game to choose from; A `20/0` with `old()` for the charge out of a stand, "he reels on the spot and starts the gallop for the charge"), the rearing wheel, the skid as he lets go (the piece is there: `SKID` up to its turning point), no start, snort or kick-off at a change of direction.
+3. **The stamp as the combo's end** (3. below), with its shell `shl5500_000_electric_floor`: **the first of the boss's shells fired by V, so it also answers whether the unified Knightfall's lightning can be done.**
+4. **The unified Knightfall** (below): one round of questions (grill-me), once 3 works. Then what is left of the order below, and the skewer.
 
-*Ours against that:*
-| | Knightfall | to do |
+## The unified Knightfall (K's idea, 2027-01-02; to be settled with him, nothing is built)
+K: in Knightfall V's familiar buttons no longer order familiars: **Shadow's button = the boss's melee, Griffon's = his lightning, V Attack (cane) = his time bubbles**, each styled after the familiar. Griffon sits on his shoulder and calls out; the lance *is* Shadow (it changes shape already), and the boss's moves get some of her: thrust into the ground, hold: he grinds it in again and her spikes come up all round. "We'd do it bit by bit." "Needs your feedback as to whether it's worth doing at all."
+
+**My view, given to K: worth it, and better than what was settled.** Horse = Nightmare (black out of the hair), lance = Shadow, lightning = Griffon: all three nightmares in one body, which is the reason the move set lacked. And it is paid for: V gives up three fighters who act at once for one body. It **replaces points 3 and 8 of *Settled with K*** (familiars stay as with Nightmare; V Attack as the one attack button) if he confirms it.
+
+| Part | What is there (looked up 2027-01-02, in the lists and kit) | Open |
 |---|---|---|
-| about turn at speed | 0.8 s, the boss's `Rush_End` | the rearing wheel (4. below) |
-| letting go at a gallop | the canter's end (`1/1018`), upright | **the skid** of v0.93.0 is the piece for it (4. below), gathered, head up, and out of it at once with the stick |
-| body and way apart | only in the launcher's skid, since v0.93.0 | the same in sharp turns at speed; leaning is in |
-| burst | none | the next step: B or C; head down and long |
-| slow and on the spot | starts to 0, 90, 180 degrees, 95 frames | K to say whether the circle at a walk bothers him, as Torrent's does |
-| leap | keeps his speed, can be steered 4 degrees a tick until 24 | fine with K |
-| left side | no attack | open; Torrent strikes to both sides |
-| lance on the ground while riding | no | idea: V Attack held in the gallop drags it, sparks and gash (the launcher out of it would be the payoff) |
+| **Lightning** | Shells: `prefab/character/enemy/shell/` `shl5501_000_lightningstrike`, `shl5501_000_shockbullet`, `shl5500_000_electric_floor`, `_damagefloor_straight`, `_damagefloor_fan`. The knight's casts `60`, `61` (charge), `124` to `129` (release left and right), his AI: Attack24, 26, 29, 30. V firing foreign shells is known ground (`ShellManager.createShell`, `docs/CANES.md`) | they are an enemy's: own `rcol` and attack data so that they hit demons and not V; recentring; colour |
+| **Time** | `shl5500_001_quicksilver_shell`, `_shoot`, `_doom`, state machines `quicksilver_shoot`, `_world`, `_doom`; **a player's one, too: `prefab/character/player/weapon/wp00_011_quicksilver` with `shl00_011_quicksilver.rcol`**; horse `200` to `221` | not opened yet. The boss's slows *the player*; whether it can slow demons and leave V alone is the one real unknown |
+| **Griffon** | `em5800_basic` 0 `Idle_Loop` (900 frames) is a sitting bird: wings folded, 0.5 m wide, 0.8 m high; 10 and 20 take off from it. His voice by name, as the horse's | V's shoulder turns up to 275 degrees in the slashes on foot (`docs/IDEAS.md`): measure the seated ones (kit `toss.py`) first. Otherwise he sits at rest and flies beside at a gallop (`em5800_move` 0, gliding) |
+| **Shadow, the lance** | lance `wpem5501_00.mesh`; her materials `em5801.mdf2` and those of her parts `em5801_00` to `_12`, her `em5801.chain`; the knight's own shape change between sword and lance | looks: her black and red on his lance, her melting over the change of shape, the tail off the pommel last (a chain wants bones, the lance has none for it) |
+| **Shadow, the moves** | her spikes are parts of her with motions of their own (`em5801_05`, `_06`, ..) | needs her part's hits under our rule |
 
-*The round of questions (K, 2027-01-01), what is still to do of it:*
-- **Burst into the gallop:** torn between B (`20/21`) and C (`20/50`), leans to C: **both into the game to choose from.** **A (`20/0`) for the charge out of a stand** (lock-on + towards): "he reels on the spot and starts the gallop for the charge, I think that's kino".
-- **Landing:** nothing more than the hit stop for now.
+*How I would go about it:* lightning first (most is there), then a probe for time, then her look (three variants for K), the tail last. Questions for the round: do the familiars vanish from the field while he rides; what the three buttons do plain, held, with direction and at a gallop; what Nightmare's button does; Griffon on the shoulder or beside him.
 
-*Next:* 1. K's word on the launcher. 2. The burst, B and C to choose from, and A for the charge (2. below). 3. The rest in the order below.
+## Other games as a reference (K offers to install them, 2027-01-02)
+- **What is missing is the time from the stick to the motion, what may be broken off when, and what the camera does. No file says that, a video does:** 60 frames a second, the stick visible in the picture, Elden Ring's Torrent and, if he likes, Rise of the Ronin: from a stand to full speed; let go at full speed; stick thrown round at full speed; a right angle at full speed; jump and landing; a blow in passing. Count frames (`ffmpeg` is in the workspace).
+- **Elden Ring installed: worth it, second.** Its motions can be read (DSAnimStudio shows clips and events). For lengths, poses and arcs. **Ronin: no,** hardly any tools for its engine.
+- **Nothing of theirs goes into the mod,** not retargeted either: it isn't ours or Capcom's-for-this-game. We measure, and build out of Geryon's own 154 motions.
+
+*How the launcher got here (v0.91.0 to v0.93.0), for the next move:* whole motions instead of held poses and cuts from halfway on; neck, head and tail after the body (`LATE`, `drag`), forelegs after the trunk on the way up. The boss's skid slides only from 40 on, before that all hooves are in the air (`20/55` from 27 to 57 is right); whoever is faster than `SLOW` skids; `DRIFT`: he slides past the target sideways. The launcher keeps the target it was meant for (`ride.mark`, `target`). `VO_NEIGH` isn't in his bank; voices: `CRIES`, `MOUTH` in the builder, `VOICE`, `HOOVES` in the script. Ground effects of the boss are too big for V's size. `sit` sends the weapon to rest. Kit: `stiff.py`, `stance.py`, `organic.py`, `cries.py`.
 
 *How the finished motions are made:* `build/knightfall_moves.py` says what each is put together from, `build/score.py` puts it together (one frame a tick, paces and blends inside), `build/tracks.py` makes one set of sequence tracks out of those of the parts (so **all his sounds and effects come along at the right frames by themselves**), `build_knightfall_motions.py` writes lists and banks of number 40 for horse, knight and weapon. To see and measure what the script really plays: kit `kf_rec.py` > `kf_play.py`, `kf_check.py`.
 *The launcher:* `here`, `launch`, `ridesUp`, `brake` in `src/knightfall.lua`. Five thrusts (0 to 90 degrees to his right, the boss's blend tree baked), the nearest is taken, the horse turns what is left. Riding: he makes for a place 1.6 m to the left of the target, `left()` is the way there, `skids()` how long he has to slide after the bound to be there at the blow; at 30 ticks or less he brakes (near by at up to 48, at once), 31 ticks to the blow; before that, if there is time for it, lance drawn back (`80`, `81`). Hit in the stand-in: on the spot from every side up to 3.5 m and ahead to 4.5; riding everything from 3 to 22 m (canter: to 17).
@@ -68,6 +72,24 @@ V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on 
 
 *Tools:* the kit's README from "Added 2027-01-01 (Knightfall, playable" on; `outger.tar`, `outgerv*.tar`, `out_kfx.tar`, `ger_tools.tar`, `ger_ride_tools.tar` are in the kit, **`out56.tar` (the men for the pictures) lies one folder above it**. Tests, build of the script, push: `w_scripts/tests.sh` (takes two minutes: in the background), `mk.py`, `push.sh`.
 
+## A horse in an action game (K: Torrent of Elden Ring as a reference; read up 2027-01-01)
+*Nobody has published Torrent's frames; what is written about him agrees on this* (parryeverything.com "Gaming's Most Powerful Horse"; PC Gamer "yay or neigh"; themanequest.com; for a horse that looks alive Rockstar's GDC 2021 talk on Red Dead 2):
+- **He obeys at once, and shows that he is a horse only as much as it takes:** a short run-up, a short run-out, a little room to swing his quarters round. What players hate is the circle he needs at low speed.
+- **Quick changes of direction belong to the leap** (the second jump takes his speed anywhere), a dash gives a burst; he has no dodge, so fights are ride-bys: in, hit, away. Held, the heavy attack drags the weapon along the ground.
+- **Red Dead 2:** the body's direction and the way are two things: he drifts, pivoting about the forehand, and leans in. Braking he is gathered, head up; speeding up he is long, head down. Speed and gait are not the same thing. "Don't stop moving": slowing down goes on until the next input, he is never parked between two motions.
+
+*Ours against that:*
+| | Knightfall | to do |
+|---|---|---|
+| about turn at speed | 0.8 s, the boss's `Rush_End` | the rearing wheel (4. below) |
+| letting go at a gallop | the canter's end (`1/1018`), upright | **the skid** of v0.93.0 is the piece for it (4. below), gathered, head up, and out of it at once with the stick |
+| body and way apart | only in the launcher's skid, since v0.93.0 | the same in sharp turns at speed; leaning is in |
+| burst | none | B or C; head down and long |
+| slow and on the spot | starts to 0, 90, 180 degrees, 95 frames | fine with K ("fairly tight to me") |
+| leap | keeps his speed, can be steered 4 degrees a tick until 24 | fine with K |
+| left side | no attack | open; Torrent strikes to both sides |
+| lance on the ground while riding | no | idea: V Attack held in the gallop drags it, sparks and gash (the launcher out of it would be the payoff) |
+
 ## The boss's own attacks, and which of ours are his (2027-01-01, read out of his files)
 K (2027-01-01): **every attack of ours must have all that the boss's version has, and work as it does; otherwise he can't tell whether he is testing a conversion or an invention.** So: `ger_sheet.py` (all hits, sounds, effects, speeds, shells of a motion) is the list to tick off, what is left out is written down with its reason, and each test list for K says for every move **boss's** or **ours**.
 
@@ -98,7 +120,7 @@ K (2027-01-01): **every attack of ours must have all that the boss's version has
 ## Settled with K
 1. **Call:** book button held + Nightmare's button ("exactly my thoughts").
 2. **Cost: works just like Nightmare** (needs, price, drain: read his numbers, `NIGHTMARE.md`; needs three bars), "an alternative to it focused on mobility and less crowd control".
-3. **The familiars as with Nightmare:** they stay and get what they get while he is out. Nightmare and Knightfall never at once: both are "activating DT". The same button ends the one that is on.
+3. *(In question since 2027-01-02: "The unified Knightfall" above; so is 8.)* **The familiars as with Nightmare:** they stay and get what they get while he is out. Nightmare and Knightfall never at once: both are "activating DT". The same button ends the one that is on.
 4. **Being hit: what Dante and Nero have in DT.** To be read out of the game first (damage taken, stagger, health coming back, damage dealt), not guessed.
    It is V's transformation DT: **white hair**, and **a filter on his voice**, like theirs rather than the Proto Angelo's; K wants to play with it.
 5. **Beginning:** V dissolves, Geryon breaks out, rearing, and his stamp sends a shock wave that hits; depends on good effects for it. "Lean on the boss' moveset and make a kino DMC character DT out of it", **his play with time (Quicksilver) included**.

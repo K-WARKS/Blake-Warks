@@ -3,6 +3,9 @@
 V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on Geryon's back. K's idea (2026-12-31), design settled with him in one round (2027-01-01). Findings in the files (motions, size, root motion, reins, fire, seams): `IDEAS.md`, *Geryon Rider*. How a move gets to feel right: `PLAYBOOK.md`. Now there: the first playable version, `src/knightfall.lua` (its head explains it), under *For testing*; hits: `build/build_knightfall.py`; test: `tools/test_knightfall.py`.
 
 ## Now: start here (2027-01-02, after K's run of v0.93.0)
+**v0.94.0 is on K's PC, not played yet: the launcher's way down (1. below) is built.** K looks at it before 2. is begun.
+*What is in it:* `FALL` in `build/knightfall_moves.py`: the rise (`20/90`) up to its top, out of it the boss's own fall and stomp (`20/94` from 8, at 0.6 and then 0.95 of his pace), cut at 50 into the boss's own end of it (`20/92`), whose last pose is the stand's first to 0.4 degrees. The first hoof is down at tick 81 on the spot, 77 out of the skid, 54 round on the hind legs (`LANDS`; `lands` in `ACTS`): there the hit stop (slider "Launcher: hit stop as the hooves come down", `jolt`, 3 until K picks), the boss's shake `4-8` and our dust, now the gallop's size. **His stomp `MT_FT_INANAKI` is heard 7 ticks after it is asked for and loudest after 13,** so it is asked for 7 ahead: with the first hoof, and again as the forehand gives way. The shake is whole up to 5 m from the camera and gone at 30; ours is about 5 away. The stick takes over 8 ticks after the hooves are down (89, 85, 60), a leap from the top on as before. Turning round on his hind legs he had the stomp already (`1/102`, `103` at 70); shake and hit stop are new there. *Left out, with the reason:* his cry as he falls and the one after it (the whinny of the rise still sounds, and K has too much voice already); the cloud `4-4` (too big, K).
+*Hooves:* once the front ones are down the hind ones leave the ground, so from then on all four may hold him (`FOUR`, several spans in `PINNED`): by the hind ones alone the front ones slid 6 cm a tick.
 **v0.93.0 is on K's PC and played. The launcher is accepted but for the way down.** Settled of it: crouch, rear and top pose, timing with the lance, hit stop 8 at the blow, how far he turns, closing in, gash, glow, the jump out of it, the skid ("it feels good"), the lance held ready as he rides up ("kino jousting feel": keep it). In general: hit stop at the landing of the leap 5 ticks, a leap out of the gallop stays a gallop, white hair, the circle at a walk ("fairly tight to me", leave it).
 
 *K on v0.93.0, and what the files say:*
@@ -12,7 +15,7 @@ V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on 
 - *"A little too much in terms of horse vocalization, mostly due to the gallop entrance sound":* snort and kick-off come at every start of a gallop, and ours starts anew at every change of direction. They belong to the first start only; the cure is the gallop that goes on (next, 2).
 
 *Next, in this order:*
-1. **The way down** (above). Small, and it ends the launcher.
+1. **The way down** (above): built in v0.94.0, K's word is missing.
 2. **The gallop that goes on:** burst (B `20/21` and C `20/50` both in the game to choose from; A `20/0` with `old()` for the charge out of a stand, "he reels on the spot and starts the gallop for the charge"), the rearing wheel, the skid as he lets go (the piece is there: `SKID` up to its turning point), no start, snort or kick-off at a change of direction.
 3. **The stamp as the combo's end** (3. below), with its shell `shl5500_000_electric_floor`: **the first of the boss's shells fired by V, so it also answers whether the unified Knightfall's lightning can be done.**
 4. **The unified Knightfall** (below): one round of questions (grill-me), once 3 works. Then what is left of the order below, and the skewer.
@@ -34,6 +37,7 @@ K: in Knightfall V's familiar buttons no longer order familiars: **Shadow's butt
 
 ## Other games as a reference (K offers to install them, 2027-01-02)
 - **What is missing is the time from the stick to the motion, what may be broken off when, and what the camera does. No file says that, a video does:** 60 frames a second, the stick visible in the picture, Elden Ring's Torrent and, if he likes, Rise of the Ronin: from a stand to full speed; let go at full speed; stick thrown round at full speed; a right angle at full speed; jump and landing; a blow in passing. Count frames (`ffmpeg` is in the workspace).
+- **Crimson Desert (K's offer, 2027-01-02): yes, and before Torrent, for 2. of the order:** its horse has a burst, a drift at a gallop and a back kick (by what is written about it, the first at trust level 2, drift and kick at 3), the very three things ours lacks. For a video as above, with K's own pad overlay in the picture. Its archives can be opened by tools of its modders; whether its motions can be read wasn't looked into, and the video doesn't need it.
 - **Elden Ring installed: worth it, second.** Its motions can be read (DSAnimStudio shows clips and events). For lengths, poses and arcs. **Ronin: no,** hardly any tools for its engine.
 - **Nothing of theirs goes into the mod,** not retargeted either: it isn't ours or Capcom's-for-this-game. We measure, and build out of Geryon's own 154 motions.
 

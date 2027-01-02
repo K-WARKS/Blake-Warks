@@ -81,7 +81,7 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - One step at a time, a short list of what to look at. The same fault twice: the idea is wrong, not the number. His clip, frame by frame.
 - Taste is K's: two or three variants, his pick, the rest out.
 
-## What this doesn't cover, for Geryon
-- A horse. Capcom made his gaits for steering (straight, bent left, bent right, same pace), but starting, stopping and changing gait under a stick have never been done here. Hooves that slide will be the first thing to be seen: his way is taken from the motion's own frames.
-- A rider *and* a mount that both attack: on the captured demons V only hangs on.
-- Anybody who isn't already standing in the arena: the three demons are the game's own, there and alive.
+## What this doesn't cover yet
+- **A boss's shells in V's hands** (lightning, electric floor, time): whom they hit, whose they are, how they end. First try: Knightfall's stamp.
+- **More than one kind of attack at once on one body** (lance, lightning, time by three buttons): which may overlap, and what it costs him.
+- A beginning and an end for a transformation (out of V, back into V).

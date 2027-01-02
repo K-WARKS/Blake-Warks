@@ -2,7 +2,7 @@
 -- Horse and knight are objects of our own, by the recipe of the gallery's em5500_viewer.scn: no demons, no thinking. V is there all the same, unseen, in the game's own empty state (Event.IdleMode: no action, no way out of it): he stands where the horse is, so walls, ground, falling, lock-on, camera and the demons' aim are the game's,
 -- and the blows are his own attacks (build/build_knightfall.py): his unseen hands are put to the knight's weapon and the horse's neck, where those hits hang.
 local tune = state.knightfall or {}; state.knightfall = tune
-for k, x in pairs({ call = true, file = true, pace = 1.25, sway = 1.0, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, reins = 1.5, prints = true }) do if tune[k] == nil then tune[k] = x end end
+for k, x in pairs({ call = true, file = true, pace = 1.25, sway = 1.0, blows = 1.0, turns = 1.3, away = 1.0, up = 0.84, high = 2.0, far = 1.2, reins = 1.5 }) do if tune[k] == nil then tune[k] = x end end
 local HORSE, KNIGHT, HEAD, CHAINS = "Character/Enemy/em5500/em5500", "Character/Enemy/em5501/em5501", "Character/Player/pl0200_V/", "Prefab/Menu/Gallery/Viewer/Chain/"
 local PREFAB = "Prefab/Character/Player/UBW_Knightfall.pfb"      -- all of them as the gallery has them (build/build_knightfall_prefab.py): cloth, constraints, helper joints, stirrups, the variables of the blend trees, V's face and hair
 local PARTS = { knight = "em5501_angelo_gabriello", lance = "wpem5501_00", mantle = "em5501_01", reins = "em5500_00", stirrups = "em5501_10", face = "UBW_V_face", hair = "UBW_V_hair" }
@@ -175,14 +175,7 @@ local HOOVES = { [22] = { 28, { 2, "breath" }, { 4, 10 }, { 6, 11 }, { 23, 12 },
     [131] = { 999, { 28, "neigh" }, { 54, 11 }, { 57, 10 } }, [132] = { 999, { 28, "neigh" }, { 54, 10 }, { 57, 11 } }, [1013] = { 999, { 46, "snort" } }, [1014] = { 999, { 5, "toss" } }, [1016] = { 999, { 5, "toss" } }, [1018] = { 999, { 12, "snort" } },
     [300] = { 999, { 58, "snort" } }, [20] = { 999, { 57, "blows" } }, [50] = { 999, { 21, "toss" }, { 58, "blows" } }, [90] = { 999, { 37, "neigh" } },
     [1010] = { 144, { 5, 20 }, { 21, 23 }, { 29, 21 }, { 29, 22 }, { 42, 20 }, { 56, 23 }, { 64, 22 }, { 71, 21 }, { 77, 20 }, { 92, 23 }, { 100, 22 }, { 102, 21 }, { 115, 20 }, { 127, 23 }, { 135, 22 }, { 137, 21 } } }      -- by motion: its round; at which frame which hoof comes down (kit ger_hooves.py)
-GO.seen = { asked = 0, alive = {}, frames = 0 }          -- TEMPORARY (v0.98.0, out again once K's log shows it even): how many of our short effects are still alive, and pictures a second
-GO.watch = function(c) local s = GO.seen; s.asked = s.asked + 1; s.alive[#s.alive + 1] = c:add_ref() end
-GO.counts = function()
-    local s = GO.seen; s.frames = s.frames + 1; local t = os.clock(); s.from = s.from or t; if t - s.from < 15.0 then return end
-    local still = {}; for _, c in ipairs(s.alive) do local ok, over = pcall(c.call, c, "get_isFinished"); if ok and not over then still[#still + 1] = c else pcall(c.release, c) end end; s.alive = still
-    L("CHECK effects: %d asked for so far, %d alive; %.0f pictures a second", s.asked, #still, s.frames / (t - s.from)); s.from, s.frames = t, 0
-end
-local function effect(x, set, id, keep) local c = soft("effect", function() return x.fx:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", set, id, -1) end); if c and keep then ride.wind[#ride.wind + 1] = c:add_ref() end; if c and set == 300 and id >= 30 then soft("watch", GO.watch, c) end; return c end
+local function effect(x, set, id, keep) local c = soft("effect", function() return x.fx:call("requestEffectFromFsm(System.UInt32, System.UInt32, System.Int32)", set, id, -1) end); if c and keep then ride.wind[#ride.wind + 1] = c:add_ref() end; return c end
 local function calm() if not ride.wind then return end; for _, c in ipairs(ride.wind) do soft("wind", c.call, c, "finishAll") end; ride.wind = nil; effect(ride.man, 2, 1) end
 GO.slips = { haltL = { 4, 17, 4, 27 }, wheelL = { 4, 14, 4, 16 }, brake = { 7, 27, 8, 31 } }; GO.slips.haltR, GO.slips.wheelR = GO.slips.haltL, GO.slips.wheelL      -- from when to when the front hooves slide over the ground, and the hind ones
 GO.scorches = function(h)                                -- burnt ground where they do, as under Cavaliere's wheels (K's idea): a line for each hoof (K's pick of two), painted every 0.35 m
@@ -199,9 +192,9 @@ local function wind(v)
         effect(h, 300, 30); effect(h, 300, 32); soft("gust", function() local c = h.go:call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")); for _, id in ipairs({ KICKOFF, GUST }) do c:call("trigger(System.UInt32)", id) end end)
     end end
     local dust = on and h.act ~= "leap"; if dust and not ride.dust then local c = effect(h, 300, 5); ride.dust = { c and c:add_ref() } elseif not dust and ride.dust then local c = ride.dust[1]; if c then soft("dust", c.call, c, "finishAll") end; ride.dust = nil end
-    soft("scorches", GO.scorches, h); soft("counts", GO.counts)
+    soft("scorches", GO.scorches, h)
     ride.cried = (ride.cried or 99.0) + (ride.dt or 0.0); local t = HOOVES[h.now[2]]; if not t or not plays(h.layers[1], h.now) then h.hoof = nil; return end; local f = frame(h) % t[1]; local was = h.hoof or f; h.hoof = f
-    for i = 2, #t do local k = t[i][1]; if was <= f and was < k and k <= f or was > f and (was < k or k <= f) then local x = VOICE[t[i][2]]; if not x then effect(h, 300, t[i][2]); if tune.prints and t[i][2] < 20 then effect(h, 300, t[i][2] + 60) end elseif ride.cried >= x[2] then ride.cried = 0.0; soft("voice", function() h.go:call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")):call("trigger(System.UInt32)", x[1]) end) end end end
+    for i = 2, #t do local k = t[i][1]; if was <= f and was < k and k <= f or was > f and (was < k or k <= f) then local x = VOICE[t[i][2]]; if not x then effect(h, 300, t[i][2]); if t[i][2] < 20 then effect(h, 300, t[i][2] + 60) end elseif ride.cried >= x[2] then ride.cried = 0.0; soft("voice", function() h.go:call("getComponent(System.Type)", sdk.typeof("via.wwise.WwiseContainer")):call("trigger(System.UInt32)", x[1]) end) end end end
 end
 
 -- THE HITS
@@ -654,7 +647,6 @@ return function()
     if not imgui.tree_node("Knightfall (test)") then return end
     local c, x = imgui.checkbox("Call: hold the book's button, press Nightmare's (the same button ends it)", tune.call); if c then tune.call = x; save() end
     c, x = imgui.checkbox("Out of Capcom's own setup (prefab); off: put together by the script, as before", tune.file); if c then tune.file = x; broken = nil; save() end
-    c, x = imgui.checkbox("Burning hoofprints at a gallop", tune.prints); if c then tune.prints = x; save() end
     if imgui.button(ride and "End" or "Ride") then local v = getV(); if ride then back(v, "asked") elseif v then call(v) end end; imgui.same_line(); imgui.text(said)
     for _, s in ipairs({ { "sway", "Rider: how much he gives", 0.0, 2.0 }, { "pace", "Horse: pace", 0.8, 2.0 }, { "turns", "Horse: how tight he turns", 0.8, 3.0 }, { "blows", "Attacks: pace", 0.6, 1.8 }, { "high", "Leap: metres up", 0.5, 5.0 }, { "far", "Leap: length", 0.7, 2.0 }, { "reins", "Reins: length", 1.0, 2.2 }, { "away", "Camera: distance", 1.0, 3.0 }, { "up", "Camera: height", 0.0, 2.5 } }) do
         c, x = imgui.slider_float(s[2], tune[s[1]], s[3], s[4], "%.2f"); if c then tune[s[1]] = x; if ride and ride.cam then ride.cam.free, ride.cam.lift = tune.away, tune.up end; save() end

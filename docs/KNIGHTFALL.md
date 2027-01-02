@@ -66,6 +66,22 @@ K: in Knightfall V's familiar buttons no longer order familiars: **Shadow's butt
 - **V's blows never kill, Nightmare's and the blade's neither;** the button is called "V Attack / Finisher" and is what finishes the weakened. Knightfall has no way to finish anybody yet.
 - *Kit:* `outgrishl.tar` (Griffon's and Shadow's shells: prefabs, state machines), `kf_ask.tar` (`hits.py <rcol ..>` all hit sets in a line each, `shoulder.py`, `typecut2.py` types out of the il2cpp dump in seconds, `sub19.json` Ragtime's classes).
 
+**Round 1, K's answers (2027-01-02; binding):**
+1. **One body.** The three are gone while he is out. *They come out revived when it ends,* for calling Nightmare revives them, too, and this is a DT like it.
+2. **Shadow's button = lance, Griffon's = lightning, V Attack = time,** jump = leap, Nightmare's ends it. The read button is free for something special. A taunt some day, low priority.
+3. **He kills like anybody else.** No weakening, no finisher: "We can't waste time on finishers in a DT-drain state."
+4. **Time: what Ragtime does, with the boss's looks** (Ragtime's gears are steampunk, not knightly). "Slowing time doesn't kill crowds, it just lets him pick who to kill best." Tap = the thrown bubble; lock-on + stick rotated = the whole world; back and forward are free for what else horse and boss do with time. First look at the boss's own motions for it. **The teleports are wanted, too:** on this button, on the read button, or time on read and the teleports on V Attack.
+5. **The knight's hand directs all lightning,** if it looks right; "It may actually be kino to swing the lance with one hand and call lightning with the other". Move by move, tried out.
+6. **Hedgehog:** out of the stand or the combo, holding leads into the boss's stab into the ground, spikes burst once; **then up to three taps, a burst each,** the lance ground in each time. Holding on does nothing more.
+7. **Griffon isn't about:** he would look as if he could be ordered. He comes onto the shoulder only when lightning is called, out of his little hole with feathers, and goes again; in the gallop, too.
+
+**Looked up for round 2 (2027-01-02, from the files, not tried):**
+- **The boss does all three with time (K was right):** *bubble* (`202`, shell at 37; size 8 in his parameters, 8 s, 6 on the higher level; speed 0.75), *dome* (`203` at 31, with his scream; 6 at once, grows to 30 in 4 s, stays 15), *world* (96, 25 s). Parameters: `Em5500Parameter.QuickSilverParam` in `em5500_geryon.pfb`; `QuickSilverSpeed` 0.75 and 0.9. All three go out from his **left front hoof** (`L_MiddleF2`; the bubble from `Null_Offset`).
+  Their effects are ours to take, all in `w/stamp` and `ger`: horse `epvs_em5500_attack_mot_00` 0, 1, 2 (sent off: bubble, dome, world) and 3, 4, 5 (the puff just before); shell `epvs_shl5500_qs_prg_00` 0 (bubble flying), 1 (it lands), 6 and 2 (dome, world set off), 9, 10, 4 (their ends), 11 and 3 (a camera effect, for the one who is slowed: not for us), `201_00` after-images of the mane.
+- **Portal:** horse `move` `120` and `121`, knight `ridemove` `200`, `201`. In: he neighs and rears from 6 to 48, springs off at 54, portal at 55 (`4-6`, `4-7`, sound `FX_WARP_IN`). Out: 1.2 m up in the air, front hooves down at 8 (`4-4`, `4-8`, `FX_WARP_OUT` at 2), at a stand by 52. `WarpParameter`: he is away for 0.4 s and comes out 4 m from his target. *Out of it at once into the lance charge* is one of his attacks (Attack04 `WarpStinger`), the electric floor and the ramming, too.
+- **The left hand is free in all swings:** never nearer to the shaft than 0.4 m in slashes, pierce, launcher, dive; on it only for some frames of the gathering (`50`) and the charge (`54`). So lightning beside a swing is a question of looks only.
+- **Price:** with Nightmare's drain aboard alone (0.8 a frame: a bar in 21 s, with Trigger Heart 35) a bar would buy some 4700 damage of our combo (520 in 2.3 s); Nightmare's Combo A 1062. So blows have to cost, too, as his do.
+
 *How I would go about it:* lightning first (most is there), then a probe for time, then her look (three variants for K), the tail last. Questions for the round: do the familiars vanish from the field while he rides; what the three buttons do plain, held, with direction and at a gallop; what Nightmare's button does; Griffon on the shoulder or beside him.
 
 ## How riding, launcher and leap are made (v0.93.0 to v0.98.1; all accepted by K)

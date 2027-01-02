@@ -23,9 +23,18 @@ FALL = lambda **k: [('attack', 94, 8, 50, [(0, 0.6), (12, 0.95), (24, 0.9), (36,
 REAR = [('attack', 21, 4, 50, [(0, 1.5), (30, 1.4)], dict(mirror=True)), RISE([(0, 46), (4, 49.5), (8, 56), (13, 64), (20, 75), (29, 82)], blend=8)] + FALL()      # he sinks all the time until he springs (K, v0.92.0: a pose held still was "stiff and robotic")
 SKID = [('attack', 55, 27, 57, [(0, 1.5), (39, 0.8)], dict(turns=0.0, goes=0.0)), RISE([(0, 50.5), (4, 55), (8, 61), (13, 68), (20, 77), (28, 82)], blend=8, mirror=True)] + FALL(mirror=True)      # as the boss ends his charge: a last bound, down onto his haunches and sliding (from 39), bent to the right; out of that up
 REEL = lambda i: [('move', i, 6, 105, [(0, 1.3), (44, 1.0), (60, 1.3)], dict(turns=0.0, goes=0.0))]
+# The gallop that goes on (K, v0.93.0), all of it the boss's: into it out of a canter by one of his two starts, B the crouch before a rush and its leap, C the toss of the head before a charge and its spring; out of the stand, for the charge, his start into the gallop, rearing.
+# The wheel: a body half as big moves 1.4 times as fast by itself. His skid after a charge, round on his hind legs (102, 103: hooves 5 cm off in the cut), and down into C's spring. Let go: the same skid, and the end of his canter (1018), in which he stands
+SWING, SPRING = (lambda i, a, b, **k: ('attack', i, a, b, [(0, 1.5), (39, 0.9)], dict(turns=0.0, goes=0.0, **k))), (lambda a, **k: ('attack', 50, a, 93, 1.3, dict(k)))
+START_B, START_C, CHARGE = [('attack', 21, 40, 69.5, 1.25, {})], [SPRING(54)], [('attack', 0, 8, 72, 1.3, {})]
+WHEEL = lambda skid, i, **k: [SWING(skid, 30, 46), ('move', i, 16, 64, [(16, 1.4), (30, 1.6), (56, 1.4)], dict(blend=12, late=LATE, turns=0.0, goes=0.0)), SPRING(72, blend=10, late=LATE, **k)]
+HALT = lambda skid, **k: [SWING(skid, 27, 54), ('move', 1018, 46, 87, 1.1, dict(blend=18, late=LATE, goes=0.0, **k))]
 HIND, FOUR = ('L_Toe', 'R_Toe'), ('L_Toe', 'R_Toe', 'L_MiddleF2', 'R_MiddleF2')      # hooves that hold him to the ground; as he comes down on the front ones the hind ones leave it
-HORSE = {130: ('rear', REAR, 90), 131: ('reel_R', REEL(102), 102), 132: ('reel_L', REEL(103), 103), 140: ('skid', SKID, 90)}
-PINNED = {130: [(HIND, 0, 82, True), (FOUR, 82, 999, True)], 131: [(HIND, 0, 52)], 132: [(HIND, 0, 52)], 140: [(HIND, 31, 78, True), (FOUR, 78, 999, True)]}
+HORSE = {130: ('rear', REAR, 90), 131: ('reel_R', REEL(102), 102), 132: ('reel_L', REEL(103), 103), 140: ('skid', SKID, 90),
+         150: ('start_B', START_B, 90), 151: ('start_C', START_C, 90), 152: ('charge', CHARGE, 90), 153: ('wheel_R', WHEEL(57, 102), 90), 154: ('wheel_L', WHEEL(55, 103, mirror=True), 90), 155: ('halt_L', HALT(57), 90), 156: ('halt_R', HALT(55, mirror=True), 90)}
+PINNED = {130: [(HIND, 0, 82, True), (FOUR, 82, 999, True)], 131: [(HIND, 0, 52)], 132: [(HIND, 0, 52)], 140: [(HIND, 31, 78, True), (FOUR, 78, 999, True)], 153: [(HIND, 14, 48)], 154: [(HIND, 14, 48)], 155: [(FOUR, 26, 999, True)], 156: [(FOUR, 26, 999, True)]}
+RUN = 0.45      # metres a tick at a gallop, full size, at our pace (1.25)
+SPEED = {150: [(0, 0.54), (8, 0.25), (16, 0.25), (22, 1.2), (24, 1.2)], 151: [(0, 0.54), (8, 0.35), (12, 0.45), (18, 1.2), (30, 1.1)]}      # out of a running canter: how fast he goes by tick, against the gallop: he gathers himself, and bursts past the gallop's own speed for a moment (then no hoof is down)
 STEADY = {130: (0.5, (38, 78)), 140: (0.5, (33, 73))}      # he steps a metre ahead (ours: half) while he is up: half of that is enough, he is to stay beside the one he throws up
 def knights(): return {**{130 + i: ('launch_%g' % a, thrust(a)) for i, a in enumerate(ANGLES)}, **{140 + i: ('thrust_%g' % a, thrust(a, True)) for i, a in enumerate(ANGLES)}}
 WEAPON = {130: ('launch', thrust(0.0)), 140: ('thrust', thrust(0.0, True))}
@@ -33,9 +42,9 @@ WEAPON = {130: ('launch', thrust(0.0)), 140: ('thrust', thrust(0.0, True))}
 VO = 'SND_MOT_EM5500_VO_'
 STOMP, SHAKE, LANDS = 'SND_MOT_EM5500_MT_FT_INANAKI', '4-8', {'rear': 81, 'skid': 77, 'reel_R': 54, 'reel_L': 54}      # his stomp, and "landing, ground shakes", a small shake of the camera and nothing else; the tick at which the first front hoof is down
 CRIES = {n: [('attack', 94, 24, STOMP, t - 7), ('attack', 94, 24, SHAKE, t)] for n, t in LANDS.items()}      # { motion, at which of its frames, which sound or effect, at which of our ticks }. The stomp is heard 7 ticks after it is asked for and loudest after 13: with the first hoof and as his forehand gives way
-CRIES['rear'] += [('attack', 1, 2, VO + 'INANAKI_PRE', 4), ('attack', 90, 15, VO + 'INANAKI', 31)]; CRIES['skid'] += [('attack', 1, 2, VO + 'INANAKI_PRE', 8), ('attack', 90, 15, VO + 'INANAKI', 26)]      # he gathers himself and whinnies as he rises. VO_NEIGH of 20/0 isn't in his bank: silent (v0.91.0, v0.92.0)
-LEFT = ('0-111', '4-3', '4-4', VO + 'RUSH_TURN', STOMP, SHAKE)      # out of the boss's own tracks: the lightning from lance to ground, which leaves cracks wider than V's whole move, and the clouds as the horse goes up and comes down (K: "too much", "from the boss version's massive size"; ours: build_knightfall_effects.py); a second cry ten ticks before he neighs; what comes at a tick of ours (CRIES)
-HUSHED = {n: (VO + 'JUMP', VO + 'INANAKI_BACK') for n in ('rear', 'skid')}      # his cry as he falls and the one after it: the whinny of the rise still sounds then (2.2 s), and K has "a little too much" of his voice already
+CRIES['charge'] = [('attack', 90, 15, VO + 'INANAKI', 3)]; CRIES['rear'] += [('attack', 1, 2, VO + 'INANAKI_PRE', 4), ('attack', 90, 15, VO + 'INANAKI', 31)]; CRIES['skid'] += [('attack', 1, 2, VO + 'INANAKI_PRE', 8), ('attack', 90, 15, VO + 'INANAKI', 26)]      # he gathers himself and whinnies as he rises. VO_NEIGH of 20/0 isn't in his bank: silent (v0.91.0, v0.92.0)
+LEFT = ('0-111', '4-2', '4-3', '4-4', '4-7', VO + 'RUSH_TURN', STOMP, SHAKE)      # out of the boss's own tracks: the lightning from lance to ground, which leaves cracks wider than V's whole move, and the clouds as the horse goes up and comes down (K: "too much", "from the boss version's massive size"; ours: build_knightfall_effects.py); a second cry ten ticks before he neighs; what comes at a tick of ours (CRIES)
+HUSHED = {n: (VO + 'JUMP', VO + 'INANAKI_BACK') for n in ('rear', 'skid')}; HUSHED.update({n: (VO + 'IDLE_02', VO + 'JUMP') for n in ('wheel_R', 'wheel_L')})      # his cry as he falls and the one after it: the whinny of the rise still sounds then (2.2 s), and K has "a little too much" of his voice already
 
 def old(P):                                              # 20/0 was made on an older skeleton: its tail bones point the other way and two of the eyelids have each other's names. As the others have it
     P = dict(P); x = np.array([1.0, 0, 0, 0])
@@ -60,7 +69,7 @@ def when(T, i, p):                                       # the tick at which a p
         k = int(np.searchsorted(f, x - 1e-6)); return max(1.0, float(at[min(k, len(at) - 1)]))      # at 0 nothing would hear it
     return tick
 def finished(name, line, get, ids, base, pin=None, no=None):      # the motion's bytes: base: one that moves every joint
-    bones = ids[base].bones; ps = parts(line, get); T = played(line, get, bones, pin); P = dict(T['P']); P['root'] = score.walked(T); n = T['n']
+    bones = ids[base].bones; ps = parts(line, get); T = played(line, get, bones, pin); P = dict(T['P']); n = T['n']; P['root'] = score.walked(T, RUN * np.interp(np.arange(n), *np.array(SPEED[no]).T) if no in SPEED else None)
     if pin and no in STEADY: P = score.steady(T, P, ids[base].bones, *STEADY[no])
     def quiet(buf, m): struct.pack_into('<Q', buf, 0x48, 0)      # the motion it is written over had his feet's IK for its own frames
     buf = motion(dict(base=base, name='UBW_Knightfall_' + name, quiet=quiet), ids, P)

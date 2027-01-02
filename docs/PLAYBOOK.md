@@ -55,6 +55,8 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - Speeds K has accepted: Proto Angelo to the sides 2.9 m/s, Queen to the sides 6.3 and back 5.6.
 - Start, loop and end are three motions: let go of the stick and it runs out.
 - **Which motion follows which isn't in the names:** compare the last pose with the first of all others (`ger_links.py`). Under 1 degree it was made to follow; 15 is a cut that K sees.
+- **A gait goes on through every change of direction; its start, with smoke and sounds, belongs to the change from something slower.** Starts out of a stand creep for their first frames: out of a landing or a turn go into the loop, or into a spring, not through them (Knightfall v0.95.0; Elden Ring's horse does the same, `KNIGHTFALL.md`).
+- **Into a loop, or out of one, at the place of the stride where the poses meet:** 16 degrees against 25. Wait for it where there is time to.
 - A motion that begins at a run needs a run. A press during a move waits for its end.
 - Bent gaits (_L, _R) are the tightest turn, to be blended in by how sharp the turn is, not played as they are.
 

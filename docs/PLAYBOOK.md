@@ -82,6 +82,6 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - Taste is K's: two or three variants, his pick, the rest out.
 
 ## What this doesn't cover yet
-- **A boss's shells in V's hands** (lightning, electric floor, time): whom they hit, whose they are, how they end. First try: Knightfall's stamp.
+- **A boss's shells in V's hands.** First try, the electric floor: made, seen, ended at will, V unhurt, but it hit no demon (cause unknown; `KNIGHTFALL.md`, *Now*). Until that is found: their picture at most, the hits our own or a familiar's.
 - **More than one kind of attack at once on one body** (lance, lightning, time by three buttons): which may overlap, and what it costs him.
 - A beginning and an end for a transformation (out of V, back into V).

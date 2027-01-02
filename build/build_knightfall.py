@@ -3,7 +3,7 @@ usage: python3 build/build_knightfall.py <folder with the extracted natives/> <o
 Needs Collision/CharacterCollider/Player/pl0800.rcol.
 The places are those of the boss's own hits (em5501_geryon_angelo_gabriello.rcol, 43, 41, 48, 36 to 38, 56, 59; em5500_geryon.rcol, 16: balls along the weapon, from the joint R_WeaponHand) at his size here. Thicker than they are: at half his size a swing goes over what it went through
 (as for the Proto Angelo's sword). They hang on V's own joints: he isn't seen, and the script puts R_WeaponHand into the knight's hand and L_WeaponHand onto the horse's neck.
-The sets are seven of Vergil's whose shapes nobody else uses. What they do is that of his Force Edge's last blow (407), and never kills (as V's other attacks); the numbers are the script's."""
+The sets are nine of Vergil's whose shapes nobody else uses. What they do is that of his Force Edge's last blow (407), and never kills (as V's other attacks); the numbers are the script's."""
 import json, struct, sys
 from build_sword_colours import native, write
 from build_mirage_edge import NODIE_DYING, RCOL, fields
@@ -12,7 +12,8 @@ SWORD, LANCE = [(0.8, 1.5), (2.2, 1.5), (3.6, 1.4)], [(1.0, 1.8), (2.79, 1.7), (
 RIDER, HORSE = 'R_WeaponHand', 'L_WeaponHand'; HOOVES = [(HORSE, 0.4, 1.9), (HORSE, 1.6, 1.7)]
 SETS = {407: ('R_WeaponHand', SWORD), 413: ('R_WeaponHand', [(1.0, 1.6), (2.6, 1.7), (4.2, 1.6)]), 132: ('R_WeaponHand', LANCE), 139: ('R_WeaponHand', [(1.0, 1.4), (2.79, 1.3), (4.22, 1.2), (5.19, 1.0), (2.8, 3.2)]),      # slash, back slash, thrust, the stab out of the leap (the last ball: the ground around it)
         125: ('R_WeaponHand', [(1.0, 1.5), (2.793, 1.3), (4.224, 0.95), (5.193, 0.85), (6.0, 0.8)]), 118: (None, [(RIDER, 2.79, 1.5), (RIDER, 4.22, 1.4), (RIDER, 5.6, 3.2), *HOOVES]),      # the launcher: his own four balls (48) and one at the point (kit aim.py: who is in reach); the crash: lance and horse
-        483: ('L_WeaponHand', [(-0.4, 1.6), (0.8, 1.4)])}                                                                     # the horse in the charge
+        483: ('L_WeaponHand', [(-0.4, 1.6), (0.8, 1.4)]),
+        487: (HORSE, [(-1.0, 1.6), (0.8, 1.6)]), 333: (HORSE, [(-2.6, 1.8), (-1.0, 1.7), (0.8, 1.6)])}                                                                     # the horse in the charge; whoever he rides into (chest and neck); in a skid all of him from neck to haunches, for he comes sideways. Not as wide as he passes a target (1.6 m)
 KEEP = ('AttackID',)
 
 def knightfall(d, R):

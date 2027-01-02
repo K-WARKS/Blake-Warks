@@ -2,15 +2,20 @@
 
 V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on Geryon's back. K's idea (2026-12-31), design settled with him in one round (2027-01-01). Findings in the files (motions, size, root motion, reins, fire, seams): `IDEAS.md`, *Geryon Rider*. How a move gets to feel right: `PLAYBOOK.md`. Now there: the first playable version, `src/knightfall.lua` (its head explains it), under *For testing*; hits: `build/build_knightfall.py`; test: `tools/test_knightfall.py`.
 
-## Now: start here (2027-01-02, after K's run of v0.94.0)
-**v0.95.0 is on K's PC, not played yet: the gallop that goes on (2. below) is built.** K looks at it before 3. is begun, and picks start B or C (then the other goes out, with its motion, `tune.start` and the two boxes).
-*What is in it, all out of the boss's own motions (`build/knightfall_moves.py`, 150 to 156; ACTS in the script):*
-- **Into the gallop:** `startB` (`20/21` from 40) or `startC` (`20/50` from 54), out of a running canter: he gathers himself at a quarter to a third of the speed and shoots off at 1.2 times the gallop's for a moment (`SPEED`). C fits the canter to 16 degrees only in frames 26 to 35 of its stride of 36, to 25 elsewhere: so between 46 and 76 ticks of full stick he waits for that place.
+## Now: start here (2027-01-02, after K's run of v0.95.0)
+**v0.96.0 is on K's PC, not played yet: what he said on the gallop that goes on (2. below).** K looks at it before 3. is begun.
+*K on v0.95.0:* start C "way better" (B is out); the rearing start of the charge "absolutely sicko kino"; the wheel isn't too long. Wrong: all the way out of the stand ("a full dead second"), wheels nobody asked for as he lets go, a skid that "lacks a little impact", landings without hit stop and shake, no collision with enemies.
+*What is in it, all out of the boss's own motions (`build/knightfall_moves.py`, 151 to 158; ACTS in the script):*
+- **Out of the stand:** straight into the canter's loop (`1/1010` at 0 is 11 degrees from the stand), turned as he goes, up to 109 degrees to either side; the boss's starts `1013`, `1014`, `1016` rock back and creep for 40 frames. Further round his turned starts, faster. 2.0 m after 0.35 s, 4.5 after 0.7 (stand-in). For `GO.fresh` ticks he still counts as standing (a charge begins with the rearing).
+- **Into the gallop:** `start` (`20/50` from 54), out of a running canter: he gathers himself at a quarter to a third of the speed and shoots off at 1.2 times the gallop's for a moment (`SPEED`). It fits the canter to 16 degrees only in frames 26 to 35 of its stride of 36, to 25 elsewhere: so between 46 and 76 ticks of full stick he waits for that place.
 - **Charge out of the stand:** `20/0` (rears, 50 ticks), the knight's gather beside it from 58 at 1.5.
-- **Wheel:** his skid (`57`, `55`), round on his hind legs (`102`, `103`), down into C's spring: 62 ticks, round after 37, from 38 on anything may be pressed. Let go in it: down and to a stand by the rest of `102`.
-- **Let go at a gallop:** the same skid, 30 degrees aside, into the end of his canter (`1018` from 46). About 5 m.
+- **Wheel:** his skid (`57`, `55`), round on his hind legs (`102`, `103`), down into the spring: 62 ticks, round after 37, from then on anything may be pressed. Let go in it: down and to a stand by the rest of `102` (157, 158).
+- **Let go at a gallop:** the boss's whole skid `57` from 32, with its recoil (`152` to `187`: front hooves up and down again at tick 39), 45 degrees aside, 73 ticks; about 5.5 m. v0.95.0 cut it at 54, before the recoil: that was the "clipped".
+- **Every landing from rearing is the same (K):** stomp on the hooves, `4-8`, hit stop 3 (`lands` in ACTS, `LANDS` in the builder): launcher, wheel, charge, skid, let go of in the wheel. Not: the toss of the head as he starts to gallop (a hitch in each start), the leap (its own, 5 ticks), and when he is already in the hit stop of a blow.
+- **Whom he rides into** (`RAM`, sets 487 and 333, our numbers in `WORTH`): canter and gallop a bump once a second (30 damage, 100 against the super armour, a lean), skid and wheel sideways (60, 150, thrown the shortest way). Away from him, as the boss's own ramming (set 16). Super armour: over the class's limit the game itself takes DamageTypeBlown, else Lean, else nothing. **They don't push each other:** PressOff stays.
+- **The stick let go of springs back past its centre,** as far as half way, for some frames; the script still held the old tilt and took that for a turn about (K's log: five wheels, each with the stick at the centre 0.66 s later). Now the other way counts only from 0.65 on, or after 8 ticks (`SNAP`, `ride.lean`).
 - **Once he gallops he does until the stick is let go or eased to under 0.62** (`ride.runs`); smoke, kick-off and gust only as he bursts out of something slower. Cause of the many snorts: each wheel put the bow wave out and on again, and the start hung on that.
-- **Out of the launcher's landing:** the stick after 2 ticks, and not by the canter's start, which creeps for its first 40 frames (that was the "settling" K saw), but into the canter's loop, or with C's spring into the gallop (his landing and `20/50` at 74 are 15 degrees apart).
+- **Out of the launcher's landing:** the stick after 2 ticks, and not by the canter's start, which creeps for its first 40 frames (that was the "settling" K saw), but into the canter's loop, or with the start's spring into the gallop (his landing and `20/50` at 74 are 15 degrees apart).
 **The launcher is accepted (K on v0.94.0: landing "yes", out of the gallop "yes", on his hind legs "looks good", hit stop 3 "nailed it", slider out).** How its way down is made: `FALL` and `LANDS` in the builder. His stomp `MT_FT_INANAKI` is heard 7 ticks after it is asked for and loudest after 13, so it is asked for 7 ahead. The shake `4-8` is whole up to 5 m from the camera and gone at 30. Once the front hooves are down the hind ones leave the ground: from then on all four hold him (`FOUR`).
 
 *K on v0.93.0, and what the files say:*
@@ -21,7 +26,7 @@ V's alternate Devil Trigger beside Nightmare: V's head on the knight's body, on 
 
 *Next, in this order:*
 1. **The way down:** done (v0.94.0).
-2. *(built in v0.95.0, above; K's word is missing)* **The gallop that goes on:** burst (B `20/21` and C `20/50` both in the game to choose from; A `20/0` with `old()` for the charge out of a stand, "he reels on the spot and starts the gallop for the charge"), the rearing wheel, the skid as he lets go (the piece is there: `SKID` up to its turning point), no start, snort or kick-off at a change of direction.
+2. **The gallop that goes on:** v0.95.0, its faults mended in v0.96.0 (above); K's word on that is missing.
 3. **The stamp as the combo's end** (3. below), with its shell `shl5500_000_electric_floor`: **the first of the boss's shells fired by V, so it also answers whether the unified Knightfall's lightning can be done.**
 4. **The unified Knightfall** (below): one round of questions (grill-me), once 3 works. Then what is left of the order below, and the skewer.
 
@@ -50,7 +55,7 @@ K: in Knightfall V's familiar buttons no longer order familiars: **Shadow's butt
 | each gait has its own stop, begun in the frame the stick is let go | gallop: the skid; canter and walk: the boss's ends |
 | **whatever he does, attack, jump, burst and a new direction are asked first, in every frame: stop and burst can be broken off at once, the turn by attacks and jump at once, by the stick when its motion allows** | burst and skid at once, the wheel once he is round |
 | an attack is the rider's alone, the horse goes on below | the same |
-| the burst is a move of its own (button, stamina), and a second one while it lasts is another, shorter motion | the start, and C's spring alone when he takes the gallop up again |
+| the burst is a move of its own (button, stamina), and a second one while it lasts is another, shorter motion | the start, and its spring alone when he takes the gallop up again |
 | in a curve the body goes 0.1 to 0.2 m to the inside, leans 6 to 12 degrees and twists 34 to 68, coming in at 0.3 m a second | the boss's bent gaits. **Not compared yet: a lean for ours would be cheap** |
 
 *Not in the scripts:* lengths and poses (in the game's files). **Crimson Desert: no reference for this.** Its horse goes where the camera looks (by the mod "Proper Horse Controls", which changes that), ours where the stick points; its mods change levels of speed and turning, no motions. **Rise of the Ronin:** nothing found. Nothing of theirs goes into the mod: rules, no motions, no code.

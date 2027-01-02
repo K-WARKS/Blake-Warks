@@ -49,13 +49,16 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - An attack made for a distance has its way built in: scale it in the stride (feet stay right) by where the target is; no edge, no wall.
 - Camera as on foot: same distance, not centring itself, no soft lock. The stick is a way in the world.
 - Directions for attacks only with lock-on.
+- **A stick let go of springs back past its centre,** as far as half way for some frames: never take that for the other direction (from 0.65 on at once, less only when it stays).
 
 ## 6. Moving about
 - A loop never passes through the stand. Look at the pace over a whole round (it may vary by some 20 %), not only at the seam (`loopfit.py`, `steps.py`); feet that slide: `slip.py`.
 - Speeds K has accepted: Proto Angelo to the sides 2.9 m/s, Queen to the sides 6.3 and back 5.6.
 - Start, loop and end are three motions: let go of the stick and it runs out.
 - **Which motion follows which isn't in the names:** compare the last pose with the first of all others (`ger_links.py`). Under 1 degree it was made to follow; 15 is a cut that K sees.
-- **A gait goes on through every change of direction; its start, with smoke and sounds, belongs to the change from something slower.** Starts out of a stand creep for their first frames: out of a landing or a turn go into the loop, or into a spring, not through them (Knightfall v0.95.0; Elden Ring's horse does the same, `KNIGHTFALL.md`).
+- **A gait goes on through every change of direction; its start, with smoke and sounds, belongs to the change from something slower.** Starts out of a stand creep for their first frames: out of a landing or a turn go into the loop, or into a spring, not through them (Knightfall v0.95.0; Elden Ring's horse does the same, `KNIGHTFALL.md`). **Out of the stand too:** all the way on the stick and he must move at once (K: "a full dead second"); into the loop, turned as he goes, if the stand is near enough to one of its frames.
+- **What happens once to K's liking happens everywhere:** each landing from rearing has the same stomp, shake and hit stop; an exception needs a reason.
+- **A skid, a brake, a landing ends with its recoil.** Cut before it, it looks clipped.
 - **Into a loop, or out of one, at the place of the stride where the poses meet:** 16 degrees against 25. Wait for it where there is time to.
 - A motion that begins at a run needs a run. A press during a move waits for its end.
 - Bent gaits (_L, _R) are the tightest turn, to be blended in by how sharp the turn is, not played as they are.

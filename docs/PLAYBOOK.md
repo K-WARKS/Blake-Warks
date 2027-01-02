@@ -9,6 +9,7 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - **All that the original has comes along** (K): hits, effects, sounds, shells, hit stop, aiming, what the mount does. Tick it off (`ger_sheet.py`, `sheet.py`); what is left out gets a reason. Tell K for every move whether it is the original's or ours.
 - How do the game's own characters do this kind of thing? Grep the docs, then measure. Don't ask K for a number that the game has.
 - The frames of a chain on paper: wind-up, windows, how long the enemy is in the air (S 58 frames, M 76). Then suggest it.
+- **A weapon that changes its shape has motions of its own:** read those, too. Knightfall's lance shoots out by itself in the very thrust we had used for weeks, and its own point went into the ground by 0.6 m.
 - Look at it on the models (`ger_view.py`, `films.py`, `tools/model`), from three sides.
 
 - **Stills lie about motion.** Before K gets it: how much faster than the original it runs (a big body: 1.3 at most), how long the blends are, whether standing feet slide (`ger_slip.py`, `ger_feet.py`). Knightfall v0.88.0 looked fine in a strip of pictures and "horrible" in the game: 3.0 times the pace, blends of 4 to 12.
@@ -67,6 +68,8 @@ Every line here was paid for: K felt the fault, the cause was measured, and the 
 - What is seen must hit, and nothing else: joints beside shapes, for *every* attack at once (`rc2.py`, `emtab.py`). Small demons are lower than a big one swings.
 - An attack of several blows staggers and draws in (`HitBackDir` 6); only the last one throws (`lashreach.py`).
 - The last blow of a combo: hit stop, shake "medium", rumble 4. The other blows without.
+- **How far somebody flies is up to the hit** (`BlownTransType` S, M, L, LL), **not to his weight class**; that says whether he is thrown at all (`KNIGHTFALL.md`, *Now*).
+- **A blow that springs at somebody stops short of whoever still stands there, and follows whoever flies:** measure to the nearest in his way in every frame, not once at the press.
 - Damage from `tools/dps.py`, against V's and Nightmare's combos.
 
 ## 8. Sound and effects

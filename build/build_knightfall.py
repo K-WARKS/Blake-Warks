@@ -1,7 +1,7 @@
 """Knightfall's hits: what the knight's weapon and his horse hit, as V's own attacks. A copy of Vergil's collider file under a name of our own, one more group beside V's (src/knightfall.lua). The game's file stays as it is.
 usage: python3 build/build_knightfall.py <folder with the extracted natives/> <out folder> <rszdmc5.json>
 Needs Collision/CharacterCollider/Player/pl0800.rcol.
-The places are those of the boss's own hits (em5501_geryon_angelo_gabriello.rcol, 43, 41, 48, 36 to 38, 56, 59; em5500_geryon.rcol, 16: balls along the weapon, from the joint R_WeaponHand) at his size here. Thicker than they are: at half his size a swing goes over what it went through
+The places are those of the boss's own hits (em5501_geryon_angelo_gabriello.rcol, 43, 41, 48, 36 to 38, 46, 56, 59; em5500_geryon.rcol, 16: balls along the weapon, from the joint R_WeaponHand) at his size here. Thicker than they are: at half his size a swing goes over what it went through
 (as for the Proto Angelo's sword). They hang on V's own joints: he isn't seen, and the script puts R_WeaponHand into the knight's hand and L_WeaponHand onto the horse's neck.
 The sets are ten of Vergil's whose shapes nobody else uses. What they do is that of his Force Edge's last blow (407), and never kills (as V's other attacks); the numbers are the script's."""
 import json, struct, sys
@@ -9,9 +9,9 @@ from build_sword_colours import native, write
 from build_mirage_edge import NODIE_DYING, RCOL, fields
 OURS, SIZE, BLOW = 'Collision/CharacterCollider/Player/pl0200_UBW_Knightfall.rcol', 0.50, 407
 SWORD, LANCE = [(0.8, 1.5), (2.2, 1.5), (3.6, 1.4)], [(1.0, 1.8), (2.79, 1.7), (4.22, 1.55), (5.45, 1.3), (6.45, 1.1)]      # full size: how far along the weapon, how thick
-RIDER, HORSE = 'R_WeaponHand', 'L_WeaponHand'; HOOVES = [(HORSE, 0.4, 1.9), (HORSE, 1.6, 1.7)]
+HORSE = 'L_WeaponHand'
 SETS = {407: ('R_WeaponHand', SWORD), 413: ('R_WeaponHand', [(1.0, 1.6), (2.6, 1.7), (4.2, 1.6)]), 132: ('R_WeaponHand', LANCE), 139: ('R_WeaponHand', [(1.0, 1.4), (2.79, 1.3), (4.22, 1.2), (5.19, 1.0), (2.8, 3.2)]),      # slash, back slash, thrust, the stab out of the leap (the last ball: the ground around it)
-        125: ('R_WeaponHand', [(1.0, 1.5), (2.793, 1.3), (4.224, 0.95), (5.193, 0.85), (6.0, 0.8)]), 118: (None, [(RIDER, 2.79, 1.5), (RIDER, 4.22, 1.4), (RIDER, 5.6, 3.2), *HOOVES]),      # the launcher: his own four balls (48) and one at the point (kit aim.py: who is in reach); the crash: lance and horse
+        125: ('R_WeaponHand', [(1.0, 1.5), (2.793, 1.3), (4.224, 0.95), (5.193, 0.85), (6.0, 0.8)]), 118: ('R_WeaponHand', LANCE),      # the launcher: his own four balls (48) and one at the point (kit aim.py: who is in reach); the thrust at the combo's end
         483: ('L_WeaponHand', [(-0.4, 1.6), (0.8, 1.4)]),
         487: (HORSE, [(-1.0, 1.6), (0.8, 1.6)]), 333: (HORSE, [(-2.6, 1.8), (-1.0, 1.7), (0.8, 1.6)]), 87: (None, [('root', 0.9, 1.2, 1.6), ('root', 0.9, -1.0, 1.6)])}                                                                     # the horse in the charge; whoever he rides into (chest and neck); in a skid all of him from neck to haunches, for he comes sideways. Not as wide as he passes a target (1.6 m). 87: whoever he jumps through, legs and belly
 # And what pushes: the boss's own shape for it (em5500_geryon.rcol, 1: a capsule between his legs from 1.5 before his root to 2 behind it, 0.9 thick, and one along his trunk) as balls on V's root, which stands where the horse's does: height, how far ahead, how thick. In the place of Vergil's for Stinger (22, 13 balls, used by nothing of ours)

@@ -69,3 +69,8 @@ def steady(T, P, bones, back=0.0, over=(0, 1), wide=6.0):        # P with its ro
     w = np.clip(np.minimum(k, n - 1 - k) / 10.0, 0, 1)[:, None]; even = np.stack([np.convolve(np.pad(t[:, i], r, 'edge'), g, 'valid') for i in (0, 2)], 1) * w + t[:, [0, 2]] * (1 - w); d = np.stack([t[:, 0] - even[:, 0], 0 * k, t[:, 2] - even[:, 1]], 1)
     hip = next(b for b in bones if b['name'] == 'Hip'); ht, hq = P.get('Hip', (np.tile(hip['t'], (n, 1)), np.tile(hip['q'], (n, 1)))); assert bones[hip['parent']]['name'] == 'root'; t[:, [0, 2]] = even
     return {**P, 'root': (t, q), 'Hip': (ht + qrot(q * [-1, -1, -1, 1], d), hq)}
+def raised(P, bones, joint, angle):                       # P with what hangs on this joint and points along its Z (a weapon) tipped up by so many degrees, by tick; as seen from the root, which sits upright
+    from mot import world
+    n = len(angle); rest = lambda x: (np.tile(x['t'], (n, 1)), np.tile(x['q'], (n, 1))); Q = {x['name']: P.get(x['name'], rest(x)) for x in bones}; Q['root'] = (np.zeros((n, 3)), np.tile([0, 0, 0, 1.], (n, 1))); W = world(bones, Q); up = bones[next(x for x in bones if x['name'] == joint)['parent']]['name']
+    d = qrot(W[joint][1], np.tile([0, 0, 1.], (n, 1))); ax = np.cross(d, [0, 1.0, 0]); ax /= np.linalg.norm(ax, axis=1)[:, None]; h = np.radians(angle) / 2; turn = np.concatenate([ax * np.sin(h)[:, None], np.cos(h)[:, None]], 1)
+    return {**P, joint: (Q[joint][0], qmul(qinv(W[up][1]), qmul(turn, W[joint][1])))}

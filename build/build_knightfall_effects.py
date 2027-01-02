@@ -21,6 +21,9 @@ UPWARD = {20: (3, (-0.94, 0.33, 0.07), (-0.45, 1.20, 0.39)), 21: (3, (-0.87, 0.3
 # And the gash of Vergil's High Time where the lance grinds through the ground (K: "the ground gash would probably be enough"), at a man's size, in the horse's list 300: from the horse's root, in his own units, to the left and ahead, and the way it goes, degrees to the left (kit aim2.py, the last six ticks before the blow). From 40 on: on the spot; from 45 on: out of the skid; 50, 51: round to the left with the first thrust, to the right with the last
 GASH = {40: ((-2.17, 2.32, 18), (-2.57, 2.37, 1), (-2.99, 2.00, -54), (-4.32, 1.52, -64), (-4.63, 0.33, -64)), 45: ((-2.61, 1.31, 2), (-3.00, 1.22, -15), (-3.31, 0.72, -50), (-4.06, -0.17, -55), (-4.23, -1.17, -56)), 50: ((-2.50, 1.78, -5), (-4.98, 0.77, -60))}
 
+# The combo's end (55 to 57): the stones of the boss's own thrust, where the point meets the ground in each of our three (kit lunge_see.py, tick 22): to the left and ahead of the horse's root, in his own units, and the way the lance goes, degrees to the left
+STONES_AT = {55: (-1.64, 8.84, -4), 56: (-4.36, 8.08, -26), 57: (-6.60, 6.32, -48)}
+
 KIND = {'place': 7, 'sprite': 15, 'stone': 17, 'spark': 105, 'growth': 42, 'life': 44, 'shade': 58, 'near': 69}      # an attribute is its kind, its own number, its values; the numbers of a layer lie close together
 NEAR = 1.5, 3.5                                          # metres from the camera: from where on, and from where wholly
 
@@ -110,6 +113,8 @@ def build(src, out, R):
     e['Elements'] = own300 + [put(body[3], warp, ID=N(30), JointName='Stomach\0', Scale=size(1.3)), put(man[0], begins, ID=N(32), Scale=size(6.0))]
     cut = 'VFX/EffectEditer/' + 'EFD_Player/EFD_pl0800/efd_03_pl0800_003_04.efx'      # as it is: no blue in it
     e['Elements'] += [put(ground[5], cut, ID=N(n + k), Comment='UBW gash\0', RelationType=N(1), Offset=struct.pack('<4f', x, 0.0, z, 0.0), Rotation=struct.pack('<4f', 0.0, a, 0.0, 0.0), Scale=size(SPAN)) for n, five in GASH.items() for k, (x, z, a) in enumerate(five)]
+    _, _, _, grounds = listed(KNIGHT + 'ground_mot_00.pfb'); pierced = efx('pierced', file(grounds[3])[len(EFD):-4], lambda d: bytes(Effect(d).off('カメラシェイク小').d))      # the boss's own, where his lance goes into the ground at the end of the charge, without its small shake: the blow has a bigger one four ticks before
+    e['Elements'] += [put(ground[5], pierced, ID=N(n), Comment='UBW stones\0', RelationType=N(1), Offset=struct.pack('<4f', x, 0.0, z, 0.0), Rotation=struct.pack('<4f', 0.0, a, 0.0, 0.0), Scale=size(1.0)) for n, (x, z, a) in STONES_AT.items()]
     save('_gallop', gos, ver)
     gos, ver, e, rush = listed(KNIGHT + 'attack_prg_00.pfb'); e['Elements'] = [put(x, {0: wave, 1: ends}[i]) if i < 2 else x for i, x in rush.items()]
     for n, (i, plane, at) in UPWARD.items(): x = rush[i].copy(); x.f['ID'] = N(n); tilted(x.f, at, plane); e['Elements'].append(x)

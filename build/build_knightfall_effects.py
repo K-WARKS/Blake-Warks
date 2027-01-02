@@ -21,8 +21,8 @@ UPWARD = {20: (3, (-0.94, 0.33, 0.07), (-0.45, 1.20, 0.39)), 21: (3, (-0.87, 0.3
 # And the gash of Vergil's High Time where the lance grinds through the ground (K: "the ground gash would probably be enough"), at a man's size, in the horse's list 300: from the horse's root, in his own units, to the left and ahead, and the way it goes, degrees to the left (kit aim2.py, the last six ticks before the blow). From 40 on: on the spot; from 45 on: out of the skid; 50, 51: round to the left with the first thrust, to the right with the last
 GASH = {40: ((-2.17, 2.32, 18), (-2.57, 2.37, 1), (-2.99, 2.00, -54), (-4.32, 1.52, -64), (-4.63, 0.33, -64)), 45: ((-2.61, 1.31, 2), (-3.00, 1.22, -15), (-3.31, 0.72, -50), (-4.06, -0.17, -55), (-4.23, -1.17, -56)), 50: ((-2.50, 1.78, -5), (-4.98, 0.77, -60))}
 
-# The combo's end (55 to 57): the stones of the boss's own thrust, where the point meets the ground in each of our three (kit lunge_see.py, tick 22): to the left and ahead of the horse's root, in his own units, and the way the lance goes, degrees to the left
-STONES_AT = {55: (-1.64, 8.84, -4), 56: (-4.36, 8.08, -26), 57: (-6.60, 6.32, -48)}
+# The combo's end (55 to 57): the stones of the boss's own thrust, where the point meets the ground in each of our three (kit lunge_see.py, four ticks after he springs): to the left and ahead of the horse's root, in his own units, and the way the lance goes, degrees to the left
+STONES_AT = {55: (-1.00, 9.37, -2), 56: (-4.02, 8.54, -23), 57: (-6.72, 6.55, -46)}
 
 KIND = {'place': 7, 'sprite': 15, 'stone': 17, 'spark': 105, 'growth': 42, 'life': 44, 'shade': 58, 'near': 69}      # an attribute is its kind, its own number, its values; the numbers of a layer lie close together
 NEAR = 1.5, 3.5                                          # metres from the camera: from where on, and from where wholly
